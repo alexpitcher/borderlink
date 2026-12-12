@@ -8,6 +8,9 @@ import java.util.UUID;
 /** What the dashboard can ask the server to do. Each one is checked and applied atomically, or refused and changes nothing. */
 public sealed interface Request {
 
+    /** The admin closed the dashboard: forget the session. Never answered. */
+    record Close() implements Request {}
+
     /** Send me a fresh snapshot. */
     record Refresh() implements Request {}
 

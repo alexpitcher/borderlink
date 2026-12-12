@@ -50,6 +50,8 @@ public final class DashboardCodec {
         } else if (r instanceof Request.ClearGateChoice g) {
             b.writeByte(5);
             b.writeUUID(g.equipmentId());
+        } else if (r instanceof Request.Close) {
+            b.writeByte(6);
         } else {
             throw new IllegalArgumentException("unknown request " + r);
         }
@@ -70,6 +72,7 @@ public final class DashboardCodec {
             case 3: return new Request.RemoveCountry(b.readUtf(ID));
             case 4: return new Request.ResolveGate(b.readUUID(), b.readUtf(ID), b.readUtf(ID));
             case 5: return new Request.ClearGateChoice(b.readUUID());
+            case 6: return new Request.Close();
             default: throw new IllegalArgumentException("unknown request kind " + kind);
         }
     }

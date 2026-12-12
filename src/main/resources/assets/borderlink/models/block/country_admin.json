@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "borderlink:block/country_admin_top",
+    "side": "borderlink:block/country_admin_side",
+    "bottom": "borderlink:block/country_admin_bottom",
+    "particle": "borderlink:block/country_admin_side"
+  }
+}

@@ -118,6 +118,7 @@ public final class DashboardService {
     /** Execute one request. The caller sends the admin a fresh snapshot afterwards whatever the outcome. */
     public static Reply handle(BorderLinkData data, PresetCatalog presets, TerritoryService.Actor actor, Request request, long nowMillisUtc) {
         if (!actor.authorized()) return Reply.fail("borderlink.dash.err.unauthorized");
+        if (request instanceof Request.Close) return Reply.ok("borderlink.dash.ok.refreshed");
         if (request instanceof Request.Refresh) return Reply.ok("borderlink.dash.ok.refreshed");
         if (request instanceof Request.ApplyEdits r) return reply(TerritoryService.applyEdits(data, actor, r.revision(), r.edits(), nowMillisUtc), "borderlink.dash.ok.saved", String.valueOf(r.edits().size()));
         if (request instanceof Request.AddCountry r) {

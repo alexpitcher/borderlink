@@ -25,6 +25,7 @@ public final class Init {
         Items.REGISTER.register(modBus);
         BlockEntityTypes.REGISTER.register(modBus);
         CreativeModeTabs.REGISTER.register(modBus);
+        io.github.alexpitcher.borderlink.net.BorderLinkNet.register();
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, BorderLinkConfig.SPEC);
     }
 }

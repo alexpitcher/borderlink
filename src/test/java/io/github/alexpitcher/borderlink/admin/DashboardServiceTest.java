@@ -56,7 +56,7 @@ class DashboardServiceTest {
     void everyRequestIsRefusedForANonAdminAndChangesNothing() {
         List<Request> all = List.of(new Request.Refresh(), new Request.AddCountry(FR), new Request.RemoveCountry(FR),
                 new Request.ApplyEdits(0, List.of(new Edit.Add(FR, OW, new Rect(0, 0, 9, 9)))),
-                new Request.ResolveGate(UUID.randomUUID(), FR, UK), new Request.ClearGateChoice(UUID.randomUUID()));
+                new Request.ResolveGate(UUID.randomUUID(), FR, UK), new Request.ClearGateChoice(UUID.randomUUID()), new Request.Close());
         for (Request r : all) {
             var reply = DashboardService.handle(data, presets, player, r, NOW);
             assertFalse(reply.ok(), r.toString());

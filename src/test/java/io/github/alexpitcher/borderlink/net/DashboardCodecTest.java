@@ -26,7 +26,7 @@ class DashboardCodecTest {
         List<Request> all = List.of(new Request.Refresh(),
                 new Request.ApplyEdits(42, List.of(new Edit.Add("a:b", "minecraft:overworld", new Rect(-5, -6, 7, 8)), new Edit.Reshape("r3", new Rect(0, 0, 9, 9)), new Edit.Remove("r9"))),
                 new Request.AddCountry("borderlink:france"), new Request.RemoveCountry("borderlink:france"),
-                new Request.ResolveGate(id, "a:x", "a:y"), new Request.ClearGateChoice(id));
+                new Request.ResolveGate(id, "a:x", "a:y"), new Request.ClearGateChoice(id), new Request.Close());
         for (Request r : all) {
             FriendlyByteBuf b = buf();
             DashboardCodec.writeRequest(b, r);

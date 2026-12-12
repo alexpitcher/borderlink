@@ -57,7 +57,7 @@ class AssetValidationTest {
 
     @Test
     void blockstatesReferenceExistingModelsAndCoverEveryState() throws Exception {
-        for (String block : List.of("gate_door", "gate_reader", "passport_kiosk")) {
+        for (String block : List.of("gate_door", "gate_reader", "passport_kiosk", "country_admin")) {
             JsonObject variants = json("blockstates/" + block + ".json").getAsJsonObject("variants");
             assertFalse(variants.entrySet().isEmpty(), block + " has no variants");
             for (Map.Entry<String, JsonElement> e : variants.entrySet()) {
@@ -71,8 +71,29 @@ class AssetValidationTest {
     }
 
     @Test
+    void countryAdminTableIsComplete() throws Exception {
+        JsonObject model = json("models/block/country_admin.json");
+        assertEquals("minecraft:block/cube_bottom_top", model.get("parent").getAsString());
+        JsonObject textures = model.getAsJsonObject("textures");
+        for (String face : List.of("top", "side", "bottom", "particle")) {
+            var image = ImageIO.read(new java.io.ByteArrayInputStream(bytes("textures/" + name(textures.get(face).getAsString()) + ".png")));
+            assertNotNull(image, face + " texture");
+            assertEquals(32, image.getWidth());
+            assertEquals(32, image.getHeight());
+        }
+        try (InputStream in = AssetValidationTest.class.getResourceAsStream("/data/borderlink/loot_tables/blocks/country_admin.json")) {
+            assertNotNull(in, "the table must drop itself");
+            assertTrue(new String(in.readAllBytes(), StandardCharsets.UTF_8).contains("borderlink:country_admin"));
+        }
+        try (InputStream in = AssetValidationTest.class.getResourceAsStream("/data/minecraft/tags/blocks/mineable/pickaxe.json")) {
+            assertNotNull(in);
+            assertTrue(new String(in.readAllBytes(), StandardCharsets.UTF_8).contains("borderlink:country_admin"));
+        }
+    }
+
+    @Test
     void itemModelsResolve() throws Exception {
-        for (String item : List.of("gate_door", "gate_reader", "passport_kiosk", "passport")) {
+        for (String item : List.of("gate_door", "gate_reader", "passport_kiosk", "passport", "country_admin")) {
             JsonObject m = json("models/item/" + item + ".json");
             if (m.has("parent") && m.get("parent").getAsString().startsWith("borderlink:")) {
                 json("models/" + name(m.get("parent").getAsString()) + ".json");
