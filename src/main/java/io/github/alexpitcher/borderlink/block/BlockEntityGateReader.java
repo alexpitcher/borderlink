@@ -268,7 +268,7 @@ public final class BlockEntityGateReader extends BlockEntity {
             } else if (e instanceof Effect.RecordCrossing rc) {
                 recordCrossing(sl, data, rc);
             } else if (e instanceof Effect.TransactionEnded te) {
-                Init.LOGGER.info("[BorderLink] {} tx {} ended: {}", worldPosition.toShortString(), te.txId(), te.outcome());
+                Init.LOGGER.debug("[BorderLink] {} tx {} ended: {}", worldPosition.toShortString(), te.txId(), te.outcome());
             }
         }
     }

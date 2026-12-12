@@ -86,7 +86,7 @@ public final class BorderLinkData extends SavedData {
             NbtUtils.addCurrentDataVersion(root);
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             NbtIo.writeCompressed(root, bytes);
-            SafeFileIo.writeAtomic(file.toPath(), bytes.toByteArray());
+            SafeFileIo.writeAtomic(file.toPath(), bytes.toByteArray(), BorderLinkData::isReadable);
             setDirty(false);
         } catch (IOException e) {
             // Stay dirty so the next save retries; never lose the in-memory state.

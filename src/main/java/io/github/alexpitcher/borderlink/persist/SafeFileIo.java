@@ -28,6 +28,14 @@ public final class SafeFileIo {
     }
 
     public static void writeAtomic(Path target, byte[] data) throws IOException {
+        writeAtomic(target, data, b -> true);
+    }
+
+    /**
+     * @param validExisting decides whether the current file is worth keeping as the backup. A damaged current file
+     *                      must never replace a good backup, otherwise one bad write would destroy both copies.
+     */
+    public static void writeAtomic(Path target, byte[] data, Predicate<byte[]> validExisting) throws IOException {
         Files.createDirectories(target.toAbsolutePath().getParent());
         Path tmp = tmpOf(target);
         try (FileChannel ch = FileChannel.open(tmp, StandardOpenOption.CREATE, StandardOpenOption.WRITE,
@@ -35,7 +43,7 @@ public final class SafeFileIo {
             ch.write(java.nio.ByteBuffer.wrap(data));
             ch.force(true);
         }
-        if (Files.exists(target)) {
+        if (Files.exists(target) && tryRead(target, validExisting).isPresent()) {
             // Keep the last complete version. Copy (not move) so a crash right here still leaves `target` intact.
             Files.copy(target, backupOf(target), StandardCopyOption.REPLACE_EXISTING);
         }
