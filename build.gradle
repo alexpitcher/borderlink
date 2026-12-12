@@ -52,6 +52,8 @@ minecraft {
 
         client {
             property 'forge.enabledGameTestNamespaces', mod_id
+            // Dev-only screenshot harness (src/gametest/.../dev): ./gradlew runClient -Pscreenshots
+            if (project.hasProperty('screenshots')) property 'borderlink.screenshots', 'true'
         }
 
         server {

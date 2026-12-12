@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, unit tests, in-world GameTests (Java 17, Forge 1.20.1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # Refuses a tampered gradle-wrapper.jar before it is executed.
+      - uses: gradle/actions/wrapper-validation@v4
+
+      # The build is pinned to Java 17 (Forge 1.20.1); the Gradle toolchain resolves it, setup-java provides the host JDK.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and run unit tests
+        run: ./gradlew build --stacktrace
+
+      # Boots a real headless Forge server, loads the mod and runs every @GameTest. Exits non-zero on any failure.
+      - name: In-world GameTests
+        run: ./gradlew runGameTestServer --stacktrace
+
+      - name: Check generated assets are reproducible
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 scripts/gen_textures.py
+          python3 scripts/gen_test_structures.py
+          git diff --exit-code -- src/main/resources/assets/borderlink/textures src/gametest/resources
+
+      - name: Upload reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            build/reports
+            build/test-results
+            run-gametest/logs
+          if-no-files-found: ignore
