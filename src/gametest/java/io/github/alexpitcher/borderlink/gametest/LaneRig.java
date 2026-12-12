@@ -52,6 +52,7 @@ final class LaneRig {
         this.width = width;
         this.data = BorderLinkData.get(h.getLevel().getServer());
         data.setDefinitions(ExampleData.load().definitions());
+        clearTestVolume(h);
         if (shift != 0) { // shifted lanes leave the template's floor: lay our own
             for (int a = -4; a <= 6; a++) for (int l = -2; l <= width + 1; l++) h.setBlock(rel(a, l).below(), net.minecraft.world.level.block.Blocks.STONE);
         }
@@ -64,6 +65,26 @@ final class LaneRig {
                 .setValue(BlockGateReader.FACING, facing).setValue(BlockGateReader.DOORS_LEFT, true)
                 .setValue(BlockGateReader.WIDTH, width));
         if (checkpointId != null) reader().bind(checkpointId);
+    }
+
+    /**
+     * The "empty" template only contains a floor, so the air above it is whatever the world had. CI has twice shown stray
+     * blocks (gravel) in a lane's chamber cell, which puts the lane out of service ("obstructed") and fails an unrelated
+     * test. Enforce the precondition explicitly instead of trusting the world, and say so in the log if it ever matters.
+     */
+    static void clearTestVolume(GameTestHelper h) {
+        java.util.Map<String, Integer> removed = new java.util.TreeMap<>();
+        for (int x = 0; x <= 10; x++) for (int z = 0; z <= 10; z++) for (int y = Y; y <= Y + 5; y++) {
+            BlockPos p = new BlockPos(x, y, z);
+            var st = h.getBlockState(p);
+            if (!st.isAir()) {
+                removed.merge(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock()).toString(), 1, Integer::sum);
+                h.setBlock(p, net.minecraft.world.level.block.Blocks.AIR);
+            }
+        }
+        if (!removed.isEmpty()) {
+            io.github.alexpitcher.borderlink.Init.LOGGER.warn("[GameTest] cleared stray blocks from the test volume at {}: {}", h.absolutePos(BlockPos.ZERO).toShortString(), removed);
+        }
     }
 
     /** Relative block position for lane coordinates. */
