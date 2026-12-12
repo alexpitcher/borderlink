@@ -7,7 +7,13 @@ import io.github.alexpitcher.borderlink.core.territory.Assignment;
 import io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes;
 import io.github.alexpitcher.borderlink.core.territory.Equipment;
 import io.github.alexpitcher.borderlink.persist.BorderLinkData;
+import io.github.alexpitcher.borderlink.core.model.Look;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -18,6 +24,9 @@ public final class BlockEntityPassportKiosk extends BlockEntity {
     /** A hand-bound issuing country (command). Empty means "the country this kiosk stands in", derived from the territory map. */
     private String countryId = "";
     private UUID equipmentId;
+    /** The issuing country's presentation shown on the screen (null: not in service). Synced to clients. */
+    private Look look;
+    private long stampSeen = -1;
 
     public BlockEntityPassportKiosk(BlockPos pos, BlockState state) {
         super(BlockEntityTypes.PASSPORT_KIOSK.get(), pos, state);
@@ -28,6 +37,7 @@ public final class BlockEntityPassportKiosk extends BlockEntity {
 
     public void bind(String id) {
         countryId = id == null ? "" : id;
+        stampSeen = -1;       // re-read the country on the next tick
         setChanged();
     }
 
@@ -48,6 +58,51 @@ public final class BlockEntityPassportKiosk extends BlockEntity {
     public String effectiveCountryId(ServerLevel sl) {
         if (!countryId.isEmpty()) return countryId;
         return assignment(sl) instanceof Assignment.Home h ? h.country() : "";
+    }
+
+    /**
+     * Server tick (a few times a second): keep the screen in step with the territory map and the country's configuration. One
+     * stamp comparison unless something changed; a changed country is sent to nearby clients.
+     */
+    public static void serverTick(Level level, BlockPos pos, BlockState state, BlockEntityPassportKiosk be) {
+        if (!(level instanceof ServerLevel sl) || sl.getGameTime() % 10 != Math.floorMod(be.worldPosition.hashCode(), 10)) return;   // staggered so kiosks do not all check on the same tick
+        BorderLinkData data = BorderLinkData.get(sl.getServer());
+        long stamp = data.territory().stamp();
+        if (stamp == be.stampSeen) return;
+        be.stampSeen = stamp;
+        be.refreshLook(sl, data);
+    }
+
+    void refreshLook(ServerLevel sl, BorderLinkData data) {
+        Look next = data.definitions().country(effectiveCountryId(sl)).map(Look::of).orElse(null);
+        if (!Objects.equals(next, look)) {
+            look = next;
+            setChanged();
+            sl.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
+    /** The issuing country's presentation, or null when this kiosk is not inside any country. */
+    public Look displayLook() { return look; }
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        CompoundTag t = new CompoundTag();
+        if (look != null) t.put("look", LookNbt.write(look));
+        return t;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
+
+    @Override
+    public void onDataPacket(net.minecraft.network.Connection net, ClientboundBlockEntityDataPacket pkt) {
+        if (pkt.getTag() != null) handleUpdateTag(pkt.getTag());
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag t) {
+        look = t.contains("look") ? LookNbt.read(t.getCompound("look")) : null;
     }
 
     @Override

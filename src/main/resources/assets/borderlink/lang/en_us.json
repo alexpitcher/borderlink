@@ -175,5 +175,8 @@
   "borderlink.dash.err.too_many_admins": "This country already has the maximum number of administrators.",
   "borderlink.dash.err.already_admin": "%s is already an administrator.",
   "borderlink.dash.err.not_admin": "That player is not an administrator of this country.",
-  "borderlink.dash.err.unknown_player": "That player is not online."
+  "borderlink.dash.err.unknown_player": "That player is not online.",
+  "borderlink.display.kiosk_title": "Passport kiosk",
+  "borderlink.display.kiosk_ready": "Passport office: use this kiosk to receive your passport.",
+  "borderlink.display.kiosk_unassigned": "Out of service: not inside any country."
 }

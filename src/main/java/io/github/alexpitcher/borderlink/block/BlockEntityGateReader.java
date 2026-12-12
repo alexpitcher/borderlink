@@ -22,6 +22,7 @@ import io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes;
 import io.github.alexpitcher.borderlink.core.territory.Equipment;
 import io.github.alexpitcher.borderlink.core.model.Checkpoint;
 import io.github.alexpitcher.borderlink.core.model.Country;
+import io.github.alexpitcher.borderlink.core.model.Look;
 import io.github.alexpitcher.borderlink.core.model.CrossingRecord;
 import io.github.alexpitcher.borderlink.core.policy.Decision;
 import io.github.alexpitcher.borderlink.core.policy.DenialReason;
@@ -86,6 +87,8 @@ public final class BlockEntityGateReader extends BlockEntity {
     private String laneProblem = "";
     private LaneAssembler.Lane lane;
     private String syncKey = Status.READY, syncPhase = GatePhase.IDLE.name(), syncTitle = "";
+    /** How the governing country presents itself on this gate's display (null: not governed, so the generic display). Synced. */
+    private Look syncLook;
     private List<String> syncArgs = List.of();
 
     public BlockEntityGateReader(BlockPos pos, BlockState state) {
@@ -489,8 +492,10 @@ public final class BlockEntityGateReader extends BlockEntity {
         String title = level instanceof ServerLevel sl
                 ? BorderLinkData.get(sl.getServer()).definitions().checkpoint(checkpointId).map(Checkpoint::displayName).orElse("") : "";
         String phase = machine.phase().name();
+        Look look = level instanceof ServerLevel sl2 ? lookFor(BorderLinkData.get(sl2.getServer())) : null;
         if (!machine.statusKey().equals(syncKey) || !machine.statusArgs().equals(syncArgs) || !phase.equals(syncPhase)
-                || !title.equals(syncTitle)) {
+                || !title.equals(syncTitle) || !Objects.equals(look, syncLook)) {
+            syncLook = look;
             syncKey = machine.statusKey();
             syncArgs = machine.statusArgs();
             syncPhase = phase;
@@ -499,9 +504,19 @@ public final class BlockEntityGateReader extends BlockEntity {
         }
     }
 
+    /**
+     * The country whose authority runs this gate presents itself on the display: its checkpoint's authority, whether the
+     * checkpoint was generated from the map or bound by hand. An unbound gate shows the generic display.
+     */
+    private Look lookFor(BorderLinkData data) {
+        return data.definitions().checkpoint(checkpointId)
+                .flatMap(cp -> data.definitions().country(cp.authorityCountryId())).map(Look::of).orElse(null);
+    }
+
     @Override
     public CompoundTag getUpdateTag() {
         CompoundTag t = new CompoundTag();
+        if (syncLook != null) t.put("look", LookNbt.write(syncLook));
         t.putString("status", syncKey);
         t.putString("phase", syncPhase);
         t.putString("title", syncTitle);
@@ -525,6 +540,9 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     public String displayTitle() { return syncTitle; }
 
+    /** The governing country's presentation, or null for the generic display. */
+    public Look displayLook() { return syncLook; }
+
     /**
      * Incremental updates (sent whenever the status changes) arrive here. Forge's default routes them to
      * {@code load()}, which only understands the persisted format, so the live display would never change after
@@ -538,6 +556,7 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     @Override
     public void handleUpdateTag(CompoundTag t) {
+        syncLook = t.contains("look") ? LookNbt.read(t.getCompound("look")) : null;
         syncKey = t.getString("status").isEmpty() ? Status.READY : t.getString("status");
         syncPhase = t.getString("phase");
         syncTitle = t.getString("title");

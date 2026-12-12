@@ -22,6 +22,7 @@ public final class InitClient {
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             BlockEntityRenderers.register(BlockEntityTypes.GATE_READER.get(), RenderGateReader::new);
+            BlockEntityRenderers.register(BlockEntityTypes.PASSPORT_KIOSK.get(), io.github.alexpitcher.borderlink.render.RenderPassportKiosk::new);
             BlockEntityRenderers.register(BlockEntityTypes.GATE_DOOR.get(), RenderGateDoor::new);
         });
     }

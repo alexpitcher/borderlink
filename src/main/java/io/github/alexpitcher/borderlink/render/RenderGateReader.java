@@ -10,6 +10,7 @@ import io.github.alexpitcher.borderlink.client.ReaderDisplay;
 import io.github.alexpitcher.borderlink.client.ReaderGeometry;
 import io.github.alexpitcher.borderlink.client.TerminalText;
 import io.github.alexpitcher.borderlink.config.BorderLinkConfig;
+import io.github.alexpitcher.borderlink.core.model.Look;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -50,7 +51,9 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
     public void render(BlockEntityGateReader be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Direction facing = be.getBlockState().getValue(BlockGateReader.FACING);
         ReaderDisplay.View view = ReaderDisplay.classify(be.displayKey(), be.displayPhase());
-        List<String> langs = BorderLinkConfig.terminalLanguages();
+        Look look = be.displayLook();
+        // The governing country's languages (French-first for a French gate); an ungoverned gate uses the server's default.
+        List<String> langs = look != null ? look.terminalLanguages() : BorderLinkConfig.terminalLanguages();
 
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
@@ -90,7 +93,15 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
         // header: checkpoint display name, or the generic header in the first language
         String header = be.displayTitle().isEmpty()
                 ? TerminalText.INSTANCE.translate(langs.get(0), "borderlink.display.header", List.of()) : be.displayTitle();
-        drawFitted(pose, buffers, font.plainSubstrByWidth(header, 150), 3, 1.6F, W - 6, 0.75F, 0xFFC8D2D8, 1.0F);
+        float headerW = W - 6;
+        if (look != null) {                                                                                   // the governing country: flag + colour rule
+            px = buffers.getBuffer(RenderType.text(PIXEL));   // switching render types ended the previous batch: take a fresh consumer
+            float fw = 14, fh = 9;
+            DisplayPlane.flag(px, m, look.flag(), W - 3 - fw, 0.2F, fw, fh - 0.4F, 0.35F, LightTexture.FULL_BRIGHT);
+            rect(px, m, 0, H - 1.6F, W, H, 0.3F, 0xFF000000 | look.colour(), LightTexture.FULL_BRIGHT);        // national colour edge
+            headerW = W - 6 - fw - 2;
+        }
+        drawFitted(pose, buffers, font.plainSubstrByWidth(header, (int) (headerW / 0.75F)), 3, 1.6F, headerW, 0.75F, 0xFFC8D2D8, 1.0F);
 
         // body text
         float tx = 3 + iconSize + 4, tw = W - tx - 3, ty = 13.5F, th = H - ty - 2;

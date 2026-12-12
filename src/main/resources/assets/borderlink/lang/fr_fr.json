@@ -175,5 +175,8 @@
   "borderlink.dash.err.too_many_admins": "Ce pays a déjà le nombre maximal d’administrateurs.",
   "borderlink.dash.err.already_admin": "%s est déjà administrateur.",
   "borderlink.dash.err.not_admin": "Ce joueur n’est pas administrateur de ce pays.",
-  "borderlink.dash.err.unknown_player": "Ce joueur n’est pas en ligne."
+  "borderlink.dash.err.unknown_player": "Ce joueur n’est pas en ligne.",
+  "borderlink.display.kiosk_title": "Borne passeport",
+  "borderlink.display.kiosk_ready": "Bureau des passeports : utilisez cette borne pour recevoir votre passeport.",
+  "borderlink.display.kiosk_unassigned": "Hors service : en dehors de tout pays."
 }

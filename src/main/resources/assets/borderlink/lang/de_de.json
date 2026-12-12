@@ -175,5 +175,8 @@
   "borderlink.dash.err.too_many_admins": "Dieses Land hat bereits die maximale Anzahl Administratoren.",
   "borderlink.dash.err.already_admin": "%s ist bereits Administrator.",
   "borderlink.dash.err.not_admin": "Dieser Spieler ist kein Administrator dieses Landes.",
-  "borderlink.dash.err.unknown_player": "Dieser Spieler ist nicht online."
+  "borderlink.dash.err.unknown_player": "Dieser Spieler ist nicht online.",
+  "borderlink.display.kiosk_title": "Passautomat",
+  "borderlink.display.kiosk_ready": "Passstelle: Hier erhältst du deinen Pass.",
+  "borderlink.display.kiosk_unassigned": "Außer Betrieb: nicht in einem Land."
 }
