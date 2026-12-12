@@ -252,7 +252,10 @@ public final class BlockEntityGateReader extends BlockEntity {
             m.setEmergency(now, powered);
         }
 
-        if (m.hasActiveTransaction() && contextChanged(BorderLinkData.get(sl.getServer()))) abortTransaction(sl, "definitions changed");
+        if (m.hasActiveTransaction()) {
+            String changed = contextChange(BorderLinkData.get(sl.getServer()));
+            if (changed != null) abortTransaction(sl, "definitions changed: " + changed);
+        }
         if (!m.hasActiveTransaction()) txContext = null;
         m.tick(now, observe(sl, m));
         applyEffects(sl);
@@ -314,13 +317,20 @@ public final class BlockEntityGateReader extends BlockEntity {
         return from == null || to == null ? null : new TxContext(cp, from, to);
     }
 
-    /** True if the definitions this transaction was accepted under have since changed. */
-    private boolean contextChanged(BorderLinkData data) {
-        if (txContext == null) return true;
+    /** What, if anything, differs from the definitions this transaction was accepted under (null = nothing). */
+    private String contextChange(BorderLinkData data) {
+        if (txContext == null) return "no context was captured";
         var d = data.definitions();
-        return !d.checkpoint(txContext.checkpoint().id()).map(txContext.checkpoint()::equals).orElse(false)
-                || !d.country(txContext.from().id()).map(txContext.from()::equals).orElse(false)
-                || !d.country(txContext.to().id()).map(txContext.to()::equals).orElse(false);
+        var cpOld = txContext.checkpoint();
+        var cp = d.checkpoint(cpOld.id()).orElse(null);
+        if (cp == null) return "checkpoint " + cpOld.id() + " is gone";
+        if (!cp.equals(cpOld)) return "checkpoint " + cpOld.id() + " was edited";
+        for (var old : List.of(txContext.from(), txContext.to())) {
+            var now = d.country(old.id()).orElse(null);
+            if (now == null) return "country " + old.id() + " is gone";
+            if (!now.equals(old)) return "country " + old.id() + " was edited";
+        }
+        return null;
     }
 
     /** Recovery of persisted state must precede any other use of the machine, including a tap before the first tick. */

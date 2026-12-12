@@ -38,7 +38,7 @@ public class TerritoryGameTests {
     private static final String BOR = "borderlink_example:borealis";
     private static final String BOR_TO_AUR = "borderlink_example:borealis_to_aurelia";
     private static final int T = 900;
-    private static final TerritoryService.Actor ADMIN = new TerritoryService.Actor(new UUID(1, 2), "test-admin", true);
+    static final TerritoryService.Actor ADMIN = new TerritoryService.Actor(new UUID(1, 2), "test-admin", true);
 
     // ------------------------------------------------------------------ helpers
 
@@ -46,7 +46,7 @@ public class TerritoryGameTests {
      * The local GameTest world persists between runs (CI's is fresh), so regions and equipment left at these coordinates by an
      * earlier run would collide with this one. Every test starts by forgetting everything inside its own footprint.
      */
-    private static LaneRig rig(GameTestHelper h, Direction dir, int width, String checkpoint) {
+    static LaneRig rig(GameTestHelper h, Direction dir, int width, String checkpoint) {
         var data = io.github.alexpitcher.borderlink.persist.BorderLinkData.get(h.getLevel().getServer());
         BlockPos lo = h.absolutePos(new BlockPos(0, 0, 0));
         BlockPos hi = h.absolutePos(new BlockPos(10, 10, 10));
@@ -70,13 +70,13 @@ public class TerritoryGameTests {
     }
 
     /** Zone covering lane columns a1..a2 (along travel) and l -3..3, in absolute coordinates. */
-    private static Rect zone(GameTestHelper h, LaneRig lane, int a1, int a2) {
+    static Rect zone(GameTestHelper h, LaneRig lane, int a1, int a2) {
         BlockPos p = h.absolutePos(lane.rel(a1, -3));
         BlockPos q = h.absolutePos(lane.rel(a2, 3));
         return Rect.ofCorners(p.getX(), p.getZ(), q.getX(), q.getZ());
     }
 
-    private static String dim(GameTestHelper h) { return EquipmentSync.dimensionOf(h.getLevel()); }
+    static String dim(GameTestHelper h) { return EquipmentSync.dimensionOf(h.getLevel()); }
 
     private static void edit(GameTestHelper h, LaneRig lane, Edit... edits) {
         var r = TerritoryService.applyEdits(lane.data, ADMIN, lane.data.territory().map().revision(), List.of(edits), 1L);

@@ -104,7 +104,7 @@ public final class DashboardSessions {
         BorderLinkNet.send(player, new DashboardMessage(DashboardMessage.Kind.CLOSE, Optional.empty(), Optional.of(Reply.fail(key))));
     }
 
-    static DashboardSnapshot snapshotFor(ServerPlayer player) {
+    public static DashboardSnapshot snapshotFor(ServerPlayer player) {
         var server = player.getServer();
         BorderLinkData data = BorderLinkData.get(server);
         return DashboardService.snapshot(data, BorderLinkServices.presets(), EquipmentSync.dimensionOf(player.serverLevel()),
