@@ -417,6 +417,17 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     public String displayTitle() { return syncTitle; }
 
+    /**
+     * Incremental updates (sent whenever the status changes) arrive here. Forge's default routes them to
+     * {@code load()}, which only understands the persisted format, so the live display would never change after
+     * the chunk was first sent; route them to {@link #handleUpdateTag} like a chunk-load update.
+     */
+    @Override
+    public void onDataPacket(net.minecraft.network.Connection net, ClientboundBlockEntityDataPacket pkt) {
+        CompoundTag tag = pkt.getTag();
+        if (tag != null) handleUpdateTag(tag);
+    }
+
     @Override
     public void handleUpdateTag(CompoundTag t) {
         syncKey = t.getString("status").isEmpty() ? Status.READY : t.getString("status");

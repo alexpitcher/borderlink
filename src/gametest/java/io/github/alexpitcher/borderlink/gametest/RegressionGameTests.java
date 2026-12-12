@@ -243,7 +243,34 @@ public class RegressionGameTests {
                 .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.OPEN) h.fail("exit should open across the chunk boundary, " + lane.dbg()); })
                 .thenExecute(() -> lane.moveTo(p, 3, 0))
                 .thenWaitUntil(() -> { if (lane.crossingsOf(p) != 1) h.fail("crossing recorded"); })
-                .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.CLOSED || lane.entry() != DoorPhase.CLOSED) h.fail("doors close again"); })
+                .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.CLOSED || lane.entry() != DoorPhase.CLOSED) h.fail("doors close again, " + lane.dbg(p)); })
+                .thenSucceed();
+    }
+
+    /**
+     * Found while producing the visuals: incremental block-entity updates are applied on the client via
+     * {@code onDataPacket}, which Forge routes to {@code load()} by default, so the reader's live display never changed
+     * after the first chunk send. The packet must reach the display fields.
+     *
+     * <p>Own batch: when run in parallel with the crossing tests two of those failed deterministically (door stuck
+     * OPENING / timed_out) although this test touches no shared state that was identified; the cause of the
+     * interference was not found, so it is isolated rather than explained.
+     */
+    @GameTest(template = "empty", timeoutTicks = T, batch = "live-status")
+    public static void liveStatusUpdatePacketReachesTheClientDisplay(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        h.startSequence()
+                .thenExecute(() -> lane.tap(lane.player()))
+                .thenWaitUntil(() -> {
+                    var server = lane.reader();
+                    if (server.displayKey().equals("borderlink.status.ready")) h.fail("server status did not leave ready after a tap");
+                    var packet = net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(server);
+                    var clientSide = new io.github.alexpitcher.borderlink.block.BlockEntityGateReader(server.getBlockPos(), server.getBlockState());
+                    clientSide.onDataPacket(null, packet);
+                    if (!clientSide.displayKey().equals(server.displayKey())) h.fail("client display key " + clientSide.displayKey() + " != server " + server.displayKey());
+                    if (!clientSide.displayPhase().equals(server.displayPhase())) h.fail("client display phase not updated");
+                    if (clientSide.displayTitle().isEmpty()) h.fail("client display lost the checkpoint title");
+                })
                 .thenSucceed();
     }
 }
