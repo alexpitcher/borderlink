@@ -9,7 +9,9 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
@@ -19,35 +21,47 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * One door leaf of a gate lane, following MTR's fare-barrier conventions: a single block class with {@code FACING}
- * (the lane's direction of travel) and a state property, a 2px bar at 7..9 across the cell, 24px (1.5 block) high,
- * and a hinge post when open.
+ * One door cell of a gate lane, following MTR's fare-barrier conventions: a single block class with {@code FACING}
+ * (the lane's direction of travel) and a state property, a 2px bar at 7..9 across the cell, 24px (1.5 block) high.
+ * The model is a pair of slim side housings; the two glass leaves are drawn (and animated) by the client renderer
+ * from the synchronised {@code PHASE}. When open, only the two housings collide, leaving a 12px clear opening.
  *
  * <p>The door has no logic of its own: the {@link BlockEntityGateReader} that owns the lane sets the phase. Only
  * the completion of a transition (OPENING -> OPEN, CLOSING -> CLOSED) is scheduled here with a block tick, so a
  * door can never be left mid-transition (solid) if its controller is gone or the chunk reloads.
  */
-public final class BlockGateDoor extends Block {
+public final class BlockGateDoor extends Block implements EntityBlock {
 
     public static final DirectionProperty FACING = net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
     public static final EnumProperty<DoorPhase> PHASE = EnumProperty.create("phase", DoorPhase.class);
 
     private static final double H = 24;
     /** Boxes are authored for FACING=NORTH (x/z in 1/16 blocks) and rotated clockwise per direction, exactly as the blockstate rotates the model. */
-    private static final VoxelShape[] PANEL = rotations(0, 7, 16, 9);
-    private static final VoxelShape[] POST = rotations(0, 6, 2, 10);
+    private static final VoxelShape[] PANEL = rotations(new double[][]{{0, 7, 16, 9}});
+    /** The two side housings (x0..2 and x14..16, z2.5..15): all that remains solid while the leaves are folded away. */
+    private static final VoxelShape[] POST = rotations(new double[][]{{0, 2.5, 2, 15}, {14, 2.5, 16, 15}});
+    private static final VoxelShape[] OUTLINE = rotations(new double[][]{{0, 7, 16, 9}, {0, 2.5, 2, 15}, {14, 2.5, 16, 15}});
 
-    private static VoxelShape[] rotations(double minX, double minZ, double maxX, double maxZ) {
+    /** The {@code BlockGateDoor.PANEL} etc. shape for each facing, exposed so tests assert the exact collision per phase. */
+    public static VoxelShape collision(Direction facing, boolean open) {
+        return (open ? POST : PANEL)[facing.get2DDataValue()];
+    }
+
+    private static VoxelShape[] rotations(double[][] boxes) {
         VoxelShape[] out = new VoxelShape[4]; // index = Direction#get2DDataValue (S, W, N, E)
         Direction[] order = {Direction.SOUTH, Direction.WEST, Direction.NORTH, Direction.EAST};
         for (int i = 0; i < 4; i++) {
             int quarterTurns = switch (order[i]) { case NORTH -> 0; case EAST -> 1; case SOUTH -> 2; default -> 3; };
-            double x0 = minX, z0 = minZ, x1 = maxX, z1 = maxZ;
-            for (int q = 0; q < quarterTurns; q++) { // (x,z) -> (16-z, x)
-                double nx0 = 16 - z1, nx1 = 16 - z0, nz0 = x0, nz1 = x1;
-                x0 = nx0; x1 = nx1; z0 = nz0; z1 = nz1;
+            VoxelShape shape = Shapes.empty();
+            for (double[] b : boxes) {
+                double x0 = b[0], z0 = b[1], x1 = b[2], z1 = b[3];
+                for (int q = 0; q < quarterTurns; q++) { // (x,z) -> (16-z, x)
+                    double nx0 = 16 - z1, nx1 = 16 - z0, nz0 = x0, nz1 = x1;
+                    x0 = nx0; x1 = nx1; z0 = nz0; z1 = nz1;
+                }
+                shape = Shapes.or(shape, Block.box(x0, 0, z0, x1, H, z1));
             }
-            out[order[i].get2DDataValue()] = Block.box(x0, 0, z0, x1, H, z1);
+            out[order[i].get2DDataValue()] = shape;
         }
         return out;
     }
@@ -84,8 +98,8 @@ public final class BlockGateDoor extends Block {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        // Selection/outline always shows the whole leaf so an open door can still be targeted and broken.
-        return PANEL[state.getValue(FACING).get2DDataValue()];
+        // Selection/outline always includes the leaf line so an open door can still be targeted and broken.
+        return OUTLINE[state.getValue(FACING).get2DDataValue()];
     }
 
     @Override
@@ -101,6 +115,11 @@ public final class BlockGateDoor extends Block {
     @Override
     public boolean useShapeForLightOcclusion(BlockState state) {
         return false;
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new BlockEntityGateDoor(pos, state);
     }
 
     @Override

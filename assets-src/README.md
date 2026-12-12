@@ -1,0 +1,39 @@
+# Editable asset sources
+
+`blockbench/*.bbmodel` are the **source of truth** for BorderLink's equipment models: geometry, per-face UVs and the
+embedded texture sheet. Open them in [Blockbench](https://www.blockbench.net/) (Java Block/Item format), edit, save.
+
+| File | Runtime models cut from it (`assets/borderlink/models/block/`) | Texture |
+|---|---|---|
+| `gate.bbmodel` | `gate_door` (static housings), `gate_door_display` (item/GUI: housings + leaves), `gate_leaf_l`, `gate_leaf_r` (animated by the client renderer), `gate_indicator_open/closed/moving` (lit lenses) | `textures/block/gate.png` (256²) |
+| `reader.bbmodel` | `gate_reader` | `textures/block/reader.png` (128²) |
+| `kiosk.bbmodel` | `passport_kiosk` | `textures/block/kiosk.png` (128²) |
+
+Element names are `group/part` (e.g. `housing_l/post`, `leaf_r/pane`, `head/glass`); each runtime model is a set of name
+patterns listed under `borderlink.outputs` in the `.bbmodel`. Keep names stable: the exporter and renderer rely on them.
+
+## Workflow
+
+```
+# edit assets-src/blockbench/<name>.bbmodel in Blockbench, save, then:
+python3 scripts/export_assets.py            # writes models + textures (stdlib only, deterministic, byte-exact)
+python3 scripts/export_assets.py --check    # what CI runs: fails if the runtime files differ from the sources
+./gradlew test                              # AssetValidationTest: references, UV bounds, texture sizes, renderer contracts
+./gradlew runClient -Pscreenshots           # real-client screenshots into run/screenshots (see docs/guides/testing.md)
+```
+
+Contracts you must keep when editing (checked by `AssetValidationTest`): the reader's `head/glass` element, its tilt and
+pivot (`client/ReaderGeometry.java`); the leaf hinge at x=1 / x=15, z=8 (`render/RenderGateDoor.java`); door housings
+within x0–2 / x14–16, z2.5–15 (`block/BlockGateDoor.java` collision). Changing those means changing the Java too.
+
+## Authoring from code (`scripts/author_assets.py`)
+
+The initial models and textures were written as code (`scripts/author/`, needs Pillow) so they are reviewable and
+reproducible. Running `python3 scripts/author_assets.py` **overwrites** the `.bbmodel` files and `screen/icons.png`; it is
+a bootstrap/regeneration tool, not part of CI, and anything edited by hand in Blockbench is lost if you run it.
+
+## Not verified
+
+The `.bbmodel` files follow the Blockbench 4.x Java-block schema as written by hand from its documented structure; they have
+**not been opened in the Blockbench application** in this environment (no GUI/Blockbench available). The runtime export
+derived from them is what was verified in game. If Blockbench rejects a file, that is a bug to fix in `scripts/author/model.py`.

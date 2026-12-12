@@ -38,12 +38,15 @@ jobs:
       - name: In-world GameTests
         run: ./gradlew runGameTestServer --stacktrace
 
-      - name: Check generated assets are reproducible
+      # Production assets are PRESERVED, not regenerated: the committed Blockbench sources are the source of truth and
+      # the runtime models/textures must be exactly what the (stdlib-only, deterministic) exporter produces from them.
+      - name: Runtime assets match the Blockbench sources
+        run: python3 scripts/export_assets.py --check
+
+      - name: GameTest structure templates are reproducible
         run: |
-          python3 -m pip install --quiet pillow
-          python3 scripts/gen_textures.py
           python3 scripts/gen_test_structures.py
-          git diff --exit-code -- src/main/resources/assets/borderlink/textures src/gametest/resources
+          git diff --exit-code -- src/gametest/resources
 
       - name: Upload reports on failure
         if: failure()

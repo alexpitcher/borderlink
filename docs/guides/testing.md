@@ -25,3 +25,16 @@ Deliberately breaking the controller's recovery call and the exit-cell guard eac
 2. As op: `/borderlink example import`, build a lane (door, 2-cell chamber, door; reader beside the first door), `/borderlink bind gate <readerPos> borderlink_example:borealis_to_aurelia`, place a kiosk and `/borderlink bind kiosk <pos> borderlink_example:borealis`.
 3. A uses the kiosk, taps the reader, walks through. B watches from the side: both must see identical door states. `/borderlink crossings` shows exactly one record.
 4. Repeat while B tries to follow A in (must be refused), while A logs out in the chamber (lane must recover), and after restarting the server mid-check.
+
+
+## Visual assets and screenshots (issue #3)
+
+1. `python3 scripts/export_assets.py --check` — runtime models/textures equal the export of `assets-src/blockbench/*.bbmodel` (CI runs this; stdlib only).
+2. `./gradlew test` — includes `AssetValidationTest` (model/blockstate references, UV bounds, texture sizes, hinge/glass contracts) and the display-string checks in `LangCompletenessTest`.
+3. `./gradlew runGameTestServer` — includes door collision per phase/direction and the 0.7-block corridor test.
+4. Real-client screenshots (software GL under Xvfb, 1280×720; needs `run/options.txt` with `onboardAccessibility:false`):
+   ```
+   LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.3 MESA_GLSL_VERSION_OVERRIDE=430 \
+     xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pscreenshots
+   ```
+   The dev-only `ScreenshotHarness` (gametest source set, never shipped) builds a lane in a flat creative world and drives the **real** state machine for the idle/approved/denied/out-of-service scenes, slows the door to 80 ticks for the opening sequence, spawns a NoAI villager for player scale, and *forces* some display states onto the client block entity for the `50_…55_` gallery (labelled as such). Output: `run/screenshots/*.png` (copied to `docs/evidence/visuals/`). `00_warmup` is a throw-away first frame.

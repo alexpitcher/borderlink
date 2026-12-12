@@ -113,7 +113,7 @@ public class SafetyGameTests {
                 .thenExecute(() -> { lane.moveTo(p, -1, 0); lane.data.passports().revoke(id, h.getLevel().getGameTime(), "revoked mid-transaction"); })
                 .thenWaitUntil(() -> { if (lane.reader().phase() != GatePhase.RETURN_OPEN) h.fail("expected a refusal, " + lane.dbg(p)); })
                 .thenExecute(() -> {
-                    if (!lane.reader().displayKey().equals("borderlink.denial.document_revoked")) h.fail("reason should be revoked, was " + lane.reader().displayKey());
+                    if (!lane.reader().displayKey().equals("borderlink.denial.document_revoked")) h.fail("reason should be revoked, was " + lane.reader().displayKey() + " " + lane.dbg(p));
                     if (lane.exit() == DoorPhase.OPEN) h.fail("exit must stay closed");
                 })
                 .thenSucceed();
@@ -186,6 +186,28 @@ public class SafetyGameTests {
                 boolean blocksCentre = !shape.isEmpty() && shape.toAabbs().stream().anyMatch(b -> b.intersects(centre));
                 if (ph.passable() == blocksCentre) h.fail(d + "/" + ph + ": passable=" + ph.passable() + " but centre blocked=" + blocksCentre);
                 if (!ph.passable() && shape.max(Direction.Axis.Y) < 1.49) h.fail(d + "/" + ph + ": leaf must be 24px (1.5 blocks) high");
+            }
+        }
+        h.succeed();
+    }
+
+    /** The visual redesign narrowed the open leaf line to two slim housings: a 0.7-block corridor must stay clear, in every direction. */
+    @GameTest(template = "empty", timeoutTicks = T, batch = "door-shapes")
+    public static void openDoorKeepsACorridorWiderThanAPlayerInAllDirections(GameTestHelper h) {
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            boolean alongX = d.getAxis() == Direction.Axis.X; // lateral axis is z when the lane runs along x
+            AABB corridor = alongX ? new AABB(0, 0, 0.15, 1, 1.8, 0.85) : new AABB(0.15, 0, 0, 0.85, 1.8, 1);
+            for (DoorPhase ph : DoorPhase.values()) {
+                BlockState s = Blocks.GATE_DOOR.get().defaultBlockState().setValue(BlockGateDoor.FACING, d).setValue(BlockGateDoor.PHASE, ph);
+                var shape = s.getCollisionShape(h.getLevel(), BlockPos.ZERO);
+                boolean intrudes = shape.toAabbs().stream().anyMatch(b -> b.intersects(corridor));
+                if (ph.passable() && intrudes) h.fail(d + "/" + ph + ": open door intrudes into the 0.7-block walking corridor");
+                if (!ph.passable() && !intrudes) h.fail(d + "/" + ph + ": closed/moving door must block the corridor");
+                if (ph.passable()) {
+                    Direction.Axis lateral = alongX ? Direction.Axis.Z : Direction.Axis.X;
+                    if (shape.min(lateral) > 0.001 || shape.max(lateral) < 0.999) h.fail(d + "/" + ph + ": open door must keep a housing on each side of the cell");
+                    if (shape.max(Direction.Axis.Y) < 1.49) h.fail(d + "/" + ph + ": housings are 24px (1.5 blocks) high");
+                }
             }
         }
         h.succeed();

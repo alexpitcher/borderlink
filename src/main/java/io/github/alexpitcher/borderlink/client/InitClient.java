@@ -2,9 +2,11 @@ package io.github.alexpitcher.borderlink.client;
 
 import io.github.alexpitcher.borderlink.BlockEntityTypes;
 import io.github.alexpitcher.borderlink.Init;
+import io.github.alexpitcher.borderlink.render.RenderGateDoor;
 import io.github.alexpitcher.borderlink.render.RenderGateReader;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -18,7 +20,16 @@ public final class InitClient {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> BlockEntityRenderers.register(BlockEntityTypes.GATE_READER.get(), RenderGateReader::new));
+        event.enqueueWork(() -> {
+            BlockEntityRenderers.register(BlockEntityTypes.GATE_READER.get(), RenderGateReader::new);
+            BlockEntityRenderers.register(BlockEntityTypes.GATE_DOOR.get(), RenderGateDoor::new);
+        });
+    }
+
+    /** The animated leaves and lit indicators are not part of any blockstate, so they are baked as additional models. */
+    @SubscribeEvent
+    public static void onRegisterModels(ModelEvent.RegisterAdditional event) {
+        RenderGateDoor.MODELS.forEach(event::register);
     }
 
     @SubscribeEvent
