@@ -31,4 +31,11 @@ public final class EquipmentSync {
             if (defs != data.definitions()) data.setDefinitions(defs);
         });
     }
+
+    /** Drop one machine from the registry and the checkpoint generated for it. */
+    public static void forget(BorderLinkData data, java.util.UUID id) {
+        data.territory().equipment().unregister(id);
+        var defs = AutoCheckpoints.remove(data.definitions(), id);
+        if (defs != data.definitions()) data.setDefinitions(defs);
+    }
 }

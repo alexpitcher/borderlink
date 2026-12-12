@@ -77,14 +77,11 @@ public final class TerritoryService {
         if (!actor.authorized()) return Result.fail(Failure.UNAUTHORIZED, actor.name());
         Country c = data.definitions().country(countryId).orElse(null);
         if (c == null) return Result.fail(Failure.UNKNOWN_COUNTRY, countryId);
-        if (data.passports().all().stream().anyMatch(p -> p.countryId().equals(countryId))) {
-            return Result.fail(Failure.COUNTRY_IN_USE, "passports have been issued by " + countryId);
-        }
+        var block = removalBlock(data, countryId);
+        if (block.isPresent()) return Result.fail(Failure.COUNTRY_IN_USE, block.get());
         List<String> auto = new ArrayList<>();
         for (Checkpoint cp : data.definitions().checkpoints().values()) {
-            if (!cp.fromCountryId().equals(countryId) && !cp.toCountryId().equals(countryId)) continue;
-            if (!AutoCheckpoints.isAuto(cp.id())) return Result.fail(Failure.COUNTRY_IN_USE, "checkpoint " + cp.id() + " joins it");
-            auto.add(cp.id());
+            if (cp.fromCountryId().equals(countryId) || cp.toCountryId().equals(countryId)) auto.add(cp.id());   // only generated ones remain (see removalBlock)
         }
         var defs = data.definitions().withoutCountry(countryId);
         for (String id : auto) defs = defs.withoutCheckpoint(id);
@@ -93,6 +90,18 @@ public final class TerritoryService {
         data.setDirty();
         audit(data, actor, nowMillisUtc, "removed country " + c.displayName() + " (" + countryId + ") and " + regions + " region(s)");
         return Result.success();
+    }
+
+    /**
+     * Why a country cannot be removed right now: a short key ({@code passports} or {@code checkpoint}), or empty when it can.
+     * A country is in use while any passport it issued exists, or any hand-written (datapack/import/command) checkpoint joins it.
+     */
+    public static java.util.Optional<String> removalBlock(BorderLinkData data, String countryId) {
+        if (data.passports().all().stream().anyMatch(p -> p.countryId().equals(countryId))) return java.util.Optional.of("passports");
+        for (Checkpoint cp : data.definitions().checkpoints().values()) {
+            if ((cp.fromCountryId().equals(countryId) || cp.toCountryId().equals(countryId)) && !AutoCheckpoints.isAuto(cp.id())) return java.util.Optional.of("checkpoint");
+        }
+        return java.util.Optional.empty();
     }
 
     // ------------------------------------------------------------------ equipment
