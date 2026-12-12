@@ -42,6 +42,33 @@ public class TerritoryGameTests {
 
     // ------------------------------------------------------------------ helpers
 
+    /**
+     * The local GameTest world persists between runs (CI's is fresh), so regions and equipment left at these coordinates by an
+     * earlier run would collide with this one. Every test starts by forgetting everything inside its own footprint.
+     */
+    private static LaneRig rig(GameTestHelper h, Direction dir, int width, String checkpoint) {
+        var data = io.github.alexpitcher.borderlink.persist.BorderLinkData.get(h.getLevel().getServer());
+        BlockPos lo = h.absolutePos(new BlockPos(0, 0, 0));
+        BlockPos hi = h.absolutePos(new BlockPos(10, 10, 10));
+        int x1 = Math.min(lo.getX(), hi.getX()), x2 = Math.max(lo.getX(), hi.getX()), z1 = Math.min(lo.getZ(), hi.getZ()), z2 = Math.max(lo.getZ(), hi.getZ());
+        List<Edit> removals = new ArrayList<>();
+        for (var r : data.territory().map().regions()) {
+            if (r.dimension().equals(dim(h)) && r.rect().overlaps(new Rect(x1, z1, x2, z2))) removals.add(new Edit.Remove(r.id()));
+        }
+        if (!removals.isEmpty()) {
+            var res = TerritoryService.applyEdits(data, ADMIN, data.territory().map().revision(), removals, 1L);
+            if (!res.ok()) h.fail("could not clear leftovers: " + res.failure() + " " + res.rejection());
+        }
+        for (var e : List.copyOf(data.territory().equipment().all())) {
+            if (e.dimension().equals(dim(h)) && e.x() >= x1 && e.x() <= x2 && e.z() >= z1 && e.z() <= z2) {
+                data.territory().equipment().unregister(e.id());
+                var defs = AutoCheckpoints.remove(data.definitions(), e.id());
+                if (defs != data.definitions()) data.setDefinitions(defs);
+            }
+        }
+        return new LaneRig(h, dir, width, checkpoint);
+    }
+
     /** Zone covering lane columns a1..a2 (along travel) and l -3..3, in absolute coordinates. */
     private static Rect zone(GameTestHelper h, LaneRig lane, int a1, int a2) {
         BlockPos p = h.absolutePos(lane.rel(a1, -3));
@@ -53,7 +80,7 @@ public class TerritoryGameTests {
 
     private static void edit(GameTestHelper h, LaneRig lane, Edit... edits) {
         var r = TerritoryService.applyEdits(lane.data, ADMIN, lane.data.territory().map().revision(), List.of(edits), 1L);
-        if (!r.ok()) h.fail("territory edit rejected: " + r.failure() + " " + r.rejection() + " " + r.detail());
+        if (!r.ok()) h.fail("territory edit rejected: " + r.failure() + " " + r.rejection() + " " + r.detail() + " edits=" + List.of(edits) + " regions=" + lane.data.territory().map().regions());
     }
 
     /** Behind the gate = the country the traveller comes from; ahead = the one they enter. */
@@ -90,7 +117,7 @@ public class TerritoryGameTests {
     // ------------------------------------------------------------------ a gate on a border works with no configuration
 
     private static void autoCrossing(GameTestHelper h, Direction dir, String behind, String ahead, String passport) {
-        LaneRig lane = new LaneRig(h, dir, 1, null);
+        LaneRig lane = rig(h, dir, 1, null);
         ServerPlayer p = lane.player();
         lane.give(p, passport);
         lane.moveTo(p, -4, -1);
@@ -124,7 +151,7 @@ public class TerritoryGameTests {
 
     @GameTest(template = "empty", timeoutTicks = T)
     public static void gateInsideOneCountryStaysDisabled(GameTestHelper h) {
-        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        LaneRig lane = rig(h, Direction.EAST, 1, null);
         ServerPlayer p = lane.player();
         lane.give(p, "borealis");
         lane.moveTo(p, -4, -1);
@@ -144,7 +171,7 @@ public class TerritoryGameTests {
 
     @GameTest(template = "empty", timeoutTicks = T)
     public static void gateOutsideAnyCountryStaysDisabled(GameTestHelper h) {
-        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        LaneRig lane = rig(h, Direction.EAST, 1, null);
         h.startSequence()
                 .thenWaitUntil(() -> { if (lane.reader().equipmentId() == null) h.fail("gate not registered"); })
                 .thenIdle(20)
@@ -156,7 +183,7 @@ public class TerritoryGameTests {
 
     @GameTest(template = "empty", timeoutTicks = T)
     public static void oneSidedGateNeedsDirectionThenResolves(GameTestHelper h) {
-        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        LaneRig lane = rig(h, Direction.EAST, 1, null);
         ServerPlayer p = lane.player();
         lane.give(p, "borealis");
         lane.moveTo(p, -4, -1);
@@ -181,7 +208,7 @@ public class TerritoryGameTests {
 
     @GameTest(template = "empty", timeoutTicks = T)
     public static void editingTerritoryRebindsAnIdleGateWithoutCrossings(GameTestHelper h) {
-        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        LaneRig lane = rig(h, Direction.EAST, 1, null);
         ServerPlayer p = lane.player();
         borderBetween(h, lane, AUR, BOR);
         String[] first = new String[1];
@@ -208,7 +235,7 @@ public class TerritoryGameTests {
 
     @GameTest(template = "empty", timeoutTicks = T + 300)
     public static void occupiedGateKeepsItsBindingUntilIdle(GameTestHelper h) {
-        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        LaneRig lane = rig(h, Direction.EAST, 1, null);
         ServerPlayer p = lane.player();
         lane.give(p, "borealis");
         lane.moveTo(p, -4, -1);
@@ -231,7 +258,7 @@ public class TerritoryGameTests {
 
     @GameTest(template = "empty", timeoutTicks = T)
     public static void handBoundGateIsNeverRebound(GameTestHelper h) {
-        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        LaneRig lane = rig(h, Direction.EAST, 1, BOR_TO_AUR);
         borderBetween(h, lane, AUR, BOR);   // the map says the opposite
         h.startSequence()
                 .thenIdle(40)
@@ -247,7 +274,7 @@ public class TerritoryGameTests {
 
     @GameTest(template = "empty", timeoutTicks = T)
     public static void copiedGateGetsItsOwnIdentity(GameTestHelper h) {
-        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        LaneRig lane = rig(h, Direction.EAST, 1, null);
         BlockPos copyRel = new BlockPos(1, LaneRig.Y, 9);
         h.startSequence()
                 .thenWaitUntil(() -> { if (lane.reader().equipmentId() == null) h.fail("original not registered"); })
@@ -275,7 +302,7 @@ public class TerritoryGameTests {
 
     @GameTest(template = "empty", timeoutTicks = T)
     public static void breakingAGateForgetsItAndItsGeneratedCheckpoint(GameTestHelper h) {
-        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        LaneRig lane = rig(h, Direction.EAST, 1, null);
         borderBetween(h, lane, AUR, BOR);
         UUID[] id = new UUID[1];
         h.startSequence()
@@ -295,7 +322,7 @@ public class TerritoryGameTests {
 
     @GameTest(template = "empty", timeoutTicks = T)
     public static void kioskTakesTheCountryItStandsIn(GameTestHelper h) {
-        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        LaneRig lane = rig(h, Direction.EAST, 1, null);
         BlockPos kioskRel = new BlockPos(2, LaneRig.Y, 2);
         BlockPos handRel = new BlockPos(2, LaneRig.Y, 8);
         edit(h, lane, new Edit.Add(AUR, dim(h), zone(h, lane, -5, 5)));
@@ -315,7 +342,7 @@ public class TerritoryGameTests {
 
     @GameTest(template = "empty", timeoutTicks = T)
     public static void kioskOutsideAnyCountryIsDisabled(GameTestHelper h) {
-        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        LaneRig lane = rig(h, Direction.EAST, 1, null);
         BlockPos kioskRel = new BlockPos(2, LaneRig.Y, 2);
         h.setBlock(kioskRel, Blocks.PASSPORT_KIOSK.get());
         h.startSequence()
