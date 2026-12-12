@@ -1,5 +1,10 @@
 package io.github.alexpitcher.borderlink.persist;
 
+import io.github.alexpitcher.borderlink.core.border.BmsState;
+import io.github.alexpitcher.borderlink.core.border.BorderEvent;
+import io.github.alexpitcher.borderlink.core.border.BorderLedger;
+import io.github.alexpitcher.borderlink.core.border.Outcome;
+import io.github.alexpitcher.borderlink.core.model.Clearance;
 import io.github.alexpitcher.borderlink.core.gate.DoorTarget;
 import io.github.alexpitcher.borderlink.core.gate.GateMachine;
 import io.github.alexpitcher.borderlink.core.gate.GatePhase;
@@ -52,7 +57,7 @@ import java.util.List;
  */
 public final class DataNbt {
 
-    public static final int SCHEMA = 2;
+    public static final int SCHEMA = 3;
     public static final int GATE_SCHEMA = 1;
 
     private DataNbt() {}
@@ -63,7 +68,7 @@ public final class DataNbt {
 
     /** Result of reading the world data, including anything that had to be skipped. */
     public record Loaded(PassportRegistry passports, CrossingLog crossings, Definitions definitions, TerritoryState territory,
-                         List<String> problems, int fromSchema) {}
+                         BorderLedger ledger, BmsState bms, List<String> problems, int fromSchema) {}
 
     // ------------------------------------------------------------------ world data
 
@@ -72,6 +77,11 @@ public final class DataNbt {
     }
 
     public static CompoundTag write(PassportRegistry passports, CrossingLog crossings, Definitions definitions, TerritoryState territory) {
+        return write(passports, crossings, definitions, territory, new BorderLedger(), new BmsState());
+    }
+
+    public static CompoundTag write(PassportRegistry passports, CrossingLog crossings, Definitions definitions, TerritoryState territory,
+                                    BorderLedger ledger, BmsState bms) {
         CompoundTag root = new CompoundTag();
         root.putInt("schema", SCHEMA);
         root.put("countries", writeCountries(definitions));
@@ -83,6 +93,10 @@ public final class DataNbt {
         for (CrossingRecord c : crossings.all()) cs.add(write(c));
         root.put("crossings", cs);
         root.put("territory", writeTerritory(territory));
+        ListTag ev = new ListTag();
+        for (BorderEvent e : ledger.all()) ev.add(writeEvent(e));
+        root.put("ledger", ev);
+        root.put("bms", writeBms(bms));
         return root;
     }
 
@@ -114,15 +128,137 @@ public final class DataNbt {
         }
         Definitions defs = readDefinitions(root, problems);
         TerritoryState territory = readTerritory(root.getCompound("territory"), problems);
-        return new Loaded(PassportRegistry.of(ps), CrossingLog.of(cs), defs, territory, problems, schema);
+        BorderLedger ledger = new BorderLedger();
+        if (root.contains("ledger", Tag.TAG_LIST)) {
+            ListTag el = root.getList("ledger", Tag.TAG_COMPOUND);
+            List<BorderEvent> events = new ArrayList<>();
+            for (int i = 0; i < el.size(); i++) {
+                try { events.add(readEvent(el.getCompound(i))); } catch (RuntimeException e) { problems.add("border event #" + i + " skipped: " + e.getMessage()); }
+            }
+            ledger = BorderLedger.of(events);
+        } else {
+            ledger = BorderLedger.of(importLegacy(cs, ps, defs));   // schema < 3: see importLegacy
+        }
+        BmsState bms = readBms(root.getCompound("bms"), problems);
+        return new Loaded(PassportRegistry.of(ps), CrossingLog.of(cs), defs, territory, ledger, bms, problems, schema);
     }
 
     /** Upgrade chain. Add a case per schema bump; each step must be pure and idempotent. */
     static CompoundTag migrate(CompoundTag root, int from) {
+        // 2 -> 3: adds "ledger" and "bms". The old crossings are imported into the ledger by read() (it needs the passports and
+        // definitions), only when no ledger exists yet; nothing in the old data is rewritten or removed.
         // 1 -> 2: adds "territory" (map, equipment identities, audit) and country colour/languages/flag. Every new field is
         // optional on read (absent = empty territory / default look), so the step needs no rewriting. Kept explicit so the
         // next bump has an obvious place to go and so the version stamp is rewritten on the next save.
         return root;
+    }
+
+    // ------------------------------------------------------------------ border events (schema 3)
+
+    /**
+     * 2 -> 3: the old crossing log becomes ledger events. Only what was actually recorded is carried over: the time stays
+     * <em>unknown</em> (the old record has a game tick, which cannot be turned into a calendar time without guessing), and no
+     * refusals or interruptions are invented for the period before this schema. Names and serials are copied from the passport
+     * record when it still exists, otherwise left empty. The transaction id doubles as the event id, so repeating the import is a no-op.
+     */
+    static List<BorderEvent> importLegacy(List<CrossingRecord> crossings, List<PassportRecord> passports, Definitions defs) {
+        Map<java.util.UUID, PassportRecord> byId = new HashMap<>();
+        for (PassportRecord p : passports) byId.put(p.id(), p);
+        List<BorderEvent> out = new ArrayList<>();
+        for (CrossingRecord c : crossings) {
+            PassportRecord p = byId.get(c.passportId());
+            var cp = defs.checkpoint(c.checkpointId());
+            Clearance cl = cp.map(Checkpoint::clearance).orElse(Clearance.ENTRY);
+            String authority = cp.map(Checkpoint::authorityCountryId).orElse(c.toCountryId());
+            out.add(new BorderEvent(c.txId(), c.txId(), "", cl, Outcome.CLEARED, "", c.holderId(), p == null ? "" : p.holderName(),
+                    c.passportId(), p == null ? "" : p.serial(), p == null ? "" : p.countryId(), authority, c.checkpointId(),
+                    cp.map(Checkpoint::displayName).orElse(""), null, c.fromCountryId(), c.toCountryId(), BorderEvent.UNKNOWN_TIME, true));
+        }
+        return out;
+    }
+
+    static CompoundTag writeEvent(BorderEvent e) {
+        CompoundTag t = new CompoundTag();
+        t.put("id", NbtUtils.createUUID(e.id()));
+        if (e.txId() != null) t.put("tx", NbtUtils.createUUID(e.txId()));
+        t.putString("journey", e.journeyId());
+        t.putString("clearance", e.clearance().name());
+        t.putString("outcome", e.outcome().name());
+        t.putString("reason", e.reason());
+        t.put("player", NbtUtils.createUUID(e.playerId()));
+        t.putString("player_name", e.playerName());
+        if (e.passportId() != null) t.put("passport", NbtUtils.createUUID(e.passportId()));
+        t.putString("serial", e.passportSerial());
+        t.putString("passport_country", e.passportCountryId());
+        t.putString("authority", e.authorityCountryId());
+        t.putString("checkpoint", e.checkpointId());
+        t.putString("checkpoint_name", e.checkpointName());
+        if (e.equipmentId() != null) t.put("equipment", NbtUtils.createUUID(e.equipmentId()));
+        t.putString("from", e.fromCountryId());
+        t.putString("to", e.toCountryId());
+        t.putLong("time", e.epochMillisUtc());
+        t.putBoolean("legacy", e.legacy());
+        return t;
+    }
+
+    static BorderEvent readEvent(CompoundTag t) {
+        return new BorderEvent(NbtUtils.loadUUID(require(t, "id")), t.contains("tx") ? NbtUtils.loadUUID(t.get("tx")) : null,
+                t.getString("journey"), Clearance.valueOf(requireString(t, "clearance")), Outcome.valueOf(requireString(t, "outcome")),
+                t.getString("reason"), NbtUtils.loadUUID(require(t, "player")), t.getString("player_name"),
+                t.contains("passport") ? NbtUtils.loadUUID(t.get("passport")) : null, t.getString("serial"), t.getString("passport_country"),
+                t.getString("authority"), t.getString("checkpoint"), t.getString("checkpoint_name"),
+                t.contains("equipment") ? NbtUtils.loadUUID(t.get("equipment")) : null, t.getString("from"), t.getString("to"),
+                t.contains("time") ? t.getLong("time") : BorderEvent.UNKNOWN_TIME, t.getBoolean("legacy"));
+    }
+
+    static CompoundTag writeBms(BmsState b) {
+        CompoundTag t = new CompoundTag();
+        ListTag ov = new ListTag();
+        for (var en : b.overrides().entrySet()) {
+            CompoundTag o = new CompoundTag();
+            o.put("equipment", NbtUtils.createUUID(en.getKey()));
+            o.putString("state", en.getValue().state().name());
+            o.putString("by", en.getValue().byName());
+            o.putLong("since", en.getValue().sinceMillisUtc());
+            ov.add(o);
+        }
+        t.put("overrides", ov);
+        ListTag ns = new ListTag();
+        for (var en : b.allNotifications().entrySet()) {
+            CompoundTag n = new CompoundTag();
+            n.put("admin", NbtUtils.createUUID(en.getKey()));
+            ListTag kinds = new ListTag();
+            for (BmsState.NotifyKind k : en.getValue()) kinds.add(StringTag.valueOf(k.name()));
+            n.put("kinds", kinds);
+            ns.add(n);
+        }
+        t.put("notifications", ns);
+        return t;
+    }
+
+    static BmsState readBms(CompoundTag t, List<String> problems) {
+        BmsState b = new BmsState();
+        ListTag ov = t.getList("overrides", Tag.TAG_COMPOUND);
+        for (int i = 0; i < ov.size(); i++) {
+            try {
+                CompoundTag o = ov.getCompound(i);
+                b.restoreOverride(NbtUtils.loadUUID(require(o, "equipment")),
+                        new BmsState.Override(BmsState.Ops.valueOf(requireString(o, "state")), o.getString("by"), o.getLong("since")));
+            } catch (RuntimeException e) { problems.add("gate override #" + i + " skipped: " + e.getMessage()); }
+        }
+        ListTag ns = t.getList("notifications", Tag.TAG_COMPOUND);
+        for (int i = 0; i < ns.size(); i++) {
+            try {
+                CompoundTag n = ns.getCompound(i);
+                List<BmsState.NotifyKind> kinds = new ArrayList<>();
+                ListTag kl = n.getList("kinds", Tag.TAG_STRING);
+                for (int k = 0; k < kl.size(); k++) {
+                    try { kinds.add(BmsState.NotifyKind.valueOf(kl.getString(k))); } catch (IllegalArgumentException ignored) { /* a kind from a newer build */ }
+                }
+                b.restoreNotifications(NbtUtils.loadUUID(require(n, "admin")), kinds);
+            } catch (RuntimeException e) { problems.add("notification setting #" + i + " skipped: " + e.getMessage()); }
+        }
+        return b;
     }
 
     private static CompoundTag write(PassportRecord p) {

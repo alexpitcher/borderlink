@@ -1,6 +1,8 @@
 package io.github.alexpitcher.borderlink.persist;
 
 import com.mojang.logging.LogUtils;
+import io.github.alexpitcher.borderlink.core.border.BmsState;
+import io.github.alexpitcher.borderlink.core.border.BorderLedger;
 import io.github.alexpitcher.borderlink.core.model.Definitions;
 import io.github.alexpitcher.borderlink.core.registry.CrossingLog;
 import io.github.alexpitcher.borderlink.core.registry.PassportRegistry;
@@ -33,13 +35,20 @@ public final class BorderLinkData extends SavedData {
     private final PassportRegistry passports;
     private final CrossingLog crossings;
     private final TerritoryState territory;
+    private final BorderLedger ledger;
+    private final BmsState bms;
     private volatile Definitions definitions;
 
     public BorderLinkData() {
-        this(new PassportRegistry(), new CrossingLog(), Definitions.EMPTY, new TerritoryState());
+        this(new PassportRegistry(), new CrossingLog(), Definitions.EMPTY, new TerritoryState(), new BorderLedger(), new BmsState());
     }
 
-    private BorderLinkData(PassportRegistry passports, CrossingLog crossings, Definitions definitions, TerritoryState territory) {
+    private BorderLinkData(PassportRegistry passports, CrossingLog crossings, Definitions definitions, TerritoryState territory,
+                           BorderLedger ledger, BmsState bms) {
+        this.ledger = ledger;
+        this.bms = bms;
+        ledger.setChangeListener(this::setDirty);
+        bms.setChangeListener(this::setDirty);
         this.definitions = definitions;
         this.passports = passports;
         this.crossings = crossings;
@@ -54,6 +63,12 @@ public final class BorderLinkData extends SavedData {
     public PassportRegistry passports() { return passports; }
 
     public CrossingLog crossings() { return crossings; }
+
+    /** The authoritative register of border events (what the Border Management System reads). */
+    public BorderLedger ledger() { return ledger; }
+
+    /** Gate operating overrides and notification choices of the Border Management System. */
+    public BmsState bms() { return bms; }
 
     public Definitions definitions() { return definitions; }
 
@@ -76,14 +91,14 @@ public final class BorderLinkData extends SavedData {
         for (String p : l.problems()) LOGGER.error("[BorderLink] data problem (record skipped): {}", p);
         LOGGER.info("[BorderLink] loaded {} passports and {} crossing records (schema {})",
                 l.passports().size(), l.crossings().size(), l.fromSchema());
-        BorderLinkData d = new BorderLinkData(l.passports(), l.crossings(), l.definitions(), l.territory());
+        BorderLinkData d = new BorderLinkData(l.passports(), l.crossings(), l.definitions(), l.territory(), l.ledger(), l.bms());
         if (!l.problems().isEmpty() || l.fromSchema() != DataNbt.SCHEMA) d.setDirty();
         return d;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag) {
-        CompoundTag data = DataNbt.write(passports, crossings, definitions, territory);
+        CompoundTag data = DataNbt.write(passports, crossings, definitions, territory, ledger, bms);
         for (String key : data.getAllKeys()) tag.put(key, data.get(key));
         return tag;
     }
