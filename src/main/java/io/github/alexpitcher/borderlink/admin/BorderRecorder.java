@@ -1,0 +1,95 @@
+package io.github.alexpitcher.borderlink.admin;
+
+import io.github.alexpitcher.borderlink.BorderLinkServices;
+import io.github.alexpitcher.borderlink.config.BorderLinkConfig;
+import io.github.alexpitcher.borderlink.core.border.BmsState;
+import io.github.alexpitcher.borderlink.core.border.BorderEvent;
+import io.github.alexpitcher.borderlink.core.border.BorderLedger;
+import io.github.alexpitcher.borderlink.core.border.Outcome;
+import io.github.alexpitcher.borderlink.core.border.Scope;
+import io.github.alexpitcher.borderlink.core.model.Checkpoint;
+import io.github.alexpitcher.borderlink.core.model.Clearance;
+import io.github.alexpitcher.borderlink.persist.BorderLinkData;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Writes border events. The only place that turns "the gate says X happened" into a durable, snapshot-style
+ * {@link BorderEvent} with a real UTC time, and the only place that tells administrators about it.
+ */
+public final class BorderRecorder {
+
+    private BorderRecorder() {}
+
+    /**
+     * What is known about an attempt when it starts. Kept (and persisted by the gate) until the attempt ends, so that an attempt
+     * interrupted by a restart is still recorded against the checkpoint and person it was really about.
+     */
+    public record Meta(String checkpointId, String checkpointName, String fromCountryId, String toCountryId, String authorityCountryId,
+                       Clearance clearance, String playerName, String passportSerial, String passportCountryId) {}
+
+    public static Optional<Meta> metaFor(BorderLinkData data, String checkpointId, UUID passportId, String playerName) {
+        Checkpoint cp = data.definitions().checkpoint(checkpointId).orElse(null);
+        if (cp == null) return Optional.empty();
+        var p = passportId == null ? Optional.<io.github.alexpitcher.borderlink.core.model.PassportRecord>empty() : data.passports().get(passportId);
+        return Optional.of(new Meta(cp.id(), cp.displayName(), cp.fromCountryId(), cp.toCountryId(), cp.authorityCountryId(), cp.clearance(),
+                playerName, p.map(r -> r.serial()).orElse(""), p.map(r -> r.countryId()).orElse("")));
+    }
+
+    public static BorderEvent build(Meta m, UUID txId, UUID playerId, UUID passportId, UUID equipmentId, Outcome outcome, String reason, long nowMillis) {
+        String journey = BorderLinkServices.journeys().journeyFor(playerId, m.clearance(), m.checkpointId());
+        return new BorderEvent(UUID.randomUUID(), txId, journey, m.clearance(), outcome, reason, playerId, m.playerName(), passportId,
+                m.passportSerial(), m.passportCountryId(), m.authorityCountryId(), m.checkpointId(), m.checkpointName(), equipmentId,
+                m.fromCountryId(), m.toCountryId(), nowMillis, false);
+    }
+
+    public static BorderLedger.Retention retention() {
+        var r = BorderLinkConfig.retention();
+        return new BorderLedger.Retention(r.maxRecords(), r.maxAgeTicks() * 50L);
+    }
+
+    /** Record durably (idempotent) and notify. @return false if the attempt was already recorded. */
+    public static boolean record(MinecraftServer server, BorderEvent e) {
+        BorderLinkData data = BorderLinkData.get(server);
+        if (!data.ledger().add(e, retention(), e.epochMillisUtc())) return false;
+        BorderLinkData.flush(server);
+        notifyAdmins(server, data, e);
+        return true;
+    }
+
+    static BmsState.NotifyKind kindOf(Outcome o) {
+        return switch (o) {
+            case REFUSED -> BmsState.NotifyKind.REFUSAL;
+            case INTERRUPTED -> BmsState.NotifyKind.INTERRUPTED;
+            case ABANDONED -> BmsState.NotifyKind.ABANDONED;
+            case CLEARED -> null;
+        };
+    }
+
+    private static void notifyAdmins(MinecraftServer server, BorderLinkData data, BorderEvent e) {
+        BmsState.NotifyKind kind = kindOf(e.outcome());
+        if (kind == null) return;
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (!data.bms().notificationsOf(p.getUUID()).contains(kind)) continue;
+            var actor = Authorization.actor(p);
+            if (!Scope.of(actor.authorized(), actor.countries()).allows(e)) continue;   // someone who lost their role stops hearing about it
+            p.sendSystemMessage(Component.translatable("borderlink.bms.notify." + kind.name().toLowerCase(java.util.Locale.ROOT),
+                    e.playerName().isEmpty() ? "?" : e.playerName(), e.checkpointName().isEmpty() ? e.checkpointId() : e.checkpointName(),
+                    Component.translatable("borderlink.bms.reason." + (e.reason().isEmpty() ? "none" : e.reason()))));
+        }
+    }
+
+    /** A gate was closed, reopened or put into maintenance by an administrator. */
+    public static void notifyGateState(MinecraftServer server, BorderLinkData data, String gateName, BmsState.Ops state, String byName, String authorityCountryId) {
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (!data.bms().notificationsOf(p.getUUID()).contains(BmsState.NotifyKind.GATE_STATE)) continue;
+            if (!Authorization.actor(p).canAdminister(authorityCountryId)) continue;
+            p.sendSystemMessage(Component.translatable("borderlink.bms.notify.gate_state", gateName,
+                    Component.translatable("borderlink.bms.ops." + state.name().toLowerCase(java.util.Locale.ROOT)), byName));
+        }
+    }
+}

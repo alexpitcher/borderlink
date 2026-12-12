@@ -9,6 +9,10 @@ import io.github.alexpitcher.borderlink.core.gate.GateMachine;
 import io.github.alexpitcher.borderlink.core.gate.GatePhase;
 import io.github.alexpitcher.borderlink.core.gate.Observation;
 import io.github.alexpitcher.borderlink.core.gate.ScanRequest;
+import io.github.alexpitcher.borderlink.core.border.BmsState;
+import io.github.alexpitcher.borderlink.core.gate.TxOutcome;
+import io.github.alexpitcher.borderlink.core.border.Outcome;
+import io.github.alexpitcher.borderlink.admin.BorderRecorder;
 import io.github.alexpitcher.borderlink.core.gate.ScanResult;
 import io.github.alexpitcher.borderlink.core.gate.Status;
 import io.github.alexpitcher.borderlink.core.geometry.Box;
@@ -83,6 +87,11 @@ public final class BlockEntityGateReader extends BlockEntity {
     private GateMachine.Snapshot lastPersisted;
 
     private record TxContext(Checkpoint checkpoint, Country from, Country to) {}
+
+    /** Who/where the running attempt is about; persisted so an attempt cut short by a restart is still recorded correctly. */
+    private BorderRecorder.Meta txMeta;
+    /** True from the recovery after a load until its effects have been applied: an interruption then means a restart. */
+    private boolean justRecovered;
 
     // Transient diagnostics + client display (synced).
     private String laneProblem = "";
@@ -192,6 +201,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         long now = sl.getGameTime();
         ensureRecovered(now); // a tap can arrive before this block entity's first tick
         boolean wasActive = machine().hasActiveTransaction();
+        if (!wasActive) txMeta = BorderRecorder.metaFor(data, checkpointId, passport, player.getGameProfile().getName()).orElse(null);
         ScanResult r = machine().scan(now, new ScanRequest(player.getUUID(), passport, UUID.randomUUID(), occupants(sl).size()));
         switch (r.kind()) {
             case BUSY -> player.displayClientMessage(Component.translatable(Status.BUSY), true);
@@ -250,7 +260,20 @@ public final class BlockEntityGateReader extends BlockEntity {
             persistIfChanged();
             return;
         }
-        if (m.phase() == GatePhase.OUT_OF_SERVICE) m.clearOutOfService(now);
+        BorderLinkData bms = BorderLinkData.get(sl.getServer());
+        if (equipmentId != null && bms.bms().consumeReset(equipmentId)) {
+            m.adminReset(now);                // the Border Management System asked for a safe reset: nobody is trapped, nothing is recorded as crossed
+            applyEffects(sl);
+        }
+        BmsState.Ops ops = bms.bms().opsOf(equipmentId);
+        if (ops != BmsState.Ops.NORMAL) {
+            // Closed or in maintenance by an administrator: the same safe out-of-service behaviour as broken geometry
+            // (doors shut when empty, entry opens if someone is inside), with its own message and recorded reason.
+            m.setOutOfService(now, ops == BmsState.Ops.CLOSED ? Status.CLOSED_BY_ADMIN : Status.MAINTENANCE, ops == BmsState.Ops.CLOSED ? "closed_by_admin" : "maintenance");
+            applyEffects(sl);
+        } else if (m.phase() == GatePhase.OUT_OF_SERVICE) {
+            m.clearOutOfService(now);
+        }
         syncTerritory(sl, m);
 
         boolean powered = sl.hasNeighborSignal(worldPosition);
@@ -343,8 +366,10 @@ public final class BlockEntityGateReader extends BlockEntity {
     /** Recovery of persisted state must precede any other use of the machine, including a tap before the first tick. */
     private void ensureRecovered(long now) {
         if (!recovered) {
+            boolean hadTransaction = machine().hasActiveTransaction();
             machine().recover(now);
             recovered = true;
+            justRecovered = hadTransaction;
             // A persisted emergency must be re-evaluated against the *current* power state, otherwise a gate that
             // was powered when the server stopped stays in emergency forever after the power source is gone.
             emergencyLatched = machine().phase() == GatePhase.EMERGENCY;
@@ -445,10 +470,41 @@ public final class BlockEntityGateReader extends BlockEntity {
                 sl.playSound(null, worldPosition, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
             } else if (e instanceof Effect.RecordCrossing rc) {
                 recordCrossing(sl, data, rc);
+            } else if (e instanceof Effect.ScanRefused sr) {
+                if (txMeta != null) {
+                    BorderRecorder.record(sl.getServer(), BorderRecorder.build(txMeta, sr.attemptId(), sr.playerId(), sr.passportId(), equipmentId,
+                            Outcome.REFUSED, sr.reason().name().toLowerCase(java.util.Locale.ROOT), System.currentTimeMillis()));
+                }
             } else if (e instanceof Effect.TransactionEnded te) {
                 Init.LOGGER.debug("[BorderLink] {} tx {} ended: {}", worldPosition.toShortString(), te.txId(), te.outcome());
+                recordEnded(sl, data, te);
             }
         }
+        justRecovered = false;
+        if (!machine().hasActiveTransaction() && txMeta != null) { txMeta = null; setChanged(); }
+    }
+
+    /** Every attempt that ends without a crossing becomes one event of the matching kind. A completed one was recorded by {@link #recordCrossing}. */
+    private void recordEnded(ServerLevel sl, BorderLinkData data, Effect.TransactionEnded te) {
+        if (te.outcome() == TxOutcome.COMPLETED) return;
+        BorderRecorder.Meta meta = txMeta;
+        if (meta == null) {   // an attempt from before this was persisted: attribute it to the current binding, with what the registry knows
+            ServerPlayer p = sl.getServer().getPlayerList().getPlayer(te.playerId());
+            meta = BorderRecorder.metaFor(data, checkpointId, machine().passportId(), p != null ? p.getGameProfile().getName() : "").orElse(null);
+            if (meta == null) return;
+        }
+        Outcome outcome;
+        String reason;
+        switch (te.outcome()) {
+            case REFUSED -> { outcome = Outcome.REFUSED; reason = te.detail(); }
+            case TIMED_OUT -> { outcome = Outcome.ABANDONED; reason = te.detail().isEmpty() ? "timed_out" : te.detail(); }
+            case DISCONNECTED -> { outcome = Outcome.INTERRUPTED; reason = te.detail().isEmpty() ? "player_left" : te.detail(); }
+            case INTERRUPTED -> { outcome = Outcome.INTERRUPTED; reason = justRecovered ? "server_restart" : "interrupted"; }
+            case FAULT -> { outcome = Outcome.INTERRUPTED; reason = te.detail().isEmpty() ? "fault" : te.detail(); }
+            default -> { outcome = Outcome.INTERRUPTED; reason = te.detail().isEmpty() ? "reset" : te.detail(); }
+        }
+        UUID passport = machine().passportId();
+        BorderRecorder.record(sl.getServer(), BorderRecorder.build(meta, te.txId(), te.playerId(), passport, equipmentId, outcome, reason, System.currentTimeMillis()));
     }
 
     private void recordCrossing(ServerLevel sl, BorderLinkData data, Effect.RecordCrossing rc) {
@@ -462,6 +518,9 @@ public final class BlockEntityGateReader extends BlockEntity {
                 ctx.from().id(), ctx.to().id(), sl.getGameTime()), BorderLinkConfig.retention());
         if (!added) Init.LOGGER.debug("[BorderLink] duplicate crossing {} ignored", rc.txId());
         else BorderLinkData.flush(sl.getServer()); // a completed crossing must survive a crash, not wait for the next world save
+        BorderRecorder.Meta meta = txMeta != null ? txMeta : BorderRecorder.metaFor(data, ctx.checkpoint().id(), rc.passportId(), "").orElse(null);
+        if (meta != null) BorderRecorder.record(sl.getServer(), BorderRecorder.build(meta, rc.txId(), rc.playerId(), rc.passportId(), equipmentId,
+                Outcome.CLEARED, "", System.currentTimeMillis()));
     }
 
     // ------------------------------------------------------------------ persistence + sync
@@ -472,6 +531,14 @@ public final class BlockEntityGateReader extends BlockEntity {
         tag.putString("checkpoint", checkpointId);
         tag.putBoolean("auto_bound", autoBound);
         if (equipmentId != null) tag.putUUID("equipment", equipmentId);
+        if (txMeta != null) {
+            CompoundTag m = new CompoundTag();
+            m.putString("cp", txMeta.checkpointId()); m.putString("cp_name", txMeta.checkpointName());
+            m.putString("from", txMeta.fromCountryId()); m.putString("to", txMeta.toCountryId()); m.putString("authority", txMeta.authorityCountryId());
+            m.putString("clearance", txMeta.clearance().name()); m.putString("player", txMeta.playerName());
+            m.putString("serial", txMeta.passportSerial()); m.putString("passport_country", txMeta.passportCountryId());
+            tag.put("tx_meta", m);
+        }
         if (machine != null) tag.put("gate", DataNbt.write(machine.snapshot()));
         else if (loadedSnapshot != null) tag.put("gate", DataNbt.write(loadedSnapshot));
     }
@@ -482,6 +549,14 @@ public final class BlockEntityGateReader extends BlockEntity {
         checkpointId = tag.getString("checkpoint");
         autoBound = tag.getBoolean("auto_bound") && !checkpointId.isEmpty();
         equipmentId = tag.hasUUID("equipment") ? tag.getUUID("equipment") : null;
+        txMeta = null;
+        if (tag.contains("tx_meta")) {
+            CompoundTag m = tag.getCompound("tx_meta");
+            try {
+                txMeta = new BorderRecorder.Meta(m.getString("cp"), m.getString("cp_name"), m.getString("from"), m.getString("to"), m.getString("authority"),
+                        io.github.alexpitcher.borderlink.core.model.Clearance.valueOf(m.getString("clearance")), m.getString("player"), m.getString("serial"), m.getString("passport_country"));
+            } catch (IllegalArgumentException ignored) { /* damaged: the attempt is then attributed to the current binding */ }
+        }
         if (tag.contains("gate")) {
             // Machine is created lazily with the persisted snapshot, then recover() runs on its first tick.
             loadedSnapshot = DataNbt.readGate(tag.getCompound("gate"), 0);
