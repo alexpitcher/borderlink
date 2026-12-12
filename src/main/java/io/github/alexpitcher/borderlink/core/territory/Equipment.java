@@ -13,35 +13,33 @@ import java.util.UUID;
  * @param fromOverride for a gate: the country travellers come from, when an admin resolved an ambiguous placement; empty otherwise
  * @param toOverride   for a gate: the country travellers enter, when an admin resolved an ambiguous placement; empty otherwise
  */
-public record Equipment(UUID id, Kind kind, String dimension, int x, int y, int z, String fromOverride, String toOverride,
+public record Equipment(UUID id, String type, String dimension, int x, int y, int z, String fromOverride, String toOverride,
                         int entryX, int entryZ, int exitX, int exitZ) {
-
-    public enum Kind { GATE, KIOSK }
 
     public Equipment {
         Objects.requireNonNull(id, "id");
-        Objects.requireNonNull(kind, "kind");
+        if (type == null || type.isBlank()) throw new IllegalArgumentException("equipment type must not be blank");
         Objects.requireNonNull(dimension, "dimension");
         fromOverride = fromOverride == null ? "" : fromOverride;
         toOverride = toOverride == null ? "" : toOverride;
     }
 
-    public Equipment(UUID id, Kind kind, String dimension, int x, int y, int z) {
-        this(id, kind, dimension, x, y, z, "", "", x, z, x, z);
+    public Equipment(UUID id, String type, String dimension, int x, int y, int z) {
+        this(id, type, dimension, x, y, z, "", "", x, z, x, z);
     }
 
-    public Equipment(UUID id, Kind kind, String dimension, int x, int y, int z, String fromOverride, String toOverride) {
-        this(id, kind, dimension, x, y, z, fromOverride, toOverride, x, z, x, z);
+    public Equipment(UUID id, String type, String dimension, int x, int y, int z, String fromOverride, String toOverride) {
+        this(id, type, dimension, x, y, z, fromOverride, toOverride, x, z, x, z);
     }
 
     public boolean hasOverride() { return !fromOverride.isEmpty() && !toOverride.isEmpty(); }
 
     public Equipment withOverride(String from, String to) {
-        return new Equipment(id, kind, dimension, x, y, z, from, to, entryX, entryZ, exitX, exitZ);
+        return new Equipment(id, type, dimension, x, y, z, from, to, entryX, entryZ, exitX, exitZ);
     }
 
     public Equipment withApproach(int entryX, int entryZ, int exitX, int exitZ) {
-        return new Equipment(id, kind, dimension, x, y, z, fromOverride, toOverride, entryX, entryZ, exitX, exitZ);
+        return new Equipment(id, type, dimension, x, y, z, fromOverride, toOverride, entryX, entryZ, exitX, exitZ);
     }
 
     public boolean sameSpot(String dim, int px, int py, int pz) {

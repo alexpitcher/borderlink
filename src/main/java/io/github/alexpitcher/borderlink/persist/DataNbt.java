@@ -290,7 +290,7 @@ public final class DataNbt {
         for (Equipment e : ts.equipment().all()) {
             CompoundTag c = new CompoundTag();
             c.put("id", NbtUtils.createUUID(e.id()));
-            c.putString("kind", e.kind().name());
+            c.putString("type", e.type());   // namespaced id; unknown types (removed addon) are kept as-is
             c.putString("dimension", e.dimension());
             c.putInt("x", e.x());
             c.putInt("y", e.y());
@@ -338,7 +338,7 @@ public final class DataNbt {
         for (int i = 0; i < el.size(); i++) {
             CompoundTag c = el.getCompound(i);
             try {
-                equipment.restore(new Equipment(NbtUtils.loadUUID(require(c, "id")), Equipment.Kind.valueOf(requireString(c, "kind")),
+                equipment.restore(new Equipment(NbtUtils.loadUUID(require(c, "id")), requireString(c, "type"),
                         requireString(c, "dimension"), c.getInt("x"), c.getInt("y"), c.getInt("z"), c.getString("from"), c.getString("to"),
                         c.contains("entry_x") ? c.getInt("entry_x") : c.getInt("x"), c.contains("entry_z") ? c.getInt("entry_z") : c.getInt("z"),
                         c.contains("exit_x") ? c.getInt("exit_x") : c.getInt("x"), c.contains("exit_z") ? c.getInt("exit_z") : c.getInt("z")));

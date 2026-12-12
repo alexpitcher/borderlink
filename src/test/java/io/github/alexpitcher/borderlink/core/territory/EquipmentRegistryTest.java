@@ -15,17 +15,17 @@ class EquipmentRegistryTest {
     @Test
     void newEquipmentGetsAnIdAndIsStableAcrossReRegistration() {
         EquipmentRegistry r = new EquipmentRegistry();
-        Equipment a = r.register(null, Equipment.Kind.GATE, OW, 1, 64, 1, this::fresh);
-        assertEquals(a, r.register(a.id(), Equipment.Kind.GATE, OW, 1, 64, 1, this::fresh), "a chunk reload keeps the same identity");
-        assertEquals(a, r.register(null, Equipment.Kind.GATE, OW, 1, 64, 1, this::fresh), "even if the block entity forgot its id");
+        Equipment a = r.register(null, BuiltinEquipmentTypes.GATE, OW, 1, 64, 1, this::fresh);
+        assertEquals(a, r.register(a.id(), BuiltinEquipmentTypes.GATE, OW, 1, 64, 1, this::fresh), "a chunk reload keeps the same identity");
+        assertEquals(a, r.register(null, BuiltinEquipmentTypes.GATE, OW, 1, 64, 1, this::fresh), "even if the block entity forgot its id");
         assertEquals(1, r.size());
     }
 
     @Test
     void aCopyOfARegisteredBlockGetsAFreshId() {
         EquipmentRegistry r = new EquipmentRegistry();
-        Equipment a = r.register(null, Equipment.Kind.GATE, OW, 1, 64, 1, this::fresh);
-        Equipment copy = r.register(a.id(), Equipment.Kind.GATE, OW, 50, 64, 50, this::fresh);
+        Equipment a = r.register(null, BuiltinEquipmentTypes.GATE, OW, 1, 64, 1, this::fresh);
+        Equipment copy = r.register(a.id(), BuiltinEquipmentTypes.GATE, OW, 50, 64, 50, this::fresh);
         assertNotEquals(a.id(), copy.id());
         assertEquals(2, r.size());
         assertTrue(r.get(a.id()).orElseThrow().sameSpot(OW, 1, 64, 1), "the original keeps its place and id");
@@ -34,7 +34,7 @@ class EquipmentRegistryTest {
     @Test
     void unregisterFreesTheSpotAndTheIdIsNotReusedForOtherEquipment() {
         EquipmentRegistry r = new EquipmentRegistry();
-        Equipment a = r.register(null, Equipment.Kind.KIOSK, OW, 1, 64, 1, this::fresh);
+        Equipment a = r.register(null, BuiltinEquipmentTypes.KIOSK, OW, 1, 64, 1, this::fresh);
         assertTrue(r.unregister(a.id()));
         assertFalse(r.unregister(a.id()));
         assertTrue(r.at(OW, 1, 64, 1).isEmpty());
@@ -43,8 +43,8 @@ class EquipmentRegistryTest {
     @Test
     void aDifferentKindReplacingAMachineRetiresTheOldIdentity() {
         EquipmentRegistry r = new EquipmentRegistry();
-        Equipment gate = r.register(null, Equipment.Kind.GATE, OW, 1, 64, 1, this::fresh);
-        Equipment kiosk = r.register(null, Equipment.Kind.KIOSK, OW, 1, 64, 1, this::fresh);
+        Equipment gate = r.register(null, BuiltinEquipmentTypes.GATE, OW, 1, 64, 1, this::fresh);
+        Equipment kiosk = r.register(null, BuiltinEquipmentTypes.KIOSK, OW, 1, 64, 1, this::fresh);
         assertNotEquals(gate.id(), kiosk.id());
         assertTrue(r.get(gate.id()).isEmpty());
     }
@@ -54,8 +54,8 @@ class EquipmentRegistryTest {
         EquipmentRegistry r = new EquipmentRegistry();
         int[] n = {0};
         r.setChangeListener(() -> n[0]++);
-        Equipment a = r.register(null, Equipment.Kind.GATE, OW, 1, 64, 1, this::fresh);
-        r.register(a.id(), Equipment.Kind.GATE, OW, 1, 64, 1, this::fresh);   // no change
+        Equipment a = r.register(null, BuiltinEquipmentTypes.GATE, OW, 1, 64, 1, this::fresh);
+        r.register(a.id(), BuiltinEquipmentTypes.GATE, OW, 1, 64, 1, this::fresh);   // no change
         r.update(a.withOverride("fr", "uk"));
         r.unregister(a.id());
         assertEquals(3, n[0]);

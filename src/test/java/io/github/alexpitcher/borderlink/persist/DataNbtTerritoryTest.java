@@ -8,6 +8,7 @@ import io.github.alexpitcher.borderlink.core.model.EntryPolicy;
 import io.github.alexpitcher.borderlink.core.model.Flag;
 import io.github.alexpitcher.borderlink.core.registry.CrossingLog;
 import io.github.alexpitcher.borderlink.core.registry.PassportRegistry;
+import io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes;
 import io.github.alexpitcher.borderlink.core.territory.Edit;
 import io.github.alexpitcher.borderlink.core.territory.Equipment;
 import io.github.alexpitcher.borderlink.core.territory.Rect;
@@ -41,8 +42,8 @@ class DataNbtTerritoryTest {
                 new Edit.Add("borderlink:uk", OW, new Rect(200, 0, 299, 99))), 0, id -> true);
         assertTrue(out.ok());
         UUID gateId = UUID.randomUUID();
-        ts.equipment().restore(new Equipment(gateId, Equipment.Kind.GATE, OW, 5, 64, 6, "borderlink:france", "borderlink:uk").withApproach(1, 6, 9, 6));
-        ts.equipment().restore(new Equipment(UUID.randomUUID(), Equipment.Kind.KIOSK, OW, 7, 64, 8));
+        ts.equipment().restore(new Equipment(gateId, BuiltinEquipmentTypes.GATE, OW, 5, 64, 6, "borderlink:france", "borderlink:uk").withApproach(1, 6, 9, 6));
+        ts.equipment().restore(new Equipment(UUID.randomUUID(), BuiltinEquipmentTypes.KIOSK, OW, 7, 64, 8));
         UUID admin = UUID.randomUUID();
         ts.audit().restore(new io.github.alexpitcher.borderlink.core.territory.AuditLog.Entry(1_765_000_000_000L, admin, "Admin", "added r1"));
 
