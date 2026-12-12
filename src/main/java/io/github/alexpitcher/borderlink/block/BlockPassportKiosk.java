@@ -90,6 +90,7 @@ public final class BlockPassportKiosk extends BaseEntityBlock {
                 player.getGameProfile().getName(), sl.getGameTime(), UUID.randomUUID(), replace);
         switch (r.outcome()) {
             case ISSUED, REPLACED -> {
+                BorderLinkData.flush(sl.getServer());
                 ItemStack stack = ItemPassport.create(r.passport().id(), country.get().displayName(), r.passport().serial(), r.passport().holderName());
                 if (!player.getInventory().add(stack)) player.drop(stack, false);
                 player.displayClientMessage(Component.translatable(r.outcome() == Issuance.Outcome.ISSUED

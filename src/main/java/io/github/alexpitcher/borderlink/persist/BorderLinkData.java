@@ -51,6 +51,9 @@ public final class BorderLinkData extends SavedData {
 
     public Definitions definitions() { return definitions; }
 
+    /** Number of recorded crossings for a holder (diagnostics/tests). */
+    public int crossingsOf(java.util.UUID holder) { return crossings.forHolder(holder, Integer.MAX_VALUE).size(); }
+
     /** Replace all definitions (edited in-game by an authorised player or imported by an operator). */
     public void setDefinitions(Definitions d) {
         this.definitions = d;
@@ -95,6 +98,15 @@ public final class BorderLinkData extends SavedData {
     }
 
     // ------------------------------------------------------------------ access / repair
+
+    /**
+     * Write dirty BorderLink data to disk now. {@link #save(File)} is atomic (the file is never half-written) but is
+     * only called by vanilla at world saves; a crash in between would lose records that already happened. Events that
+     * must be durable (completed crossings, passport issue/revoke) call this.
+     */
+    public static void flush(MinecraftServer server) {
+        server.overworld().getDataStorage().save();
+    }
 
     public static BorderLinkData get(MinecraftServer server) {
         ServerLevel overworld = server.overworld();

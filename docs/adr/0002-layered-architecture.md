@@ -29,3 +29,16 @@ Derived from placed blocks (`LaneAssembler`), never stored, so copies/schematics
 ## Rejected
 - Rolling nonces to detect copied items: duplicates are indistinguishable by design; wrong-holder/replaced/unknown-id cover the cases that matter.
 - Hand-rolled DFU codecs: a strict Gson parser gives field-specific error messages for admins.
+
+## Review follow-ups (PR #11)
+| Finding | Reproduced? | Fix | Regression test |
+|---|---|---|---|
+| Invalid geometry stopped door reconciliation, so a passenger inside could be left behind closed doors (exit door broken, or a block placed in the chamber) | yes, both | invalid lane ⇒ best-effort **fail open** of every door found (`LaneAssembler.findDoors`) | `breakingTheExitDoor…`, `obstructingTheChamber…` |
+| Controller removal with already-invalid geometry opened nothing | yes | `onRemove` uses `findDoors`, not the validated lane | `removingTheControllerOfAnAlreadyInvalidLane…` |
+| Rebinding during a transaction; crossing record used the *current* binding | rebinding: yes (transaction continued under the new binding) | transaction pins checkpoint + both countries at acceptance; a binding or definition change aborts it safely (nothing recorded, walk-out via entry); the record uses the pinned context | `rebindingDuringATransaction…`, `changingTheCheckpointDefinition…`, `crossingIsRecordedAgainstTheCheckpoint…` |
+| Persisted emergency stuck after restart when power is gone | yes | emergency latch is initialised from the restored phase, so the current power state is re-evaluated | `restartInEmergencyWhenNoLongerPowered…`, `…WhileStillPowered…` |
+| Controller state never marked dirty (its chunk might not be saved) | yes | `setChanged()` whenever the machine snapshot changes | `controllerStateChangesMarkTheChunkForSaving` |
+| Atomic file ≠ durable events: a crash between world saves lost completed crossings | yes | `BorderLinkData.flush` after completed crossings, passport issue/revoke and imports | `crossingIsOnDiskImmediately…` |
+
+Honest notes: `changingTheCheckpointDefinition…` also passed before the fix (the changed direction was refused for a different reason), so it is not a proven reproduction. `crossingIsRecordedAgainstTheCheckpoint…` first failed only because parallel tests shared mutable definitions; mutating tests now run in their own sequential batch. A lane straddling a chunk boundary passed before and after (`crossingWorksWhenTheLaneStraddlesAChunkBoundary`); the reader/door chunk-*unload* case is reasoned about (the lane pauses while a chunk is unloaded and recovery runs on reload) but not tested.
+Durability limit: flush writes the whole dirty BorderLink file (small); a power cut during the write is covered by the atomic write + backup, not by flushing.

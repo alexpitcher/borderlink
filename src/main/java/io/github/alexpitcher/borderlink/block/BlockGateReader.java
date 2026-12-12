@@ -102,10 +102,9 @@ public final class BlockGateReader extends BaseEntityBlock {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide) {
-            var asm = LaneAssembler.assemble(level, pos, state.getValue(FACING), state.getValue(DOORS_LEFT), state.getValue(WIDTH));
-            if (asm.valid()) {
-                for (BlockPos d : asm.lane().entryDoors()) BlockGateDoor.setTarget(level, d, true, 1);
-                for (BlockPos d : asm.lane().exitDoors()) BlockGateDoor.setTarget(level, d, true, 1);
+            // Best effort even when the lane is already invalid: nobody may be left behind closed doors.
+            for (BlockPos d : LaneAssembler.findDoors(level, pos, state.getValue(FACING), state.getValue(DOORS_LEFT), state.getValue(WIDTH))) {
+                BlockGateDoor.setTarget(level, d, true, 1);
             }
         }
         super.onRemove(state, level, pos, newState, moving);

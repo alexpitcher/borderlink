@@ -123,6 +123,7 @@ public final class BorderLinkCommand {
                             Issuance.Result r = Issuance.admin(data.passports(), country, p.getUUID(), p.getGameProfile().getName(),
                                     c.getSource().getLevel().getGameTime(), UUID.randomUUID());
                             if (r.passport() == null) return fail(c, "Not issued: " + r.outcome());
+                            BorderLinkData.flush(c.getSource().getServer());
                             ItemStack st = ItemPassport.create(r.passport().id(), country.displayName(), r.passport().serial(), r.passport().holderName());
                             if (!p.getInventory().add(st)) p.drop(st, false);
                             reply(c, r.outcome() + " " + r.passport().serial() + " for " + p.getGameProfile().getName());
@@ -131,6 +132,7 @@ public final class BorderLinkCommand {
                 .then(Commands.literal("revoke").then(Commands.argument("player", EntityArgument.player()).executes(c -> {
                     ServerPlayer p = EntityArgument.getPlayer(c, "player");
                     int n = data(c).passports().revokeAll(p.getUUID(), null, c.getSource().getLevel().getGameTime(), "revoked by operator");
+                    BorderLinkData.flush(c.getSource().getServer());
                     reply(c, "Revoked " + n + " passport(s) of " + p.getGameProfile().getName());
                     return n;
                 })))
@@ -164,6 +166,7 @@ public final class BorderLinkCommand {
         countries.putAll(res.definitions().countries());
         checkpoints.putAll(res.definitions().checkpoints());
         data.setDefinitions(new Definitions(countries, checkpoints));
+        BorderLinkData.flush(c.getSource().getServer());
         reply(c, "Imported " + res.definitions().countries().size() + " countries and " + res.definitions().checkpoints().size() + " lanes (existing ids with the same name were replaced).");
         return 1;
     }

@@ -14,6 +14,7 @@ import io.github.alexpitcher.borderlink.core.gate.Status;
 import io.github.alexpitcher.borderlink.core.geometry.Box;
 import io.github.alexpitcher.borderlink.core.geometry.Zone;
 import io.github.alexpitcher.borderlink.core.model.Checkpoint;
+import io.github.alexpitcher.borderlink.core.model.Country;
 import io.github.alexpitcher.borderlink.core.model.CrossingRecord;
 import io.github.alexpitcher.borderlink.core.policy.Decision;
 import io.github.alexpitcher.borderlink.core.policy.DenialReason;
@@ -58,6 +59,12 @@ public final class BlockEntityGateReader extends BlockEntity {
     private GateMachine.Snapshot loadedSnapshot;
     private boolean recovered;
     private boolean emergencyLatched;
+    /** Policy context captured when the current transaction was accepted. Transient: a restart interrupts the transaction. */
+    private TxContext txContext;
+    /** Last controller state written to disk, to mark the chunk dirty exactly when it changes. */
+    private GateMachine.Snapshot lastPersisted;
+
+    private record TxContext(Checkpoint checkpoint, Country from, Country to) {}
 
     // Transient diagnostics + client display (synced).
     private String laneProblem = "";
@@ -74,12 +81,25 @@ public final class BlockEntityGateReader extends BlockEntity {
     public String checkpointId() { return checkpointId; }
 
     public void bind(String checkpointId) {
-        this.checkpointId = Objects.requireNonNullElse(checkpointId, "");
+        String next = Objects.requireNonNullElse(checkpointId, "");
+        boolean changed = !next.equals(this.checkpointId);
+        this.checkpointId = next;
+        if (changed && machine != null && machine.hasActiveTransaction() && level instanceof ServerLevel sl) {
+            abortTransaction(sl, "binding changed");
+        }
         setChanged();
         sync();
     }
 
-    public GatePhase phase() { return machine == null ? GatePhase.IDLE : machine.phase(); }
+    /** Safely abandon the running transaction: nothing is recorded and everyone is walked out through the entry. */
+    private void abortTransaction(ServerLevel sl, String why) {
+        Init.LOGGER.info("[BorderLink] gate reader at {}: transaction aborted ({})", worldPosition.toShortString(), why);
+        machine().adminReset(sl.getGameTime());
+        txContext = null;
+        applyEffects(sl);
+    }
+
+    public GatePhase phase() { return machine().phase(); }
 
     public String problem() { return laneProblem; }
 
@@ -110,7 +130,8 @@ public final class BlockEntityGateReader extends BlockEntity {
     private Decision decide(UUID player, UUID passport, Stage stage) {
         if (!(level instanceof ServerLevel sl)) return Decision.deny(DenialReason.CHECKPOINT_UNAVAILABLE);
         BorderLinkData data = BorderLinkData.get(sl.getServer());
-        return POLICY.evaluate(stage, new Presentation(player, passport, checkpointId), data.definitions(), data.passports(), sl.getGameTime());
+        String cp = txContext != null ? txContext.checkpoint().id() : checkpointId;
+        return POLICY.evaluate(stage, new Presentation(player, passport, cp), data.definitions(), data.passports(), sl.getGameTime());
     }
 
     private static final io.github.alexpitcher.borderlink.core.policy.PolicyEngine POLICY = new io.github.alexpitcher.borderlink.core.policy.PolicyEngine();
@@ -127,12 +148,14 @@ public final class BlockEntityGateReader extends BlockEntity {
         UUID passport = findPassport(player);
         long now = sl.getGameTime();
         ensureRecovered(now); // a tap can arrive before this block entity's first tick
+        boolean wasActive = machine().hasActiveTransaction();
         ScanResult r = machine().scan(now, new ScanRequest(player.getUUID(), passport, UUID.randomUUID(), occupants(sl).size()));
         switch (r.kind()) {
             case BUSY -> player.displayClientMessage(Component.translatable(Status.BUSY), true);
             case OUT_OF_SERVICE -> player.displayClientMessage(Component.translatable(Status.OUT_OF_SERVICE), true);
             default -> { /* ACCEPTED/REFUSED/IN_PROGRESS are reported through effects */ }
         }
+        if (!wasActive && machine().hasActiveTransaction()) txContext = captureContext(data); // accepted: pin the policy context
         data.passports().touchHolderName(player.getUUID(), player.getGameProfile().getName());
         applyEffects(sl);
         sync();
@@ -178,7 +201,9 @@ public final class BlockEntityGateReader extends BlockEntity {
                 m.setOutOfService(now);
             }
             applyEffects(sl);
+            if (!"chunk not loaded".equals(laneProblem)) failOpen(sl); // never leave anyone behind closed doors
             sync();
+            persistIfChanged();
             return;
         }
         if (m.phase() == GatePhase.OUT_OF_SERVICE) m.clearOutOfService(now);
@@ -189,10 +214,30 @@ public final class BlockEntityGateReader extends BlockEntity {
             m.setEmergency(now, powered);
         }
 
+        if (m.hasActiveTransaction() && contextChanged(BorderLinkData.get(sl.getServer()))) abortTransaction(sl, "definitions changed");
+        if (!m.hasActiveTransaction()) txContext = null;
         m.tick(now, observe(sl, m));
         applyEffects(sl);
         reconcileDoors(sl, m);
         sync();
+        persistIfChanged();
+    }
+
+    private TxContext captureContext(BorderLinkData data) {
+        Checkpoint cp = data.definitions().checkpoint(checkpointId).orElse(null);
+        if (cp == null) return null;
+        Country from = data.definitions().country(cp.fromCountryId()).orElse(null);
+        Country to = data.definitions().country(cp.toCountryId()).orElse(null);
+        return from == null || to == null ? null : new TxContext(cp, from, to);
+    }
+
+    /** True if the definitions this transaction was accepted under have since changed. */
+    private boolean contextChanged(BorderLinkData data) {
+        if (txContext == null) return true;
+        var d = data.definitions();
+        return !d.checkpoint(txContext.checkpoint().id()).map(txContext.checkpoint()::equals).orElse(false)
+                || !d.country(txContext.from().id()).map(txContext.from()::equals).orElse(false)
+                || !d.country(txContext.to().id()).map(txContext.to()::equals).orElse(false);
     }
 
     /** Recovery of persisted state must precede any other use of the machine, including a tap before the first tick. */
@@ -200,6 +245,28 @@ public final class BlockEntityGateReader extends BlockEntity {
         if (!recovered) {
             machine().recover(now);
             recovered = true;
+            // A persisted emergency must be re-evaluated against the *current* power state, otherwise a gate that
+            // was powered when the server stopped stays in emergency forever after the power source is gone.
+            emergencyLatched = machine().phase() == GatePhase.EMERGENCY;
+        }
+    }
+
+    /** Fail safe for broken geometry: open every door we can find so nobody is trapped. Idempotent. */
+    private void failOpen(ServerLevel sl) {
+        int t = BorderLinkConfig.timings().doorTicks();
+        for (BlockPos p : LaneAssembler.findDoors(sl, worldPosition, getBlockState().getValue(BlockGateReader.FACING),
+                getBlockState().getValue(BlockGateReader.DOORS_LEFT), getBlockState().getValue(BlockGateReader.WIDTH))) {
+            BlockGateDoor.setTarget(sl, p, true, t);
+            BlockGateDoor.settleIfStuck(sl, p);
+        }
+    }
+
+    /** Controller state lives only in this block entity; without setChanged() its chunk may not be written at all. */
+    private void persistIfChanged() {
+        GateMachine.Snapshot now = machine().snapshot();
+        if (!now.equals(lastPersisted)) {
+            lastPersisted = now;
+            setChanged();
         }
     }
 
@@ -274,14 +341,16 @@ public final class BlockEntityGateReader extends BlockEntity {
     }
 
     private void recordCrossing(ServerLevel sl, BorderLinkData data, Effect.RecordCrossing rc) {
-        Checkpoint cp = data.definitions().checkpoint(checkpointId).orElse(null);
-        if (cp == null) {
-            Init.LOGGER.error("[BorderLink] crossing {} not recorded: checkpoint '{}' no longer exists", rc.txId(), checkpointId);
+        // The record describes the transaction as it was accepted, not whatever the binding is now.
+        TxContext ctx = txContext;
+        if (ctx == null) {
+            Init.LOGGER.error("[BorderLink] crossing {} not recorded: transaction context missing", rc.txId());
             return;
         }
-        boolean added = data.crossings().add(new CrossingRecord(rc.txId(), rc.passportId(), rc.playerId(), cp.id(),
-                cp.fromCountryId(), cp.toCountryId(), sl.getGameTime()), BorderLinkConfig.retention());
+        boolean added = data.crossings().add(new CrossingRecord(rc.txId(), rc.passportId(), rc.playerId(), ctx.checkpoint().id(),
+                ctx.from().id(), ctx.to().id(), sl.getGameTime()), BorderLinkConfig.retention());
         if (!added) Init.LOGGER.debug("[BorderLink] duplicate crossing {} ignored", rc.txId());
+        else BorderLinkData.flush(sl.getServer()); // a completed crossing must survive a crash, not wait for the next world save
     }
 
     // ------------------------------------------------------------------ persistence + sync
@@ -301,6 +370,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         if (tag.contains("gate")) {
             // Machine is created lazily with the persisted snapshot, then recover() runs on its first tick.
             loadedSnapshot = DataNbt.readGate(tag.getCompound("gate"), 0);
+            lastPersisted = loadedSnapshot;
             machine = null;
             recovered = false;
         }

@@ -38,6 +38,25 @@ public final class LaneAssembler {
 
     private LaneAssembler() {}
 
+    /**
+     * Every gate door that plausibly belongs to this reader's lane, found without requiring the lane to be valid.
+     * Used only for fail-safe actions (open everything) when the geometry is broken, so it errs on the side of
+     * finding too many doors rather than too few: any door of the right facing in the door line's columns, up to
+     * the maximum lane length.
+     */
+    public static List<BlockPos> findDoors(Level level, BlockPos reader, Direction facing, boolean doorsOnLeft, int width) {
+        Direction lat = lateral(facing, doorsOnLeft);
+        List<BlockPos> out = new ArrayList<>();
+        for (int k = 1; k <= Math.max(width, 1); k++) {
+            BlockPos column = reader.relative(lat, k);
+            for (int i = 0; i <= LaneLayout.MAX_CHAMBER + 1; i++) {
+                BlockPos p = column.relative(facing, i);
+                if (level.isLoaded(p) && isDoor(level, p, facing)) out.add(p);
+            }
+        }
+        return out;
+    }
+
     private static Assembly fail(String why) { return new Assembly(null, why); }
 
     private static boolean isDoor(Level level, BlockPos p, Direction facing) {

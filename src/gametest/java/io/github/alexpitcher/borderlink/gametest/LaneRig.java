@@ -39,11 +39,22 @@ final class LaneRig {
     final BlockPos readerRel;
 
     LaneRig(GameTestHelper h, Direction facing, int width, String checkpointId) {
+        this(h, facing, width, checkpointId, 0);
+    }
+
+    /** Lane-relative origin shift along X, used to place a lane across a chunk boundary (EAST lanes only). */
+    final int shift;
+
+    LaneRig(GameTestHelper h, Direction facing, int width, String checkpointId, int shift) {
+        this.shift = shift;
         this.h = h;
         this.facing = facing;
         this.width = width;
         this.data = BorderLinkData.get(h.getLevel().getServer());
         data.setDefinitions(ExampleData.load().definitions());
+        if (shift != 0) { // shifted lanes leave the template's floor: lay our own
+            for (int a = -4; a <= 6; a++) for (int l = -2; l <= width + 1; l++) h.setBlock(rel(a, l).below(), net.minecraft.world.level.block.Blocks.STONE);
+        }
         for (int l = 0; l < width; l++) {
             h.setBlock(rel(-2, l), Blocks.GATE_DOOR.get().defaultBlockState().setValue(BlockGateDoor.FACING, facing));
             h.setBlock(rel(1, l), Blocks.GATE_DOOR.get().defaultBlockState().setValue(BlockGateDoor.FACING, facing));
@@ -58,7 +69,7 @@ final class LaneRig {
     /** Relative block position for lane coordinates. */
     BlockPos rel(int a, int l) {
         Direction left = facing.getCounterClockWise();
-        return new BlockPos(CX + facing.getStepX() * a + left.getStepX() * l, Y, CZ + facing.getStepZ() * a + left.getStepZ() * l);
+        return new BlockPos(CX + shift + facing.getStepX() * a + left.getStepX() * l, Y, CZ + facing.getStepZ() * a + left.getStepZ() * l);
     }
 
     /** Absolute centre of a lane cell, feet height. */
@@ -71,9 +82,15 @@ final class LaneRig {
         return (BlockEntityGateReader) h.getBlockEntity(readerRel);
     }
 
-    DoorPhase entry() { return h.getBlockState(rel(-2, 0)).getValue(BlockGateDoor.PHASE); }
+    /** Phase of the entry door, or null if the block there is no longer a gate door. */
+    DoorPhase entry() { return phaseAt(rel(-2, 0)); }
 
-    DoorPhase exit() { return h.getBlockState(rel(1, 0)).getValue(BlockGateDoor.PHASE); }
+    private DoorPhase phaseAt(BlockPos p) {
+        var st = h.getBlockState(p);
+        return st.getBlock() instanceof BlockGateDoor ? st.getValue(BlockGateDoor.PHASE) : null;
+    }
+
+    DoorPhase exit() { return phaseAt(rel(1, 0)); }
 
     Country country(String shortName) {
         return data.definitions().country("borderlink_example:" + shortName).orElseThrow();
