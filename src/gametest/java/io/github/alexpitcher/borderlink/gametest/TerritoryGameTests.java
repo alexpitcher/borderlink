@@ -1,0 +1,328 @@
+package io.github.alexpitcher.borderlink.gametest;
+
+import io.github.alexpitcher.borderlink.Blocks;
+import io.github.alexpitcher.borderlink.Init;
+import io.github.alexpitcher.borderlink.admin.AutoCheckpoints;
+import io.github.alexpitcher.borderlink.admin.EquipmentSync;
+import io.github.alexpitcher.borderlink.admin.TerritoryService;
+import io.github.alexpitcher.borderlink.block.BlockEntityGateReader;
+import io.github.alexpitcher.borderlink.block.BlockEntityPassportKiosk;
+import io.github.alexpitcher.borderlink.block.BlockGateReader;
+import io.github.alexpitcher.borderlink.block.DoorPhase;
+import io.github.alexpitcher.borderlink.core.gate.GatePhase;
+import io.github.alexpitcher.borderlink.core.model.CrossingRecord;
+import io.github.alexpitcher.borderlink.core.territory.Edit;
+import io.github.alexpitcher.borderlink.core.territory.Rect;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Automatic equipment registration on a real server level: gates are given jurisdiction from the territory map alone, with
+ * no command, file or coordinate entry. Zones are laid out inside each test's own 11x11 footprint so parallel tests never
+ * collide, and every edit goes through {@link TerritoryService} exactly as the dashboard will.
+ */
+@GameTestHolder(Init.MOD_ID)
+@PrefixGameTestTemplate(false)
+public class TerritoryGameTests {
+
+    private static final String AUR = "borderlink_example:aurelia";
+    private static final String BOR = "borderlink_example:borealis";
+    private static final String BOR_TO_AUR = "borderlink_example:borealis_to_aurelia";
+    private static final int T = 900;
+    private static final TerritoryService.Actor ADMIN = new TerritoryService.Actor(new UUID(1, 2), "test-admin", true);
+
+    // ------------------------------------------------------------------ helpers
+
+    /** Zone covering lane columns a1..a2 (along travel) and l -3..3, in absolute coordinates. */
+    private static Rect zone(GameTestHelper h, LaneRig lane, int a1, int a2) {
+        BlockPos p = h.absolutePos(lane.rel(a1, -3));
+        BlockPos q = h.absolutePos(lane.rel(a2, 3));
+        return Rect.ofCorners(p.getX(), p.getZ(), q.getX(), q.getZ());
+    }
+
+    private static String dim(GameTestHelper h) { return EquipmentSync.dimensionOf(h.getLevel()); }
+
+    private static void edit(GameTestHelper h, LaneRig lane, Edit... edits) {
+        var r = TerritoryService.applyEdits(lane.data, ADMIN, lane.data.territory().map().revision(), List.of(edits), 1L);
+        if (!r.ok()) h.fail("territory edit rejected: " + r.failure() + " " + r.rejection() + " " + r.detail());
+    }
+
+    /** Behind the gate = the country the traveller comes from; ahead = the one they enter. */
+    private static void borderBetween(GameTestHelper h, LaneRig lane, String behind, String ahead) {
+        edit(h, lane, new Edit.Add(behind, dim(h), zone(h, lane, -5, -1)), new Edit.Add(ahead, dim(h), zone(h, lane, 0, 5)));
+    }
+
+    private static List<String> regionIdsAround(GameTestHelper h, LaneRig lane) {
+        List<String> ids = new ArrayList<>();
+        BlockPos c = h.absolutePos(lane.rel(0, 0));
+        for (var r : lane.data.territory().map().regions()) if (r.rect().contains(c.getX(), c.getZ()) || r.rect().contains(h.absolutePos(lane.rel(-4, 0)).getX(), h.absolutePos(lane.rel(-4, 0)).getZ())) ids.add(r.id());
+        return ids;
+    }
+
+    private static CrossingRecord onlyCrossing(GameTestHelper h, LaneRig lane, ServerPlayer p) {
+        var all = lane.data.crossings().forHolder(p.getUUID(), 1000);
+        if (all.size() != 1) h.fail("expected exactly one crossing, found " + all.size());
+        return all.get(0);
+    }
+
+    private static void walkThrough(GameTestHelper h, LaneRig lane, ServerPlayer p, net.minecraft.gametest.framework.GameTestSequence seq, Runnable beforeFinish) {
+        seq.thenExecute(() -> lane.tap(p))
+                .thenWaitUntil(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("entry should open; " + lane.dbg(p)); })
+                .thenExecute(() -> lane.moveTo(p, -1, 0))
+                .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.OPEN) h.fail("exit should open; " + lane.dbg(p)); })
+                .thenExecute(() -> { if (beforeFinish != null) beforeFinish.run(); lane.moveTo(p, 3, 0); })
+                .thenWaitUntil(() -> { if (lane.crossingsOf(p) != 1) h.fail("crossing should be recorded; " + lane.dbg(p)); });
+    }
+
+    private static void waitBound(GameTestHelper h, LaneRig lane) {
+        if (lane.reader().checkpointId().isEmpty()) h.fail("gate not bound yet");
+    }
+
+    // ------------------------------------------------------------------ a gate on a border works with no configuration
+
+    private static void autoCrossing(GameTestHelper h, Direction dir, String behind, String ahead, String passport) {
+        LaneRig lane = new LaneRig(h, dir, 1, null);
+        ServerPlayer p = lane.player();
+        lane.give(p, passport);
+        lane.moveTo(p, -4, -1);
+        var seq = h.startSequence()
+                .thenExecute(() -> {
+                    if (!lane.reader().checkpointId().isEmpty()) h.fail("a gate nobody set up must start unbound");
+                    borderBetween(h, lane, behind, ahead);
+                })
+                .thenWaitUntil(() -> waitBound(h, lane))
+                .thenExecute(() -> {
+                    var r = lane.reader();
+                    if (!r.autoBound()) h.fail("binding must be marked automatic");
+                    if (!AutoCheckpoints.isAuto(r.checkpointId())) h.fail("unexpected checkpoint " + r.checkpointId());
+                    var cp = lane.data.definitions().checkpoint(r.checkpointId()).orElseThrow();
+                    if (!cp.fromCountryId().equals(behind) || !cp.toCountryId().equals(ahead)) h.fail("wrong jurisdiction " + cp.fromCountryId() + " -> " + cp.toCountryId());
+                    if (r.equipmentId() == null || lane.data.territory().equipment().get(r.equipmentId()).isEmpty()) h.fail("gate must have a registered identity");
+                });
+        walkThrough(h, lane, p, seq, null);
+        seq.thenExecute(() -> {
+            CrossingRecord c = onlyCrossing(h, lane, p);
+            if (!c.fromCountryId().equals(behind) || !c.toCountryId().equals(ahead)) h.fail("crossing recorded as " + c.fromCountryId() + " -> " + c.toCountryId());
+            if (!c.checkpointId().equals(lane.reader().checkpointId())) h.fail("crossing recorded at " + c.checkpointId());
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T) public static void autoBindsEastAndCrosses(GameTestHelper h) { autoCrossing(h, Direction.EAST, AUR, BOR, "borealis"); }
+    @GameTest(template = "empty", timeoutTicks = T) public static void autoBindsNorthOppositeWayAndCrosses(GameTestHelper h) { autoCrossing(h, Direction.NORTH, BOR, AUR, "borealis"); }
+    @GameTest(template = "empty", timeoutTicks = T) public static void autoBindsWest(GameTestHelper h) { autoCrossing(h, Direction.WEST, AUR, BOR, "borealis"); }
+
+    // ------------------------------------------------------------------ safe by default
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void gateInsideOneCountryStaysDisabled(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        lane.moveTo(p, -4, -1);
+        edit(h, lane, new Edit.Add(AUR, dim(h), zone(h, lane, -5, 5)));
+        h.startSequence()
+                .thenWaitUntil(() -> { if (lane.data.territory().equipment().at(dim(h), h.absolutePos(lane.readerRel).getX(), h.absolutePos(lane.readerRel).getY(), h.absolutePos(lane.readerRel).getZ()).isEmpty()) h.fail("gate not registered"); })
+                .thenIdle(20)
+                .thenExecute(() -> { lane.tap(p); })
+                .thenIdle(30)
+                .thenExecute(() -> {
+                    if (!lane.reader().checkpointId().isEmpty()) h.fail("a gate inside one country is not a border: " + lane.reader().checkpointId());
+                    if (lane.entry() != DoorPhase.CLOSED) h.fail("unbound gate must keep its doors shut");
+                    if (lane.crossingsOf(p) != 0) h.fail("no crossing may be recorded");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void gateOutsideAnyCountryStaysDisabled(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        h.startSequence()
+                .thenWaitUntil(() -> { if (lane.reader().equipmentId() == null) h.fail("gate not registered"); })
+                .thenIdle(20)
+                .thenExecute(() -> { if (!lane.reader().checkpointId().isEmpty()) h.fail("no territory, so no binding"); })
+                .thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ the one case that asks
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void oneSidedGateNeedsDirectionThenResolves(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        lane.moveTo(p, -4, -1);
+        edit(h, lane, new Edit.Add(BOR, dim(h), zone(h, lane, 0, 5)));   // nothing behind the gate
+        var seq = h.startSequence()
+                .thenWaitUntil(() -> { if (lane.reader().equipmentId() == null) h.fail("not registered"); })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    if (!lane.reader().checkpointId().isEmpty()) h.fail("must not guess the other side");
+                    var r = TerritoryService.resolveGate(lane.data, ADMIN, lane.reader().equipmentId(), AUR, BOR, 2L);
+                    if (!r.ok()) h.fail("resolve rejected " + r.failure());
+                })
+                .thenWaitUntil(() -> waitBound(h, lane));
+        walkThrough(h, lane, p, seq, null);
+        seq.thenExecute(() -> {
+            CrossingRecord c = onlyCrossing(h, lane, p);
+            if (!c.fromCountryId().equals(AUR) || !c.toCountryId().equals(BOR)) h.fail("crossing " + c.fromCountryId() + " -> " + c.toCountryId());
+        }).thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ edits move the border; nobody is hurt
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void editingTerritoryRebindsAnIdleGateWithoutCrossings(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        ServerPlayer p = lane.player();
+        borderBetween(h, lane, AUR, BOR);
+        String[] first = new String[1];
+        h.startSequence()
+                .thenWaitUntil(() -> waitBound(h, lane))
+                .thenExecute(() -> {
+                    first[0] = lane.reader().checkpointId();
+                    for (String id : regionIdsAround(h, lane)) edit(h, lane, new Edit.Remove(id));
+                })
+                .thenWaitUntil(() -> { if (!lane.reader().checkpointId().isEmpty()) h.fail("gate should unbind when the border is gone"); })
+                .thenExecute(() -> {
+                    if (lane.data.definitions().checkpoint(first[0]).isPresent()) h.fail("generated checkpoint must be removed with the border");
+                    borderBetween(h, lane, BOR, AUR);   // swapped
+                })
+                .thenWaitUntil(() -> waitBound(h, lane))
+                .thenExecute(() -> {
+                    var cp = lane.data.definitions().checkpoint(lane.reader().checkpointId()).orElseThrow();
+                    if (!cp.fromCountryId().equals(BOR) || !cp.toCountryId().equals(AUR)) h.fail("did not follow the edit: " + cp.fromCountryId() + " -> " + cp.toCountryId());
+                    if (lane.crossingsOf(p) != 0 || !lane.data.crossings().forHolder(p.getUUID(), 10).isEmpty()) h.fail("re-binding must not create crossings");
+                    if (lane.entry() != DoorPhase.CLOSED || lane.exit() != DoorPhase.CLOSED) h.fail("doors must be untouched by a re-bind");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T + 300)
+    public static void occupiedGateKeepsItsBindingUntilIdle(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        lane.moveTo(p, -4, -1);
+        borderBetween(h, lane, AUR, BOR);
+        String[] bound = new String[1];
+        var seq = h.startSequence()
+                .thenWaitUntil(() -> waitBound(h, lane))
+                .thenExecute(() -> bound[0] = lane.reader().checkpointId());
+        walkThrough(h, lane, p, seq, () -> {
+            // The passenger is inside the chamber right now: remove the border underneath them.
+            if (lane.reader().phase() == GatePhase.IDLE) h.fail("test precondition: gate should be busy");
+            for (String id : regionIdsAround(h, lane)) edit(h, lane, new Edit.Remove(id));
+        });
+        seq.thenExecute(() -> {
+            CrossingRecord c = onlyCrossing(h, lane, p);
+            if (!c.checkpointId().equals(bound[0]) || !c.fromCountryId().equals(AUR) || !c.toCountryId().equals(BOR)) h.fail("crossing must complete under the binding it was accepted under: " + c);
+        }).thenWaitUntil(() -> { if (!lane.reader().checkpointId().isEmpty()) h.fail("after the lane is idle the gate should follow the edit; " + lane.dbg(p)); })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void handBoundGateIsNeverRebound(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        borderBetween(h, lane, AUR, BOR);   // the map says the opposite
+        h.startSequence()
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    if (!lane.reader().checkpointId().equals(BOR_TO_AUR) || lane.reader().autoBound()) h.fail("manual binding must win, got " + lane.reader().checkpointId());
+                    if (lane.data.definitions().checkpoints().keySet().stream().anyMatch(AutoCheckpoints::isAuto) && lane.reader().equipmentId() != null
+                            && lane.data.definitions().checkpoint(AutoCheckpoints.idFor(lane.reader().equipmentId())).isPresent()) h.fail("no generated checkpoint for a hand-bound gate");
+                })
+                .thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ identity
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void copiedGateGetsItsOwnIdentity(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        BlockPos copyRel = new BlockPos(1, LaneRig.Y, 9);
+        h.startSequence()
+                .thenWaitUntil(() -> { if (lane.reader().equipmentId() == null) h.fail("original not registered"); })
+                .thenExecute(() -> {
+                    h.setBlock(copyRel, Blocks.GATE_READER.get().defaultBlockState().setValue(BlockGateReader.FACING, Direction.EAST));
+                    var copy = (BlockEntityGateReader) h.getBlockEntity(copyRel);
+                    copy.load(lane.reader().saveWithoutMetadata());       // what a structure/clone copy carries
+                    if (!lane.reader().equipmentId().equals(copy.equipmentId())) h.fail("test precondition: the copy carries the original identity");
+                })
+                .thenWaitUntil(() -> {
+                    var copy = (BlockEntityGateReader) h.getBlockEntity(copyRel);
+                    if (copy.equipmentId().equals(lane.reader().equipmentId())) h.fail("copy still shares the original's identity");
+                })
+                .thenExecute(() -> {
+                    var eq = lane.data.territory().equipment();
+                    var orig = eq.get(lane.reader().equipmentId()).orElseThrow(() -> new AssertionError("original lost its entry"));
+                    BlockPos a = h.absolutePos(lane.readerRel);
+                    if (orig.x() != a.getX() || orig.z() != a.getZ()) h.fail("the original's registration must stay where it is");
+                    var copyEq = eq.get(((BlockEntityGateReader) h.getBlockEntity(copyRel)).equipmentId()).orElseThrow(() -> new AssertionError("copy not registered"));
+                    BlockPos b = h.absolutePos(copyRel);
+                    if (copyEq.x() != b.getX() || copyEq.z() != b.getZ()) h.fail("copy registered at the wrong place");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void breakingAGateForgetsItAndItsGeneratedCheckpoint(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        borderBetween(h, lane, AUR, BOR);
+        UUID[] id = new UUID[1];
+        h.startSequence()
+                .thenWaitUntil(() -> waitBound(h, lane))
+                .thenExecute(() -> {
+                    id[0] = lane.reader().equipmentId();
+                    h.setBlock(lane.readerRel, net.minecraft.world.level.block.Blocks.AIR);
+                })
+                .thenExecute(() -> {
+                    if (lane.data.territory().equipment().get(id[0]).isPresent()) h.fail("removed gate must be unregistered");
+                    if (lane.data.definitions().checkpoint(AutoCheckpoints.idFor(id[0])).isPresent()) h.fail("its generated checkpoint must go too");
+                })
+                .thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ kiosks
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void kioskTakesTheCountryItStandsIn(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        BlockPos kioskRel = new BlockPos(2, LaneRig.Y, 2);
+        BlockPos handRel = new BlockPos(2, LaneRig.Y, 8);
+        edit(h, lane, new Edit.Add(AUR, dim(h), zone(h, lane, -5, 5)));
+        h.setBlock(kioskRel, Blocks.PASSPORT_KIOSK.get());
+        h.setBlock(handRel, Blocks.PASSPORT_KIOSK.get());
+        h.startSequence()
+                .thenExecute(() -> {
+                    var k = (BlockEntityPassportKiosk) h.getBlockEntity(kioskRel);
+                    if (!k.effectiveCountryId(h.getLevel()).equals(AUR)) h.fail("kiosk should inherit " + AUR + ", got '" + k.effectiveCountryId(h.getLevel()) + "'");
+                    var hand = (BlockEntityPassportKiosk) h.getBlockEntity(handRel);
+                    hand.bind(BOR);
+                    if (!hand.effectiveCountryId(h.getLevel()).equals(BOR)) h.fail("a hand binding must win over the zone");
+                    if (k.equipmentId() == null) h.fail("kiosk must have an identity");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void kioskOutsideAnyCountryIsDisabled(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, null);
+        BlockPos kioskRel = new BlockPos(2, LaneRig.Y, 2);
+        h.setBlock(kioskRel, Blocks.PASSPORT_KIOSK.get());
+        h.startSequence()
+                .thenExecute(() -> {
+                    var k = (BlockEntityPassportKiosk) h.getBlockEntity(kioskRel);
+                    if (!k.effectiveCountryId(h.getLevel()).isEmpty()) h.fail("an unassigned kiosk must not issue for any country");
+                })
+                .thenSucceed();
+    }
+}

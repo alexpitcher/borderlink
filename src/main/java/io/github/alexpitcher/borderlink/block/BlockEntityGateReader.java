@@ -261,10 +261,6 @@ public final class BlockEntityGateReader extends BlockEntity {
         persistIfChanged();
     }
 
-    /**
-     * Keep this gate's binding in step with the territory map. Cheap: one comparison of a version stamp per tick; the real
-     * work happens only when the map or equipment changed, and never while the lane is busy (it retries when idle).
-     */
     /** Give this reader its identity (and detect a copied block) on its first tick, even before its lane is complete. */
     private void registerIdentity(ServerLevel sl) {
         if (registered) return;
@@ -272,6 +268,10 @@ public final class BlockEntityGateReader extends BlockEntity {
         registered = true;
     }
 
+    /**
+     * Keep this gate's binding in step with the territory map. Cheap: one comparison of a version stamp per tick; the real
+     * work happens only when the map or equipment changed, and never while the lane is busy (it retries when idle).
+     */
     private void syncTerritory(ServerLevel sl, GateMachine m) {
         BorderLinkData data = BorderLinkData.get(sl.getServer());
         if (lane == null) return;
