@@ -24,7 +24,7 @@ public sealed interface BmsResponse {
     }
 
     /** Overview figures. {@code passports*}/{@code gates*} count only what the viewer may see. */
-    record Overview(Viewer viewer, Stats stats, int passportsValid, int passportsNotValid, int gates, int gatesClosed, int gatesMaintenance,
+    record Overview(Viewer viewer, long nowMillis, Stats stats, int passportsValid, int passportsNotValid, int gates, int gatesClosed, int gatesMaintenance,
                     Map<String, String> countries) implements BmsResponse {
         public Overview { countries = Map.copyOf(countries); }
     }

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "borderlink:block/bms"
+    },
+    "facing=east": {
+      "model": "borderlink:block/bms",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "borderlink:block/bms",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "borderlink:block/bms",
+      "y": 270
+    }
+  }
+}

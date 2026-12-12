@@ -89,7 +89,7 @@ public final class BmsService {
         }
         Map<String, String> countries = new HashMap<>();
         for (Country c : data.definitions().countries().values()) if (scope.allowsCountry(c.id())) countries.put(c.id(), c.displayName());
-        return new BmsResponse.Overview(new BmsResponse.Viewer(actor.authorized(), actor.countries()), stats, valid, notValid, gates, closed, maint, countries);
+        return new BmsResponse.Overview(new BmsResponse.Viewer(actor.authorized(), actor.countries()), env.nowMillis(), stats, valid, notValid, gates, closed, maint, countries);
     }
 
     /** A gate that is a border crossing run by an authority the viewer may see, or null. */

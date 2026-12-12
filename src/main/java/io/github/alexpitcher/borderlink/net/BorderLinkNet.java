@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  */
 public final class BorderLinkNet {
 
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Init.MOD_ID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -40,6 +40,34 @@ public final class BorderLinkNet {
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(1, RequestMessage.class, RequestMessage::write, RequestMessage::read, BorderLinkNet::onRequest,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(2, BmsRequestMessage.class, BmsRequestMessage::write, BmsRequestMessage::read, BorderLinkNet::onBmsRequest,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(3, BmsMessage.class, BmsMessage::write, BmsMessage::read, BorderLinkNet::onBms,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    /** Client to server: one Border Management System request. */
+    public record BmsRequestMessage(io.github.alexpitcher.borderlink.core.bms.BmsRequest request) {
+        public void write(FriendlyByteBuf b) { BmsCodec.writeRequest(b, request); }
+
+        public static BmsRequestMessage read(FriendlyByteBuf b) { return new BmsRequestMessage(BmsCodec.readRequest(b)); }
+    }
+
+    public static void send(ServerPlayer player, BmsMessage message) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+    }
+
+    private static void onBms(BmsMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> io.github.alexpitcher.borderlink.client.bms.BmsClient.receive(m)));
+        ctx.get().setPacketHandled(true);
+    }
+
+    private static void onBmsRequest(BmsRequestMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ServerPlayer sender = ctx.get().getSender();
+        ctx.get().enqueueWork(() -> {
+            if (sender != null) io.github.alexpitcher.borderlink.admin.BmsSessions.handle(sender, m.request());
+        });
+        ctx.get().setPacketHandled(true);
     }
 
     /** Client to server: one request. */

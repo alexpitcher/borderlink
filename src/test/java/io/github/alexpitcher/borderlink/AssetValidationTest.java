@@ -57,7 +57,7 @@ class AssetValidationTest {
 
     @Test
     void blockstatesReferenceExistingModelsAndCoverEveryState() throws Exception {
-        for (String block : List.of("gate_door", "gate_reader", "passport_kiosk", "country_admin")) {
+        for (String block : List.of("gate_door", "gate_reader", "passport_kiosk", "country_admin", "border_management")) {
             JsonObject variants = json("blockstates/" + block + ".json").getAsJsonObject("variants");
             assertFalse(variants.entrySet().isEmpty(), block + " has no variants");
             for (Map.Entry<String, JsonElement> e : variants.entrySet()) {
@@ -84,8 +84,19 @@ class AssetValidationTest {
     }
 
     @Test
+    void borderManagementWorkstationIsComplete() throws Exception {
+        assertEquals(4, json("blockstates/border_management.json").getAsJsonObject("variants").size(), "four facings");
+        for (String path : List.of("/data/borderlink/loot_tables/blocks/border_management.json", "/data/minecraft/tags/blocks/mineable/pickaxe.json")) {
+            try (InputStream in = AssetValidationTest.class.getResourceAsStream(path)) {
+                assertNotNull(in, path);
+                assertTrue(new String(in.readAllBytes(), StandardCharsets.UTF_8).contains("borderlink:border_management"), path);
+            }
+        }
+    }
+
+    @Test
     void itemModelsResolve() throws Exception {
-        for (String item : List.of("gate_door", "gate_reader", "passport_kiosk", "passport", "country_admin")) {
+        for (String item : List.of("gate_door", "gate_reader", "passport_kiosk", "passport", "country_admin", "border_management")) {
             JsonObject m = json("models/item/" + item + ".json");
             if (m.has("parent") && m.get("parent").getAsString().startsWith("borderlink:")) {
                 json("models/" + name(m.get("parent").getAsString()) + ".json");
@@ -96,7 +107,7 @@ class AssetValidationTest {
     @Test
     void everyModelIsWellFormed() throws Exception {
         List<String> models = new ArrayList<>(RENDERER_MODELS);
-        models.addAll(List.of("gate_door", "gate_door_display", "gate_reader", "passport_kiosk", "country_admin"));
+        models.addAll(List.of("gate_door", "gate_door_display", "gate_reader", "passport_kiosk", "country_admin", "bms"));
         for (String model : models) {
             JsonObject m = json("models/block/" + model + ".json");
             JsonObject textures = m.getAsJsonObject("textures");
