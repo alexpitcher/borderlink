@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""AUTHORING tool: (re)creates BorderLink's Blockbench sources and the screen icon sheet from code.
+
+Normal contributors edit ``assets-src/blockbench/*.bbmodel`` in Blockbench and run ``scripts/export_assets.py``.
+This script exists so the initial models are reproducible and reviewable as code; running it OVERWRITES the .bbmodel
+files and screen icons, so use it only when deliberately regenerating from code. Needs Pillow.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from author import gate, icons, kiosk, reader  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "assets-src", "blockbench")
+OUT = os.path.join(ROOT, "src", "main", "resources", "assets", "borderlink", "textures", "screen")
+
+os.makedirs(SRC, exist_ok=True)
+os.makedirs(OUT, exist_ok=True)
+for mod, tex in ((gate, "gate"), (reader, "reader"), (kiosk, "kiosk")):
+    mod.model().write_bbmodel(os.path.join(SRC, tex + ".bbmodel"), tex)
+icons.build(os.path.join(OUT, "icons.png"), os.path.join(OUT, "pixel.png"))
+print("authored", sorted(os.listdir(SRC)))

@@ -1,0 +1,191 @@
+package io.github.alexpitcher.borderlink;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import io.github.alexpitcher.borderlink.client.ReaderGeometry;
+import org.junit.jupiter.api.Test;
+
+import javax.imageio.ImageIO;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Production-asset guard (issue #3): the committed models, blockstates, textures and Blockbench sources must be
+ * consistent with each other and with the renderer's assumptions. Runs on the shipped resources, no Minecraft
+ * classes, so it also runs in plain {@code ./gradlew test}. It never regenerates anything.
+ */
+class AssetValidationTest {
+
+    private static final String ASSETS = "/assets/borderlink/";
+    /** Models the client renderer fetches by name (RenderGateDoor.MODELS) plus every block/item model parent. */
+    private static final List<String> RENDERER_MODELS = List.of("gate_leaf_l", "gate_leaf_r", "gate_indicator_open", "gate_indicator_closed", "gate_indicator_moving");
+
+    private static JsonObject json(String path) throws IOException {
+        try (InputStream in = AssetValidationTest.class.getResourceAsStream(ASSETS + path)) {
+            assertNotNull(in, "missing resource " + path);
+            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+    }
+
+    private static byte[] bytes(String path) throws IOException {
+        try (InputStream in = AssetValidationTest.class.getResourceAsStream(ASSETS + path)) {
+            assertNotNull(in, "missing resource " + path);
+            return in.readAllBytes();
+        }
+    }
+
+    private static String name(String modelRef) {
+        assertTrue(modelRef.startsWith("borderlink:"), "unexpected namespace in " + modelRef);
+        return modelRef.substring("borderlink:".length());
+    }
+
+    @Test
+    void blockstatesReferenceExistingModelsAndCoverEveryState() throws Exception {
+        for (String block : List.of("gate_door", "gate_reader", "passport_kiosk")) {
+            JsonObject variants = json("blockstates/" + block + ".json").getAsJsonObject("variants");
+            assertFalse(variants.entrySet().isEmpty(), block + " has no variants");
+            for (Map.Entry<String, JsonElement> e : variants.entrySet()) {
+                json("models/" + name(e.getValue().getAsJsonObject().get("model").getAsString()) + ".json");
+            }
+        }
+        // gate_door: 4 facings x 4 phases; reader: 4 facings x 2 sides x 3 widths; kiosk: 4 facings
+        assertEquals(16, json("blockstates/gate_door.json").getAsJsonObject("variants").size());
+        assertEquals(24, json("blockstates/gate_reader.json").getAsJsonObject("variants").size());
+        assertEquals(4, json("blockstates/passport_kiosk.json").getAsJsonObject("variants").size());
+    }
+
+    @Test
+    void itemModelsResolve() throws Exception {
+        for (String item : List.of("gate_door", "gate_reader", "passport_kiosk", "passport")) {
+            JsonObject m = json("models/item/" + item + ".json");
+            if (m.has("parent") && m.get("parent").getAsString().startsWith("borderlink:")) {
+                json("models/" + name(m.get("parent").getAsString()) + ".json");
+            }
+        }
+    }
+
+    @Test
+    void everyModelIsWellFormed() throws Exception {
+        List<String> models = new ArrayList<>(RENDERER_MODELS);
+        models.addAll(List.of("gate_door", "gate_door_display", "gate_reader", "passport_kiosk"));
+        for (String model : models) {
+            JsonObject m = json("models/block/" + model + ".json");
+            JsonObject textures = m.getAsJsonObject("textures");
+            String tex = textures.get("0").getAsString();
+            assertEquals(tex, textures.get("particle").getAsString(), model + ": particle texture");
+            var image = ImageIO.read(new java.io.ByteArrayInputStream(bytes("textures/" + name(tex) + ".png")));
+            assertNotNull(image, model + ": texture is not a readable PNG");
+            assertEquals(image.getWidth(), image.getHeight(), model + ": texture must be square");
+            assertEquals(0, image.getWidth() & (image.getWidth() - 1), model + ": texture size must be a power of two");
+            JsonArray elements = m.getAsJsonArray("elements");
+            assertTrue(elements.size() > 0, model + " has no elements");
+            for (JsonElement el : elements) {
+                JsonObject e = el.getAsJsonObject();
+                String id = model + "/" + e.get("name").getAsString();
+                for (int axis = 0; axis < 3; axis++) {
+                    double from = e.getAsJsonArray("from").get(axis).getAsDouble(), to = e.getAsJsonArray("to").get(axis).getAsDouble();
+                    assertTrue(from <= to, id + ": from > to");
+                    assertTrue(from >= -16 && to <= 32, id + ": outside Minecraft's -16..32 limit");
+                }
+                if (e.has("rotation")) {
+                    double angle = e.getAsJsonObject("rotation").get("angle").getAsDouble();
+                    assertTrue(Math.abs(angle) <= 45 && (angle / 22.5) == Math.rint(angle / 22.5), id + ": invalid rotation " + angle);
+                }
+                assertFalse(e.getAsJsonObject("faces").entrySet().isEmpty(), id + " has no faces");
+                for (var f : e.getAsJsonObject("faces").entrySet()) {
+                    JsonArray uv = f.getValue().getAsJsonObject().getAsJsonArray("uv");
+                    for (int i = 0; i < 4; i++) {
+                        double v = uv.get(i).getAsDouble();
+                        assertTrue(v >= 0 && v <= 16, id + "." + f.getKey() + ": uv outside the texture (" + v + ")");
+                    }
+                    assertTrue(uv.get(0).getAsDouble() < uv.get(2).getAsDouble() && uv.get(1).getAsDouble() < uv.get(3).getAsDouble(),
+                            id + "." + f.getKey() + ": empty or inverted uv");
+                    assertEquals("#0", f.getValue().getAsJsonObject().get("texture").getAsString());
+                }
+            }
+        }
+    }
+
+    @Test
+    void screenIconsAndPixelExist() throws Exception {
+        var icons = ImageIO.read(new java.io.ByteArrayInputStream(bytes("textures/screen/icons.png")));
+        assertEquals(128, icons.getWidth());
+        assertEquals(96, icons.getHeight());
+        assertNotNull(ImageIO.read(new java.io.ByteArrayInputStream(bytes("textures/screen/pixel.png"))));
+    }
+
+    /** The committed Blockbench sources are the truth: their embedded texture must be byte-identical to the shipped PNG. */
+    @Test
+    void blockbenchSourcesMatchShippedTextures() throws Exception {
+        Path dir = Path.of("assets-src", "blockbench");
+        assertTrue(Files.isDirectory(dir), "assets-src/blockbench must be committed (run tests from the repo root)");
+        int n = 0;
+        try (var files = Files.list(dir)) {
+            for (Path p : files.filter(f -> f.toString().endsWith(".bbmodel")).toList()) {
+                JsonObject doc = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+                String tex = doc.getAsJsonObject("borderlink").get("texture").getAsString();
+                String src = doc.getAsJsonArray("textures").get(0).getAsJsonObject().get("source").getAsString();
+                byte[] embedded = Base64.getDecoder().decode(src.substring(src.indexOf(',') + 1));
+                assertArrayEquals(embedded, bytes("textures/block/" + tex + ".png"), p.getFileName() + ": shipped texture differs from the embedded source texture (run scripts/export_assets.py)");
+                for (String out : doc.getAsJsonObject("borderlink").getAsJsonObject("outputs").keySet()) json("models/block/" + out + ".json");
+                n++;
+            }
+        }
+        assertEquals(3, n, "expected gate, reader and kiosk sources");
+    }
+
+    /** The renderer draws on the glass the model actually has: keep ReaderGeometry and gate_reader.json in step. */
+    @Test
+    void readerGeometryMatchesTheModel() throws Exception {
+        JsonObject head = null;
+        for (JsonElement el : json("models/block/gate_reader.json").getAsJsonArray("elements")) {
+            if (el.getAsJsonObject().get("name").getAsString().equals("head/glass")) head = el.getAsJsonObject();
+        }
+        assertNotNull(head, "head/glass element");
+        double eps = 1e-3;
+        assertEquals(ReaderGeometry.GLASS_X0, head.getAsJsonArray("from").get(0).getAsDouble(), eps);
+        assertEquals(ReaderGeometry.GLASS_Y0, head.getAsJsonArray("from").get(1).getAsDouble(), eps);
+        assertEquals(ReaderGeometry.GLASS_X1, head.getAsJsonArray("to").get(0).getAsDouble(), eps);
+        assertEquals(ReaderGeometry.GLASS_Y1, head.getAsJsonArray("to").get(1).getAsDouble(), eps);
+        // the glass sits 0.1 behind the model-space surface plane the renderer draws on
+        assertEquals(ReaderGeometry.GLASS_Z, head.getAsJsonArray("to").get(2).getAsDouble(), eps);
+        JsonObject rot = head.getAsJsonObject("rotation");
+        assertEquals("x", rot.get("axis").getAsString());
+        assertEquals(ReaderGeometry.TILT, rot.get("angle").getAsDouble(), eps);
+        assertEquals(ReaderGeometry.PIVOT_X, rot.getAsJsonArray("origin").get(0).getAsDouble(), eps);
+        assertEquals(ReaderGeometry.PIVOT_Y, rot.getAsJsonArray("origin").get(1).getAsDouble(), eps);
+        assertEquals(ReaderGeometry.PIVOT_Z, rot.getAsJsonArray("origin").get(2).getAsDouble(), eps);
+    }
+
+    /** The door renderer swings each leaf about a hinge inside its housing: the models must actually put the hinge there. */
+    @Test
+    void leafModelsHingeWhereTheRendererPivots() throws Exception {
+        for (String side : List.of("l", "r")) {
+            double hinge = side.equals("l") ? 1.0 : 15.0;
+            boolean found = false;
+            for (JsonElement el : json("models/block/gate_leaf_" + side + ".json").getAsJsonArray("elements")) {
+                JsonObject e = el.getAsJsonObject();
+                if (!e.get("name").getAsString().endsWith("hinge_stile")) continue;
+                double a = e.getAsJsonArray("from").get(0).getAsDouble(), b = e.getAsJsonArray("to").get(0).getAsDouble();
+                found = Math.abs((side.equals("l") ? a : b) - hinge) < 1e-3;
+            }
+            assertTrue(found, "gate_leaf_" + side + ": hinge stile must start at the renderer's pivot x=" + hinge);
+        }
+    }
+}

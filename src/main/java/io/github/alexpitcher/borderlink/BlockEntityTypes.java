@@ -1,5 +1,6 @@
 package io.github.alexpitcher.borderlink;
 
+import io.github.alexpitcher.borderlink.block.BlockEntityGateDoor;
 import io.github.alexpitcher.borderlink.block.BlockEntityGateReader;
 import io.github.alexpitcher.borderlink.block.BlockEntityPassportKiosk;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -10,6 +11,8 @@ import net.minecraftforge.registries.RegistryObject;
 public final class BlockEntityTypes {
     public static final DeferredRegister<BlockEntityType<?>> REGISTER = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, Init.MOD_ID);
 
+    public static final RegistryObject<BlockEntityType<BlockEntityGateDoor>> GATE_DOOR = REGISTER.register("gate_door",
+            () -> BlockEntityType.Builder.of(BlockEntityGateDoor::new, Blocks.GATE_DOOR.get()).build(null));
     public static final RegistryObject<BlockEntityType<BlockEntityGateReader>> GATE_READER = REGISTER.register("gate_reader",
             () -> BlockEntityType.Builder.of(BlockEntityGateReader::new, Blocks.GATE_READER.get()).build(null));
     public static final RegistryObject<BlockEntityType<BlockEntityPassportKiosk>> PASSPORT_KIOSK = REGISTER.register("passport_kiosk",

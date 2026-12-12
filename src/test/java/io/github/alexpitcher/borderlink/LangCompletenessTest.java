@@ -51,6 +51,26 @@ class LangCompletenessTest {
         }
     }
 
+    /** The reader's screen is small: every status/denial has a short display form, in every language, that fits. */
+    @Test
+    void everyStatusHasAShortDisplayForm() throws Exception {
+        List<String> keys = new ArrayList<>();
+        for (DenialReason r : DenialReason.values()) keys.add(r.translationKey());
+        for (var f : Status.class.getDeclaredFields()) {
+            if (f.getType() == String.class && java.lang.reflect.Modifier.isStatic(f.getModifiers())) keys.add((String) f.get(null));
+        }
+        for (String code : LANGS) {
+            JsonObject l = lang(code);
+            for (String k : keys) {
+                String shortKey = k.startsWith("borderlink.denial.") ? "borderlink.display.denial." + k.substring("borderlink.denial.".length())
+                        : "borderlink.display." + k.substring("borderlink.status.".length());
+                assertTrue(l.has(shortKey), code + " lacks display form " + shortKey + " for " + k);
+                assertTrue(l.get(shortKey).getAsString().length() <= 24, code + " display form too long for the screen: " + shortKey);
+            }
+            assertTrue(l.has("borderlink.display.header") && l.has("borderlink.display.denied"), code + " lacks display header strings");
+        }
+    }
+
     @Test
     void languagesHaveIdenticalKeysAndPlaceholders() throws Exception {
         JsonObject en = lang("en_us");
