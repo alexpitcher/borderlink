@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "display_name": "Aurelia - Citizens lane",
+  "from": "borderlink_example:borealis",
+  "to": "borderlink_example:aurelia",
+  "eligible_nationalities": ["borderlink_example:aurelia"]
+}

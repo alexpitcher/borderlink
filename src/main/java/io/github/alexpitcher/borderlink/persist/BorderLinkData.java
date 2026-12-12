@@ -1,0 +1,143 @@
+package io.github.alexpitcher.borderlink.persist;
+
+import com.mojang.logging.LogUtils;
+import io.github.alexpitcher.borderlink.core.registry.CrossingLog;
+import io.github.alexpitcher.borderlink.core.registry.PassportRegistry;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.storage.LevelResource;
+import org.slf4j.Logger;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+
+/**
+ * World-global persistent state (passports and crossing history), stored in the overworld's data folder as
+ * {@code data/borderlink.dat}. Writes are crash-safe (see {@link SafeFileIo}); damaged files are repaired from
+ * the backup or quarantined, never silently replaced by an empty registry.
+ */
+public final class BorderLinkData extends SavedData {
+
+    public static final String NAME = "borderlink";
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    private final PassportRegistry passports;
+    private final CrossingLog crossings;
+
+    public BorderLinkData() {
+        this(new PassportRegistry(), new CrossingLog());
+    }
+
+    private BorderLinkData(PassportRegistry passports, CrossingLog crossings) {
+        this.passports = passports;
+        this.crossings = crossings;
+        passports.setChangeListener(this::setDirty);
+        crossings.setChangeListener(this::setDirty);
+    }
+
+    public PassportRegistry passports() { return passports; }
+
+    public CrossingLog crossings() { return crossings; }
+
+    // ------------------------------------------------------------------ SavedData
+
+    public static BorderLinkData load(CompoundTag tag) {
+        DataNbt.Loaded l = DataNbt.read(tag);
+        for (String p : l.problems()) LOGGER.error("[BorderLink] data problem (record skipped): {}", p);
+        LOGGER.info("[BorderLink] loaded {} passports and {} crossing records (schema {})",
+                l.passports().size(), l.crossings().size(), l.fromSchema());
+        BorderLinkData d = new BorderLinkData(l.passports(), l.crossings());
+        if (!l.problems().isEmpty() || l.fromSchema() != DataNbt.SCHEMA) d.setDirty();
+        return d;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag) {
+        CompoundTag data = DataNbt.write(passports, crossings);
+        for (String key : data.getAllKeys()) tag.put(key, data.get(key));
+        return tag;
+    }
+
+    /** Replaces vanilla's in-place write with an atomic one. Format is identical to vanilla (readable by it). */
+    @Override
+    public void save(File file) {
+        if (!isDirty()) return;
+        try {
+            CompoundTag root = new CompoundTag();
+            root.put("data", save(new CompoundTag()));
+            NbtUtils.addCurrentDataVersion(root);
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            NbtIo.writeCompressed(root, bytes);
+            SafeFileIo.writeAtomic(file.toPath(), bytes.toByteArray());
+            setDirty(false);
+        } catch (IOException e) {
+            // Stay dirty so the next save retries; never lose the in-memory state.
+            LOGGER.error("[BorderLink] could not save {}: {}", file, e.toString());
+        }
+    }
+
+    // ------------------------------------------------------------------ access / repair
+
+    public static BorderLinkData get(MinecraftServer server) {
+        ServerLevel overworld = server.overworld();
+        return overworld.getDataStorage().computeIfAbsent(BorderLinkData::load, BorderLinkData::new, NAME);
+    }
+
+    /**
+     * Must run before the first {@link #get}. Vanilla turns an unreadable file into "no data" and later overwrites
+     * it; here a damaged main file is replaced by its backup, or quarantined if there is none. A file written by a
+     * newer schema aborts startup so it cannot be clobbered.
+     */
+    public static void preflight(MinecraftServer server) {
+        Path dataFile = server.getWorldPath(LevelResource.ROOT).resolve("data").resolve(NAME + ".dat");
+        if (!java.nio.file.Files.exists(dataFile) && !java.nio.file.Files.exists(SafeFileIo.backupOf(dataFile))) return;
+        var read = SafeFileIo.readValid(dataFile, BorderLinkData::isReadable);
+        if (read.isEmpty()) {
+            LOGGER.error("[BorderLink] {} and its backup are unreadable; starting empty. Damaged files are kept alongside.", dataFile);
+            try {
+                if (java.nio.file.Files.exists(dataFile)) SafeFileIo.quarantine(dataFile, System.currentTimeMillis());
+            } catch (IOException e) {
+                LOGGER.error("[BorderLink] could not quarantine {}", dataFile, e);
+            }
+            return;
+        }
+        try {
+            CompoundTag root = NbtIo.readCompressed(new ByteArrayInputStream(read.get().data()));
+            int schema = root.getCompound("data").contains("schema") ? root.getCompound("data").getInt("schema") : 1;
+            if (schema > DataNbt.SCHEMA) {
+                throw new DataNbt.UnsupportedSchemaException("data/" + NAME + ".dat has schema " + schema + " (this build: "
+                        + DataNbt.SCHEMA + "). Refusing to start so the data is not overwritten.");
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        if (read.get().fromBackup()) {
+            LOGGER.error("[BorderLink] {} was damaged; restored from {}.", dataFile, SafeFileIo.backupOf(dataFile));
+            try {
+                SafeFileIo.quarantine(dataFile, System.currentTimeMillis());
+            } catch (IOException ignored) { /* file may not exist */ }
+            try {
+                java.nio.file.Files.copy(SafeFileIo.backupOf(dataFile), dataFile);
+            } catch (IOException e) {
+                throw new IllegalStateException("could not restore BorderLink backup", e);
+            }
+        }
+    }
+
+    /** True if the bytes are a gzip NBT file with a compound root. */
+    static boolean isReadable(byte[] bytes) {
+        try {
+            CompoundTag root = NbtIo.readCompressed(new ByteArrayInputStream(bytes));
+            return root.contains("data", 10);
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+}
