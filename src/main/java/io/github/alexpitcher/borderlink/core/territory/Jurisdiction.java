@@ -39,18 +39,17 @@ public final class Jurisdiction {
     }
 
     /**
-     * @param entryX/entryZ a block column just outside the entry door (where travellers wait)
-     * @param exitX/exitZ   a block column just beyond the exit door (where travellers arrive)
+     * Resolve a gate from its recorded approach points (see {@link Equipment}).
+     *
      * @param countryExists used to ignore an override that names a country which no longer exists
      */
-    public static GateResult gate(TerritoryRegistry map, Equipment gate, int entryX, int entryZ, int exitX, int exitZ,
-                                  Predicate<String> countryExists) {
+    public static GateResult gate(TerritoryRegistry map, Equipment gate, Predicate<String> countryExists) {
         if (gate.hasOverride() && !gate.fromOverride().equals(gate.toOverride())
                 && countryExists.test(gate.fromOverride()) && countryExists.test(gate.toOverride())) {
             return new GateResult(Kind.BORDER, gate.fromOverride(), gate.toOverride(), true, true);
         }
-        Optional<String> in = map.countryAt(gate.dimension(), entryX, entryZ);
-        Optional<String> out = map.countryAt(gate.dimension(), exitX, exitZ);
+        Optional<String> in = map.countryAt(gate.dimension(), gate.entryX(), gate.entryZ());
+        Optional<String> out = map.countryAt(gate.dimension(), gate.exitX(), gate.exitZ());
         if (in.isPresent() && out.isPresent()) {
             return in.get().equals(out.get())
                     ? new GateResult(Kind.DOMESTIC, in.get(), "", true, false)

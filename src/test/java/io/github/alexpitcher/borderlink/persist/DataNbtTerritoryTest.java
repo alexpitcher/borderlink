@@ -41,7 +41,7 @@ class DataNbtTerritoryTest {
                 new Edit.Add("borderlink:uk", OW, new Rect(200, 0, 299, 99))), 0, id -> true);
         assertTrue(out.ok());
         UUID gateId = UUID.randomUUID();
-        ts.equipment().restore(new Equipment(gateId, Equipment.Kind.GATE, OW, 5, 64, 6, "borderlink:france", "borderlink:uk"));
+        ts.equipment().restore(new Equipment(gateId, Equipment.Kind.GATE, OW, 5, 64, 6, "borderlink:france", "borderlink:uk").withApproach(1, 6, 9, 6));
         ts.equipment().restore(new Equipment(UUID.randomUUID(), Equipment.Kind.KIOSK, OW, 7, 64, 8));
         UUID admin = UUID.randomUUID();
         ts.audit().restore(new io.github.alexpitcher.borderlink.core.territory.AuditLog.Entry(1_765_000_000_000L, admin, "Admin", "added r1"));
@@ -57,6 +57,9 @@ class DataNbtTerritoryTest {
         Equipment gate = l.territory().equipment().get(gateId).orElseThrow();
         assertTrue(gate.hasOverride());
         assertEquals("borderlink:uk", gate.toOverride());
+        assertEquals(1, gate.entryX());
+        assertEquals(9, gate.exitX());
+        assertEquals(6, gate.exitZ());
         assertEquals(2, l.territory().equipment().size());
         assertEquals(admin, l.territory().audit().all().get(0).actor());
         Country fr = l.definitions().country("borderlink:france").orElseThrow();

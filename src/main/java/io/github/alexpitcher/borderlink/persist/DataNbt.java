@@ -295,6 +295,10 @@ public final class DataNbt {
             c.putInt("x", e.x());
             c.putInt("y", e.y());
             c.putInt("z", e.z());
+            c.putInt("entry_x", e.entryX());
+            c.putInt("entry_z", e.entryZ());
+            c.putInt("exit_x", e.exitX());
+            c.putInt("exit_z", e.exitZ());
             if (e.hasOverride()) {
                 c.putString("from", e.fromOverride());
                 c.putString("to", e.toOverride());
@@ -335,7 +339,9 @@ public final class DataNbt {
             CompoundTag c = el.getCompound(i);
             try {
                 equipment.restore(new Equipment(NbtUtils.loadUUID(require(c, "id")), Equipment.Kind.valueOf(requireString(c, "kind")),
-                        requireString(c, "dimension"), c.getInt("x"), c.getInt("y"), c.getInt("z"), c.getString("from"), c.getString("to")));
+                        requireString(c, "dimension"), c.getInt("x"), c.getInt("y"), c.getInt("z"), c.getString("from"), c.getString("to"),
+                        c.contains("entry_x") ? c.getInt("entry_x") : c.getInt("x"), c.contains("entry_z") ? c.getInt("entry_z") : c.getInt("z"),
+                        c.contains("exit_x") ? c.getInt("exit_x") : c.getInt("x"), c.contains("exit_z") ? c.getInt("exit_z") : c.getInt("z")));
             } catch (RuntimeException e) {
                 problems.add("equipment #" + i + " skipped: " + e.getMessage());
             }

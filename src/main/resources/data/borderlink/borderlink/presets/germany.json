@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "display_name": "Germany",
+  "demonym": "German",
+  "code": "DEU",
+  "colour": "#DD8A00",
+  "languages": ["de", "en"],
+  "flag": { "pattern": "horizontal", "colours": ["#000000", "#DD0000", "#FFCE00"] },
+  "passport": { "validity_days": 30, "self_service": true },
+  "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
+}
