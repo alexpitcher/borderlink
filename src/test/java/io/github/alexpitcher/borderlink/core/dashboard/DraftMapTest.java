@@ -147,4 +147,96 @@ class DraftMapTest {
         assertTrue(d.item("r1").isEmpty());
         assertTrue(d.item("r2").isPresent());
     }
+
+    // ------------------------------------------------------------------ resolving conflicts
+
+    @Test
+    void aClashingRebaseListsEachLostChangeAsAConflict() {
+        DraftMap d = draft(r("r1", "a", new Rect(0, 0, 9, 9)), r("r2", "b", new Rect(100, 0, 109, 9)));
+        d.reshape("r1", new Rect(0, 0, 19, 9));
+        d.add("b", OW, new Rect(30, 0, 40, 9));
+        d.rebase(9, List.of(r("r1", "a", new Rect(0, 0, 9, 30)), r("r2", "b", new Rect(100, 0, 109, 9)), r("r3", "a", new Rect(35, 0, 45, 9))));
+        var cs = d.conflicts();
+        assertEquals(2, cs.size());
+        var both = cs.stream().filter(c -> c.kind() == DraftMap.ConflictKind.BOTH_CHANGED).findFirst().orElseThrow();
+        assertEquals(new Rect(0, 0, 19, 9), both.mine());
+        assertEquals(new Rect(0, 0, 9, 30), both.theirs());
+        var blocked = cs.stream().filter(c -> c.kind() == DraftMap.ConflictKind.BLOCKED).findFirst().orElseThrow();
+        assertTrue(blocked.isNew());
+    }
+
+    @Test
+    void takingTheirsClosesTheConflictAndKeepsTheServersMap() {
+        DraftMap d = draft(r("r1", "a", new Rect(0, 0, 9, 9)));
+        d.reshape("r1", new Rect(0, 0, 19, 9));
+        d.rebase(9, List.of(r("r1", "a", new Rect(0, 0, 9, 30))));
+        d.useTheirs(d.conflicts().get(0).id());
+        assertTrue(d.conflicts().isEmpty());
+        assertEquals(new Rect(0, 0, 9, 30), d.item("r1").orElseThrow().rect());
+        assertFalse(d.dirty());
+    }
+
+    @Test
+    void keepingMineAppliesMyShapeOverTheirsWhenItIsLegal() {
+        DraftMap d = draft(r("r1", "a", new Rect(0, 0, 9, 9)));
+        d.reshape("r1", new Rect(0, 0, 19, 9));
+        d.rebase(9, List.of(r("r1", "a", new Rect(0, 0, 9, 30))));
+        assertTrue(d.keepMine(d.conflicts().get(0).id()).isEmpty());
+        assertTrue(d.conflicts().isEmpty());
+        assertEquals(new Rect(0, 0, 19, 9), d.item("r1").orElseThrow().rect());
+        assertEquals(1, d.pendingCount());
+    }
+
+    @Test
+    void keepingMineIsRefusedWhileItStillOverlapsAnotherCountry() {
+        DraftMap d = draft(r("r1", "a", new Rect(0, 0, 9, 9)));
+        d.add("a", OW, new Rect(30, 0, 40, 9));
+        d.rebase(9, List.of(r("r1", "a", new Rect(0, 0, 9, 9)), r("r3", "b", new Rect(35, 0, 45, 9))));
+        var c = d.conflicts().get(0);
+        var bad = d.keepMine(c.id());
+        assertTrue(bad.isPresent());
+        assertEquals(1, d.conflicts().size(), "still unresolved");
+    }
+
+    @Test
+    void aRegionSomeoneRemovedCanBeRestoredAsMine() {
+        DraftMap d = draft(r("r1", "a", new Rect(0, 0, 9, 9)), r("r2", "b", new Rect(100, 0, 109, 9)));
+        d.reshape("r1", new Rect(0, 0, 19, 9));
+        d.rebase(9, List.of(r("r2", "b", new Rect(100, 0, 109, 9))));
+        var c = d.conflicts().get(0);
+        assertEquals(DraftMap.ConflictKind.THEY_REMOVED, c.kind());
+        assertTrue(d.keepMine(c.id()).isEmpty());
+        assertEquals(1, d.items().stream().filter(DraftMap.Item::isNew).count());
+        assertEquals(new Rect(0, 0, 19, 9), d.items().stream().filter(DraftMap.Item::isNew).findFirst().orElseThrow().rect());
+    }
+
+    @Test
+    void myRemovalOfARegionTheyChangedIsAConflictAndCanBeKept() {
+        DraftMap d = draft(r("r2", "b", new Rect(100, 0, 109, 9)));
+        d.remove("r2");
+        d.rebase(9, List.of(r("r2", "b", new Rect(100, 0, 119, 9))));
+        var c = d.conflicts().get(0);
+        assertEquals(DraftMap.ConflictKind.I_REMOVED, c.kind());
+        assertTrue(d.item("r2").isPresent());
+        assertTrue(d.keepMine(c.id()).isEmpty());
+        assertTrue(d.item("r2").isEmpty());
+    }
+
+    @Test
+    void unresolvedConflictsSurviveAnotherRebase() {
+        DraftMap d = draft(r("r1", "a", new Rect(0, 0, 9, 9)));
+        d.reshape("r1", new Rect(0, 0, 19, 9));
+        d.rebase(9, List.of(r("r1", "a", new Rect(0, 0, 9, 30))));
+        d.rebase(10, List.of(r("r1", "a", new Rect(0, 0, 9, 30))));
+        assertEquals(1, d.conflicts().size());
+    }
+
+    @Test
+    void aConflictClearsItselfWhenTheyEndUpWhereIWanted() {
+        DraftMap d = draft(r("r1", "a", new Rect(0, 0, 9, 9)));
+        d.reshape("r1", new Rect(0, 0, 19, 9));
+        d.rebase(9, List.of(r("r1", "a", new Rect(0, 0, 9, 30))));
+        d.rebase(10, List.of(r("r1", "a", new Rect(0, 0, 19, 9))));
+        assertTrue(d.conflicts().isEmpty());
+    }
 }

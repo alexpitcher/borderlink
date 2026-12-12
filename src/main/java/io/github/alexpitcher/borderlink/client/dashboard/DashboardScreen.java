@@ -34,7 +34,7 @@ public final class DashboardScreen extends Screen {
     private final DashboardModel model;
     private final MapWidget map;
     private EditBox search;
-    private Button save, cancel, add, remove, removeZone, fit, dimension, attention;
+    private Button save, cancel, add, custom, edit, remove, removeZone, fit, dimension, equipment, conflict;
     private int listX, listY, listW, listH, rightX, rightW;
     private double listScroll;
     private boolean closing;
@@ -59,7 +59,7 @@ public final class DashboardScreen extends Screen {
         listW = sideW;
         listY = TOP + 22;
         int bottomBarY = height - BOTTOM;
-        listH = bottomBarY - 8 - 20 - listY - 2;
+        listH = bottomBarY - 8 - 42 - listY - 2;
         rightX = width - MARGIN - rightW;
 
         search = new EditBox(font, listX, TOP, listW, 18, Component.translatable("borderlink.dash.search"));
@@ -70,6 +70,8 @@ public final class DashboardScreen extends Screen {
 
         add = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.add_country"), b -> openPresetPicker())
                 .bounds(listX, listY + listH + 2, listW, 20).build());
+        custom = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.new_country"), b -> minecraft.setScreen(new CountryScreen(this, model, null)))
+                .bounds(listX, listY + listH + 24, listW, 20).tooltip(Tooltip.create(Component.translatable("borderlink.dash.new_country.tip"))).build());
 
         int mapX = listX + listW + MARGIN;
         int mapW = (wide ? rightX - MARGIN : width - MARGIN) - mapX;
@@ -82,7 +84,8 @@ public final class DashboardScreen extends Screen {
         addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.centre_me"), b -> map.centreOnPlayer()).bounds(bx - 38, TOP + 4, 34, 16).tooltip(Tooltip.create(Component.translatable("borderlink.dash.centre_me.tip"))).build());
         dimension = addRenderableWidget(Button.builder(dimensionLabel(), b -> cycleDimension()).bounds(mapX + 4, TOP + 4, 96, 16).build());
         addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.layers"), b -> layersOpen = !layersOpen).bounds(mapX + 104, TOP + 4, 56, 16).tooltip(Tooltip.create(Component.translatable("borderlink.dash.layers.tip"))).build());
-        attention = addRenderableWidget(Button.builder(Component.empty(), b -> openAttentionPicker()).bounds(mapX + 164, TOP + 4, 112, 16).build());
+        equipment = addRenderableWidget(Button.builder(Component.empty(), b -> openEquipmentPicker()).bounds(mapX + 164, TOP + 4, 100, 16).build());
+        conflict = addRenderableWidget(Button.builder(Component.empty(), b -> openConflicts()).bounds(mapX + 268, TOP + 4, 100, 16).build());
         panelX = mapX + 104;
         panelY = TOP + 22;
         panelW = 168;
@@ -92,12 +95,13 @@ public final class DashboardScreen extends Screen {
         cancel = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.cancel"), b -> onClose()).bounds(width - MARGIN - bw, bottomBarY, bw, 20).build());
 
         if (wide) {
-            int ry = TOP + 120;
-            fit = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.fit"), b -> model.selectedCountryId().ifPresent(map::fitCountry)).bounds(rightX, ry, rightW, 18).build());
-            removeZone = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.remove_zone"), b -> model.removeSelectedRegion()).bounds(rightX, ry + 22, rightW, 18).build());
-            remove = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.remove_country"), b -> removeCountry()).bounds(rightX, ry + 44, rightW, 18).build());
+            int ry = TOP + 100;
+            edit = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.edit_country"), b -> model.selectedCountry().ifPresent(c -> minecraft.setScreen(new CountryScreen(this, model, c)))).bounds(rightX, ry, rightW, 18).build());
+            fit = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.fit"), b -> model.selectedCountryId().ifPresent(map::fitCountry)).bounds(rightX, ry + 20, rightW, 18).build());
+            removeZone = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.remove_zone"), b -> model.removeSelectedRegion()).bounds(rightX, ry + 40, rightW, 18).build());
+            remove = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.remove_country"), b -> removeCountry()).bounds(rightX, ry + 60, rightW, 18).build());
         } else {
-            fit = removeZone = remove = null;
+            fit = removeZone = remove = edit = null;
         }
         refreshButtons();
     }
@@ -122,20 +126,30 @@ public final class DashboardScreen extends Screen {
 
     private void refreshButtons() {
         boolean dirty = model.dirty();
-        save.active = dirty && !model.busy();
+        var viewer = model.snapshot().viewer();
+        save.active = dirty && !model.busy() && model.conflicts().isEmpty();
         cancel.setMessage(Component.translatable(dirty ? "borderlink.dash.cancel" : "borderlink.dash.close"));
-        add.active = !model.busy();
+        add.active = !model.busy() && viewer.global();
+        add.setTooltip(viewer.global() ? null : Tooltip.create(Component.translatable("borderlink.dash.operators_only")));
+        custom.active = !model.busy() && viewer.global();
         if (dimension != null) dimension.active = model.dimensions().size() > 1;
-        int n = model.needsDirection().size();
-        attention.visible = n > 0;
-        attention.setMessage(Component.translatable("borderlink.dash.attention", n).withStyle(net.minecraft.ChatFormatting.YELLOW));
+        int attn = model.needsDirection().size();
+        int total = model.snapshot().equipment().size();
+        equipment.setMessage(Component.translatable(attn > 0 ? "borderlink.dash.equipment_button_attention" : "borderlink.dash.equipment_button", total, attn).withStyle(attn > 0 ? net.minecraft.ChatFormatting.YELLOW : net.minecraft.ChatFormatting.WHITE));
+        int nc = model.conflicts().size();
+        conflict.visible = nc > 0;
+        conflict.setMessage(Component.translatable("borderlink.dash.conflicts_button", nc).withStyle(net.minecraft.ChatFormatting.RED));
+        save.setTooltip(nc > 0 ? Tooltip.create(Component.translatable("borderlink.dash.status.resolve_first", nc)) : null);
         if (remove != null) {
             var c = model.selectedCountry();
-            remove.active = c.isPresent() && c.get().removable() && !model.busy();
-            remove.setTooltip(c.isPresent() && !c.get().removable()
-                    ? Tooltip.create(Component.translatable("borderlink.dash.remove_block." + c.get().removeBlock())) : null);
+            boolean mine = c.isPresent() && viewer.canAdminister(c.get().id());
+            remove.active = c.isPresent() && viewer.global() && c.get().removable() && !model.busy();
+            remove.setTooltip(c.isPresent() && !viewer.global() ? Tooltip.create(Component.translatable("borderlink.dash.operators_only"))
+                    : c.isPresent() && !c.get().removable() ? Tooltip.create(Component.translatable("borderlink.dash.remove_block." + c.get().removeBlock())) : null);
             removeZone.active = model.selectedRegionId().isPresent();
             fit.active = c.isPresent();
+            edit.active = mine && !model.busy();
+            edit.setTooltip(c.isPresent() && !mine ? Tooltip.create(Component.translatable("borderlink.dash.not_your_country")) : null);
         }
     }
 
@@ -160,17 +174,26 @@ public final class DashboardScreen extends Screen {
         model.selectedCountryId().flatMap(id -> model.removeCountry(id)).ifPresent(DashboardClient::send);
     }
 
-    private void openAttentionPicker() {
+    private void openEquipmentPicker() {
         List<PickerScreen.Card> cards = new ArrayList<>();
-        for (EquipmentInfo e : model.needsDirection()) {
-            cards.add(new PickerScreen.Card(e.id().toString(), MapWidget.typeName(e.type()), Component.literal(e.x() + ", " + e.y() + ", " + e.z()), model.country(e.location()).map(CountryInfo::flag).orElse(io.github.alexpitcher.borderlink.core.model.Flag.solid(0x888888)), 0, true));
+        List<EquipmentInfo> all = new ArrayList<>(model.snapshot().equipment());
+        all.sort(java.util.Comparator.comparing((EquipmentInfo e) -> e.status() == Status.CROSSING || e.status() == Status.HOME ? 1 : 0).thenComparing(e -> e.type()).thenComparingInt(EquipmentInfo::x));
+        for (EquipmentInfo e : all) {
+            Component what = map.describe(e);
+            cards.add(new PickerScreen.Card(e.id().toString(), MapWidget.typeName(e.type()),
+                    Component.literal(e.x() + ", " + e.y() + ", " + e.z() + " · ").append(what),
+                    model.country(e.location()).map(CountryInfo::flag).orElse(io.github.alexpitcher.borderlink.core.model.Flag.solid(0x888888)), 0, true));
         }
-        minecraft.setScreen(new PickerScreen(this, Component.translatable("borderlink.dash.picker.attention_title"), Component.translatable("borderlink.dash.picker.attention_subtitle"),
-                cards, Component.translatable("borderlink.dash.picker.empty"), id -> model.needsDirection().stream().filter(e -> e.id().toString().equals(id)).findFirst().ifPresent(e -> {
+        minecraft.setScreen(new PickerScreen(this, Component.translatable("borderlink.dash.picker.equipment_title"), Component.translatable("borderlink.dash.picker.equipment_subtitle"),
+                cards, Component.translatable("borderlink.dash.picker.empty"), id -> all.stream().filter(e -> e.id().toString().equals(id)).findFirst().ifPresent(e -> {
             model.setDimension(e.dimension());
             map.centreOn(e.x() + 0.5, e.z() + 0.5);
             onEquipmentClicked(e);
         })));
+    }
+
+    private void openConflicts() {
+        if (!model.conflicts().isEmpty()) minecraft.setScreen(new ConflictScreen(this, model, this::refreshButtons));
     }
 
     private void onEquipmentClicked(EquipmentInfo e) {
@@ -181,11 +204,14 @@ public final class DashboardScreen extends Screen {
     // ------------------------------------------------------------------ server -> screen
 
     void onUpdate(DashboardSnapshot snapshot, Reply reply) {
+        int before = model.conflicts().size();
         model.onSnapshot(snapshot, reply);
         if (minecraft != null && minecraft.screen == this && dimension != null) {
             dimension.setMessage(dimensionLabel());
             refreshButtons();
+            if (model.conflicts().size() > before) openConflicts();
         }
+        if (minecraft != null && minecraft.screen instanceof CountryScreen cs) cs.onReply(reply);
     }
 
     void onServerClosed(Reply reply) {
@@ -377,8 +403,8 @@ public final class DashboardScreen extends Screen {
 
     private void drawDetails(GuiGraphics g) {
         int x = rightX, y = TOP;
-        g.fill(x, y, x + rightW, y + 116, Palette.PANEL);
-        g.renderOutline(x - 1, y - 1, rightW + 2, 118, Palette.PANEL_EDGE);
+        g.fill(x, y, x + rightW, y + 92, Palette.PANEL);
+        g.renderOutline(x - 1, y - 1, rightW + 2, 94, Palette.PANEL_EDGE);
         var c = model.selectedCountry();
         if (c.isEmpty()) {
             g.drawWordWrap(font, Component.translatable("borderlink.dash.hint.pick_country"), x + 6, y + 8, rightW - 12, Palette.TEXT_DIM);
@@ -394,7 +420,6 @@ public final class DashboardScreen extends Screen {
         g.drawString(font, Component.translatable("borderlink.dash.equipment", ci.equipment()), x + 6, ty + 12, Palette.TEXT, false);
         g.drawString(font, Component.translatable("borderlink.dash.languages", String.join(", ", ci.languages()).toUpperCase(Locale.ROOT)), x + 6, ty + 24, Palette.TEXT_DIM, false);
         g.drawString(font, Component.translatable("borderlink.dash.passports", ci.passports()), x + 6, ty + 36, Palette.TEXT_DIM, false);
-        g.drawWordWrap(font, Component.translatable(model.selectedRegionId().isPresent() ? "borderlink.dash.hint.region" : "borderlink.dash.hint.draw", ci.name()), x + 6, ty + 52, rightW - 12, Palette.TEXT_DIM);
     }
 
     private void drawStatus(GuiGraphics g) {

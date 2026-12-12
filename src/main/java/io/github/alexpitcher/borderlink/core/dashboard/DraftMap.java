@@ -37,6 +37,29 @@ public final class DraftMap {
         public boolean ok() { return problem == null; }
     }
 
+    /** What a conflict is about; the editor words each one for the admin. */
+    public enum ConflictKind {
+        /** I reshaped a region that someone else also changed. */
+        BOTH_CHANGED,
+        /** I reshaped a region that someone else removed. */
+        THEY_REMOVED,
+        /** I removed a region that someone else changed. */
+        I_REMOVED,
+        /** My change (a reshape, or a new region) would now overlap another country's land. */
+        BLOCKED
+    }
+
+    /**
+     * A change of mine that could not be carried over untouched after the server's map moved on. It stays on the list until
+     * the admin chooses: {@link #keepMine} tries to apply it on top of the new map, {@link #useTheirs} drops it.
+     *
+     * @param mine   my rectangle, or null when my change was a removal
+     * @param theirs the server's rectangle for that region now, or null when it is gone (or never existed: a new region)
+     */
+    public record Conflict(String id, ConflictKind kind, String regionId, String countryId, String dimension, Rect mine, Rect theirs, boolean isNew) {}
+
+    private final List<Conflict> conflicts = new ArrayList<>();
+    private int conflictSeq;
     private long revision;
     private final Map<String, Region> base = new LinkedHashMap<>();   // as the server has it
     private final Map<String, Item> items = new LinkedHashMap<>();    // as the admin sees it (includes new ones)
@@ -55,6 +78,7 @@ public final class DraftMap {
     /** Drop every unsaved change and start from the server's state (Cancel, or after a successful Save). */
     public void reset(long revision, List<Region> regions) {
         this.revision = revision;
+        conflicts.clear();
         base.clear();
         items.clear();
         for (Region r : regions) {
@@ -154,32 +178,92 @@ public final class DraftMap {
         return new Plan(List.copyOf(ordered), null);
     }
 
+    /** Changes of mine that need a decision after the last {@link #rebase}, oldest first. */
+    public List<Conflict> conflicts() { return List.copyOf(conflicts); }
+
     /**
      * The server's map moved on (someone else saved, or a Save was refused as stale). Adopt the new state and keep this
-     * admin's unsaved changes where they still make sense: a change is dropped when its region was changed or removed by
-     * someone else, or when it would now overlap another country. Returns how many changes were dropped.
+     * admin's unsaved changes where they still make sense. A change that cannot be carried over untouched (its region was
+     * changed or removed by someone else, or it would now overlap another country) becomes a {@link Conflict} for the admin
+     * to resolve; nothing the admin drew is silently lost. Returns how many changes became conflicts.
      */
     public int rebase(long newRevision, List<Region> regions) {
         Map<String, Item> mine = new LinkedHashMap<>(items);
         Map<String, Region> oldBase = new LinkedHashMap<>(base);
+        List<Conflict> carried = new ArrayList<>(conflicts);
         reset(newRevision, regions);
-        int dropped = 0;
+        int made = 0;
+        for (Conflict c : carried) {
+            // an earlier unresolved conflict stays unresolved, judged against the newest map
+            Region now = c.regionId().isEmpty() ? null : base.get(c.regionId());
+            Rect theirs = now == null ? null : now.rect();
+            if (!c.isNew() && c.mine() != null && now != null && now.rect().equals(c.mine())) continue;     // they ended up where I wanted
+            conflicts.add(new Conflict(c.id(), c.kind(), c.regionId(), c.countryId(), c.dimension(), c.mine(), theirs, c.isNew()));
+        }
         for (Item i : mine.values()) {
             if (!i.changed()) continue;
             if (i.isNew()) {
-                if (add(i.countryId(), i.dimension(), i.rect()).isEmpty()) dropped++;
+                if (add(i.countryId(), i.dimension(), i.rect()).isEmpty()) { conflict(ConflictKind.BLOCKED, "", i, i.rect(), null, true); made++; }
                 continue;
             }
             Region now = base.get(i.id());
             Region before = oldBase.get(i.id());
-            if (now == null || before == null || !now.equals(before) || !reshape(i.id(), i.rect())) dropped++;
+            if (now == null) { conflict(ConflictKind.THEY_REMOVED, i.id(), i, i.rect(), null, false); made++; }
+            else if (before == null || !now.equals(before)) {
+                if (now.rect().equals(i.rect())) continue;               // we agree
+                conflict(ConflictKind.BOTH_CHANGED, i.id(), i, i.rect(), now.rect(), false);
+                made++;
+            } else if (!reshape(i.id(), i.rect())) { conflict(ConflictKind.BLOCKED, i.id(), i, i.rect(), now.rect(), false); made++; }
         }
         for (String id : oldBase.keySet()) {
-            if (!mine.containsKey(id) && base.containsKey(id)) {
-                if (oldBase.get(id).equals(base.get(id))) items.remove(id); else dropped++;
+            if (!mine.containsKey(id) && base.containsKey(id)) {                          // I had removed it
+                if (oldBase.get(id).equals(base.get(id))) items.remove(id);
+                else {
+                    Region now = base.get(id);
+                    conflicts.add(new Conflict("c" + (++conflictSeq), ConflictKind.I_REMOVED, id, now.countryId(), now.dimension(), null, now.rect(), false));
+                    made++;
+                }
             }
         }
-        return dropped;
+        return made;
+    }
+
+    private void conflict(ConflictKind kind, String regionId, Item i, Rect mine, Rect theirs, boolean isNew) {
+        conflicts.add(new Conflict("c" + (++conflictSeq), kind, regionId, i.countryId(), i.dimension(), mine, theirs, isNew));
+    }
+
+    /**
+     * Apply my side of a conflict on top of the current map. Returns what is still wrong when it cannot be applied (the
+     * conflict then stays on the list), or empty when it was applied and the conflict is closed.
+     */
+    public Optional<Problem> keepMine(String conflictId) {
+        Conflict c = findConflict(conflictId);
+        if (c == null) return Optional.empty();
+        if (c.kind() == ConflictKind.I_REMOVED) {
+            if (!items.containsKey(c.regionId())) { conflicts.remove(c); return Optional.empty(); }
+            items.remove(c.regionId());
+        } else if (c.isNew() || c.kind() == ConflictKind.THEY_REMOVED) {
+            Optional<Problem> bad = check(null, c.countryId(), c.dimension(), c.mine());
+            if (bad.isPresent()) return bad;
+            add(c.countryId(), c.dimension(), c.mine());
+        } else {
+            Optional<Problem> bad = check(c.regionId(), c.countryId(), c.dimension(), c.mine());
+            if (bad.isPresent()) return bad;
+            reshape(c.regionId(), c.mine());
+        }
+        conflicts.remove(c);
+        return Optional.empty();
+    }
+
+    /** Close a conflict in favour of what the server has. */
+    public void useTheirs(String conflictId) {
+        Conflict c = findConflict(conflictId);
+        if (c != null) conflicts.remove(c);
+    }
+
+    private Conflict findConflict(String id) {
+        for (Conflict c : conflicts) if (c.id().equals(id)) return c;
+        return null;
     }
 
     private static String describe(Rect r) {

@@ -113,7 +113,15 @@ public final class DashboardModel {
         return n;
     }
 
-    public boolean dirty() { return draft.dirty(); }
+    public boolean dirty() { return draft.dirty() || !draft.conflicts().isEmpty(); }
+
+    /** Unsaved changes of mine that clashed with someone else's save and need a choice. */
+    public List<DraftMap.Conflict> conflicts() { return draft.conflicts(); }
+
+    /** Apply my side of a conflict over the server's map; returns what blocks it, or empty when done. */
+    public Optional<DraftMap.Problem> keepMine(String conflictId) { return draft.keepMine(conflictId); }
+
+    public void useTheirs(String conflictId) { draft.useTheirs(conflictId); }
 
     public int pendingCount() { return draft.pendingCount(); }
 
@@ -172,6 +180,7 @@ public final class DashboardModel {
     /** The Save request, or empty when there is nothing to save, a request is already in flight, or the plan is not valid. */
     public Optional<Request> save() {
         if (busy) return Optional.empty();
+        if (!draft.conflicts().isEmpty()) { status(false, "borderlink.dash.status.resolve_first", String.valueOf(draft.conflicts().size())); return Optional.empty(); }
         if (!draft.dirty()) { status(true, "borderlink.dash.status.nothing_to_save"); return Optional.empty(); }
         var plan = draft.plan(id -> country(id).isPresent());
         if (!plan.ok()) {
