@@ -125,4 +125,7 @@ final class PassportsPane extends Pane {
             g.renderTooltip(font, Component.translatable("borderlink.bms.revoke.not_yours"), mx, my);
         }
     }
+
+    @Override
+    Table<?> table() { return table; }
 }

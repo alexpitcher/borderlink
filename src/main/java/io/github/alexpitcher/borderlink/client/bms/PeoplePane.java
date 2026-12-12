@@ -136,4 +136,7 @@ final class PeoplePane extends Pane {
             ly += 11;
         }
     }
+
+    @Override
+    Table<?> table() { return table; }
 }

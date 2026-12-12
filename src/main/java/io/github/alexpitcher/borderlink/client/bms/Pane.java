@@ -25,4 +25,7 @@ abstract class Pane {
     boolean mouseClicked(double mx, double my, int button) { return false; }
 
     void tick() {}
+
+    /** The table this pane shows, if any (used to click rows the way a player does, e.g. from the dev showcase). */
+    Table<?> table() { return null; }
 }

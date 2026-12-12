@@ -54,4 +54,7 @@ final class AuditPane extends Pane {
         int shownTo = Math.min(total, offset + table.rows.size());
         g.drawString(s.font(), total == 0 ? Component.translatable("borderlink.bms.pager.none") : Component.translatable("borderlink.bms.pager", offset + 1, shownTo, total), x + 50, y + h - 13, Palette.TEXT_DIM, false);
     }
+
+    @Override
+    Table<?> table() { return table; }
 }

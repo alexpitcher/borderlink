@@ -62,6 +62,12 @@ minecraft {
                 args '--width', '1280', '--height', '720'
             }
             // Dev-only dashboard showcase (real client, real MTR): ./gradlew runClient -Pshowcase[=2 for the after-restart phase]
+            // Dev-only BMS showcase: -Pbms (workflow on a fresh world) then -Pbms=2 (restart persistence)
+            if (project.hasProperty('bms')) {
+                property 'borderlink.bms', 'true'
+                property 'borderlink.bms.phase', (project.property('bms') == '2' ? '2' : '1')
+                args '--width', '1280', '--height', '720'
+            }
             if (project.hasProperty('showcase')) {
                 property 'borderlink.showcase', 'true'
                 property 'borderlink.showcase.phase', (project.property('showcase') == '2' ? '2' : '1')

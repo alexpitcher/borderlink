@@ -121,4 +121,7 @@ final class GatesPane extends Pane {
         }
         if (truncated) g.drawString(font, Component.translatable("borderlink.bms.gate.truncated", BmsResponse.Gates.MAX), x, dy + 33, Palette.WARN, false);
     }
+
+    @Override
+    Table<?> table() { return table; }
 }

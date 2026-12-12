@@ -20,7 +20,7 @@ import java.util.UUID;
  */
 public final class BmsScreen extends Screen {
 
-    enum Tab { OVERVIEW, ENTRIES, DEPARTURES, REFUSALS, INTERRUPTED, VISITORS, PEOPLE, PASSPORTS, CHECKPOINTS, AUDIT, SETTINGS }
+    public enum Tab { OVERVIEW, ENTRIES, DEPARTURES, REFUSALS, INTERRUPTED, VISITORS, PEOPLE, PASSPORTS, CHECKPOINTS, AUDIT, SETTINGS }
 
     private static final int MARGIN = 6, TAB_W = 92, TAB_H = 16, TOP = 24, BOTTOM = 18;
 
@@ -90,6 +90,19 @@ public final class BmsScreen extends Screen {
         active = tab;
         rebuildWidgets();
         panes.get(tab).onOpen();
+    }
+
+    /** For the dev showcase: click the i-th visible table row of the active tab through the real click handler. */
+    public boolean clickRow(int i) {
+        Pane p = panes.get(active);
+        Table<?> t = p.table();
+        return t != null && p.mouseClicked(t.x + 8, t.y + Table.HEAD_H + Table.ROW_H * i + 2, 0);
+    }
+
+    /** For the dev showcase: how many rows the active tab currently shows. */
+    public int visibleRows() {
+        Table<?> t = panes.get(active).table();
+        return t == null ? 0 : t.rows.size();
     }
 
     /** For the dev showcase and tests: the pane behind a tab. */

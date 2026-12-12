@@ -274,4 +274,7 @@ final class RegisterPane extends Pane {
         g.drawString(font, Fmt.clip(font, value, dw - lw - 12), dx + 6 + lw, ly, Palette.TEXT, false);
         return ly + 11;
     }
+
+    @Override
+    Table<?> table() { return table; }
 }
