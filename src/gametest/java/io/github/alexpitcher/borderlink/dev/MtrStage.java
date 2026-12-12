@@ -51,7 +51,7 @@ final class MtrStage {
         ObjectArrayList<String> styles = new ObjectArrayList<>();
         return platform
                 ? Rail.newPlatformRail(a, Angle.E, b, Angle.W, Rail.Shape.QUADRATIC, 0, styles, TransportMode.TRAIN)
-                : Rail.newRail(a, Angle.E, b, Angle.W, Rail.Shape.QUADRATIC, 0, styles, 80, 80, false, true, false, true, false, TransportMode.TRAIN);
+                : Rail.newRail(a, Angle.E, b, Angle.W, Rail.Shape.QUADRATIC, 0, styles, 80, 80, false, false, true, true, false, TransportMode.TRAIN);
     }
 
     /** Stations, platforms and the track between them. Call on the server thread. */

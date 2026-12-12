@@ -452,7 +452,7 @@ public final class DashboardScreen extends Screen {
         g.drawString(font, Component.translatable("borderlink.dash.zones", model.regionsOf(ci.id())), x + 6, ty, Palette.TEXT, false);
         g.drawString(font, Component.translatable("borderlink.dash.equipment", ci.equipment()), x + 6, ty + 12, Palette.TEXT, false);
         g.drawString(font, Component.translatable("borderlink.dash.languages", String.join(", ", ci.languages()).toUpperCase(Locale.ROOT)), x + 6, ty + 24, Palette.TEXT_DIM, false);
-        g.drawString(font, Component.translatable("borderlink.dash.passports", ci.passports()), x + 6, ty + 36, Palette.TEXT_DIM, false);
+        g.drawString(font, Component.translatable("borderlink.dash.passports", ci.passports() < 0 ? "—" : String.valueOf(ci.passports())), x + 6, ty + 36, Palette.TEXT_DIM, false);
     }
 
     private void drawStatus(GuiGraphics g) {

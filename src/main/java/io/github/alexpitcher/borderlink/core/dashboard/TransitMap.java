@@ -26,13 +26,33 @@ public record TransitMap(long revision, List<Station> stations, List<Route> rout
         public String shortName() { return Names.first(name); }
     }
 
-    /** A service line: the path it runs, in order, as one polyline per consecutive pair of stops (or one long line). */
-    public record Route(long id, String name, int colour, List<Polyline> path, List<Long> stationIds, boolean complete) {
+    /**
+     * How a drawn route segment was obtained, from most to least trustworthy. The map must never present a guess as fact.
+     * <ul>
+     *   <li>{@code EXACT}: the rails of the path MTR itself generated for the depot that runs this route.</li>
+     *   <li>{@code INFERRED}: the shortest connected track between the two platforms (sidings excluded). At a junction the
+     *       real service may have taken another branch; drawn dashed.</li>
+     *   <li>{@code APPROXIMATE}: no connected track is known (not loaded, or genuinely disconnected): a straight line between
+     *       the platforms, drawn dotted.</li>
+     * </ul>
+     */
+    public enum Accuracy { EXACT, INFERRED, APPROXIMATE }
+
+    /**
+     * A service line: the path it runs, in order, as one polyline per consecutive pair of stops, each with its accuracy.
+     */
+    public record Route(long id, String name, int colour, List<Polyline> path, List<Accuracy> accuracy, List<Long> stationIds) {
         public Route {
             path = List.copyOf(path);
+            accuracy = List.copyOf(accuracy);
             stationIds = List.copyOf(stationIds);
+            if (accuracy.size() != path.size()) throw new IllegalArgumentException("one accuracy per path segment");
         }
         public String shortName() { return Names.first(name); }
+        /** True when every segment follows real track (exact or inferred); false when any segment is a straight stand-in. */
+        public boolean complete() { return !accuracy.contains(Accuracy.APPROXIMATE); }
+        /** True when every segment is MTR's own path. */
+        public boolean exact() { return !path.isEmpty() && accuracy.stream().allMatch(a -> a == Accuracy.EXACT); }
     }
 
     /** A piece of track. */

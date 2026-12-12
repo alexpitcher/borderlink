@@ -76,9 +76,9 @@ public final class TerritoryService {
         var outcome = map.applyBatch(edits, expectedRevision, id -> data.definitions().country(id).isPresent());
         if (!outcome.ok()) return Result.territory(outcome.rejection(), outcome.detail());
         data.setDirty();
-        for (Region r : outcome.added()) audit(data, actor, nowMillisUtc, "claimed " + describe(data, r));
-        for (Region r : outcome.changed()) audit(data, actor, nowMillisUtc, "reshaped " + describe(data, r));
-        for (Region r : outcome.removed()) audit(data, actor, nowMillisUtc, "gave up " + describe(data, r));
+        for (Region r : outcome.added()) audit(data, actor, nowMillisUtc, "claimed " + describe(data, r), r.countryId());
+        for (Region r : outcome.changed()) audit(data, actor, nowMillisUtc, "reshaped " + describe(data, r), r.countryId());
+        for (Region r : outcome.removed()) audit(data, actor, nowMillisUtc, "gave up " + describe(data, r), r.countryId());
         return Result.success();
     }
 
@@ -94,7 +94,7 @@ public final class TerritoryService {
         if (!clash.ok()) return clash;
         data.setDefinitions(data.definitions().withCountry(c));
         data.territory().equipment().touch();
-        audit(data, actor, nowMillisUtc, "added country " + c.displayName() + " (" + c.id() + ") from preset");
+        audit(data, actor, nowMillisUtc, "added country " + c.displayName() + " (" + c.id() + ") from preset", c.id());
         return Result.success();
     }
 
@@ -121,7 +121,7 @@ public final class TerritoryService {
         if (c.equals(before)) return Result.success();
         data.setDefinitions(data.definitions().withCountry(c));
         data.territory().equipment().touch();
-        audit(data, actor, nowMillisUtc, (creating ? "created country " : "changed country ") + c.displayName() + " (" + c.id() + ")");
+        audit(data, actor, nowMillisUtc, (creating ? "created country " : "changed country ") + c.displayName() + " (" + c.id() + ")", c.id());
         return Result.success();
     }
 
@@ -169,7 +169,7 @@ public final class TerritoryService {
         data.territory().admins().removeCountry(countryId);
         data.territory().equipment().touch();
         data.setDirty();
-        audit(data, actor, nowMillisUtc, "removed country " + c.displayName() + " (" + countryId + ") and " + regions + " region(s)");
+        audit(data, actor, nowMillisUtc, "removed country " + c.displayName() + " (" + countryId + ") and " + regions + " region(s)", countryId);
         return Result.success();
     }
 
@@ -196,7 +196,7 @@ public final class TerritoryService {
         var admins = data.territory().admins();
         if (admins.isAdmin(countryId, player)) return Result.fail(Failure.ALREADY_ADMIN, playerName);
         if (!admins.add(countryId, player, playerName)) return Result.fail(Failure.TOO_MANY_ADMINS, countryId);
-        audit(data, actor, nowMillisUtc, "named " + playerName + " an administrator of " + c.displayName());
+        audit(data, actor, nowMillisUtc, "named " + playerName + " an administrator of " + c.displayName(), c.id());
         return Result.success();
     }
 
@@ -207,7 +207,7 @@ public final class TerritoryService {
         String name = data.territory().admins().of(countryId).stream().filter(a -> a.id().equals(player)).map(a -> a.name()).findFirst().orElse(null);
         if (name == null) return Result.fail(Failure.NOT_ADMIN, String.valueOf(player));
         data.territory().admins().remove(countryId, player);
-        audit(data, actor, nowMillisUtc, "removed " + name + " as an administrator of " + c.displayName());
+        audit(data, actor, nowMillisUtc, "removed " + name + " as an administrator of " + c.displayName(), c.id());
         return Result.success();
     }
 
@@ -237,7 +237,7 @@ public final class TerritoryService {
         data.territory().equipment().update(e.withSetting(new GateSetting(direction, foreign, auth, lane)));
         audit(data, actor, nowMillisUtc, "set gate " + shortId(e.id()) + " at " + e.x() + "," + e.y() + "," + e.z() + " in " + loc.displayName() + ": "
                 + (direction == Direction.ARRIVAL ? "arrivals from " : "departures to ") + foreignCountry.displayName()
-                + (auth.isEmpty() ? "" : ", run by " + foreignCountry.displayName()) + (lane == LaneMode.ALL ? "" : ", lane " + lane.name().toLowerCase(java.util.Locale.ROOT)));
+                + (auth.isEmpty() ? "" : ", run by " + foreignCountry.displayName()) + (lane == LaneMode.ALL ? "" : ", lane " + lane.name().toLowerCase(java.util.Locale.ROOT)), location, auth);
         return Result.success();
     }
 
@@ -249,14 +249,14 @@ public final class TerritoryService {
         if (!(location.isEmpty() ? actor.authorized() : actor.canAdminister(location))) return Result.fail(Failure.UNAUTHORIZED, actor.name());
         if (e.setting().equals(GateSetting.NONE)) return Result.success();
         data.territory().equipment().update(e.withSetting(GateSetting.NONE));
-        audit(data, actor, nowMillisUtc, "cleared the settings of gate " + shortId(e.id()));
+        audit(data, actor, nowMillisUtc, "cleared the settings of gate " + shortId(e.id()), location);
         return Result.success();
     }
 
     // ------------------------------------------------------------------ helpers
 
-    private static void audit(BorderLinkData data, Actor actor, long now, String summary) {
-        data.territory().audit().add(now, actor.id(), actor.name(), summary);
+    private static void audit(BorderLinkData data, Actor actor, long now, String summary, String... countries) {
+        data.territory().audit().add(now, actor.id(), actor.name(), summary, java.util.Arrays.stream(countries).filter(c -> c != null && !c.isEmpty()).toList());
     }
 
     private static String describe(BorderLinkData data, Region r) {

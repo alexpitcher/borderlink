@@ -21,7 +21,7 @@ class MtrReaderTest {
     private static Rail rail(Position a, Position b, boolean platform) {
         return platform
                 ? Rail.newPlatformRail(a, Angle.E, b, Angle.W, Rail.Shape.QUADRATIC, 0, new org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList<>(), TransportMode.TRAIN)
-                : Rail.newRail(a, Angle.E, b, Angle.W, Rail.Shape.QUADRATIC, 0, new org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList<>(), 80, 80, false, true, false, true, false, TransportMode.TRAIN);
+                : Rail.newRail(a, Angle.E, b, Angle.W, Rail.Shape.QUADRATIC, 0, new org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList<>(), 80, 80, false, false, true, true, false, TransportMode.TRAIN);
     }
 
     @Test

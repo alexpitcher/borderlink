@@ -52,13 +52,15 @@ public final class DashboardService {
         List<DashboardSnapshot.CountryInfo> countries = new ArrayList<>();
         for (Country c : defs.countries().values().stream().sorted(Comparator.comparing(Country::displayName, String.CASE_INSENSITIVE_ORDER)).toList()) {
             if (countries.size() >= DashboardSnapshot.MAX_COUNTRIES) break;
-            int passports = (int) data.passports().all().stream().filter(p -> p.countryId().equals(c.id())).count();
+            // Administrative figures (passports issued, who administers) are only for the people who administer this country.
+            boolean mine = viewer.canAdminister(c.id());
+            int passports = mine ? (int) data.passports().all().stream().filter(p -> p.countryId().equals(c.id())).count() : DashboardSnapshot.HIDDEN;
             var block = TerritoryService.removalBlock(data, c.id());
             int homed = 0;
             for (Equipment e : equipmentAll) if (countryOf(data, e).equals(c.id())) homed++;
             List<DashboardSnapshot.PlayerInfo> admins = new ArrayList<>();
-            for (var a : data.territory().admins().of(c.id())) admins.add(new DashboardSnapshot.PlayerInfo(a.id(), a.name()));
-            countries.add(new DashboardSnapshot.CountryInfo(c, map.regionsOf(c.id()).size(), homed, passports, block.isEmpty(), block.orElse(""), admins));
+            if (mine) for (var a : data.territory().admins().of(c.id())) admins.add(new DashboardSnapshot.PlayerInfo(a.id(), a.name()));
+            countries.add(new DashboardSnapshot.CountryInfo(c, map.regionsOf(c.id()).size(), homed, passports, mine && block.isEmpty(), mine ? block.orElse("") : "", admins));
         }
 
         List<DashboardSnapshot.PresetInfo> presetInfos = new ArrayList<>();
@@ -69,7 +71,7 @@ public final class DashboardService {
         }
 
         List<EquipmentInfo> infos = new ArrayList<>();
-        for (Equipment e : equipmentAll) infos.add(info(data, e));
+        for (Equipment e : equipmentAll) infos.add(redact(info(data, e), viewer));
         // When there is more than fits: unresolved machines first (they need the admin), then those nearest the admin.
         infos.sort(Comparator.<EquipmentInfo>comparingInt(i -> i.status() == Status.NEEDS_DIRECTION || i.status() == Status.INVALID_SETTING ? 0 : 1)
                 .thenComparingLong(i -> i.dimension().equals(dimension) ? dist2(i.x(), i.z(), playerX, playerZ) : Long.MAX_VALUE));
@@ -77,12 +79,23 @@ public final class DashboardService {
         if (truncated) infos = new ArrayList<>(infos.subList(0, DashboardSnapshot.MAX_EQUIPMENT));
 
         List<DashboardSnapshot.AuditInfo> audit = new ArrayList<>();
-        for (var a : data.territory().audit().latest(DashboardSnapshot.MAX_AUDIT)) audit.add(new DashboardSnapshot.AuditInfo(a.epochMillisUtc(), a.actorName(), a.summary()));
+        for (var a : data.territory().audit().latestVisibleTo(DashboardSnapshot.MAX_AUDIT, viewer.authorized(), viewer.countries())) audit.add(new DashboardSnapshot.AuditInfo(a.epochMillisUtc(), a.actorName(), a.summary()));
 
-        List<DashboardSnapshot.PlayerInfo> players = onlinePlayers.size() > DashboardSnapshot.MAX_PLAYERS
-                ? onlinePlayers.subList(0, DashboardSnapshot.MAX_PLAYERS) : onlinePlayers;
+        // The online-player list exists only to appoint administrators, which only a global administrator may do.
+        List<DashboardSnapshot.PlayerInfo> players = !viewer.authorized() ? List.of()
+                : onlinePlayers.size() > DashboardSnapshot.MAX_PLAYERS ? onlinePlayers.subList(0, DashboardSnapshot.MAX_PLAYERS) : onlinePlayers;
         var who = new DashboardSnapshot.Viewer(viewer.authorized(), viewer.countries());
         return new DashboardSnapshot(map.revision(), dimension, playerX, playerZ, who, countries, presetInfos, map.regions(), infos, truncated, players, audit);
+    }
+
+    /**
+     * What a viewer who does not administer a machine's country (or the authority running it) may know about it: that it
+     * is there and what kind of thing it is (public geography), not how its owners configured it.
+     */
+    static EquipmentInfo redact(EquipmentInfo e, TerritoryService.Actor viewer) {
+        if (viewer.authorized() || viewer.canAdminister(e.location()) || (!e.authority().isEmpty() && viewer.canAdminister(e.authority()))) return e;
+        return new EquipmentInfo(e.id(), e.type(), e.dimension(), e.x(), e.y(), e.z(), e.status() == Status.CROSSING ? Status.CROSSING : e.status(),
+                e.location(), "", "", "", Clearance.ENTRY, io.github.alexpitcher.borderlink.core.territory.GateSetting.NONE, false);
     }
 
     private static long dist2(int x, int z, int px, int pz) {

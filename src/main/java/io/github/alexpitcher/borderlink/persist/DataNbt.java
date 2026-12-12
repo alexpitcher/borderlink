@@ -321,6 +321,11 @@ public final class DataNbt {
             c.put("actor", NbtUtils.createUUID(a.actor()));
             c.putString("actor_name", a.actorName());
             c.putString("summary", a.summary());
+            if (!a.countries().isEmpty()) {
+                ListTag cs = new ListTag();
+                for (String id : a.countries().stream().sorted().toList()) cs.add(net.minecraft.nbt.StringTag.valueOf(id));
+                c.put("countries", cs);
+            }
             audit.add(c);
         }
         t.put("audit", audit);
@@ -372,7 +377,9 @@ public final class DataNbt {
         for (int i = 0; i < al.size(); i++) {
             CompoundTag c = al.getCompound(i);
             try {
-                audit.restore(new AuditLog.Entry(c.getLong("at"), NbtUtils.loadUUID(require(c, "actor")), c.getString("actor_name"), c.getString("summary")));
+                java.util.Set<String> scope = new java.util.HashSet<>();
+                for (Tag s : c.getList("countries", Tag.TAG_STRING)) scope.add(s.getAsString());       // absent in older files: server-wide
+                audit.restore(new AuditLog.Entry(c.getLong("at"), NbtUtils.loadUUID(require(c, "actor")), c.getString("actor_name"), c.getString("summary"), scope));
             } catch (RuntimeException e) {
                 problems.add("audit entry #" + i + " skipped: " + e.getMessage());
             }

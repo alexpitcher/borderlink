@@ -53,6 +53,25 @@ final class TransitLayers {
         }
     }
 
+    /** Exact segments are solid; inferred ones dashed; straight stand-ins dotted: the line says how sure the map is. */
+    private static void draw(Lines lines, MapView v, Polyline p, float width, int argb, TransitMap.Accuracy how) {
+        if (how == TransitMap.Accuracy.EXACT) { draw(lines, v, p, width, argb); return; }
+        double dash = how == TransitMap.Accuracy.INFERRED ? 9 : 3, gap = how == TransitMap.Accuracy.INFERRED ? 4 : 4, carry = 0;
+        boolean on = true;
+        for (int i = 0; i + 1 < p.size(); i++) {
+            double x1 = v.toScreenX(p.x(i)), y1 = v.toScreenY(p.z(i)), x2 = v.toScreenX(p.x(i + 1)), y2 = v.toScreenY(p.z(i + 1));
+            double len = Math.hypot(x2 - x1, y2 - y1);
+            double pos = 0;
+            while (pos < len) {
+                double run = Math.min(len - pos, (on ? dash : gap) - carry);
+                if (on) lines.segment(x1 + (x2 - x1) * pos / len, y1 + (y2 - y1) * pos / len, x1 + (x2 - x1) * (pos + run) / len, y1 + (y2 - y1) * (pos + run) / len, width, argb);
+                pos += run;
+                carry += run;
+                if (carry >= (on ? dash : gap) - 1e-6) { on = !on; carry = 0; }
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ rails
 
     private final class Rails extends Base {
@@ -88,17 +107,18 @@ final class TransitLayers {
             Lines lines = new Lines(g);
             float w = (float) Math.max(2.0, Math.min(5.0, view.scale() * 2.5));
             for (TransitMap.Route r : map.routes()) {
-                int colour = 0xFF000000 | r.colour();
-                for (Polyline p : r.path()) {
+                for (int i = 0; i < r.path().size(); i++) {
+                    Polyline p = r.path().get(i);
                     if (!visible(view, p.bounds(), 2)) continue;
-                    draw(lines, view, p, w + 2, 0xAA000000);          // casing so lines read over any terrain
+                    draw(lines, view, p, w + 2, 0xAA000000, r.accuracy().get(i));          // casing so lines read over any terrain
                 }
             }
             for (TransitMap.Route r : map.routes()) {
                 int colour = 0xFF000000 | r.colour();
-                for (Polyline p : r.path()) {
+                for (int i = 0; i < r.path().size(); i++) {
+                    Polyline p = r.path().get(i);
                     if (!visible(view, p.bounds(), 2)) continue;
-                    draw(lines, view, p, w, colour);
+                    draw(lines, view, p, w, colour, r.accuracy().get(i));
                 }
             }
             lines.end();

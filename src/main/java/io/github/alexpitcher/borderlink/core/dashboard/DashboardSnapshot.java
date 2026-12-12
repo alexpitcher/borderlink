@@ -27,6 +27,9 @@ public record DashboardSnapshot(long revision, String dimension, int playerX, in
                                 List<AuditInfo> audit) {
 
     /** Limits shared by the server's builder and the client's bounded decoder. */
+    /** {@link CountryInfo#passports()} when the viewer does not administer that country. */
+    public static final int HIDDEN = -1;
+
     public static final int MAX_COUNTRIES = 512, MAX_PRESETS = 256, MAX_EQUIPMENT = 2048, MAX_AUDIT = 50, MAX_PLAYERS = 256;
 
     public DashboardSnapshot {

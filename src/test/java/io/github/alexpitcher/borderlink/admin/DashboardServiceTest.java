@@ -260,4 +260,75 @@ class DashboardServiceTest {
         assertEquals("Admin", a.get(0).actor());
         assertTrue(a.get(0).summary().contains("France"));
     }
+
+    // ------------------------------------------------------------------ what a country administrator may learn
+
+    @Test
+    void aCountryAdministratorSeesAdministrativeDataOnlyForTheirOwnCountries() {
+        h(admin, new Request.AddCountry(FR));
+        h(admin, new Request.AddCountry(UK));
+        UUID frAdminId = UUID.randomUUID();
+        data.territory().admins().add(FR, frAdminId, "Frenchie");
+        data.territory().admins().add(UK, UUID.randomUUID(), "Brit");
+        data.passports().issue(UUID.randomUUID(), UUID.randomUUID(), "Holder", data.definitions().country(FR).orElseThrow(), 100L);
+        data.passports().issue(UUID.randomUUID(), UUID.randomUUID(), "Holder2", data.definitions().country(UK).orElseThrow(), 100L);
+        // two audit entries: one about each country, and one server-wide
+        data.territory().audit().add(NOW, admin.id(), "Admin", "about france", List.of(FR));
+        data.territory().audit().add(NOW + 1, admin.id(), "Admin", "about the UK", List.of(UK));
+        data.territory().audit().add(NOW + 2, admin.id(), "Admin", "server-wide", List.of());
+
+        Actor fr = new Actor(frAdminId, "Frenchie", false, java.util.Set.of(FR));
+        var online = List.of(new DashboardSnapshot.PlayerInfo(UUID.randomUUID(), "Somebody"));
+        var s = DashboardService.snapshot(data, presets, fr, OW, 0, 0, online, e -> true);
+
+        var seen = s.audit().stream().map(DashboardSnapshot.AuditInfo::summary).toList();
+        assertTrue(seen.contains("about france"));
+        assertFalse(seen.contains("about the UK"), "another country's history");
+        assertFalse(seen.contains("server-wide"), "server-wide history");
+        assertFalse(seen.stream().anyMatch(t -> t.contains("United Kingdom")), "setup of another country");
+        var france = s.countries().stream().filter(c -> c.id().equals(FR)).findFirst().orElseThrow();
+        var uk = s.countries().stream().filter(c -> c.id().equals(UK)).findFirst().orElseThrow();
+        assertEquals(1, france.passports());
+        assertEquals(DashboardSnapshot.HIDDEN, uk.passports(), "another country's passport total is not theirs to know");
+        assertEquals(1, france.admins().size());
+        assertTrue(uk.admins().isEmpty(), "another country's administrators are not listed");
+        assertFalse(uk.removable());
+        assertTrue(s.players().isEmpty(), "the online-player list is only for appointing administrators");
+        assertTrue(s.countries().size() == 2, "geography stays shared");
+    }
+
+    @Test
+    void aGlobalAdministratorStillSeesEverything() {
+        h(admin, new Request.AddCountry(FR));
+        data.territory().audit().add(NOW, admin.id(), "Admin", "server-wide", List.of());
+        data.territory().audit().add(NOW + 1, admin.id(), "Admin", "about france", List.of(FR));
+        data.passports().issue(UUID.randomUUID(), UUID.randomUUID(), "Holder", data.definitions().country(FR).orElseThrow(), 100L);
+        var s = DashboardService.snapshot(data, presets, admin, OW, 0, 0, List.of(new DashboardSnapshot.PlayerInfo(UUID.randomUUID(), "P")), e -> true);
+        assertTrue(s.audit().stream().anyMatch(a -> a.summary().equals("server-wide")));
+        assertEquals(1, s.countries().get(0).passports());
+        assertEquals(1, s.players().size());
+    }
+
+    @Test
+    void anAuditEntryWrittenBeforeScopingExistedIsGlobalOnly() {
+        var old = new io.github.alexpitcher.borderlink.core.territory.AuditLog.Entry(NOW, admin.id(), "Admin", "legacy");
+        assertTrue(old.visibleTo(true, java.util.Set.of()));
+        assertFalse(old.visibleTo(false, java.util.Set.of(FR)));
+    }
+
+    @Test
+    void equipmentConfigurationOfOtherCountriesIsRedactedButItsExistenceStaysPublic() {
+        h(admin, new Request.AddCountry(FR));
+        h(admin, new Request.AddCountry(UK));
+        var info = new DashboardSnapshot.EquipmentInfo(UUID.randomUUID(), "borderlink:gate", OW, 1, 2, 3, Status.CROSSING, UK, UK, FR, UK,
+                io.github.alexpitcher.borderlink.core.model.Clearance.ENTRY,
+                new io.github.alexpitcher.borderlink.core.territory.GateSetting(Direction.ARRIVAL, FR, "", LaneMode.ALL), true);
+        Actor fr = new Actor(UUID.randomUUID(), "F", false, java.util.Set.of(FR));
+        // the UK gate is not run by France and does not stand in France
+        var red = DashboardService.redact(info, fr);
+        assertEquals(UK, red.location());
+        assertEquals("", red.origin());
+        assertEquals(io.github.alexpitcher.borderlink.core.territory.GateSetting.NONE, red.setting());
+        assertSame(info, DashboardService.redact(info, new Actor(UUID.randomUUID(), "U", false, java.util.Set.of(UK))));
+    }
 }
