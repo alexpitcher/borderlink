@@ -82,6 +82,18 @@ public class RegressionGameTests {
                 .thenSucceed();
     }
 
+    /** Harness self-check: CI has shown stray gravel in chamber cells; the rig must start from a clean volume. */
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void strayBlocksInTheTestVolumeDoNotPutTheLaneOutOfService(GameTestHelper h) {
+        h.setBlock(new BlockPos(LaneRig.CX, LaneRig.Y, LaneRig.CZ), Blocks.GRAVEL);
+        h.setBlock(new BlockPos(LaneRig.CX - 2, LaneRig.Y + 1, LaneRig.CZ + 2), Blocks.GRAVEL);
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        h.startSequence()
+                .thenIdle(10)
+                .thenExecute(() -> { if (lane.reader().phase() != GatePhase.IDLE) h.fail("lane should be IDLE on a cleaned volume, " + lane.dbg()); })
+                .thenSucceed();
+    }
+
     // ---- finding 2: binding / configuration changes during a transaction
 
     @GameTest(template = "empty", timeoutTicks = T)
