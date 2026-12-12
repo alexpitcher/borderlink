@@ -178,5 +178,20 @@
   "borderlink.dash.err.unknown_player": "Ce joueur n’est pas en ligne.",
   "borderlink.display.kiosk_title": "Borne passeport",
   "borderlink.display.kiosk_ready": "Bureau des passeports : utilisez cette borne pour recevoir votre passeport.",
-  "borderlink.display.kiosk_unassigned": "Hors service : en dehors de tout pays."
+  "borderlink.display.kiosk_unassigned": "Hors service : en dehors de tout pays.",
+  "borderlink.dash.layers": "Calques",
+  "borderlink.dash.layers.tip": "Choisir ce que la carte affiche : terrain, voies ferrées, territoire, équipements.",
+  "borderlink.dash.layer.terrain": "Terrain",
+  "borderlink.dash.layer.grid": "Grille de coordonnées",
+  "borderlink.dash.layer.territory": "Territoire des pays",
+  "borderlink.dash.layer.equipment": "Portiques et bornes",
+  "borderlink.dash.layer.mtr_rails": "Voies MTR",
+  "borderlink.dash.layer.mtr_routes": "Lignes MTR",
+  "borderlink.dash.layer.mtr_stations": "Gares MTR",
+  "borderlink.dash.layer.zoom_in": "zoomer",
+  "borderlink.dash.layer.mtr_ready": "Minecraft Transit Railway %s connecté. Il envoie le réseau proche de vous ; les lignes en sont tirées.",
+  "borderlink.dash.layer.mtr_absent": "Minecraft Transit Railway n'est pas installé : carte autonome.",
+  "borderlink.dash.layer.mtr_unsupported": "Minecraft Transit Railway %s est installé mais la carte vise la version %s.x ; les calques ferroviaires sont désactivés.",
+  "borderlink.dash.layer.mtr_failed": "Minecraft Transit Railway %s est installé mais ses données sont illisibles ; les calques ferroviaires sont désactivés.",
+  "borderlink.dash.hint.territory_hidden": "Activez le calque « Territoire des pays » pour modifier les zones."
 }

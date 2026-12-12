@@ -1,5 +1,7 @@
 package io.github.alexpitcher.borderlink.client.dashboard;
 
+import io.github.alexpitcher.borderlink.client.dashboard.layer.MapLayers;
+import io.github.alexpitcher.borderlink.compat.TransitSources;
 import io.github.alexpitcher.borderlink.core.dashboard.DashboardModel;
 import io.github.alexpitcher.borderlink.core.dashboard.DashboardSnapshot;
 import io.github.alexpitcher.borderlink.core.dashboard.DashboardSnapshot.CountryInfo;
@@ -36,6 +38,9 @@ public final class DashboardScreen extends Screen {
     private int listX, listY, listW, listH, rightX, rightW;
     private double listScroll;
     private boolean closing;
+    private boolean layersOpen;
+    private int panelX, panelY, panelW;
+    private static final int LAYER_ROW = 14;
 
     public DashboardScreen(DashboardSnapshot snapshot) {
         super(Component.translatable("borderlink.dash.title"));
@@ -76,7 +81,11 @@ public final class DashboardScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("−"), b -> map.zoom(1 / 1.5)).bounds(bx, TOP + 22, 16, 16).tooltip(Tooltip.create(Component.translatable("borderlink.dash.zoom_out"))).build());
         addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.centre_me"), b -> map.centreOnPlayer()).bounds(bx - 38, TOP + 4, 34, 16).tooltip(Tooltip.create(Component.translatable("borderlink.dash.centre_me.tip"))).build());
         dimension = addRenderableWidget(Button.builder(dimensionLabel(), b -> cycleDimension()).bounds(mapX + 4, TOP + 4, 96, 16).build());
-        attention = addRenderableWidget(Button.builder(Component.empty(), b -> openAttentionPicker()).bounds(mapX + 104, TOP + 4, 112, 16).build());
+        addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.layers"), b -> layersOpen = !layersOpen).bounds(mapX + 104, TOP + 4, 56, 16).tooltip(Tooltip.create(Component.translatable("borderlink.dash.layers.tip"))).build());
+        attention = addRenderableWidget(Button.builder(Component.empty(), b -> openAttentionPicker()).bounds(mapX + 164, TOP + 4, 112, 16).build());
+        panelX = mapX + 104;
+        panelY = TOP + 22;
+        panelW = 168;
 
         int bw = Math.max(54, Math.min(80, width / 8));
         save = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.save"), b -> doSave()).bounds(width - MARGIN - bw * 2 - 4, bottomBarY, bw, 20).build());
@@ -185,6 +194,7 @@ public final class DashboardScreen extends Screen {
             minecraft.player.displayClientMessage(Component.translatable(reply.key(), reply.args().toArray()), true);
         }
         closing = true;
+        map.close();
         DashboardClient.finished(this);
         if (minecraft != null && minecraft.screen != null) minecraft.setScreen(null);
     }
@@ -205,6 +215,7 @@ public final class DashboardScreen extends Screen {
 
     private void finish() {
         closing = true;
+        map.close();
         DashboardClient.send(new Request.Close());
         DashboardClient.finished(this);
         minecraft.setScreen(null);
@@ -217,6 +228,12 @@ public final class DashboardScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (layersOpen && button == 0 && mx >= panelX && mx < panelX + panelW && my >= panelY && my < panelY + layerPanelHeight()) {
+            int row = (int) ((my - panelY - 4) / LAYER_ROW);
+            var toggles = map.layers.toggles();
+            if (row >= 0 && row < toggles.size() && toggles.get(row).available()) map.layers.toggle(toggles.get(row).id());
+            return true;
+        }
         if (super.mouseClicked(mx, my, button)) return true;
         if (button == 0 && mx >= listX && mx < listX + listW && my >= listY && my < listY + listH) {
             int row = (int) ((my - listY + listScroll) / ROW_H);
@@ -287,6 +304,7 @@ public final class DashboardScreen extends Screen {
         refreshButtons();
         drawList(g, mx, my);
         map.render(g, mx, my);
+        if (layersOpen) drawLayerPanel(g, mx, my);
         if (rightW > 0) drawDetails(g);
         drawStatus(g);
         super.render(g, mx, my, pt);
@@ -317,6 +335,44 @@ public final class DashboardScreen extends Screen {
             Component msg = model.snapshot().countries().isEmpty() ? Component.translatable("borderlink.dash.no_countries") : Component.translatable("borderlink.dash.no_match", model.search());
             g.drawWordWrap(font, msg, listX + 6, listY + 8, listW - 12, Palette.TEXT_DIM);
         }
+    }
+
+    private int layerPanelHeight() {
+        return 8 + map.layers.toggles().size() * LAYER_ROW + 12 + (map.layers.transit().ready() ? 0 : 22);
+    }
+
+    private void drawLayerPanel(GuiGraphics g, int mx, int my) {
+        var toggles = map.layers.toggles();
+        int h = layerPanelHeight();
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 200);
+        g.fill(panelX, panelY, panelX + panelW, panelY + h, 0xF0151A20);
+        g.renderOutline(panelX - 1, panelY - 1, panelW + 2, h + 2, Palette.PANEL_EDGE);
+        int y = panelY + 4;
+        for (var t : toggles) {
+            boolean on = map.layers.enabled(t.id());
+            boolean hover = mx >= panelX && mx < panelX + panelW && my >= y && my < y + LAYER_ROW;
+            if (hover) g.fill(panelX + 1, y, panelX + panelW - 1, y + LAYER_ROW, Palette.ROW_HOVER);
+            g.renderOutline(panelX + 5, y + 2, 9, 9, Palette.TEXT_DIM);
+            if (on) g.fill(panelX + 7, y + 4, panelX + 12, y + 9, Palette.OK);
+            g.fill(panelX + 18, y + 3, panelX + 24, y + 10, Palette.opaque(t.swatch()));
+            Component name = Component.translatable(t.nameKey());
+            g.drawString(font, font.plainSubstrByWidth(name.getString(), panelW - 50), panelX + 29, y + 3, on ? Palette.TEXT : Palette.TEXT_DIM, false);
+            if (!t.note().isEmpty()) {
+                String n = t.note().equals("zoom") ? Component.translatable("borderlink.dash.layer.zoom_in").getString() : t.note();
+                g.drawString(font, n, panelX + panelW - font.width(n) - 5, y + 3, Palette.TEXT_DIM, false);
+            }
+            y += LAYER_ROW;
+        }
+        var tr = map.layers.transit();
+        Component status = switch (tr.state()) {
+            case READY -> Component.translatable("borderlink.dash.layer.mtr_ready", tr.detail());
+            case ABSENT -> Component.translatable("borderlink.dash.layer.mtr_absent");
+            case UNSUPPORTED_VERSION -> Component.translatable("borderlink.dash.layer.mtr_unsupported", tr.detail(), TransitSources.MTR_MAJOR);
+            case FAILED -> Component.translatable("borderlink.dash.layer.mtr_failed", tr.detail());
+        };
+        g.drawWordWrap(font, status, panelX + 5, y + 4, panelW - 10, tr.ready() ? Palette.OK : Palette.TEXT_DIM);
+        g.pose().popPose();
     }
 
     private void drawDetails(GuiGraphics g) {

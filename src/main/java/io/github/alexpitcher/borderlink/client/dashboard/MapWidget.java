@@ -1,5 +1,6 @@
 package io.github.alexpitcher.borderlink.client.dashboard;
 
+import io.github.alexpitcher.borderlink.client.dashboard.layer.MapLayers;
 import io.github.alexpitcher.borderlink.core.dashboard.DashboardModel;
 import io.github.alexpitcher.borderlink.core.dashboard.DashboardSnapshot.CountryInfo;
 import io.github.alexpitcher.borderlink.core.dashboard.DashboardSnapshot.EquipmentInfo;
@@ -34,6 +35,7 @@ final class MapWidget {
 
     private final DashboardModel model;
     final MapView view = new MapView();
+    final MapLayers layers = new MapLayers();
     private final Consumer<EquipmentInfo> onEquipmentClicked;
 
     private Drag drag;
@@ -97,6 +99,8 @@ final class MapWidget {
 
     void setSpaceHeld(boolean v) { spaceHeld = v; }
 
+    void close() { layers.close(); }
+
     private static Rect union(Rect a, Rect b) {
         return new Rect(Math.min(a.minX(), b.minX()), Math.min(a.minZ(), b.minZ()), Math.max(a.maxX(), b.maxX()), Math.max(a.maxZ(), b.maxZ()));
     }
@@ -113,8 +117,12 @@ final class MapWidget {
             return true;
         }
         if (button != 0) return false;
+        if (!layers.enabled(MapLayers.TERRITORY)) {
+            model.status(false, "borderlink.dash.hint.territory_hidden");
+            return true;
+        }
 
-        EquipmentInfo eq = equipmentAt(mx, my);
+        EquipmentInfo eq = layers.enabled(MapLayers.EQUIPMENT) ? equipmentAt(mx, my) : null;
         if (eq != null) {
             onEquipmentClicked.accept(eq);
             return true;
@@ -214,7 +222,7 @@ final class MapWidget {
         hoverRegion = null;
         hoverHandle = Handle.NONE;
         if (!view.inViewport(mx, my)) return;
-        hoverEquipment = equipmentAt(mx, my);
+        hoverEquipment = layers.enabled(MapLayers.EQUIPMENT) ? equipmentAt(mx, my) : null;
         if (hoverEquipment != null) return;
         Optional<DraftMap.Item> selected = model.selectedRegionId().flatMap(model.draft()::item).filter(i -> i.dimension().equals(model.dimension()));
         if (selected.isPresent()) hoverHandle = Drag.hit(view, selected.get().rect(), mx, my, HIT_PX);
@@ -246,38 +254,21 @@ final class MapWidget {
         int x0 = view.viewX(), y0 = view.viewY(), x1 = x0 + view.viewWidth(), y1 = y0 + view.viewHeight();
         g.fill(x0, y0, x1, y1, Palette.MAP_BG);
         g.enableScissor(x0, y0, x1, y1);
-        drawGrid(g, font);
+        layers.render(g, view, model.dimension());
         List<DraftMap.Item> items = model.visibleItems();
-        String selId = model.selectedRegionId().orElse(null);
-        for (DraftMap.Item i : items) if (!i.id().equals(selId)) drawRegion(g, font, i, false);
-        for (DraftMap.Item i : items) if (i.id().equals(selId)) drawRegion(g, font, i, true);
+        if (layers.enabled(MapLayers.TERRITORY)) {
+            String selId = model.selectedRegionId().orElse(null);
+            for (DraftMap.Item i : items) if (!i.id().equals(selId)) drawRegion(g, font, i, false);
+            for (DraftMap.Item i : items) if (i.id().equals(selId)) drawRegion(g, font, i, true);
+        }
         drawPlayer(g);
-        for (EquipmentInfo e : model.equipmentHere()) drawEquipment(g, font, e);
+        if (layers.enabled(MapLayers.EQUIPMENT)) for (EquipmentInfo e : model.equipmentHere()) drawEquipment(g, font, e);
         if (drag != null && preview != null) drawPreview(g, font);
         if (items.isEmpty() && drag == null) drawEmptyHint(g, font);
         g.disableScissor();
         g.renderOutline(x0 - 1, y0 - 1, view.viewWidth() + 2, view.viewHeight() + 2, Palette.PANEL_EDGE);
         drawScaleAndCoords(g, font, mx, my);
         if (drag == null && hoverEquipment != null && view.inViewport(mx, my)) drawEquipmentTooltip(g, font, mx, my);
-    }
-
-    private void drawGrid(GuiGraphics g, Font font) {
-        long step = view.gridStep(48);
-        int x0 = view.viewX(), y0 = view.viewY(), x1 = x0 + view.viewWidth(), y1 = y0 + view.viewHeight();
-        long minX = (long) Math.floor(view.toWorldX(x0) / step) * step, maxX = (long) Math.ceil(view.toWorldX(x1) / step) * step;
-        long minZ = (long) Math.floor(view.toWorldZ(y0) / step) * step, maxZ = (long) Math.ceil(view.toWorldZ(y1) / step) * step;
-        int guard = 0;
-        for (long wx = minX; wx <= maxX && guard++ < 400; wx += step) {
-            int sx = (int) Math.round(view.toScreenX(wx));
-            g.fill(sx, y0, sx + 1, y1, wx == 0 ? Palette.GRID_MAJOR : Palette.GRID);
-            g.drawString(font, Long.toString(wx), sx + 2, y0 + 2, Palette.TEXT_DIM, false);
-        }
-        guard = 0;
-        for (long wz = minZ; wz <= maxZ && guard++ < 400; wz += step) {
-            int sy = (int) Math.round(view.toScreenY(wz));
-            g.fill(x0, sy, x1, sy + 1, wz == 0 ? Palette.GRID_MAJOR : Palette.GRID);
-            g.drawString(font, Long.toString(wz), x0 + 2, sy + 2, Palette.TEXT_DIM, false);
-        }
     }
 
     private int[] screenRect(Rect r) {

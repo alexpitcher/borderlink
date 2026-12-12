@@ -112,6 +112,8 @@ dependencies {
     compileOnly fg.deobf("local:mtr:${mtr_version}")
     runtimeOnly fg.deobf("local:mtr:${mtr_version}")
 
+    // The pure-Java part of MTR (org.mtr.core) lets the reader be tested against the real data classes without a game.
+    testImplementation files(mtrJar)
     testImplementation platform("org.junit:junit-bom:${junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly "org.junit.platform:junit-platform-launcher:${junit_platform_version}"

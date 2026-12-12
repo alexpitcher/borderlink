@@ -178,5 +178,20 @@
   "borderlink.dash.err.unknown_player": "Dieser Spieler ist nicht online.",
   "borderlink.display.kiosk_title": "Passautomat",
   "borderlink.display.kiosk_ready": "Passstelle: Hier erhältst du deinen Pass.",
-  "borderlink.display.kiosk_unassigned": "Außer Betrieb: nicht in einem Land."
+  "borderlink.display.kiosk_unassigned": "Außer Betrieb: nicht in einem Land.",
+  "borderlink.dash.layers": "Ebenen",
+  "borderlink.dash.layers.tip": "Wählen, was die Karte zeigt: Gelände, Bahnnetz, Gebiet, Ausrüstung.",
+  "borderlink.dash.layer.terrain": "Gelände",
+  "borderlink.dash.layer.grid": "Koordinatengitter",
+  "borderlink.dash.layer.territory": "Staatsgebiet",
+  "borderlink.dash.layer.equipment": "Schleusen und Terminals",
+  "borderlink.dash.layer.mtr_rails": "MTR-Gleise",
+  "borderlink.dash.layer.mtr_routes": "MTR-Linien",
+  "borderlink.dash.layer.mtr_stations": "MTR-Bahnhöfe",
+  "borderlink.dash.layer.zoom_in": "hineinzoomen",
+  "borderlink.dash.layer.mtr_ready": "Minecraft Transit Railway %s verbunden. Es sendet das Netz in Ihrer Nähe; die Linien werden daraus gezeichnet.",
+  "borderlink.dash.layer.mtr_absent": "Minecraft Transit Railway ist nicht installiert: eigenständige Karte.",
+  "borderlink.dash.layer.mtr_unsupported": "Minecraft Transit Railway %s ist installiert, die Karte wurde aber für %s.x gebaut; Bahnebenen sind aus.",
+  "borderlink.dash.layer.mtr_failed": "Minecraft Transit Railway %s ist installiert, die Daten ließen sich aber nicht lesen; Bahnebenen sind aus.",
+  "borderlink.dash.hint.territory_hidden": "Ebene „Staatsgebiet“ einschalten, um Zonen zu bearbeiten."
 }

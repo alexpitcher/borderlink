@@ -178,5 +178,20 @@
   "borderlink.dash.err.unknown_player": "That player is not online.",
   "borderlink.display.kiosk_title": "Passport kiosk",
   "borderlink.display.kiosk_ready": "Passport office: use this kiosk to receive your passport.",
-  "borderlink.display.kiosk_unassigned": "Out of service: not inside any country."
+  "borderlink.display.kiosk_unassigned": "Out of service: not inside any country.",
+  "borderlink.dash.layers": "Layers",
+  "borderlink.dash.layers.tip": "Choose what the map shows: terrain, railways, territory, equipment.",
+  "borderlink.dash.layer.terrain": "Terrain",
+  "borderlink.dash.layer.grid": "Coordinate grid",
+  "borderlink.dash.layer.territory": "Country territory",
+  "borderlink.dash.layer.equipment": "Gates and kiosks",
+  "borderlink.dash.layer.mtr_rails": "MTR rails",
+  "borderlink.dash.layer.mtr_routes": "MTR routes",
+  "borderlink.dash.layer.mtr_stations": "MTR stations",
+  "borderlink.dash.layer.zoom_in": "zoom in",
+  "borderlink.dash.layer.mtr_ready": "Minecraft Transit Railway %s connected. It sends the network near you; the lines are drawn from that.",
+  "borderlink.dash.layer.mtr_absent": "Minecraft Transit Railway is not installed: standalone map.",
+  "borderlink.dash.layer.mtr_unsupported": "Minecraft Transit Railway %s is installed but the map was built for %s.x; railway layers are off.",
+  "borderlink.dash.layer.mtr_failed": "Minecraft Transit Railway %s is installed but its data could not be read; railway layers are off.",
+  "borderlink.dash.hint.territory_hidden": "Turn the Country territory layer on to edit zones."
 }
