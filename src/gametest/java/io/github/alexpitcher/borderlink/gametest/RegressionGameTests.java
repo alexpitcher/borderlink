@@ -238,13 +238,26 @@ public class RegressionGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = T)
+    /**
+     * Own batch, on purpose: to straddle a chunk boundary this lane is shifted up to 15 blocks sideways, i.e. outside its own
+     * 11x11 footprint and into its neighbour's. Every other test clears its whole footprint when it starts
+     * ({@link LaneRig#clearTestVolume}), so run next to a neighbour this lane's doors and reader can be wiped mid-test. Seen once
+     * in a run with more tests (and so a different layout) than before. Batches run one after another, so alone it has no neighbour.
+     */
+    @GameTest(template = "empty", timeoutTicks = T, batch = "chunk-boundary")
     public static void crossingWorksWhenTheLaneStraddlesAChunkBoundary(GameTestHelper h) {
         int originX = h.absolutePos(BlockPos.ZERO).getX();
         int shift = Math.floorMod(15 - (originX + 3), 16); // entry door in the last column of a chunk, the rest in the next
+        // In a real world a player standing at the gate keeps both chunks loaded and ticking. Nobody is "near" here, so say so
+        // explicitly, and BEFORE building the lane: otherwise its first tick finds half of it unloaded and fails open. (Before this
+        // the test only passed because neighbouring tests happened to have loaded the second chunk.)
+        var level = h.getLevel();
+        int minChunkX = (originX + LaneRig.CX + shift - 4) >> 4, maxChunkX = (originX + LaneRig.CX + shift + 6) >> 4;
+        int chunkZ = h.absolutePos(new BlockPos(0, 0, LaneRig.CZ)).getZ() >> 4;
+        for (int cx = minChunkX; cx <= maxChunkX; cx++) level.setChunkForced(cx, chunkZ, true);
         LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR, shift);
-        var entryChunk = h.getLevel().getChunkAt(h.absolutePos(lane.rel(-2, 0))).getPos();
-        var exitChunk = h.getLevel().getChunkAt(h.absolutePos(lane.rel(1, 0))).getPos();
+        var entryChunk = level.getChunkAt(h.absolutePos(lane.rel(-2, 0))).getPos();
+        var exitChunk = level.getChunkAt(h.absolutePos(lane.rel(1, 0))).getPos();
         if (entryChunk.equals(exitChunk)) { h.fail("test setup: lane does not straddle a chunk boundary"); return; }
         ServerPlayer p = lane.player();
         lane.give(p, "borealis");
@@ -254,8 +267,9 @@ public class RegressionGameTests {
                 .thenExecute(() -> lane.moveTo(p, -1, 0))
                 .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.OPEN) h.fail("exit should open across the chunk boundary, " + lane.dbg()); })
                 .thenExecute(() -> lane.moveTo(p, 3, 0))
-                .thenWaitUntil(() -> { if (lane.crossingsOf(p) != 1) h.fail("crossing recorded"); })
+                .thenWaitUntil(() -> { if (lane.crossingsOf(p) != 1) h.fail("crossing recorded; " + lane.dbg(p) + " playerChunkLoaded=" + h.getLevel().hasChunkAt(p.blockPosition()) + " playerChunk=" + p.chunkPosition() + " entryChunk=" + entryChunk + " exitChunk=" + exitChunk); })
                 .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.CLOSED || lane.entry() != DoorPhase.CLOSED) h.fail("doors close again, " + lane.dbg(p)); })
+                .thenExecute(() -> { for (int cx = minChunkX; cx <= maxChunkX; cx++) level.setChunkForced(cx, chunkZ, false); })
                 .thenSucceed();
     }
 

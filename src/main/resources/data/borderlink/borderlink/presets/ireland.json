@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "display_name": "Ireland",
+  "demonym": "Irish",
+  "code": "IRL",
+  "colour": "#169B62",
+  "languages": ["en"],
+  "flag": { "pattern": "vertical", "colours": ["#169B62", "#FFFFFF", "#FF883E"] },
+  "passport": { "validity_days": 30, "self_service": true },
+  "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
+}

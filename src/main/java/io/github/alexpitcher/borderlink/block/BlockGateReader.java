@@ -1,6 +1,8 @@
 package io.github.alexpitcher.borderlink.block;
 
 import io.github.alexpitcher.borderlink.BlockEntityTypes;
+import io.github.alexpitcher.borderlink.admin.Authorization;
+import io.github.alexpitcher.borderlink.admin.EquipmentSync;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -98,6 +100,15 @@ public final class BlockGateReader extends BaseEntityBlock {
         return InteractionResult.CONSUME;
     }
 
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide && placer instanceof ServerPlayer sp && Authorization.isAdmin(sp)
+                && level.getBlockEntity(pos) instanceof BlockEntityGateReader be) {
+            be.setPlacer(sp.getUUID());
+        }
+    }
+
     /** Fail open: if the controller is removed, its doors must not stay shut around anyone. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
@@ -106,6 +117,7 @@ public final class BlockGateReader extends BaseEntityBlock {
             for (BlockPos d : LaneAssembler.findDoors(level, pos, state.getValue(FACING), state.getValue(DOORS_LEFT), state.getValue(WIDTH))) {
                 BlockGateDoor.setTarget(level, d, true, 1);
             }
+            if (level instanceof net.minecraft.server.level.ServerLevel sl) EquipmentSync.unregisterAt(sl, pos);
         }
         super.onRemove(state, level, pos, newState, moving);
     }

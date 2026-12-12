@@ -1,9 +1,15 @@
 package io.github.alexpitcher.borderlink;
 
+import io.github.alexpitcher.borderlink.api.event.RegisterEquipmentTypesEvent;
 import io.github.alexpitcher.borderlink.command.BorderLinkCommand;
+import io.github.alexpitcher.borderlink.core.territory.EquipmentTypes;
+import io.github.alexpitcher.borderlink.data.PresetReloadListener;
 import io.github.alexpitcher.borderlink.persist.BorderLinkData;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -17,6 +23,29 @@ public final class BorderLinkEvents {
     @SubscribeEvent
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
         BorderLinkData.preflight(event.getServer());
+        EquipmentTypes types = EquipmentTypes.withBuiltins();
+        try {
+            MinecraftForge.EVENT_BUS.post(new RegisterEquipmentTypesEvent(types));
+        } catch (RuntimeException e) { // one broken addon must not stop the server; its types are simply missing
+            Init.LOGGER.error("[BorderLink] an equipment type registration failed: {}", e.toString());
+        }
+        BorderLinkServices.startServer(types);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        io.github.alexpitcher.borderlink.admin.DashboardSessions.clear();
+        BorderLinkServices.stopServer();
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        io.github.alexpitcher.borderlink.admin.DashboardSessions.close(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onAddReloadListeners(AddReloadListenerEvent event) {
+        event.addListener(new PresetReloadListener());
     }
 
     @SubscribeEvent

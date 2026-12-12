@@ -8,6 +8,7 @@ import io.github.alexpitcher.borderlink.core.model.Checkpoint;
 import io.github.alexpitcher.borderlink.core.model.Country;
 import io.github.alexpitcher.borderlink.core.model.Definitions;
 import io.github.alexpitcher.borderlink.core.model.EntryPolicy;
+import io.github.alexpitcher.borderlink.core.model.Flag;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -91,7 +92,7 @@ public final class DefinitionsParser {
     static Country country(String id, JsonElement el, List<String> warnings) {
         JsonObject o = object(el, "root");
         checkSchema(o);
-        warnUnknown(o, Set.of("schema", "display_name", "demonym", "code", "passport", "entry"), "countries/" + id, warnings);
+        warnUnknown(o, Set.of("schema", "display_name", "demonym", "code", "passport", "entry", "colour", "languages", "flag"), "countries/" + id, warnings);
         String name = string(o, "display_name", null);
         String demonym = string(o, "demonym", name);
         String code = string(o, "code", null).toUpperCase(Locale.ROOT);
@@ -116,7 +117,43 @@ public final class DefinitionsParser {
             entry = new EntryPolicy(mode, free, bool(e, "allow_own_nationals", true),
                     integer(e, "min_validity_days", 0, 0, 36_500, "entry.min_validity_days"));
         }
-        return new Country(id, name, demonym, code, validity, selfService, entry);
+        int colour = o.has("colour") ? colour(o.get("colour"), "colour") : Country.defaultColour(code);
+        List<String> languages = o.has("languages") ? stringList(o.get("languages"), "languages") : List.of("en");
+        Flag flag = o.has("flag") ? flag(o.get("flag")) : Flag.solid(colour);
+        return new Country(id, name, demonym, code, validity, selfService, entry, colour, languages, flag);
+    }
+
+    /** {@code "#RRGGBB"} (case-insensitive). */
+    static int colour(JsonElement e, String path) {
+        if (!e.isJsonPrimitive() || !e.getAsJsonPrimitive().isString() || !e.getAsString().matches("#[0-9a-fA-F]{6}")) {
+            throw new IllegalArgumentException(path + " must be a colour like \"#0055A4\"");
+        }
+        return Integer.parseInt(e.getAsString().substring(1), 16);
+    }
+
+    private static List<String> stringList(JsonElement e, String path) {
+        if (!e.isJsonArray() || e.getAsJsonArray().isEmpty()) throw new IllegalArgumentException(path + " must be a non-empty array of strings");
+        List<String> out = new ArrayList<>();
+        for (JsonElement x : e.getAsJsonArray()) {
+            if (!(x instanceof JsonPrimitive p) || !p.isString()) throw new IllegalArgumentException(path + " must contain only strings");
+            out.add(p.getAsString());
+        }
+        return out;
+    }
+
+    private static Flag flag(JsonElement el) {
+        JsonObject f = object(el, "flag");
+        String pat = string(f, "pattern", "horizontal").toUpperCase(Locale.ROOT);
+        Flag.Pattern pattern;
+        try {
+            pattern = Flag.Pattern.valueOf(pat);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("flag.pattern must be one of horizontal, vertical, cross, union (got '" + pat.toLowerCase(Locale.ROOT) + "')");
+        }
+        if (!f.has("colours") || !f.get("colours").isJsonArray()) throw new IllegalArgumentException("flag.colours must be an array of colours");
+        List<Integer> colours = new ArrayList<>();
+        for (JsonElement c : f.getAsJsonArray("colours")) colours.add(colour(c, "flag.colours"));
+        return new Flag(pattern, colours);
     }
 
     // ------------------------------------------------------------------ checkpoints
@@ -124,12 +161,14 @@ public final class DefinitionsParser {
     static Checkpoint checkpoint(String id, JsonElement el, List<String> warnings) {
         JsonObject o = object(el, "root");
         checkSchema(o);
-        warnUnknown(o, Set.of("schema", "display_name", "from", "to", "eligible_nationalities", "accessible"), "checkpoints/" + id, warnings);
+        warnUnknown(o, Set.of("schema", "display_name", "from", "to", "authority", "eligible_nationalities", "accessible"), "checkpoints/" + id, warnings);
         String from = string(o, "from", null);
         String to = string(o, "to", null);
         requireId(from, "from");
         requireId(to, "to");
-        return new Checkpoint(id, string(o, "display_name", id), from, to,
+        String authority = string(o, "authority", to);   // default: the destination runs entry control
+        requireId(authority, "authority");
+        return new Checkpoint(id, string(o, "display_name", id), from, to, authority,
                 ids(o, "eligible_nationalities", "eligible_nationalities"), bool(o, "accessible", false));
     }
 

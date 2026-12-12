@@ -13,8 +13,17 @@ import io.github.alexpitcher.borderlink.core.gate.ScanResult;
 import io.github.alexpitcher.borderlink.core.gate.Status;
 import io.github.alexpitcher.borderlink.core.geometry.Box;
 import io.github.alexpitcher.borderlink.core.geometry.Zone;
+import io.github.alexpitcher.borderlink.admin.Authorization;
+import io.github.alexpitcher.borderlink.admin.EquipmentHints;
+import io.github.alexpitcher.borderlink.admin.EquipmentSync;
+import io.github.alexpitcher.borderlink.admin.GateBindingPlanner;
+import io.github.alexpitcher.borderlink.BorderLinkServices;
+import io.github.alexpitcher.borderlink.core.territory.Assignment;
+import io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes;
+import io.github.alexpitcher.borderlink.core.territory.Equipment;
 import io.github.alexpitcher.borderlink.core.model.Checkpoint;
 import io.github.alexpitcher.borderlink.core.model.Country;
+import io.github.alexpitcher.borderlink.core.model.Look;
 import io.github.alexpitcher.borderlink.core.model.CrossingRecord;
 import io.github.alexpitcher.borderlink.core.policy.Decision;
 import io.github.alexpitcher.borderlink.core.policy.DenialReason;
@@ -55,6 +64,15 @@ import java.util.UUID;
 public final class BlockEntityGateReader extends BlockEntity {
 
     private String checkpointId = "";
+    /** True when {@link #checkpointId} was chosen by the territory system; false for a hand-bound (command/datapack) gate. */
+    private boolean autoBound;
+    /** Stable identity in the equipment registry (null until first registered). */
+    private UUID equipmentId;
+    private boolean registered;
+    /** The territory stamp this binding was last resolved against (-1: never). */
+    private long stampSeen = -1;
+    /** An administrator who just placed this reader and should be told how it was registered. Transient. */
+    private UUID placer;
     private GateMachine machine;
     private GateMachine.Snapshot loadedSnapshot;
     private boolean recovered;
@@ -70,6 +88,11 @@ public final class BlockEntityGateReader extends BlockEntity {
     private String laneProblem = "";
     private LaneAssembler.Lane lane;
     private String syncKey = Status.READY, syncPhase = GatePhase.IDLE.name(), syncTitle = "";
+    /** How the governing country presents itself on this gate's display (null: not governed, so the generic display). Synced. */
+    private Look syncLook;
+    private Look homeLook;
+    private long homeLookStamp = -1;
+    private Object homeLookDefs;
     private List<String> syncArgs = List.of();
 
     public BlockEntityGateReader(BlockPos pos, BlockState state) {
@@ -80,16 +103,30 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     public String checkpointId() { return checkpointId; }
 
+    /** Bind by hand (command). A hand-bound gate is never changed by the territory system. */
     public void bind(String checkpointId) {
+        bind(checkpointId, false);
+    }
+
+    private void bind(String checkpointId, boolean auto) {
         String next = Objects.requireNonNullElse(checkpointId, "");
         boolean changed = !next.equals(this.checkpointId);
         this.checkpointId = next;
+        this.autoBound = auto && !next.isEmpty();
         if (changed && machine != null && machine.hasActiveTransaction() && level instanceof ServerLevel sl) {
             abortTransaction(sl, "binding changed");
         }
         setChanged();
         sync();
     }
+
+    /** The registry identity, or null before the first tick. */
+    public UUID equipmentId() { return equipmentId; }
+
+    public boolean autoBound() { return autoBound; }
+
+    /** Remember an administrator to tell how this gate got registered (first time its lane is valid). */
+    public void setPlacer(UUID player) { this.placer = player; }
 
     /** Safely abandon the running transaction: nothing is recorded and everyone is walked out through the entry. */
     private void abortTransaction(ServerLevel sl, String why) {
@@ -145,6 +182,12 @@ public final class BlockEntityGateReader extends BlockEntity {
             player.displayClientMessage(Component.translatable(DenialReason.CHECKPOINT_UNAVAILABLE.translationKey()), true);
             return;
         }
+        if (checkpointId.isEmpty() && Authorization.isAdmin(player) && equipmentId != null) {
+            // An unassigned gate refuses everyone; tell the administrator why and what to do about it.
+            data.territory().equipment().get(equipmentId).ifPresent(e -> player.displayClientMessage(EquipmentHints.forGate(
+                    io.github.alexpitcher.borderlink.BorderLinkServices.equipmentTypes().assign(data.territory().map(), e,
+                            id -> data.definitions().country(id).isPresent()), data.definitions()), false));
+        }
         UUID passport = findPassport(player);
         long now = sl.getGameTime();
         ensureRecovered(now); // a tap can arrive before this block entity's first tick
@@ -193,6 +236,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         GateMachine m = machine();
         ensureRecovered(now);
         refreshLane();
+        registerIdentity(sl);
         if (lane == null) {
             // Unknown geometry (or chunk not loaded): never guess. A lane that goes invalid while someone is
             // inside keeps its last door targets; the machine's own timeouts and recovery still apply on reload.
@@ -207,6 +251,7 @@ public final class BlockEntityGateReader extends BlockEntity {
             return;
         }
         if (m.phase() == GatePhase.OUT_OF_SERVICE) m.clearOutOfService(now);
+        syncTerritory(sl, m);
 
         boolean powered = sl.hasNeighborSignal(worldPosition);
         if (powered != emergencyLatched) {
@@ -214,13 +259,61 @@ public final class BlockEntityGateReader extends BlockEntity {
             m.setEmergency(now, powered);
         }
 
-        if (m.hasActiveTransaction() && contextChanged(BorderLinkData.get(sl.getServer()))) abortTransaction(sl, "definitions changed");
+        if (m.hasActiveTransaction()) {
+            String changed = contextChange(BorderLinkData.get(sl.getServer()));
+            if (changed != null) abortTransaction(sl, "definitions changed: " + changed);
+        }
         if (!m.hasActiveTransaction()) txContext = null;
         m.tick(now, observe(sl, m));
         applyEffects(sl);
         reconcileDoors(sl, m);
         sync();
         persistIfChanged();
+    }
+
+    /** Give this reader its identity (and detect a copied block) on its first tick, even before its lane is complete. */
+    private void registerIdentity(ServerLevel sl) {
+        if (registered) return;
+        adoptIdentity(EquipmentSync.register(sl, equipmentId, BuiltinEquipmentTypes.GATE, worldPosition));
+        registered = true;
+    }
+
+    /**
+     * Keep this gate's binding in step with the territory map. Cheap: one comparison of a version stamp per tick; the real
+     * work happens only when the map or equipment changed, and never while the lane is busy (it retries when idle).
+     */
+    private void syncTerritory(ServerLevel sl, GateMachine m) {
+        BorderLinkData data = BorderLinkData.get(sl.getServer());
+        if (lane == null) return;
+        long stamp = data.territory().stamp();
+        if (stamp == stampSeen || m.phase() != GatePhase.IDLE) return;
+
+        Equipment eq = EquipmentSync.register(sl, equipmentId, BuiltinEquipmentTypes.GATE, worldPosition);
+        adoptIdentity(eq);
+        var f = lane.facing();
+        BlockPos entryOutside = lane.entryDoors().get(0).relative(f.getOpposite(), 2);
+        BlockPos exitOutside = lane.exitDoors().get(0).relative(f, 2);
+        eq = eq.withApproach(entryOutside.getX(), entryOutside.getZ(), exitOutside.getX(), exitOutside.getZ());
+        data.territory().equipment().update(eq);
+
+        var plan = GateBindingPlanner.plan(data, eq, getBlockState().getValue(BlockGateReader.WIDTH), checkpointId, autoBound);
+        if (!plan.checkpointId().equals(checkpointId) || plan.auto() != autoBound) bind(plan.checkpointId(), plan.auto());
+        stampSeen = data.territory().stamp();
+        tellPlacer(sl, plan.assignment(), data);
+    }
+
+    private void adoptIdentity(Equipment eq) {
+        if (!eq.id().equals(equipmentId)) {
+            equipmentId = eq.id();
+            setChanged();
+        }
+    }
+
+    private void tellPlacer(ServerLevel sl, Assignment a, BorderLinkData data) {
+        if (placer == null) return;
+        ServerPlayer p = sl.getServer().getPlayerList().getPlayer(placer);
+        placer = null;
+        if (p != null) p.displayClientMessage(EquipmentHints.forGate(a, data.definitions()), false);
     }
 
     private TxContext captureContext(BorderLinkData data) {
@@ -231,13 +324,20 @@ public final class BlockEntityGateReader extends BlockEntity {
         return from == null || to == null ? null : new TxContext(cp, from, to);
     }
 
-    /** True if the definitions this transaction was accepted under have since changed. */
-    private boolean contextChanged(BorderLinkData data) {
-        if (txContext == null) return true;
+    /** What, if anything, differs from the definitions this transaction was accepted under (null = nothing). */
+    private String contextChange(BorderLinkData data) {
+        if (txContext == null) return "no context was captured";
         var d = data.definitions();
-        return !d.checkpoint(txContext.checkpoint().id()).map(txContext.checkpoint()::equals).orElse(false)
-                || !d.country(txContext.from().id()).map(txContext.from()::equals).orElse(false)
-                || !d.country(txContext.to().id()).map(txContext.to()::equals).orElse(false);
+        var cpOld = txContext.checkpoint();
+        var cp = d.checkpoint(cpOld.id()).orElse(null);
+        if (cp == null) return "checkpoint " + cpOld.id() + " is gone";
+        if (!cp.equals(cpOld)) return "checkpoint " + cpOld.id() + " was edited";
+        for (var old : List.of(txContext.from(), txContext.to())) {
+            var now = d.country(old.id()).orElse(null);
+            if (now == null) return "country " + old.id() + " is gone";
+            if (!now.equals(old)) return "country " + old.id() + " was edited";
+        }
+        return null;
     }
 
     /** Recovery of persisted state must precede any other use of the machine, including a tap before the first tick. */
@@ -370,6 +470,8 @@ public final class BlockEntityGateReader extends BlockEntity {
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putString("checkpoint", checkpointId);
+        tag.putBoolean("auto_bound", autoBound);
+        if (equipmentId != null) tag.putUUID("equipment", equipmentId);
         if (machine != null) tag.put("gate", DataNbt.write(machine.snapshot()));
         else if (loadedSnapshot != null) tag.put("gate", DataNbt.write(loadedSnapshot));
     }
@@ -378,6 +480,8 @@ public final class BlockEntityGateReader extends BlockEntity {
     public void load(CompoundTag tag) {
         super.load(tag);
         checkpointId = tag.getString("checkpoint");
+        autoBound = tag.getBoolean("auto_bound") && !checkpointId.isEmpty();
+        equipmentId = tag.hasUUID("equipment") ? tag.getUUID("equipment") : null;
         if (tag.contains("gate")) {
             // Machine is created lazily with the persisted snapshot, then recover() runs on its first tick.
             loadedSnapshot = DataNbt.readGate(tag.getCompound("gate"), 0);
@@ -392,8 +496,10 @@ public final class BlockEntityGateReader extends BlockEntity {
         String title = level instanceof ServerLevel sl
                 ? BorderLinkData.get(sl.getServer()).definitions().checkpoint(checkpointId).map(Checkpoint::displayName).orElse("") : "";
         String phase = machine.phase().name();
+        Look look = level instanceof ServerLevel sl2 ? lookFor(BorderLinkData.get(sl2.getServer())) : null;
         if (!machine.statusKey().equals(syncKey) || !machine.statusArgs().equals(syncArgs) || !phase.equals(syncPhase)
-                || !title.equals(syncTitle)) {
+                || !title.equals(syncTitle) || !Objects.equals(look, syncLook)) {
+            syncLook = look;
             syncKey = machine.statusKey();
             syncArgs = machine.statusArgs();
             syncPhase = phase;
@@ -402,9 +508,30 @@ public final class BlockEntityGateReader extends BlockEntity {
         }
     }
 
+    /**
+     * The country whose authority runs this gate presents itself on the display: its checkpoint's authority, whether the
+     * checkpoint was generated from the map or bound by hand. An unbound gate shows the generic display.
+     */
+    private Look lookFor(BorderLinkData data) {
+        var byAuthority = data.definitions().checkpoint(checkpointId)
+                .flatMap(cp -> data.definitions().country(cp.authorityCountryId())).map(Look::of);
+        if (byAuthority.isPresent()) return byAuthority.get();
+        // Not (yet) a border crossing: a gate that still needs a direction presents itself as the country it stands in.
+        if (!(level instanceof ServerLevel sl)) return null;
+        long stamp = data.territory().stamp();
+        if (stamp == homeLookStamp && data.definitions() == homeLookDefs) return homeLook;      // the map has not changed: no need to look the position up again every tick
+        homeLookStamp = stamp;
+        homeLookDefs = data.definitions();
+        return homeLook = data.territory().equipment().at(EquipmentSync.dimensionOf(sl), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ())
+                .map(eq -> BorderLinkServices.equipmentTypes().assign(data.territory().map(), eq, id -> data.definitions().country(id).isPresent()))
+                .flatMap(a -> a instanceof Assignment.Unassigned u && u.location() != null && !u.location().isEmpty() ? data.definitions().country(u.location()) : java.util.Optional.empty())
+                .map(Look::of).orElse(null);
+    }
+
     @Override
     public CompoundTag getUpdateTag() {
         CompoundTag t = new CompoundTag();
+        if (syncLook != null) t.put("look", LookNbt.write(syncLook));
         t.putString("status", syncKey);
         t.putString("phase", syncPhase);
         t.putString("title", syncTitle);
@@ -428,6 +555,9 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     public String displayTitle() { return syncTitle; }
 
+    /** The governing country's presentation, or null for the generic display. */
+    public Look displayLook() { return syncLook; }
+
     /**
      * Incremental updates (sent whenever the status changes) arrive here. Forge's default routes them to
      * {@code load()}, which only understands the persisted format, so the live display would never change after
@@ -441,6 +571,7 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     @Override
     public void handleUpdateTag(CompoundTag t) {
+        syncLook = t.contains("look") ? LookNbt.read(t.getCompound("look")) : null;
         syncKey = t.getString("status").isEmpty() ? Status.READY : t.getString("status");
         syncPhase = t.getString("phase");
         syncTitle = t.getString("title");

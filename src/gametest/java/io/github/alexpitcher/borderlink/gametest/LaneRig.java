@@ -51,8 +51,20 @@ final class LaneRig {
         this.facing = facing;
         this.width = width;
         this.data = BorderLinkData.get(h.getLevel().getServer());
-        data.setDefinitions(ExampleData.load().definitions());
+        // Merge, never replace: other tests running in parallel may have added their own countries and generated checkpoints.
+        var example = ExampleData.load().definitions();
+        var countries = new java.util.HashMap<>(data.definitions().countries());
+        var checkpoints = new java.util.HashMap<>(data.definitions().checkpoints());
+        countries.putAll(example.countries());
+        checkpoints.putAll(example.checkpoints());
+        data.setDefinitions(new io.github.alexpitcher.borderlink.core.model.Definitions(countries, checkpoints));
         clearTestVolume(h);
+        if (shift != 0) { // a shifted lane lies outside the footprint cleared above: clear its own volume too (stale blocks from earlier runs of a persisted world once sat in its chamber)
+            for (int a = -5; a <= 7; a++) for (int l = -2; l <= width + 1; l++) for (int y = Y; y <= Y + 5; y++) {
+                BlockPos q = rel(a, l).atY(y);
+                if (!h.getBlockState(q).isAir()) h.setBlock(q, net.minecraft.world.level.block.Blocks.AIR);
+            }
+        }
         if (shift != 0) { // shifted lanes leave the template's floor: lay our own
             for (int a = -4; a <= 6; a++) for (int l = -2; l <= width + 1; l++) h.setBlock(rel(a, l).below(), net.minecraft.world.level.block.Blocks.STONE);
         }
@@ -155,12 +167,14 @@ final class LaneRig {
     }
 
     String dbg(ServerPlayer p) {
+        if (reader() == null) return "reader block entity is gone (the block was removed or replaced) p=" + p.position();
         var l = reader().lane();
         return dbg() + " p=" + p.position() + " alive=" + p.isAlive() + " found=" + (h.getLevel().getEntity(p.getUUID()) != null)
                 + " zone=" + (l == null ? "n/a" : l.layout().zoneOf(p.getX(), p.getY(), p.getZ())) + " chamber=" + (l == null ? "n/a" : l.layout().chamber());
     }
 
-    String dbg() { return "phase=" + reader().phase() + " status=" + reader().displayKey() + " entry=" + entry() + " exit=" + exit() + " problem=" + reader().problem(); }
+    /** Never throws: it is called while building a failure message, and an exception there would crash the server tick loop. */
+    String dbg() { if (reader() == null) return "reader block entity is gone"; return "phase=" + reader().phase() + " status=" + reader().displayKey() + " entry=" + entry() + " exit=" + exit() + " problem=" + reader().problem(); }
 
     void tap(ServerPlayer p) {
         h.useBlock(readerRel, p);

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "display_name": "France",
+  "demonym": "French",
+  "code": "FRA",
+  "colour": "#2B5FB4",
+  "languages": ["fr", "en"],
+  "flag": { "pattern": "vertical", "colours": ["#0055A4", "#FFFFFF", "#EF4135"] },
+  "passport": { "validity_days": 30, "self_service": true },
+  "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
+}

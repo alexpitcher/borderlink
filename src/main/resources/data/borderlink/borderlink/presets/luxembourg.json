@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "display_name": "Luxembourg",
+  "demonym": "Luxembourgish",
+  "code": "LUX",
+  "colour": "#00A1DE",
+  "languages": ["fr", "de", "en"],
+  "flag": { "pattern": "horizontal", "colours": ["#ED2939", "#FFFFFF", "#00A1DE"] },
+  "passport": { "validity_days": 30, "self_service": true },
+  "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
+}

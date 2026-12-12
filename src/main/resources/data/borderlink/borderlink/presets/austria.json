@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "display_name": "Austria",
+  "demonym": "Austrian",
+  "code": "AUT",
+  "colour": "#ED2939",
+  "languages": ["de", "en"],
+  "flag": { "pattern": "horizontal", "colours": ["#ED2939", "#FFFFFF", "#ED2939"] },
+  "passport": { "validity_days": 30, "self_service": true },
+  "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
+}

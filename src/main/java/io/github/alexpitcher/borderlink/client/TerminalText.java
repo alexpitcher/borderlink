@@ -27,12 +27,14 @@ public final class TerminalText implements ResourceManagerReloadListener {
     private static final String FALLBACK = "en_us";
 
     private volatile Map<String, Map<String, String>> languages = Map.of();
+    private volatile ResourceManager manager;
 
     private TerminalText() {}
 
     @Override
     public void onResourceManagerReload(ResourceManager manager) {
-        Map<String, Map<String, String>> loaded = new HashMap<>();
+        this.manager = manager;
+        Map<String, Map<String, String>> loaded = new java.util.concurrent.ConcurrentHashMap<>();
         // readAllResources merges every pack that provides the file, so add-on packs can extend a language.
         for (String code : List.of("en_us", "fr_fr", "de_de")) {
             loaded.put(code, load(manager, code));
@@ -71,6 +73,11 @@ public final class TerminalText implements ResourceManagerReloadListener {
 
     private String lookup(String code, String key) {
         Map<String, String> l = languages.get(code);
+        if (l == null && manager != null && languages instanceof java.util.concurrent.ConcurrentHashMap<String, Map<String, String>> live
+                && code.matches("[a-z]{2,3}_[a-z]{2,3}")) {
+            // A country may use a language beyond the three bundled ones: load its file once, on first use (a resource pack supplies it).
+            l = live.computeIfAbsent(code, c -> load(manager, c));
+        }
         return l == null ? null : l.get(key);
     }
 }

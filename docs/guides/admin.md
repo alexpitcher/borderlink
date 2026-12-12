@@ -1,24 +1,44 @@
-# Administrator guide (prototype)
+# Administrator guide
 
-All commands need permission level 2. A GUI dashboard is planned; commands are the interim setup path.
+Everything below is done in game, on the **Country Administration table** (craft/get it from the creative tab *BorderLink*; right-click opens the dashboard). Commands still exist for scripted setups and recovery; the dashboard is the primary path.
 
-## Quick start
-1. `/borderlink example import` — adds the fictional countries Aurelia and Borealis and four lanes.
-2. Build a lane facing the direction of travel: **door – chamber (1–6 free cells, 2 high) – door**, same facing and width. Place the **Gate Reader Pedestal** beside the first door. Sneak + empty-hand right-click flips which side the doors are on; `/borderlink gate width <pos> 2` makes an accessible lane (2 door blocks per side).
-3. `/borderlink bind gate <readerPos> <checkpointId>` and `/borderlink bind kiosk <kioskPos> <countryId>`.
-4. `/borderlink gate info <pos>` shows binding, phase and why a lane is invalid.
+## Who may do what
+| Who | May |
+|---|---|
+| Operators (permission level 2, or single-player owner with cheats) | everything: add/remove countries, edit any territory, appoint administrators |
+| A country's **administrator** (appointed in *Edit country → Administrators*) | edit *that* country's details, its zones, and the settings of gates in or foreign-controlled for it; see the other countries read-only |
+| Everyone else | can open the table and look, nothing is saved |
+
+Permissions are checked on the server for every change; a client that sends a forbidden edit gets a refusal message and nothing changes. An administrator can only be appointed from the players currently online, by an operator.
+
+## Quick start (three countries)
+1. Right-click the table. **+ Add country** lists the bundled countries (France, Germany, United Kingdom, Ireland, Belgium, Luxembourg, Austria, plus anything a datapack or addon adds). **New custom country…** makes your own: name, code, colour, flag (stripes, cross, or crossed-stripes), languages in order of preference, passport rules and who may enter.
+2. Select a country, drag on the map to **draw a zone** for it. Drag a zone's edge or corner to **resize**, drag its middle to **move**, *Remove zone* to delete. Overlaps between countries are refused with a reason.
+3. Nothing is saved until you press **Save**. **Cancel** discards. If someone else changed the same thing while you were editing, the **Conflicts** button turns red and lists each clash: *Keep mine* or *Use theirs*. Save is blocked until every clash is resolved.
+4. Place gates and kiosks anywhere inside a country. Kiosks belong to the country they stand in and issue **that country's** passport. A gate completely inside one country needs a direction: open **Equipment**, pick the gate, and choose *arrivals into / departures from* this country and the country travellers come from or go to. The gate then inherits its look, languages and border authority.
+5. A gate that has not been directed stays safely disabled and shows the display of the country it stands in. Copying a gate (`/clone`, structure paste) gives the copy its own identity and the same disabled state — it never operates under the original's settings.
+
+## Map layers
+**Layers** switches each layer on or off independently: terrain, coordinate grid, country territory, gates and kiosks and — only when Minecraft Transit Railway 4.x is installed — MTR stations, MTR routes (in their own colours, following the real track) and MTR rails. Without MTR the same map works with those three entries absent. MTR sends its network to each client only for the area around the player; BorderLink draws exactly what MTR has sent, so distant lines appear as you travel there. See [ADR 0006](../adr/0006-mtr-map-integration.md).
+
+## Languages, flags and look
+A country's languages are shown on its readers and kiosks in the order you set (France: French then English; Germany: German then English; United Kingdom: English). Terminal text ships in English, French and German; another language code falls back to English for any missing line until a resource pack supplies `<code>_<code>.json` terminal strings.
+
+## Adding countries without code
+Drop a JSON file at `data/<namespace>/borderlink/presets/<name>.json` in a datapack (same format as the files in `src/main/resources/data/borderlink/borderlink/presets/`); `/reload` and it appears in **+ Add country**. Addons can register presets and equipment types with `RegisterCountryPresetsEvent` / `RegisterEquipmentTypesEvent`.
 
 ## Operating
 - Emergency: power the reader with redstone — both doors open until unpowered. `/borderlink gate reset <pos>` releases anyone inside through the entry.
 - Breaking the reader opens both doors (fail-open).
-- `/borderlink passport issue|revoke|info <player>`, `/borderlink crossings`.
+- `/borderlink passport issue|revoke|info <player>`, `/borderlink crossings`, `/borderlink gate info <pos>`.
+- `/borderlink example import` still adds the fictional Aurelia/Borealis example for scripted tests.
 
 ## Configuration (`<world>/serverconfig/borderlink-server.toml`)
-Gate timings in ticks, crossing-record retention (count and age), terminal languages and order (default `fr_fr`, `en_us`; `de_de` available).
+Gate timings in ticks, crossing-record retention (count and age), default terminal languages for unassigned equipment.
 
 ## Data and recovery
 - Stored in `<world>/data/borderlink.dat`, written atomically with a `.bak` of the last good version; a damaged file is restored from the backup (the damaged one is kept as `.corrupt-<time>`); a file from a **newer** schema stops the server from starting rather than being overwritten.
 - Records hold only the player UUID, last-seen name, passport id/serial and crossing facts. No IPs, no real identity data.
 
 ## Known limits
-No GUI editor yet; definitions can be imported or replaced but not individually edited in game. Visa support, territory map and BMS are separate work packages.
+See `docs/evidence/dashboard/README.md` for what was and was not verified. Visa/treaty rules, customs and BMS are separate work packages.
