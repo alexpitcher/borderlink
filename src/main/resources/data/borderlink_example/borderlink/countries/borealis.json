@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "display_name": "Borealis",
+  "demonym": "Borealan",
+  "code": "BOR",
+  "passport": { "validity_days": 30, "self_service": true },
+  "entry": {
+    "mode": "nationals_only",
+    "allow_own_nationals": true
+  }
+}

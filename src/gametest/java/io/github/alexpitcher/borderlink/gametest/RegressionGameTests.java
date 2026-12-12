@@ -1,0 +1,288 @@
+package io.github.alexpitcher.borderlink.gametest;
+
+import io.github.alexpitcher.borderlink.Init;
+import io.github.alexpitcher.borderlink.block.DoorPhase;
+import io.github.alexpitcher.borderlink.core.gate.GatePhase;
+import io.github.alexpitcher.borderlink.core.model.Checkpoint;
+import io.github.alexpitcher.borderlink.core.model.Definitions;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.HashMap;
+import java.util.UUID;
+
+/** Regression tests for the independent source-review findings on PR #11. Each failed before its fix. */
+@GameTestHolder(Init.MOD_ID)
+@PrefixGameTestTemplate(false)
+public class RegressionGameTests {
+
+    private static final String BOR_TO_AUR = "borderlink_example:borealis_to_aurelia";
+    private static final String AUR_TO_BOR = "borderlink_example:aurelia_to_borealis";
+    private static final int T = 900;
+
+    private static void reload(GameTestHelper h, LaneRig lane) {
+        BlockPos abs = h.absolutePos(lane.readerRel);
+        var tag = lane.reader().saveWithFullMetadata();
+        h.getLevel().setBlockEntity(BlockEntity.loadStatic(abs, h.getLevel().getBlockState(abs), tag));
+    }
+
+    // ---- finding 1: invalid geometry while occupied must never trap
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void breakingTheExitDoorWhileInTheChamberReleasesThePassenger(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        h.startSequence()
+                .thenExecute(() -> lane.tap(p))
+                .thenWaitUntil(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("entry should open"); })
+                .thenExecute(() -> lane.moveTo(p, -1, 0))
+                .thenWaitUntil(() -> { if (lane.reader().phase() != GatePhase.PROCESSING) h.fail("expected PROCESSING, " + lane.dbg(p)); })
+                .thenExecute(() -> h.destroyBlock(lane.rel(1, 0)))
+                .thenIdle(15)
+                .thenExecute(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("passenger trapped: entry must open when the lane becomes invalid, " + lane.dbg(p)); })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void obstructingTheChamberWhileOccupiedReleasesThePassenger(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        h.startSequence()
+                .thenExecute(() -> lane.tap(p))
+                .thenWaitUntil(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("entry should open"); })
+                .thenExecute(() -> lane.moveTo(p, -1, 0))
+                .thenWaitUntil(() -> { if (lane.reader().phase() != GatePhase.PROCESSING) h.fail("expected PROCESSING"); })
+                .thenExecute(() -> h.setBlock(lane.rel(0, 0), Blocks.STONE)) // someone builds into the chamber
+                .thenIdle(15)
+                .thenExecute(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("passenger trapped by obstruction, " + lane.dbg(p)); })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void removingTheControllerOfAnAlreadyInvalidLaneStillOpensTheDoors(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        h.startSequence()
+                .thenExecute(() -> { // same tick: the lane becomes invalid and the controller is removed, before any tick can react
+                    h.setBlock(lane.rel(0, 0), Blocks.STONE);
+                    h.destroyBlock(lane.readerRel);
+                })
+                .thenIdle(5)
+                .thenExecute(() -> { if (lane.entry() != DoorPhase.OPEN || lane.exit() != DoorPhase.OPEN) h.fail("doors must fail open even if the geometry was already invalid, " + lane.entry() + "/" + lane.exit()); })
+                .thenSucceed();
+    }
+
+    /** Harness self-check: CI has shown stray gravel in chamber cells; the rig must start from a clean volume. */
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void strayBlocksInTheTestVolumeDoNotPutTheLaneOutOfService(GameTestHelper h) {
+        h.setBlock(new BlockPos(LaneRig.CX, LaneRig.Y, LaneRig.CZ), Blocks.GRAVEL);
+        h.setBlock(new BlockPos(LaneRig.CX - 2, LaneRig.Y + 1, LaneRig.CZ + 2), Blocks.GRAVEL);
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        h.startSequence()
+                .thenIdle(10)
+                .thenExecute(() -> { if (lane.reader().phase() != GatePhase.IDLE) h.fail("lane should be IDLE on a cleaned volume, " + lane.dbg()); })
+                .thenSucceed();
+    }
+
+    // ---- finding 2: binding / configuration changes during a transaction
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void rebindingDuringATransactionAbortsItAndRecordsNothing(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        h.startSequence()
+                .thenExecute(() -> lane.tap(p))
+                .thenWaitUntil(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("entry should open"); })
+                .thenExecute(() -> { lane.moveTo(p, -1, 0); lane.reader().bind(AUR_TO_BOR); })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    if (lane.exit() == DoorPhase.OPEN) h.fail("exit must not open after the binding changed mid-transaction");
+                    if (lane.entry() != DoorPhase.OPEN) h.fail("passenger must be released through the entry, " + lane.dbg(p));
+                    lane.moveTo(p, 3, 0);
+                })
+                .thenIdle(30)
+                .thenExecute(() -> { if (lane.crossingsOf(p) != 0) h.fail("no crossing may be recorded for an aborted transaction"); })
+                .thenSucceed();
+    }
+
+    /** Rewrites the shared definitions, so it runs alone in its own (sequential) batch. */
+    @GameTest(template = "empty", timeoutTicks = T, batch = "mutates-definitions")
+    public static void changingTheCheckpointDefinitionDuringATransactionAbortsIt(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        h.startSequence()
+                .thenExecute(() -> lane.tap(p))
+                .thenWaitUntil(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("entry should open"); })
+                .thenExecute(() -> {
+                    lane.moveTo(p, -1, 0);
+                    var cps = new HashMap<>(lane.data.definitions().checkpoints());
+                    var old = cps.get(BOR_TO_AUR);
+                    cps.put(BOR_TO_AUR, new Checkpoint(old.id(), old.displayName(), old.toCountryId(), old.fromCountryId())); // direction reversed
+                    lane.data.setDefinitions(new Definitions(lane.data.definitions().countries(), cps));
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    if (lane.exit() == DoorPhase.OPEN) h.fail("exit must not open under changed policy context");
+                    lane.moveTo(p, 3, 0);
+                })
+                .thenIdle(30)
+                .thenExecute(() -> { if (lane.crossingsOf(p) != 0) h.fail("no crossing for a transaction whose context changed"); })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void crossingIsRecordedAgainstTheCheckpointOfTheTransaction(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        h.startSequence()
+                .thenExecute(() -> lane.tap(p))
+                .thenWaitUntil(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("entry should open"); })
+                .thenExecute(() -> lane.moveTo(p, -1, 0))
+                .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.OPEN) h.fail("exit should open"); })
+                .thenExecute(() -> lane.moveTo(p, 3, 0))
+                .thenWaitUntil(() -> { if (lane.crossingsOf(p) != 1) h.fail("crossing recorded"); })
+                .thenExecute(() -> {
+                    var rec = lane.data.crossings().forHolder(p.getUUID(), 10).get(0);
+                    if (!rec.checkpointId().equals(BOR_TO_AUR) || !rec.fromCountryId().equals("borderlink_example:borealis")
+                            || !rec.toCountryId().equals("borderlink_example:aurelia")) h.fail("record context wrong: " + rec);
+                })
+                .thenSucceed();
+    }
+
+    // ---- finding 3: emergency state across a restart
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void restartInEmergencyWhenNoLongerPoweredReleasesTheEmergency(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        BlockPos power = lane.rel(-2, -2);
+        h.startSequence()
+                .thenExecute(() -> h.setBlock(power, Blocks.REDSTONE_BLOCK))
+                .thenWaitUntil(() -> { if (lane.reader().phase() != GatePhase.EMERGENCY) h.fail("expected EMERGENCY, " + lane.dbg()); })
+                .thenExecute(() -> { h.setBlock(power, Blocks.AIR); reload(h, lane); }) // power removed while the server was down
+                .thenWaitUntil(() -> { if (lane.reader().phase() != GatePhase.IDLE) h.fail("emergency must not outlive its power source, " + lane.dbg()); })
+                .thenExecute(() -> { if (lane.entry() != DoorPhase.CLOSED || lane.exit() != DoorPhase.CLOSED) h.fail("doors should close after the emergency, " + lane.dbg()); })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void restartInEmergencyWhileStillPoweredStaysOpen(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        BlockPos power = lane.rel(-2, -2);
+        h.startSequence()
+                .thenExecute(() -> h.setBlock(power, Blocks.REDSTONE_BLOCK))
+                .thenWaitUntil(() -> { if (lane.reader().phase() != GatePhase.EMERGENCY) h.fail("expected EMERGENCY"); })
+                .thenExecute(() -> reload(h, lane))
+                .thenIdle(30)
+                .thenExecute(() -> {
+                    if (lane.reader().phase() != GatePhase.EMERGENCY) h.fail("still powered: must stay in emergency, " + lane.dbg());
+                    if (lane.entry() != DoorPhase.OPEN || lane.exit() != DoorPhase.OPEN) h.fail("doors must stay open");
+                })
+                .thenSucceed();
+    }
+
+    // ---- finding 4: dirty marking and durability
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void controllerStateChangesMarkTheChunkForSaving(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        ServerPlayer p = lane.player(); // no passport: a refusal changes only controller state, no block changes
+        h.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    h.getLevel().getChunkAt(h.absolutePos(lane.readerRel)).setUnsaved(false);
+                    lane.tap(p);
+                })
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    if (!h.getLevel().getChunkAt(h.absolutePos(lane.readerRel)).isUnsaved()) h.fail("a controller state change must mark its chunk unsaved or it can be lost");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void crossingIsOnDiskImmediatelyNotOnlyAtTheNextWorldSave(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        h.startSequence()
+                .thenExecute(() -> lane.tap(p))
+                .thenWaitUntil(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("entry should open"); })
+                .thenExecute(() -> lane.moveTo(p, -1, 0))
+                .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.OPEN) h.fail("exit should open"); })
+                .thenExecute(() -> lane.moveTo(p, 3, 0))
+                .thenWaitUntil(() -> { if (lane.crossingsOf(p) != 1) h.fail("crossing recorded"); })
+                .thenExecute(() -> {
+                    try {
+                        var file = h.getLevel().getServer().getWorldPath(LevelResource.ROOT).resolve("data").resolve("borderlink.dat").toFile();
+                        if (!file.isFile()) h.fail("no data file on disk right after a crossing");
+                        CompoundTag root = net.minecraft.nbt.NbtIo.readCompressed(file);
+                        var back = io.github.alexpitcher.borderlink.persist.BorderLinkData.load(root.getCompound("data"));
+                        if (back.crossingsOf(p.getUUID()) != 1) h.fail("the crossing is not in the file on disk");
+                    } catch (java.io.IOException e) {
+                        h.fail("could not read the data file: " + e);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void crossingWorksWhenTheLaneStraddlesAChunkBoundary(GameTestHelper h) {
+        int originX = h.absolutePos(BlockPos.ZERO).getX();
+        int shift = Math.floorMod(15 - (originX + 3), 16); // entry door in the last column of a chunk, the rest in the next
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR, shift);
+        var entryChunk = h.getLevel().getChunkAt(h.absolutePos(lane.rel(-2, 0))).getPos();
+        var exitChunk = h.getLevel().getChunkAt(h.absolutePos(lane.rel(1, 0))).getPos();
+        if (entryChunk.equals(exitChunk)) { h.fail("test setup: lane does not straddle a chunk boundary"); return; }
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        h.startSequence()
+                .thenExecute(() -> lane.tap(p))
+                .thenWaitUntil(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("entry should open, " + lane.dbg()); })
+                .thenExecute(() -> lane.moveTo(p, -1, 0))
+                .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.OPEN) h.fail("exit should open across the chunk boundary, " + lane.dbg()); })
+                .thenExecute(() -> lane.moveTo(p, 3, 0))
+                .thenWaitUntil(() -> { if (lane.crossingsOf(p) != 1) h.fail("crossing recorded"); })
+                .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.CLOSED || lane.entry() != DoorPhase.CLOSED) h.fail("doors close again, " + lane.dbg(p)); })
+                .thenSucceed();
+    }
+
+    /**
+     * Found while producing the visuals: incremental block-entity updates are applied on the client via
+     * {@code onDataPacket}, which Forge routes to {@code load()} by default, so the reader's live display never changed
+     * after the first chunk send. The packet must reach the display fields.
+     *
+     * <p>Own batch: when run in parallel with the crossing tests two of those failed deterministically (door stuck
+     * OPENING / timed_out) although this test touches no shared state that was identified; the cause of the
+     * interference was not found, so it is isolated rather than explained.
+     */
+    @GameTest(template = "empty", timeoutTicks = T, batch = "live-status")
+    public static void liveStatusUpdatePacketReachesTheClientDisplay(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        h.startSequence()
+                .thenExecute(() -> lane.tap(lane.player()))
+                .thenWaitUntil(() -> {
+                    var server = lane.reader();
+                    if (server.displayKey().equals("borderlink.status.ready")) h.fail("server status did not leave ready after a tap");
+                    var packet = net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(server);
+                    var clientSide = new io.github.alexpitcher.borderlink.block.BlockEntityGateReader(server.getBlockPos(), server.getBlockState());
+                    clientSide.onDataPacket(null, packet);
+                    if (!clientSide.displayKey().equals(server.displayKey())) h.fail("client display key " + clientSide.displayKey() + " != server " + server.displayKey());
+                    if (!clientSide.displayPhase().equals(server.displayPhase())) h.fail("client display phase not updated");
+                    if (clientSide.displayTitle().isEmpty()) h.fail("client display lost the checkpoint title");
+                })
+                .thenSucceed();
+    }
+}

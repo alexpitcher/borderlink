@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "display_name": "Republic of Aurelia",
+  "demonym": "Aurelian",
+  "code": "AUR",
+  "passport": { "validity_days": 30, "self_service": true },
+  "entry": {
+    "mode": "agreements",
+    "visa_free_from": ["borderlink_example:borealis"],
+    "allow_own_nationals": true,
+    "min_validity_days": 0
+  }
+}

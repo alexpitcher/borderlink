@@ -1,0 +1,103 @@
+package io.github.alexpitcher.borderlink.block;
+
+import io.github.alexpitcher.borderlink.core.model.Country;
+import io.github.alexpitcher.borderlink.core.registry.Issuance;
+import io.github.alexpitcher.borderlink.item.ItemPassport;
+import io.github.alexpitcher.borderlink.persist.BorderLinkData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Self-service passport kiosk bound to an issuing country. Right-click issues a passport to the player or, if the
+ * player already holds an active one for that country, replaces it (the old record becomes permanently invalid, so a
+ * lost or duplicated item cannot be used). Prototype interaction; the full touchscreen UI is issue #4.
+ */
+public final class BlockPassportKiosk extends BaseEntityBlock {
+
+    public static final DirectionProperty FACING = net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
+    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 26, 15);
+
+    public BlockPassportKiosk(Properties properties) {
+        super(properties);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }
+
+    @Override
+    public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new BlockEntityPassportKiosk(pos, state); }
+
+    @Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (level.getBlockEntity(pos) instanceof BlockEntityPassportKiosk be && player instanceof ServerPlayer sp && level instanceof ServerLevel sl) {
+            issue(sl, be, sp);
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    static void issue(ServerLevel sl, BlockEntityPassportKiosk be, ServerPlayer player) {
+        BorderLinkData data = BorderLinkData.get(sl.getServer());
+        Optional<Country> country = data.definitions().country(be.countryId());
+        if (country.isEmpty()) {
+            player.displayClientMessage(Component.translatable("borderlink.kiosk.unbound"), true);
+            return;
+        }
+        boolean hasActive = data.passports().activeFor(player.getUUID(), country.get().id()).isPresent();
+        // First use issues; using it again while holding the item is a no-op message; sneaking replaces ("lost passport").
+        boolean replace = hasActive && player.isShiftKeyDown();
+        Issuance.Result r = Issuance.selfService(data.passports(), country.get(), player.getUUID(),
+                player.getGameProfile().getName(), sl.getGameTime(), UUID.randomUUID(), replace);
+        switch (r.outcome()) {
+            case ISSUED, REPLACED -> {
+                BorderLinkData.flush(sl.getServer());
+                ItemStack stack = ItemPassport.create(r.passport().id(), country.get().displayName(), r.passport().serial(), r.passport().holderName());
+                if (!player.getInventory().add(stack)) player.drop(stack, false);
+                player.displayClientMessage(Component.translatable(r.outcome() == Issuance.Outcome.ISSUED
+                        ? "borderlink.kiosk.issued" : "borderlink.kiosk.replaced", country.get().displayName(), r.passport().serial()), false);
+            }
+            case ALREADY_HOLDS -> player.displayClientMessage(Component.translatable("borderlink.kiosk.already_holds"), true);
+            case DISABLED -> player.displayClientMessage(Component.translatable("borderlink.kiosk.disabled"), true);
+        }
+    }
+}

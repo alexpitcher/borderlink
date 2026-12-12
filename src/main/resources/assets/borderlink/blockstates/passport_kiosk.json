@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "borderlink:block/passport_kiosk"
+    },
+    "facing=east": {
+      "model": "borderlink:block/passport_kiosk",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "borderlink:block/passport_kiosk",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "borderlink:block/passport_kiosk",
+      "y": 270
+    }
+  }
+}

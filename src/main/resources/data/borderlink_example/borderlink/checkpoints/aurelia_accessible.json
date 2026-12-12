@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "display_name": "Aurelia - Accessible lane",
+  "from": "borderlink_example:borealis",
+  "to": "borderlink_example:aurelia",
+  "accessible": true
+}

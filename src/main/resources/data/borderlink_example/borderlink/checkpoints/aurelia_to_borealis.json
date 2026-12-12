@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "display_name": "Borealis - Arrivals",
+  "from": "borderlink_example:aurelia",
+  "to": "borderlink_example:borealis"
+}
