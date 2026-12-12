@@ -25,6 +25,32 @@ public final class Definitions {
         return Optional.ofNullable(id == null ? null : checkpoints.get(id));
     }
 
+    /** Copy with a country added or replaced. */
+    public Definitions withCountry(Country c) {
+        Map<String, Country> m = new TreeMap<>(countries);
+        m.put(c.id(), c);
+        return new Definitions(m, checkpoints);
+    }
+
+    public Definitions withoutCountry(String id) {
+        Map<String, Country> m = new TreeMap<>(countries);
+        m.remove(id);
+        return new Definitions(m, checkpoints);
+    }
+
+    /** Copy with a checkpoint added or replaced. */
+    public Definitions withCheckpoint(Checkpoint c) {
+        Map<String, Checkpoint> m = new TreeMap<>(checkpoints);
+        m.put(c.id(), c);
+        return new Definitions(countries, m);
+    }
+
+    public Definitions withoutCheckpoint(String id) {
+        Map<String, Checkpoint> m = new TreeMap<>(checkpoints);
+        m.remove(id);
+        return new Definitions(countries, m);
+    }
+
     /** Sorted by id. */
     public Map<String, Country> countries() { return countries; }
 
