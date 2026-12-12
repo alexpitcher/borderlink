@@ -21,7 +21,7 @@ Everything below is tagged **[verified]** (read from the primary source during t
   Forge version from the `promotions_slim.json` `<mc>-latest` entry), (c) generated mixins / access wideners.
 - **[verified]** `Minecraft-Mappings` source is public and MIT (Copyright 2023 Jonathan Ho). **[reported]**
   `Transport-Simulation-Core` and the mixin/access-widener generator are consumed as binaries; no source or licence
-  was found, so they are not something BorderLinks can rely on.
+  was found, so they are not something BorderLink can rely on.
 
 ## Patterns BorderLink follows
 

@@ -1,0 +1,19 @@
+package io.github.alexpitcher.borderlink;
+
+import io.github.alexpitcher.borderlink.item.ItemPassport;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class Items {
+    public static final DeferredRegister<Item> REGISTER = DeferredRegister.create(ForgeRegistries.ITEMS, Init.MOD_ID);
+
+    public static final RegistryObject<Item> GATE_DOOR = REGISTER.register("gate_door", () -> new BlockItem(Blocks.GATE_DOOR.get(), new Item.Properties()));
+    public static final RegistryObject<Item> GATE_READER = REGISTER.register("gate_reader", () -> new BlockItem(Blocks.GATE_READER.get(), new Item.Properties()));
+    public static final RegistryObject<Item> PASSPORT_KIOSK = REGISTER.register("passport_kiosk", () -> new BlockItem(Blocks.PASSPORT_KIOSK.get(), new Item.Properties()));
+    public static final RegistryObject<Item> PASSPORT = REGISTER.register("passport", () -> new ItemPassport(new Item.Properties().stacksTo(1)));
+
+    private Items() {}
+}

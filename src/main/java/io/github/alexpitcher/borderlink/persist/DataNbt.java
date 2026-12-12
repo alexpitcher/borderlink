@@ -3,7 +3,11 @@ package io.github.alexpitcher.borderlink.persist;
 import io.github.alexpitcher.borderlink.core.gate.DoorTarget;
 import io.github.alexpitcher.borderlink.core.gate.GateMachine;
 import io.github.alexpitcher.borderlink.core.gate.GatePhase;
+import io.github.alexpitcher.borderlink.core.model.Checkpoint;
+import io.github.alexpitcher.borderlink.core.model.Country;
 import io.github.alexpitcher.borderlink.core.model.CrossingRecord;
+import io.github.alexpitcher.borderlink.core.model.Definitions;
+import io.github.alexpitcher.borderlink.core.model.EntryPolicy;
 import io.github.alexpitcher.borderlink.core.model.PassportRecord;
 import io.github.alexpitcher.borderlink.core.model.PassportStatus;
 import io.github.alexpitcher.borderlink.core.registry.CrossingLog;
@@ -15,6 +19,10 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.List;
 
 /**
@@ -42,13 +50,15 @@ public final class DataNbt {
     }
 
     /** Result of reading the world data, including anything that had to be skipped. */
-    public record Loaded(PassportRegistry passports, CrossingLog crossings, List<String> problems, int fromSchema) {}
+    public record Loaded(PassportRegistry passports, CrossingLog crossings, Definitions definitions, List<String> problems, int fromSchema) {}
 
     // ------------------------------------------------------------------ world data
 
-    public static CompoundTag write(PassportRegistry passports, CrossingLog crossings) {
+    public static CompoundTag write(PassportRegistry passports, CrossingLog crossings, Definitions definitions) {
         CompoundTag root = new CompoundTag();
         root.putInt("schema", SCHEMA);
+        root.put("countries", writeCountries(definitions));
+        root.put("checkpoints", writeCheckpoints(definitions));
         ListTag ps = new ListTag();
         for (PassportRecord p : passports.all()) ps.add(write(p));
         root.put("passports", ps);
@@ -84,7 +94,8 @@ public final class DataNbt {
                 problems.add("crossing #" + i + " skipped: " + e.getMessage());
             }
         }
-        return new Loaded(PassportRegistry.of(ps), CrossingLog.of(cs), problems, schema);
+        Definitions defs = readDefinitions(root, problems);
+        return new Loaded(PassportRegistry.of(ps), CrossingLog.of(cs), defs, problems, schema);
     }
 
     /** Upgrade chain. Add a case per schema bump; each step must be pure and idempotent. */
@@ -132,6 +143,87 @@ public final class DataNbt {
         return new CrossingRecord(NbtUtils.loadUUID(require(t, "tx")), NbtUtils.loadUUID(require(t, "passport")),
                 NbtUtils.loadUUID(require(t, "holder")), requireString(t, "checkpoint"),
                 requireString(t, "from"), requireString(t, "to"), t.getLong("tick"));
+    }
+
+
+    // ------------------------------------------------------------------ definitions
+
+    private static ListTag strings(Set<String> values) {
+        ListTag l = new ListTag();
+        for (String v : new java.util.TreeSet<>(values)) l.add(StringTag.valueOf(v));
+        return l;
+    }
+
+    private static Set<String> readStrings(CompoundTag t, String key) {
+        Set<String> out = new LinkedHashSet<>();
+        ListTag l = t.getList(key, Tag.TAG_STRING);
+        for (int i = 0; i < l.size(); i++) out.add(l.getString(i));
+        return out;
+    }
+
+    public static ListTag writeCountries(Definitions d) {
+        ListTag list = new ListTag();
+        for (Country c : d.countries().values()) {
+            CompoundTag t = new CompoundTag();
+            t.putString("id", c.id());
+            t.putString("display_name", c.displayName());
+            t.putString("demonym", c.demonym());
+            t.putString("code", c.code());
+            t.putInt("validity_days", c.passportValidityDays());
+            t.putBoolean("self_service", c.selfServiceIssuance());
+            t.putString("mode", c.entry().mode().name());
+            t.put("visa_free_from", strings(c.entry().visaFreeFrom()));
+            t.putBoolean("allow_own_nationals", c.entry().allowOwnNationals());
+            t.putInt("min_validity_days", c.entry().minValidityDays());
+            list.add(t);
+        }
+        return list;
+    }
+
+    public static ListTag writeCheckpoints(Definitions d) {
+        ListTag list = new ListTag();
+        for (Checkpoint c : d.checkpoints().values()) {
+            CompoundTag t = new CompoundTag();
+            t.putString("id", c.id());
+            t.putString("display_name", c.displayName());
+            t.putString("from", c.fromCountryId());
+            t.putString("to", c.toCountryId());
+            t.put("eligible", strings(c.eligibleNationalities()));
+            t.putBoolean("accessible", c.accessible());
+            list.add(t);
+        }
+        return list;
+    }
+
+    /** Defensive: a damaged entry is skipped and reported; checkpoints that reference a missing country are kept (they just refuse). */
+    public static Definitions readDefinitions(CompoundTag root, List<String> problems) {
+        Map<String, Country> countries = new HashMap<>();
+        ListTag cl = root.getList("countries", Tag.TAG_COMPOUND);
+        for (int i = 0; i < cl.size(); i++) {
+            CompoundTag t = cl.getCompound(i);
+            try {
+                Country c = new Country(requireString(t, "id"), requireString(t, "display_name"), requireString(t, "demonym"),
+                        requireString(t, "code"), t.getInt("validity_days"), t.getBoolean("self_service"),
+                        new EntryPolicy(EntryPolicy.Mode.valueOf(requireString(t, "mode")), readStrings(t, "visa_free_from"),
+                                t.getBoolean("allow_own_nationals"), t.getInt("min_validity_days")));
+                countries.put(c.id(), c);
+            } catch (RuntimeException e) {
+                problems.add("country #" + i + " skipped: " + e.getMessage());
+            }
+        }
+        Map<String, Checkpoint> checkpoints = new HashMap<>();
+        ListTag pl = root.getList("checkpoints", Tag.TAG_COMPOUND);
+        for (int i = 0; i < pl.size(); i++) {
+            CompoundTag t = pl.getCompound(i);
+            try {
+                Checkpoint c = new Checkpoint(requireString(t, "id"), requireString(t, "display_name"), requireString(t, "from"),
+                        requireString(t, "to"), readStrings(t, "eligible"), t.getBoolean("accessible"));
+                checkpoints.put(c.id(), c);
+            } catch (RuntimeException e) {
+                problems.add("checkpoint #" + i + " skipped: " + e.getMessage());
+            }
+        }
+        return new Definitions(countries, checkpoints);
     }
 
     private static Tag require(CompoundTag t, String key) {

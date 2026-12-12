@@ -1,6 +1,7 @@
 package io.github.alexpitcher.borderlink.persist;
 
 import com.mojang.logging.LogUtils;
+import io.github.alexpitcher.borderlink.core.model.Definitions;
 import io.github.alexpitcher.borderlink.core.registry.CrossingLog;
 import io.github.alexpitcher.borderlink.core.registry.PassportRegistry;
 import net.minecraft.nbt.CompoundTag;
@@ -30,12 +31,14 @@ public final class BorderLinkData extends SavedData {
 
     private final PassportRegistry passports;
     private final CrossingLog crossings;
+    private volatile Definitions definitions;
 
     public BorderLinkData() {
-        this(new PassportRegistry(), new CrossingLog());
+        this(new PassportRegistry(), new CrossingLog(), Definitions.EMPTY);
     }
 
-    private BorderLinkData(PassportRegistry passports, CrossingLog crossings) {
+    private BorderLinkData(PassportRegistry passports, CrossingLog crossings, Definitions definitions) {
+        this.definitions = definitions;
         this.passports = passports;
         this.crossings = crossings;
         passports.setChangeListener(this::setDirty);
@@ -46,6 +49,14 @@ public final class BorderLinkData extends SavedData {
 
     public CrossingLog crossings() { return crossings; }
 
+    public Definitions definitions() { return definitions; }
+
+    /** Replace all definitions (edited in-game by an authorised player or imported by an operator). */
+    public void setDefinitions(Definitions d) {
+        this.definitions = d;
+        setDirty();
+    }
+
     // ------------------------------------------------------------------ SavedData
 
     public static BorderLinkData load(CompoundTag tag) {
@@ -53,14 +64,14 @@ public final class BorderLinkData extends SavedData {
         for (String p : l.problems()) LOGGER.error("[BorderLink] data problem (record skipped): {}", p);
         LOGGER.info("[BorderLink] loaded {} passports and {} crossing records (schema {})",
                 l.passports().size(), l.crossings().size(), l.fromSchema());
-        BorderLinkData d = new BorderLinkData(l.passports(), l.crossings());
+        BorderLinkData d = new BorderLinkData(l.passports(), l.crossings(), l.definitions());
         if (!l.problems().isEmpty() || l.fromSchema() != DataNbt.SCHEMA) d.setDirty();
         return d;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag) {
-        CompoundTag data = DataNbt.write(passports, crossings);
+        CompoundTag data = DataNbt.write(passports, crossings, definitions);
         for (String key : data.getAllKeys()) tag.put(key, data.get(key));
         return tag;
     }

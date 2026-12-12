@@ -1,0 +1,22 @@
+package io.github.alexpitcher.borderlink;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class CreativeModeTabs {
+    public static final DeferredRegister<CreativeModeTab> REGISTER = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Init.MOD_ID);
+
+    public static final RegistryObject<CreativeModeTab> MAIN = REGISTER.register("main", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.borderlink.main"))
+            .icon(() -> Items.GATE_READER.get().getDefaultInstance())
+            .displayItems((params, out) -> {
+                out.accept(Items.GATE_DOOR.get());
+                out.accept(Items.GATE_READER.get());
+                out.accept(Items.PASSPORT_KIOSK.get());
+            }).build());
+
+    private CreativeModeTabs() {}
+}

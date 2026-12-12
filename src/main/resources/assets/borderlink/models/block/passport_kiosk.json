@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "side": "borderlink:block/kiosk_side",
+    "front": "borderlink:block/kiosk_front",
+    "particle": "borderlink:block/kiosk_side"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        26,
+        15
+      ],
+      "faces": {
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "down": {
+          "texture": "#side"
+        },
+        "north": {
+          "texture": "#front"
+        }
+      }
+    }
+  ]
+}

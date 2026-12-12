@@ -1,0 +1,180 @@
+package io.github.alexpitcher.borderlink.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import io.github.alexpitcher.borderlink.block.BlockEntityGateReader;
+import io.github.alexpitcher.borderlink.block.BlockEntityPassportKiosk;
+import io.github.alexpitcher.borderlink.core.model.Country;
+import io.github.alexpitcher.borderlink.core.model.CrossingRecord;
+import io.github.alexpitcher.borderlink.core.model.Definitions;
+import io.github.alexpitcher.borderlink.core.model.PassportRecord;
+import io.github.alexpitcher.borderlink.core.registry.Issuance;
+import io.github.alexpitcher.borderlink.data.ExampleData;
+import io.github.alexpitcher.borderlink.item.ItemPassport;
+import io.github.alexpitcher.borderlink.persist.BorderLinkData;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Operator tooling (permission level 2). Everything here is server-side and edits the same authoritative data the
+ * gates read. These are the prototype's setup path; the in-game dashboard (issue #4 / the territory work) will
+ * replace routine use of them.
+ */
+public final class BorderLinkCommand {
+
+    private static final SuggestionProvider<CommandSourceStack> COUNTRIES = (c, b) ->
+            SharedSuggestionProvider.suggest(BorderLinkData.get(c.getSource().getServer()).definitions().countries().keySet(), b);
+    private static final SuggestionProvider<CommandSourceStack> CHECKPOINTS = (c, b) ->
+            SharedSuggestionProvider.suggest(BorderLinkData.get(c.getSource().getServer()).definitions().checkpoints().keySet(), b);
+
+    private BorderLinkCommand() {}
+
+    private static BorderLinkData data(CommandContext<CommandSourceStack> c) {
+        return BorderLinkData.get(c.getSource().getServer());
+    }
+
+    public static void register(CommandDispatcher<CommandSourceStack> d) {
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("borderlink").requires(s -> s.hasPermission(2));
+
+        root.then(Commands.literal("example").then(Commands.literal("import").executes(BorderLinkCommand::importExample)));
+        root.then(Commands.literal("country").then(Commands.literal("list").executes(c -> {
+            Definitions defs = data(c).definitions();
+            defs.countries().values().forEach(k -> reply(c, k.id() + " — " + k.displayName() + " [" + k.code() + "] entry=" + k.entry().mode()));
+            reply(c, defs.countries().size() + " countries");
+            return defs.countries().size();
+        })));
+        root.then(Commands.literal("checkpoint").then(Commands.literal("list").executes(c -> {
+            Definitions defs = data(c).definitions();
+            defs.checkpoints().values().forEach(k -> reply(c, k.id() + " — " + k.fromCountryId() + " -> " + k.toCountryId()
+                    + (k.eligibleNationalities().isEmpty() ? "" : " only " + k.eligibleNationalities()) + (k.accessible() ? " (accessible)" : "")));
+            reply(c, defs.checkpoints().size() + " checkpoints");
+            return defs.checkpoints().size();
+        })));
+
+        root.then(Commands.literal("bind")
+                .then(Commands.literal("gate").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .then(Commands.argument("checkpoint", StringArgumentType.string()).suggests(CHECKPOINTS).executes(c -> {
+                            BlockPos pos = BlockPosArgument.getLoadedBlockPos(c, "pos");
+                            String id = StringArgumentType.getString(c, "checkpoint");
+                            if (data(c).definitions().checkpoint(id).isEmpty()) return fail(c, "Unknown checkpoint " + id);
+                            if (!(c.getSource().getLevel().getBlockEntity(pos) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader at " + pos.toShortString());
+                            be.bind(id);
+                            reply(c, "Reader at " + pos.toShortString() + " bound to " + id);
+                            return 1;
+                        }))))
+                .then(Commands.literal("kiosk").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .then(Commands.argument("country", StringArgumentType.string()).suggests(COUNTRIES).executes(c -> {
+                            BlockPos pos = BlockPosArgument.getLoadedBlockPos(c, "pos");
+                            String id = StringArgumentType.getString(c, "country");
+                            if (data(c).definitions().country(id).isEmpty()) return fail(c, "Unknown country " + id);
+                            if (!(c.getSource().getLevel().getBlockEntity(pos) instanceof BlockEntityPassportKiosk be)) return fail(c, "No kiosk at " + pos.toShortString());
+                            be.bind(id);
+                            reply(c, "Kiosk at " + pos.toShortString() + " issues passports of " + id);
+                            return 1;
+                        })))));
+
+        root.then(Commands.literal("gate")
+                .then(Commands.literal("info").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {
+                    if (!(c.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(c, "pos")) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader there");
+                    reply(c, "checkpoint=" + (be.checkpointId().isEmpty() ? "(unbound)" : be.checkpointId()) + " phase=" + be.phase()
+                            + " lane=" + (be.lane() != null ? "ok" : "invalid: " + be.problem()));
+                    return 1;
+                })))
+                .then(Commands.literal("width").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .then(Commands.argument("cells", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 3)).executes(c -> {
+                            BlockPos pos = BlockPosArgument.getLoadedBlockPos(c, "pos");
+                            var level = c.getSource().getLevel();
+                            var st = level.getBlockState(pos);
+                            if (!(st.getBlock() instanceof io.github.alexpitcher.borderlink.block.BlockGateReader)) return fail(c, "No gate reader there");
+                            level.setBlock(pos, st.setValue(io.github.alexpitcher.borderlink.block.BlockGateReader.WIDTH,
+                                    com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "cells")), 3);
+                            reply(c, "Lane width set (1 = standard, 2 = accessible).");
+                            return 1;
+                        }))))
+                .then(Commands.literal("reset").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {
+                    if (!(c.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(c, "pos")) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader there");
+                    be.adminReset();
+                    reply(c, "Gate reset: occupants are released through the entry side.");
+                    return 1;
+                }))));
+
+        root.then(Commands.literal("passport")
+                .then(Commands.literal("issue").then(Commands.argument("player", EntityArgument.player())
+                        .then(Commands.argument("country", StringArgumentType.string()).suggests(COUNTRIES).executes(c -> {
+                            ServerPlayer p = EntityArgument.getPlayer(c, "player");
+                            BorderLinkData data = data(c);
+                            Country country = data.definitions().country(StringArgumentType.getString(c, "country")).orElse(null);
+                            if (country == null) return fail(c, "Unknown country");
+                            Issuance.Result r = Issuance.admin(data.passports(), country, p.getUUID(), p.getGameProfile().getName(),
+                                    c.getSource().getLevel().getGameTime(), UUID.randomUUID());
+                            if (r.passport() == null) return fail(c, "Not issued: " + r.outcome());
+                            ItemStack st = ItemPassport.create(r.passport().id(), country.displayName(), r.passport().serial(), r.passport().holderName());
+                            if (!p.getInventory().add(st)) p.drop(st, false);
+                            reply(c, r.outcome() + " " + r.passport().serial() + " for " + p.getGameProfile().getName());
+                            return 1;
+                        }))))
+                .then(Commands.literal("revoke").then(Commands.argument("player", EntityArgument.player()).executes(c -> {
+                    ServerPlayer p = EntityArgument.getPlayer(c, "player");
+                    int n = data(c).passports().revokeAll(p.getUUID(), null, c.getSource().getLevel().getGameTime(), "revoked by operator");
+                    reply(c, "Revoked " + n + " passport(s) of " + p.getGameProfile().getName());
+                    return n;
+                })))
+                .then(Commands.literal("info").then(Commands.argument("player", EntityArgument.player()).executes(c -> {
+                    ServerPlayer p = EntityArgument.getPlayer(c, "player");
+                    List<PassportRecord> list = data(c).passports().forHolder(p.getUUID());
+                    list.forEach(r -> reply(c, r.serial() + " " + r.countryId() + " " + r.status() + " expires tick " + r.expiresAtTick()));
+                    reply(c, list.size() + " record(s)");
+                    return list.size();
+                }))));
+
+        root.then(Commands.literal("crossings").executes(c -> {
+            List<CrossingRecord> recent = data(c).crossings().recent(10);
+            recent.forEach(r -> reply(c, "tick " + r.gameTick() + " " + r.checkpointId() + " " + r.fromCountryId() + " -> " + r.toCountryId() + " tx " + r.txId()));
+            reply(c, recent.size() + " most recent of " + data(c).crossings().size());
+            return recent.size();
+        }));
+
+        d.register(root);
+    }
+
+    private static int importExample(CommandContext<CommandSourceStack> c) {
+        var res = ExampleData.load();
+        if (!res.errors().isEmpty()) {
+            res.errors().forEach(e -> c.getSource().sendFailure(Component.literal(e)));
+            return 0;
+        }
+        BorderLinkData data = data(c);
+        Map<String, Country> countries = new HashMap<>(data.definitions().countries());
+        var checkpoints = new HashMap<>(data.definitions().checkpoints());
+        countries.putAll(res.definitions().countries());
+        checkpoints.putAll(res.definitions().checkpoints());
+        data.setDefinitions(new Definitions(countries, checkpoints));
+        reply(c, "Imported " + res.definitions().countries().size() + " countries and " + res.definitions().checkpoints().size() + " lanes (existing ids with the same name were replaced).");
+        return 1;
+    }
+
+    private static void reply(CommandContext<CommandSourceStack> c, String s) {
+        c.getSource().sendSuccess(() -> Component.literal(s), false);
+    }
+
+    private static int fail(CommandContext<CommandSourceStack> c, String s) {
+        c.getSource().sendFailure(Component.literal(s));
+        return 0;
+    }
+
+}

@@ -119,7 +119,7 @@ tasks.named('jar', Jar).configure {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.compilerArgs += ['-Xlint:all,-processing,-serial']
+    options.compilerArgs += ['-Xlint:all,-processing,-serial,-deprecation,-removal']
 }
 
 tasks.named('test', Test).configure {

@@ -1,0 +1,134 @@
+package io.github.alexpitcher.borderlink.gametest;
+
+import io.github.alexpitcher.borderlink.Blocks;
+import io.github.alexpitcher.borderlink.block.BlockEntityGateReader;
+import io.github.alexpitcher.borderlink.block.BlockGateDoor;
+import io.github.alexpitcher.borderlink.block.BlockGateReader;
+import io.github.alexpitcher.borderlink.block.DoorPhase;
+import io.github.alexpitcher.borderlink.core.model.Country;
+import io.github.alexpitcher.borderlink.core.registry.Issuance;
+import io.github.alexpitcher.borderlink.data.ExampleData;
+import io.github.alexpitcher.borderlink.item.ItemPassport;
+import io.github.alexpitcher.borderlink.persist.BorderLinkData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.UUID;
+
+/**
+ * Builds a lane in direction {@code facing} in the 11x7x11 empty template using lane-relative coordinates
+ * ({@code a} along travel, {@code l} to the left of travel), so the same scenario runs in all four directions.
+ *
+ * <pre>
+ *  a: -4 -3  [-2 entry door] [-1 0 chamber] [+1 exit door]  +2 .. +5 exit side
+ *  reader stands at a=-2, l = -1 (right of the entry door), doors_left = true
+ * </pre>
+ */
+final class LaneRig {
+
+    static final int CX = 5, CZ = 5, Y = 2; // the template floor (y=0 in the NBT) is at relative y=1 in GameTest coordinates
+
+    final GameTestHelper h;
+    final Direction facing;
+    final int width;
+    final BorderLinkData data;
+    final BlockPos readerRel;
+
+    LaneRig(GameTestHelper h, Direction facing, int width, String checkpointId) {
+        this.h = h;
+        this.facing = facing;
+        this.width = width;
+        this.data = BorderLinkData.get(h.getLevel().getServer());
+        data.setDefinitions(ExampleData.load().definitions());
+        for (int l = 0; l < width; l++) {
+            h.setBlock(rel(-2, l), Blocks.GATE_DOOR.get().defaultBlockState().setValue(BlockGateDoor.FACING, facing));
+            h.setBlock(rel(1, l), Blocks.GATE_DOOR.get().defaultBlockState().setValue(BlockGateDoor.FACING, facing));
+        }
+        readerRel = rel(-2, -1);
+        h.setBlock(readerRel, Blocks.GATE_READER.get().defaultBlockState()
+                .setValue(BlockGateReader.FACING, facing).setValue(BlockGateReader.DOORS_LEFT, true)
+                .setValue(BlockGateReader.WIDTH, width));
+        if (checkpointId != null) reader().bind(checkpointId);
+    }
+
+    /** Relative block position for lane coordinates. */
+    BlockPos rel(int a, int l) {
+        Direction left = facing.getCounterClockWise();
+        return new BlockPos(CX + facing.getStepX() * a + left.getStepX() * l, Y, CZ + facing.getStepZ() * a + left.getStepZ() * l);
+    }
+
+    /** Absolute centre of a lane cell, feet height. */
+    Vec3 feet(int a, int l) {
+        BlockPos r = rel(a, l);
+        return h.absoluteVec(new Vec3(r.getX() + 0.5, Y, r.getZ() + 0.5));
+    }
+
+    BlockEntityGateReader reader() {
+        return (BlockEntityGateReader) h.getBlockEntity(readerRel);
+    }
+
+    DoorPhase entry() { return h.getBlockState(rel(-2, 0)).getValue(BlockGateDoor.PHASE); }
+
+    DoorPhase exit() { return h.getBlockState(rel(1, 0)).getValue(BlockGateDoor.PHASE); }
+
+    Country country(String shortName) {
+        return data.definitions().country("borderlink_example:" + shortName).orElseThrow();
+    }
+
+    private static int mockCounter;
+
+    /**
+     * A real {@link ServerPlayer} placed in the level with an in-memory connection. Vanilla's
+     * {@code makeMockServerPlayerInLevel} fails under Forge 1.20.1 (null netty channel in {@code placeNewPlayer}),
+     * so this builds one directly. It is not in the PlayerList and has no client; it is found through
+     * {@code ServerLevel#getEntity}.
+     */
+    ServerPlayer player() {
+        var level = h.getLevel();
+        var server = level.getServer();
+        var profile = new com.mojang.authlib.GameProfile(UUID.randomUUID(), "mock" + (++mockCounter));
+        ServerPlayer sp = new ServerPlayer(server, level, profile);
+        var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(conn);
+        sp.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(server, conn, sp);
+        sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Vec3 v = feet(-4, -1);
+        sp.moveTo(v.x, v.y, v.z);
+        level.addNewPlayer(sp);
+        return sp;
+    }
+
+    void moveTo(ServerPlayer p, int a, int l) {
+        Vec3 v = feet(a, l);
+        p.moveTo(v.x, v.y, v.z);
+    }
+
+    /** Admin-issue a passport of {@code shortName} and put the item in the player's inventory. */
+    UUID give(ServerPlayer p, String shortName) {
+        var r = Issuance.admin(data.passports(), country(shortName), p.getUUID(), p.getGameProfile().getName(),
+                h.getLevel().getGameTime(), UUID.randomUUID());
+        ItemStack st = ItemPassport.create(r.passport().id(), country(shortName).displayName(), r.passport().serial(), r.passport().holderName());
+        p.getInventory().add(st);
+        return r.passport().id();
+    }
+
+    String dbg(ServerPlayer p) {
+        var l = reader().lane();
+        return dbg() + " p=" + p.position() + " alive=" + p.isAlive() + " found=" + (h.getLevel().getEntity(p.getUUID()) != null)
+                + " zone=" + (l == null ? "n/a" : l.layout().zoneOf(p.getX(), p.getY(), p.getZ())) + " chamber=" + (l == null ? "n/a" : l.layout().chamber());
+    }
+
+    String dbg() { return "phase=" + reader().phase() + " status=" + reader().displayKey() + " entry=" + entry() + " exit=" + exit() + " problem=" + reader().problem(); }
+
+    void tap(ServerPlayer p) {
+        h.useBlock(readerRel, p);
+    }
+
+    long crossingsOf(ServerPlayer p) {
+        return data.crossings().forHolder(p.getUUID(), 1000).size();
+    }
+}
