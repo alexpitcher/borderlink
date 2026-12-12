@@ -101,9 +101,17 @@ final class LaneSim {
         return foreignOccupants + (playerOnline && playerZone == Zone.CHAMBER ? 1 : 0);
     }
 
+    /** Extra ticks a door takes beyond the nominal time (a late scheduled block tick); {@code Integer.MAX_VALUE} = never completes. */
+    int doorLag = 0;
+
+    private static boolean settled(SimDoor d, DoorTarget target) {
+        return d.state == (target == DoorTarget.OPEN ? DoorState.OPEN : DoorState.CLOSED);
+    }
+
     Observation observe() {
         boolean present = playerOnline;
-        return new Observation(present, playerZone, chamberOccupants(), entryBlocked, exitBlocked);
+        return new Observation(present, playerZone, chamberOccupants(), entryBlocked, exitBlocked,
+                settled(entry, machine.entryTarget()), settled(exit, machine.exitTarget()));
     }
 
     // ---- driving
@@ -127,8 +135,8 @@ final class LaneSim {
         entry.request(machine.entryTarget(), now, entryBlocked);
         exit.request(machine.exitTarget(), now, exitBlocked);
         now++;
-        entry.step(now, timings.doorTicks());
-        exit.step(now, timings.doorTicks());
+        entry.step(now, (int) Math.min(Integer.MAX_VALUE, (long) timings.doorTicks() + doorLag));
+        exit.step(now, (int) Math.min(Integer.MAX_VALUE, (long) timings.doorTicks() + doorLag));
         if (phaseHistory.isEmpty() || phaseHistory.get(phaseHistory.size() - 1) != machine.phase()) {
             phaseHistory.add(machine.phase());
         }
