@@ -9,6 +9,7 @@ No external fonts, sounds or images are bundled; on-screen text uses Minecraft's
 | Gate housings, glass leaves, lit indicators (models + 256² sheet) | `assets/borderlink/models/block/gate_*.json`, `textures/block/gate.png` | `assets-src/blockbench/gate.bbmodel` | `python3 scripts/export_assets.py --check` | Not chosen (maintainer decision) |
 | Passport reader pedestal (model + 128² sheet) | `models/block/gate_reader.json`, `textures/block/reader.png` | `assets-src/blockbench/reader.bbmodel` | same | same |
 | Passport kiosk (model + 128² sheet) | `models/block/passport_kiosk.json`, `textures/block/kiosk.png` | `assets-src/blockbench/kiosk.bbmodel` | same | same |
+| Country Administration table: console with a lit territory-map deck (model + 128² sheet; replaces the earlier placeholder cube textures) | `models/block/country_admin.json`, `textures/block/admin_table.png` | `assets-src/blockbench/admin_table.bbmodel` (authored by `scripts/author/admin_table.py`) | same | same |
 | Reader display icons (12 glyphs, 32 px cells) and 1-px white quad | `textures/screen/icons.png`, `pixel.png` | `scripts/author/icons.py` (drawn with Pillow, supersampled) | `python3 scripts/author_assets.py` (overwrites, bootstrap only) | same |
 | Passport item icon (placeholder, issue #8 owns the booklet) | `textures/item/passport.png` | `scripts/gen_textures.py` | `python3 scripts/gen_textures.py` | same |
 | Blockstates, item models | `blockstates/*.json`, `models/item/*.json` | hand-written JSON | `AssetValidationTest` | same |

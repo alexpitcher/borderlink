@@ -72,15 +72,7 @@ class AssetValidationTest {
 
     @Test
     void countryAdminTableIsComplete() throws Exception {
-        JsonObject model = json("models/block/country_admin.json");
-        assertEquals("minecraft:block/cube_bottom_top", model.get("parent").getAsString());
-        JsonObject textures = model.getAsJsonObject("textures");
-        for (String face : List.of("top", "side", "bottom", "particle")) {
-            var image = ImageIO.read(new java.io.ByteArrayInputStream(bytes("textures/" + name(textures.get(face).getAsString()) + ".png")));
-            assertNotNull(image, face + " texture");
-            assertEquals(32, image.getWidth());
-            assertEquals(32, image.getHeight());
-        }
+        assertEquals(4, json("blockstates/country_admin.json").getAsJsonObject("variants").size(), "four facings");
         try (InputStream in = AssetValidationTest.class.getResourceAsStream("/data/borderlink/loot_tables/blocks/country_admin.json")) {
             assertNotNull(in, "the table must drop itself");
             assertTrue(new String(in.readAllBytes(), StandardCharsets.UTF_8).contains("borderlink:country_admin"));
@@ -104,7 +96,7 @@ class AssetValidationTest {
     @Test
     void everyModelIsWellFormed() throws Exception {
         List<String> models = new ArrayList<>(RENDERER_MODELS);
-        models.addAll(List.of("gate_door", "gate_door_display", "gate_reader", "passport_kiosk"));
+        models.addAll(List.of("gate_door", "gate_door_display", "gate_reader", "passport_kiosk", "country_admin"));
         for (String model : models) {
             JsonObject m = json("models/block/" + model + ".json");
             JsonObject textures = m.getAsJsonObject("textures");
@@ -168,7 +160,7 @@ class AssetValidationTest {
                 n++;
             }
         }
-        assertEquals(3, n, "expected gate, reader and kiosk sources");
+        assertEquals(4, n, "expected gate, reader, kiosk and admin table sources");
     }
 
     /** The renderer draws on the glass the model actually has: keep ReaderGeometry and gate_reader.json in step. */
@@ -192,6 +184,28 @@ class AssetValidationTest {
         assertEquals(ReaderGeometry.PIVOT_X, rot.getAsJsonArray("origin").get(0).getAsDouble(), eps);
         assertEquals(ReaderGeometry.PIVOT_Y, rot.getAsJsonArray("origin").get(1).getAsDouble(), eps);
         assertEquals(ReaderGeometry.PIVOT_Z, rot.getAsJsonArray("origin").get(2).getAsDouble(), eps);
+    }
+
+    /** The kiosk renderer draws on the screen the model actually has: keep KioskGeometry and passport_kiosk.json in step. */
+    @Test
+    void kioskGeometryMatchesTheModel() throws Exception {
+        JsonObject screen = null;
+        for (JsonElement el : json("models/block/passport_kiosk.json").getAsJsonArray("elements")) {
+            if (el.getAsJsonObject().get("name").getAsString().equals("head/screen")) screen = el.getAsJsonObject();
+        }
+        assertNotNull(screen, "head/screen element");
+        double eps = 1e-3;
+        assertEquals(io.github.alexpitcher.borderlink.client.KioskGeometry.SCREEN_X0, screen.getAsJsonArray("from").get(0).getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.KioskGeometry.SCREEN_Y0, screen.getAsJsonArray("from").get(1).getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.KioskGeometry.SCREEN_X1, screen.getAsJsonArray("to").get(0).getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.KioskGeometry.SCREEN_Y1, screen.getAsJsonArray("to").get(1).getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.KioskGeometry.SCREEN_Z, screen.getAsJsonArray("to").get(2).getAsDouble(), eps);
+        JsonObject rot = screen.getAsJsonObject("rotation");
+        assertEquals("x", rot.get("axis").getAsString());
+        assertEquals(io.github.alexpitcher.borderlink.client.KioskGeometry.TILT, rot.get("angle").getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.KioskGeometry.PIVOT_X, rot.getAsJsonArray("origin").get(0).getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.KioskGeometry.PIVOT_Y, rot.getAsJsonArray("origin").get(1).getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.KioskGeometry.PIVOT_Z, rot.getAsJsonArray("origin").get(2).getAsDouble(), eps);
     }
 
     /** The door renderer swings each leaf about a hinge inside its housing: the models must actually put the hinge there. */

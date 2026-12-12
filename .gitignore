@@ -45,3 +45,4 @@ mcmodsrepo/
 logs/
 # Local scratch/evidence output that should not be committed
 /tmp/
+__pycache__/
