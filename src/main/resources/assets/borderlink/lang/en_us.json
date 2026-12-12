@@ -60,5 +60,10 @@
   "borderlink.display.denial.issuer_unknown": "Unknown issuer",
   "borderlink.display.denial.wrong_lane": "Wrong lane",
   "borderlink.display.denial.document_expires_too_soon": "Expires too soon",
-  "borderlink.display.denial.entry_not_permitted": "Entry not permitted"
+  "borderlink.display.denial.entry_not_permitted": "Entry not permitted",
+  "borderlink.hint.gate_registered": "Gate registered: %s → %s.",
+  "borderlink.hint.kiosk_registered": "Kiosk registered for %s.",
+  "borderlink.hint.outside": "This is outside every country. Draw a country zone on the Country Administration dashboard to enable it.",
+  "borderlink.hint.not_border": "Both sides of this gate belong to %s, so it is not a border. Place it on the boundary between two countries.",
+  "borderlink.hint.needs_direction": "This gate only touches %s. Open the dashboard and choose the country on the other side."
 }

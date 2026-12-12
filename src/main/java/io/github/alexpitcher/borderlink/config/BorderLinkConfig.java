@@ -22,7 +22,7 @@ public final class BorderLinkConfig {
     }
 
     private final ForgeConfigSpec.IntValue admitTimeout, admitDwell, processing, doorTicks, exitDwell, exitTimeout, clearDwell, egressDwell, displayHold;
-    private final ForgeConfigSpec.IntValue maxRecords, maxAgeDays;
+    private final ForgeConfigSpec.IntValue maxRecords, maxAgeDays, adminLevel;
     private final ForgeConfigSpec.ConfigValue<List<? extends String>> languages;
 
     private BorderLinkConfig(ForgeConfigSpec.Builder b) {
@@ -42,6 +42,11 @@ public final class BorderLinkConfig {
         b.comment("Crossing-history retention. 0 means unlimited for that dimension. Only pseudonymous ids are stored.").push("records");
         maxRecords = b.defineInRange("max_crossing_records", 5000, 0, 1_000_000);
         maxAgeDays = b.comment("In-game days (24000 ticks).").defineInRange("max_crossing_age_days", 0, 0, 36_500);
+        b.pop();
+
+        b.comment("Who may use the Country Administration block (countries, territory, gate directions).").push("admin");
+        adminLevel = b.comment("Minimum operator permission level (1-4). In single-player the world owner is always an administrator.")
+                .defineInRange("permission_level", 2, 1, 4);
         b.pop();
 
         b.comment("Terminal display").push("terminal");
@@ -70,6 +75,14 @@ public final class BorderLinkConfig {
             return new Retention(SERVER.maxRecords.get(), ageTicks);
         } catch (IllegalStateException notLoadedYet) {
             return new Retention(5000, 0);
+        }
+    }
+
+    public static int adminPermissionLevel() {
+        try {
+            return SERVER.adminLevel.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return 2;
         }
     }
 

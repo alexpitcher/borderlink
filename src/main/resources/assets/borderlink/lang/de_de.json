@@ -60,5 +60,10 @@
   "borderlink.display.denial.issuer_unknown": "Aussteller unbekannt",
   "borderlink.display.denial.wrong_lane": "Falsche Spur",
   "borderlink.display.denial.document_expires_too_soon": "Läuft bald ab",
-  "borderlink.display.denial.entry_not_permitted": "Einreise nicht erlaubt"
+  "borderlink.display.denial.entry_not_permitted": "Einreise nicht erlaubt",
+  "borderlink.hint.gate_registered": "Schleuse registriert: %s → %s.",
+  "borderlink.hint.kiosk_registered": "Kiosk registriert für %s.",
+  "borderlink.hint.outside": "Dies liegt außerhalb jedes Landes. Zeichne im Länderverwaltungs-Dashboard ein Gebiet, um es zu aktivieren.",
+  "borderlink.hint.not_border": "Beide Seiten dieser Schleuse gehören zu %s, daher ist sie keine Grenze. Platziere sie an der Grenze zwischen zwei Ländern.",
+  "borderlink.hint.needs_direction": "Diese Schleuse berührt nur %s. Öffne das Dashboard und wähle das Land auf der anderen Seite."
 }

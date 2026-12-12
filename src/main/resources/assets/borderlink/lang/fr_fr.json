@@ -60,5 +60,10 @@
   "borderlink.display.denial.issuer_unknown": "Émetteur inconnu",
   "borderlink.display.denial.wrong_lane": "Mauvaise voie",
   "borderlink.display.denial.document_expires_too_soon": "Expire bientôt",
-  "borderlink.display.denial.entry_not_permitted": "Entrée non autorisée"
+  "borderlink.display.denial.entry_not_permitted": "Entrée non autorisée",
+  "borderlink.hint.gate_registered": "Portique enregistré : %s → %s.",
+  "borderlink.hint.kiosk_registered": "Borne enregistrée pour %s.",
+  "borderlink.hint.outside": "Cet équipement est en dehors de tout pays. Tracez une zone sur le tableau de bord d'administration des pays pour l'activer.",
+  "borderlink.hint.not_border": "Les deux côtés de ce portique appartiennent à %s : ce n'est pas une frontière. Placez-le sur la limite entre deux pays.",
+  "borderlink.hint.needs_direction": "Ce portique ne touche que %s. Ouvrez le tableau de bord et choisissez le pays de l'autre côté."
 }

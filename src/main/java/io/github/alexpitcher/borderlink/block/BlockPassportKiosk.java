@@ -1,5 +1,8 @@
 package io.github.alexpitcher.borderlink.block;
 
+import io.github.alexpitcher.borderlink.admin.Authorization;
+import io.github.alexpitcher.borderlink.admin.EquipmentHints;
+import io.github.alexpitcher.borderlink.admin.EquipmentSync;
 import io.github.alexpitcher.borderlink.core.model.Country;
 import io.github.alexpitcher.borderlink.core.registry.Issuance;
 import io.github.alexpitcher.borderlink.item.ItemPassport;
@@ -67,6 +70,21 @@ public final class BlockPassportKiosk extends BaseEntityBlock {
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new BlockEntityPassportKiosk(pos, state); }
 
     @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level instanceof ServerLevel sl && placer instanceof ServerPlayer sp && Authorization.isAdmin(sp)
+                && level.getBlockEntity(pos) instanceof BlockEntityPassportKiosk be) {
+            sp.displayClientMessage(EquipmentHints.forKiosk(be.assignment(sl), BorderLinkData.get(sl.getServer()).definitions()), false);
+        }
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (!state.is(newState.getBlock()) && level instanceof ServerLevel sl) EquipmentSync.unregisterAt(sl, pos);
+        super.onRemove(state, level, pos, newState, moving);
+    }
+
+    @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
@@ -78,9 +96,10 @@ public final class BlockPassportKiosk extends BaseEntityBlock {
 
     static void issue(ServerLevel sl, BlockEntityPassportKiosk be, ServerPlayer player) {
         BorderLinkData data = BorderLinkData.get(sl.getServer());
-        Optional<Country> country = data.definitions().country(be.countryId());
+        Optional<Country> country = data.definitions().country(be.effectiveCountryId(sl));
         if (country.isEmpty()) {
             player.displayClientMessage(Component.translatable("borderlink.kiosk.unbound"), true);
+            if (Authorization.isAdmin(player)) player.displayClientMessage(EquipmentHints.forKiosk(be.assignment(sl), data.definitions()), false);
             return;
         }
         boolean hasActive = data.passports().activeFor(player.getUUID(), country.get().id()).isPresent();

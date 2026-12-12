@@ -18,6 +18,7 @@ public final class EquipmentRegistry {
 
     private final Map<UUID, Equipment> byId = new LinkedHashMap<>();
     private Runnable changeListener = () -> {};
+    private long version;
 
     public void setChangeListener(Runnable r) { this.changeListener = r; }
 
@@ -31,6 +32,9 @@ public final class EquipmentRegistry {
     }
 
     public int size() { return byId.size(); }
+
+    /** Increases on every change, so holders can notice cheaply that they should re-resolve. */
+    public long version() { return version; }
 
     /** Load from storage without notifying. */
     public void restore(Equipment e) { byId.put(e.id(), e); }
@@ -58,19 +62,25 @@ public final class EquipmentRegistry {
         while (byId.containsKey(id)) id = freshId.get();
         Equipment e = new Equipment(id, type, dimension, x, y, z);
         byId.put(id, e);
+        version++;
         changeListener.run();
         return e;
     }
 
     public void update(Equipment e) {
+        if (e.equals(byId.get(e.id()))) return;
         byId.put(e.id(), e);
+        version++;
         changeListener.run();
     }
 
     /** The block is gone. */
     public boolean unregister(UUID id) {
         boolean had = byId.remove(id) != null;
-        if (had) changeListener.run();
+        if (had) {
+            version++;
+            changeListener.run();
+        }
         return had;
     }
 

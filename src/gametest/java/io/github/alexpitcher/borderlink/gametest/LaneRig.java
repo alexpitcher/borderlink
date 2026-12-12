@@ -51,7 +51,13 @@ final class LaneRig {
         this.facing = facing;
         this.width = width;
         this.data = BorderLinkData.get(h.getLevel().getServer());
-        data.setDefinitions(ExampleData.load().definitions());
+        // Merge, never replace: other tests running in parallel may have added their own countries and generated checkpoints.
+        var example = ExampleData.load().definitions();
+        var countries = new java.util.HashMap<>(data.definitions().countries());
+        var checkpoints = new java.util.HashMap<>(data.definitions().checkpoints());
+        countries.putAll(example.countries());
+        checkpoints.putAll(example.checkpoints());
+        data.setDefinitions(new io.github.alexpitcher.borderlink.core.model.Definitions(countries, checkpoints));
         clearTestVolume(h);
         if (shift != 0) { // shifted lanes leave the template's floor: lay our own
             for (int a = -4; a <= 6; a++) for (int l = -2; l <= width + 1; l++) h.setBlock(rel(a, l).below(), net.minecraft.world.level.block.Blocks.STONE);
