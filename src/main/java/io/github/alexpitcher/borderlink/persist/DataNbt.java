@@ -8,8 +8,16 @@ import io.github.alexpitcher.borderlink.core.model.Country;
 import io.github.alexpitcher.borderlink.core.model.CrossingRecord;
 import io.github.alexpitcher.borderlink.core.model.Definitions;
 import io.github.alexpitcher.borderlink.core.model.EntryPolicy;
+import io.github.alexpitcher.borderlink.core.model.Flag;
 import io.github.alexpitcher.borderlink.core.model.PassportRecord;
 import io.github.alexpitcher.borderlink.core.model.PassportStatus;
+import io.github.alexpitcher.borderlink.core.territory.AuditLog;
+import io.github.alexpitcher.borderlink.core.territory.Equipment;
+import io.github.alexpitcher.borderlink.core.territory.EquipmentRegistry;
+import io.github.alexpitcher.borderlink.core.territory.Rect;
+import io.github.alexpitcher.borderlink.core.territory.Region;
+import io.github.alexpitcher.borderlink.core.territory.TerritoryRegistry;
+import io.github.alexpitcher.borderlink.core.territory.TerritoryState;
 import io.github.alexpitcher.borderlink.core.registry.CrossingLog;
 import io.github.alexpitcher.borderlink.core.registry.PassportRegistry;
 import net.minecraft.nbt.CompoundTag;
@@ -40,7 +48,7 @@ import java.util.List;
  */
 public final class DataNbt {
 
-    public static final int SCHEMA = 1;
+    public static final int SCHEMA = 2;
     public static final int GATE_SCHEMA = 1;
 
     private DataNbt() {}
@@ -50,11 +58,16 @@ public final class DataNbt {
     }
 
     /** Result of reading the world data, including anything that had to be skipped. */
-    public record Loaded(PassportRegistry passports, CrossingLog crossings, Definitions definitions, List<String> problems, int fromSchema) {}
+    public record Loaded(PassportRegistry passports, CrossingLog crossings, Definitions definitions, TerritoryState territory,
+                         List<String> problems, int fromSchema) {}
 
     // ------------------------------------------------------------------ world data
 
     public static CompoundTag write(PassportRegistry passports, CrossingLog crossings, Definitions definitions) {
+        return write(passports, crossings, definitions, new TerritoryState());
+    }
+
+    public static CompoundTag write(PassportRegistry passports, CrossingLog crossings, Definitions definitions, TerritoryState territory) {
         CompoundTag root = new CompoundTag();
         root.putInt("schema", SCHEMA);
         root.put("countries", writeCountries(definitions));
@@ -65,6 +78,7 @@ public final class DataNbt {
         ListTag cs = new ListTag();
         for (CrossingRecord c : crossings.all()) cs.add(write(c));
         root.put("crossings", cs);
+        root.put("territory", writeTerritory(territory));
         return root;
     }
 
@@ -95,12 +109,15 @@ public final class DataNbt {
             }
         }
         Definitions defs = readDefinitions(root, problems);
-        return new Loaded(PassportRegistry.of(ps), CrossingLog.of(cs), defs, problems, schema);
+        TerritoryState territory = readTerritory(root.getCompound("territory"), problems);
+        return new Loaded(PassportRegistry.of(ps), CrossingLog.of(cs), defs, territory, problems, schema);
     }
 
     /** Upgrade chain. Add a case per schema bump; each step must be pure and idempotent. */
     static CompoundTag migrate(CompoundTag root, int from) {
-        // No migrations yet: schema 1 is the first release. Future: case 1 -> rewrite fields, then fall through.
+        // 1 -> 2: adds "territory" (map, equipment identities, audit) and country colour/languages/flag. Every new field is
+        // optional on read (absent = empty territory / default look), so the step needs no rewriting. Kept explicit so the
+        // next bump has an obvious place to go and so the version stamp is rewritten on the next save.
         return root;
     }
 
@@ -175,6 +192,12 @@ public final class DataNbt {
             t.put("visa_free_from", strings(c.entry().visaFreeFrom()));
             t.putBoolean("allow_own_nationals", c.entry().allowOwnNationals());
             t.putInt("min_validity_days", c.entry().minValidityDays());
+            t.putInt("colour", c.colour());
+            ListTag langs = new ListTag();
+            for (String l : c.languages()) langs.add(StringTag.valueOf(l));   // an ordered list: display order matters
+            t.put("languages", langs);
+            t.putString("flag_pattern", c.flag().pattern().name());
+            t.putIntArray("flag_colours", c.flag().colours().stream().mapToInt(Integer::intValue).toArray());
             list.add(t);
         }
         return list;
@@ -206,6 +229,7 @@ public final class DataNbt {
                         requireString(t, "code"), t.getInt("validity_days"), t.getBoolean("self_service"),
                         new EntryPolicy(EntryPolicy.Mode.valueOf(requireString(t, "mode")), readStrings(t, "visa_free_from"),
                                 t.getBoolean("allow_own_nationals"), t.getInt("min_validity_days")));
+                c = withLook(c, t);
                 countries.put(c.id(), c);
             } catch (RuntimeException e) {
                 problems.add("country #" + i + " skipped: " + e.getMessage());
@@ -224,6 +248,109 @@ public final class DataNbt {
             }
         }
         return new Definitions(countries, checkpoints);
+    }
+
+    /** Colour, languages and flag were added in schema 2; older countries keep the defaults. */
+    private static Country withLook(Country c, CompoundTag t) {
+        if (!t.contains("colour", Tag.TAG_INT)) return c;
+        List<String> languages = new ArrayList<>();
+        ListTag ll = t.getList("languages", Tag.TAG_STRING);
+        for (int i = 0; i < ll.size(); i++) languages.add(ll.getString(i));
+        if (languages.isEmpty()) languages.add("en");
+        Flag flag = Flag.solid(t.getInt("colour"));
+        if (t.contains("flag_colours", Tag.TAG_INT_ARRAY) && t.getIntArray("flag_colours").length > 0) {
+            List<Integer> cols = new ArrayList<>();
+            for (int v : t.getIntArray("flag_colours")) cols.add(v);
+            flag = new Flag(Flag.Pattern.valueOf(t.getString("flag_pattern")), cols);
+        }
+        return new Country(c.id(), c.displayName(), c.demonym(), c.code(), c.passportValidityDays(), c.selfServiceIssuance(),
+                c.entry(), t.getInt("colour"), languages, flag);
+    }
+
+    // ------------------------------------------------------------------ territory (schema 2)
+
+    static CompoundTag writeTerritory(TerritoryState ts) {
+        CompoundTag t = new CompoundTag();
+        t.putLong("revision", ts.map().revision());
+        t.putInt("next_seq", ts.map().nextSeq());
+        ListTag regions = new ListTag();
+        for (Region r : ts.map().regions()) {
+            CompoundTag c = new CompoundTag();
+            c.putString("id", r.id());
+            c.putString("country", r.countryId());
+            c.putString("dimension", r.dimension());
+            c.putInt("min_x", r.rect().minX());
+            c.putInt("min_z", r.rect().minZ());
+            c.putInt("max_x", r.rect().maxX());
+            c.putInt("max_z", r.rect().maxZ());
+            regions.add(c);
+        }
+        t.put("regions", regions);
+        ListTag equipment = new ListTag();
+        for (Equipment e : ts.equipment().all()) {
+            CompoundTag c = new CompoundTag();
+            c.put("id", NbtUtils.createUUID(e.id()));
+            c.putString("kind", e.kind().name());
+            c.putString("dimension", e.dimension());
+            c.putInt("x", e.x());
+            c.putInt("y", e.y());
+            c.putInt("z", e.z());
+            if (e.hasOverride()) {
+                c.putString("from", e.fromOverride());
+                c.putString("to", e.toOverride());
+            }
+            equipment.add(c);
+        }
+        t.put("equipment", equipment);
+        ListTag audit = new ListTag();
+        for (AuditLog.Entry a : ts.audit().all()) {
+            CompoundTag c = new CompoundTag();
+            c.putLong("at", a.epochMillisUtc());
+            c.put("actor", NbtUtils.createUUID(a.actor()));
+            c.putString("actor_name", a.actorName());
+            c.putString("summary", a.summary());
+            audit.add(c);
+        }
+        t.put("audit", audit);
+        return t;
+    }
+
+    /** Defensive like everything else here: a damaged record is skipped and reported, never fatal. */
+    static TerritoryState readTerritory(CompoundTag t, List<String> problems) {
+        List<Region> regions = new ArrayList<>();
+        ListTag rl = t.getList("regions", Tag.TAG_COMPOUND);
+        for (int i = 0; i < rl.size(); i++) {
+            CompoundTag c = rl.getCompound(i);
+            try {
+                regions.add(new Region(requireString(c, "id"), requireString(c, "country"), requireString(c, "dimension"),
+                        new Rect(c.getInt("min_x"), c.getInt("min_z"), c.getInt("max_x"), c.getInt("max_z"))));
+            } catch (RuntimeException e) {
+                problems.add("region #" + i + " skipped: " + e.getMessage());
+            }
+        }
+        TerritoryRegistry map = new TerritoryRegistry(t.getLong("revision"), t.getInt("next_seq"), regions);
+        EquipmentRegistry equipment = new EquipmentRegistry();
+        ListTag el = t.getList("equipment", Tag.TAG_COMPOUND);
+        for (int i = 0; i < el.size(); i++) {
+            CompoundTag c = el.getCompound(i);
+            try {
+                equipment.restore(new Equipment(NbtUtils.loadUUID(require(c, "id")), Equipment.Kind.valueOf(requireString(c, "kind")),
+                        requireString(c, "dimension"), c.getInt("x"), c.getInt("y"), c.getInt("z"), c.getString("from"), c.getString("to")));
+            } catch (RuntimeException e) {
+                problems.add("equipment #" + i + " skipped: " + e.getMessage());
+            }
+        }
+        AuditLog audit = new AuditLog();
+        ListTag al = t.getList("audit", Tag.TAG_COMPOUND);
+        for (int i = 0; i < al.size(); i++) {
+            CompoundTag c = al.getCompound(i);
+            try {
+                audit.restore(new AuditLog.Entry(c.getLong("at"), NbtUtils.loadUUID(require(c, "actor")), c.getString("actor_name"), c.getString("summary")));
+            } catch (RuntimeException e) {
+                problems.add("audit entry #" + i + " skipped: " + e.getMessage());
+            }
+        }
+        return new TerritoryState(map, equipment, audit);
     }
 
     private static Tag require(CompoundTag t, String key) {

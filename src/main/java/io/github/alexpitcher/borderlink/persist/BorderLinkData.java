@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import io.github.alexpitcher.borderlink.core.model.Definitions;
 import io.github.alexpitcher.borderlink.core.registry.CrossingLog;
 import io.github.alexpitcher.borderlink.core.registry.PassportRegistry;
+import io.github.alexpitcher.borderlink.core.territory.TerritoryState;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
@@ -31,18 +32,22 @@ public final class BorderLinkData extends SavedData {
 
     private final PassportRegistry passports;
     private final CrossingLog crossings;
+    private final TerritoryState territory;
     private volatile Definitions definitions;
 
     public BorderLinkData() {
-        this(new PassportRegistry(), new CrossingLog(), Definitions.EMPTY);
+        this(new PassportRegistry(), new CrossingLog(), Definitions.EMPTY, new TerritoryState());
     }
 
-    private BorderLinkData(PassportRegistry passports, CrossingLog crossings, Definitions definitions) {
+    private BorderLinkData(PassportRegistry passports, CrossingLog crossings, Definitions definitions, TerritoryState territory) {
         this.definitions = definitions;
         this.passports = passports;
         this.crossings = crossings;
+        this.territory = territory;
         passports.setChangeListener(this::setDirty);
         crossings.setChangeListener(this::setDirty);
+        territory.equipment().setChangeListener(this::setDirty);
+        territory.audit().setChangeListener(this::setDirty);
     }
 
     public PassportRegistry passports() { return passports; }
@@ -50,6 +55,9 @@ public final class BorderLinkData extends SavedData {
     public CrossingLog crossings() { return crossings; }
 
     public Definitions definitions() { return definitions; }
+
+    /** The territory map, equipment identities and audit trail. Mutate the map only through {@code TerritoryService}. */
+    public TerritoryState territory() { return territory; }
 
     /** Number of recorded crossings for a holder (diagnostics/tests). */
     public int crossingsOf(java.util.UUID holder) { return crossings.forHolder(holder, Integer.MAX_VALUE).size(); }
@@ -67,14 +75,14 @@ public final class BorderLinkData extends SavedData {
         for (String p : l.problems()) LOGGER.error("[BorderLink] data problem (record skipped): {}", p);
         LOGGER.info("[BorderLink] loaded {} passports and {} crossing records (schema {})",
                 l.passports().size(), l.crossings().size(), l.fromSchema());
-        BorderLinkData d = new BorderLinkData(l.passports(), l.crossings(), l.definitions());
+        BorderLinkData d = new BorderLinkData(l.passports(), l.crossings(), l.definitions(), l.territory());
         if (!l.problems().isEmpty() || l.fromSchema() != DataNbt.SCHEMA) d.setDirty();
         return d;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag) {
-        CompoundTag data = DataNbt.write(passports, crossings, definitions);
+        CompoundTag data = DataNbt.write(passports, crossings, definitions, territory);
         for (String key : data.getAllKeys()) tag.put(key, data.get(key));
         return tag;
     }
