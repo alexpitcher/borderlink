@@ -27,9 +27,15 @@ Phase 1 checks: MTR's own data reached the client (3 stations, 3 platforms, 7 ra
 | `43_copied_lane_in_germany` | a cloned lane, disabled, presenting as the country it stands in |
 | `50_after_restart_dashboard` | the dashboard after restarting |
 
+## Review-fix verification (this revision)
+- Administrative data is filtered **on the server** (`DashboardServiceTest`): a country administrator receives audit entries tagged with their own countries only, no passport totals or administrator lists for other countries, no online-player list, and equipment of other countries with authority/origin/destination/setting blanked. Server-wide (untagged, e.g. pre-existing) audit entries are global-only. Public geography (regions, equipment positions) remains shared.
+- MTR map cache and route accuracy: `MtrReaderAccuracyTest`, `FingerprintTest` (unit tests against MTR's real classes). Route lines are drawn solid / dashed / dotted for exact / inferred / approximate; this drawing was **not** re-screenshotted in this revision.
+- Equipment reassignment (GameTests, 73/73): idle gate follows a moved/removed/swapped border, a reshaped region, a deleted country; an occupied gate finishes its passage under the binding it was accepted under and rebinds when idle; a hand-bound gate is never rebound; copied gates (idle, and cloned **mid-passage**) get their own identity, replay no crossing and come up safe. The deleted-country test skips its assertions when the persistent local world already holds passports for that country (removal is then correctly refused).
+
 ## Honest limitations
+- Viewing MTR infrastructure beyond the player's vicinity is designed but not implemented (see ADR 0006).
 - **One client only.** No second client and no dedicated server were available, so server-enforced permissions (operators vs. country administrators vs. others) are verified by GameTests/unit tests on the server logic, not by a second player in a live session.
-- MTR sends its network only for the area around the player, so the map draws only what the client has received. The terrain layer likewise shows only chunks the client has loaded.
+- MTR sends its network only for the area around the player, so the map draws only what the client has received (and, with no depot path on the client, route lines through junctions are inferred and drawn dashed). The terrain layer likewise shows only chunks the client has loaded.
 - The scripted MTR network is straight track built through MTR's own `update_data` operation; real, curved networks are covered by `MtrReaderTest` against MTR's real classes, but were not screenshotted.
 - Terminal text exists in English, French and German. The French and German strings have not had a native-speaker review. Other language codes fall back to English.
 - The other bundled countries beyond the three scripted (Ireland, Belgium, Luxembourg, Austria) were added to the picker and validated by `BundledPresetsTest`; their equipment was not individually screenshotted.

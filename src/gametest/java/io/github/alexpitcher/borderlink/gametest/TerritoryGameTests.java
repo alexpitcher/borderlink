@@ -389,6 +389,81 @@ public class TerritoryGameTests {
                 .thenSucceed();
     }
 
+    // ------------------------------------------------------------------ geometry, country and copy changes
+
+    private static String regionOf(GameTestHelper h, LaneRig lane, String country) {
+        int along = country.equals(AUR) ? -4 : 3;
+        BlockPos at = h.absolutePos(lane.rel(along, 0));
+        return lane.data.territory().map().regions().stream().filter(r -> r.countryId().equals(country) && r.dimension().equals(dim(h))
+                && r.rect().contains(at.getX(), at.getZ()))
+                .map(r -> r.id()).findFirst().orElseThrow(() -> new AssertionError("no region for " + country));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void reshapingARegionMovesTheBorderUnderAnIdleGate(GameTestHelper h) {
+        LaneRig lane = rig(h, Direction.EAST, 1, null);
+        borderBetween(h, lane, AUR, BOR);
+        String[] first = new String[1];
+        h.startSequence()
+                .thenWaitUntil(() -> waitBound(h, lane))
+                .thenExecute(() -> {
+                    first[0] = lane.reader().checkpointId();
+                    // Aurelia grows over the whole lane: the gate now stands inside one country only.
+                    edit(h, lane, new Edit.Remove(regionOf(h, lane, BOR)), new Edit.Reshape(regionOf(h, lane, AUR), zone(h, lane, -5, 5)));
+                })
+                .thenWaitUntil(() -> { if (!lane.reader().checkpointId().isEmpty()) h.fail("a gate inside one country must not keep its border checkpoint: " + lane.reader().checkpointId()); })
+                .thenExecute(() -> {
+                    if (lane.data.definitions().checkpoint(first[0]).isPresent()) h.fail("the stale generated checkpoint must be removed");
+                    if (lane.reader().phase() != GatePhase.IDLE) h.fail("a re-bind must leave the gate idle");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void deletingACountryDetachesAnIdleGateAndRemovesItsGeneratedCheckpoint(GameTestHelper h) {
+        LaneRig lane = rig(h, Direction.EAST, 1, null);
+        borderBetween(h, lane, AUR, BOR);
+        String[] first = new String[1];
+        h.startSequence()
+                .thenWaitUntil(() -> waitBound(h, lane))
+                .thenExecute(() -> {
+                    first[0] = lane.reader().checkpointId();
+                    if (TerritoryService.removalBlock(lane.data, BOR).isPresent()) return;   // a persistent local world may hold passports: then deletion is correctly refused
+                    var r = TerritoryService.removeCountry(lane.data, ADMIN, BOR, 7L);
+                    if (!r.ok()) h.fail("removal rejected: " + r.failure() + " " + r.detail());
+                })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    if (TerritoryService.removalBlock(lane.data, BOR).isPresent()) return;
+                    if (lane.data.definitions().country(BOR).isPresent()) h.fail("country should be gone");
+                    if (!lane.reader().checkpointId().isEmpty()) h.fail("the gate must let go of a deleted country's checkpoint: " + lane.reader().checkpointId());
+                    if (lane.data.definitions().checkpoint(first[0]).isPresent()) h.fail("generated checkpoint of the deleted country must be removed");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T + 300)
+    public static void copyingAnOccupiedGateNeverDuplicatesItsTransactionOrCrossing(GameTestHelper h) {
+        LaneRig lane = rig(h, Direction.EAST, 1, null);
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        lane.moveTo(p, -4, -1);
+        borderBetween(h, lane, AUR, BOR);
+        BlockPos copyRel = new BlockPos(1, LaneRig.Y, 9);
+        var seq = h.startSequence().thenWaitUntil(() -> waitBound(h, lane));
+        walkThrough(h, lane, p, seq, () -> {
+            if (lane.reader().phase() == GatePhase.IDLE) h.fail("test precondition: gate should be busy");
+            h.setBlock(copyRel, Blocks.GATE_READER.get().defaultBlockState().setValue(BlockGateReader.FACING, Direction.EAST));
+            ((BlockEntityGateReader) h.getBlockEntity(copyRel)).load(lane.reader().saveWithoutMetadata());   // a clone taken mid-passage
+        });
+        seq.thenIdle(10).thenExecute(() -> {
+            onlyCrossing(h, lane, p);   // exactly one crossing in total: the copy must not replay the transaction
+            var copy = (BlockEntityGateReader) h.getBlockEntity(copyRel);
+            if (copy.equipmentId().equals(lane.reader().equipmentId())) h.fail("the copy must have its own identity");
+            if (copy.phase() != GatePhase.IDLE && copy.phase() != GatePhase.OUT_OF_SERVICE) h.fail("the copy must come up safe, not mid-transaction: " + copy.phase());
+        }).thenSucceed();
+    }
+
     // ------------------------------------------------------------------ kiosks
 
     @GameTest(template = "empty", timeoutTicks = T)

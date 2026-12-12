@@ -27,9 +27,21 @@ state; the choice is remembered for the session.
   (not installed / unsupported version / data unreadable). A changed MTR that breaks linking is caught (`Throwable`) and logged
   once; the dashboard keeps working.
 - `compat.mtr.MtrReader`: the only class that names MTR types. It samples each rail along MTR's own `RailMath` so curves are
-  exact, and traces each route between consecutive platforms with a shortest-path search over MTR's rail graph (rail length as
-  cost). Where two platforms are not joined in the data the client has, the line is drawn straight and the route is marked
-  incomplete rather than invented.
+  exact. Each route segment (consecutive platforms) carries an **accuracy**, and the map draws the three differently:
+  - `EXACT` (solid): the segment follows a path MTR itself generated for a depot running the route (`Depot.getPath()`),
+    and every rail in it joins up end to end.
+  - `INFERRED` (dashed): the platforms are joined by a shortest path over the rails the client has (rail length as cost,
+    **sidings excluded**). At a junction a real service may take a different branch, so this is a best guess, not MTR's
+    route.
+  - `APPROXIMATE` (dotted): no connection is known, or a platform is not loaded; the line is straight and the route is not
+    reported as complete.
+  Finding to be aware of: from MTR 4.0.5's bytecode, depot paths are written by `Depot.serializeFullData` but are not read back
+  by `Depot.updateData` (the network deserialiser), so the client very probably never holds them. That is **not
+  runtime-verified**; the reader uses a depot path when present and otherwise falls back to `INFERRED`. Junction behaviour is
+  covered by `MtrReaderAccuracyTest` (a short direct track against a longer branch the depot path takes).
+- **Cache invalidation.** The reader rebuilds when a 128-bit order-sensitive digest (`core.dashboard.Fingerprint`) of the
+  stations, platform positions, every rail's geometry, route stop sequences and depot paths changes — not when object counts
+  change. Platform-pair path caching uses a `PlatformPair(from, to)` record key, not arithmetic on ids.
 - `client.dashboard.layer.*`: the layer implementations. Lines are batched quads; the terrain layer builds one texture per loaded
   chunk (the same idea as MTR's dashboard map — one dynamic texture per chunk — with BorderLink's own colouring and code).
 
@@ -42,7 +54,16 @@ MTR a hard dependency. MTR's name and data formats are acknowledged here and in 
 
 ## Limits (honest)
 - MTR only sends the client the network near the player (render distance). Routes are listed for the whole dimension, but a
-  line is drawn only between platforms that are loaded; the rest show as incomplete. The map does not ask MTR for more.
+  line is drawn only between platforms that are loaded; the rest show as approximate. The map does not ask MTR for more.
+  **Investigated, not implemented — beyond-vicinity viewing.** MTR's own client sends `PacketRequestData(DataRequest(clientId,
+  position, radius))` about twice a second; the answer (`DataResponse`) lists the objects to keep, and the client prunes
+  everything else. Sending a request centred elsewhere through MTR's packet would therefore evict data near the player, i.e.
+  mutate MTR's client data, which BorderLink must not do. MTR's own dashboard item calls the server operation `get_data` with
+  a small radius and its own callback instead. The design chosen, not yet built: a BorderLink server packet (permission-checked,
+  radius- and rate-limited, size-capped) calls that same server operation for a bounded region, parses the response into a
+  BorderLink-owned `ClientData`, converts it with `MtrReader` into a compact `TransitMap` tile and sends only that tile in a
+  BorderLink packet; the client merges tiles with the vicinity data. This never loads chunks and never touches MTR's client data.
+  It needs a real MTR dedicated server to verify and was not attempted in this phase.
 - The MTR layers show the dimension the player is in (MTR keeps one client data set per world).
 - Only MTR 4.x was built against and tested (4.0.5). Other major versions switch the layers off with a notice.
 - Verified in a real client against a railway created through MTR's own `update_data` operation; see `docs/evidence/dashboard/`.
