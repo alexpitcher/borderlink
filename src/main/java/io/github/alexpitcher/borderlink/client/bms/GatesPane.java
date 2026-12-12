@@ -25,7 +25,7 @@ final class GatesPane extends Pane {
         table.cols.add(Table.Col.of("borderlink.bms.col.checkpoint", 1.6f, g -> Component.literal(Fmt.orDash(g.name()))));
         table.cols.add(Table.Col.of("borderlink.bms.col.authority", 1.2f, g -> Component.literal(Fmt.country(names, g.authority()))));
         table.cols.add(new Table.Col<>("borderlink.bms.col.state", 1.3f, g -> state(g), g -> g.ops() == BmsState.Ops.NORMAL ? Palette.OK : Palette.WARN));
-        table.cols.add(Table.Col.of("borderlink.bms.col.phase", 1.2f, g -> g.phase().isEmpty() ? Component.literal("—") : Component.translatableWithFallback("borderlink.bms.phase." + g.phase(), g.phase())));
+        table.cols.add(Table.Col.of("borderlink.bms.col.phase", 1.2f, g -> g.phase().isEmpty() ? Component.literal("—") : Component.translatableWithFallback("borderlink.bms.phase." + g.phase().toLowerCase(java.util.Locale.ROOT), g.phase())));
         table.cols.add(new Table.Col<>("borderlink.bms.col.activity7", 1.4f,
                 g -> Component.translatable("borderlink.bms.gate.activity", g.cleared7d(), g.refused7d(), g.other7d()), g -> Palette.TEXT_DIM));
     }

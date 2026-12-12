@@ -171,7 +171,7 @@ class AssetValidationTest {
                 n++;
             }
         }
-        assertEquals(4, n, "expected gate, reader, kiosk and admin table sources");
+        assertEquals(5, n, "expected gate, reader, kiosk, admin table and BMS sources");
     }
 
     /** The renderer draws on the glass the model actually has: keep ReaderGeometry and gate_reader.json in step. */
