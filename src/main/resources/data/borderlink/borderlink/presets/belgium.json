@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "display_name": "Belgium",
+  "demonym": "Belgian",
+  "code": "BEL",
+  "colour": "#FAE042",
+  "languages": ["fr", "de", "en"],
+  "flag": { "pattern": "vertical", "colours": ["#000000", "#FAE042", "#ED2939"] },
+  "passport": { "validity_days": 30, "self_service": true },
+  "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
+}

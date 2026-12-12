@@ -31,12 +31,30 @@ final class DisplayPlane {
             case VERTICAL -> {
                 for (int i = 0; i < c.size(); i++) rect(vc, m, x + w * i / c.size(), y, x + w * (i + 1) / c.size(), y + h, zz, 0xFF000000 | c.get(i), light);
             }
+            case UNION -> {
+                rect(vc, m, x, y, x + w, y + h, zz, 0xFF000000 | c.get(0), light);
+                diagonals(vc, m, x, y, w, h, Math.max(1.0F, h / 4), zz + 0.01F, 0xFF000000 | c.get(1), light);
+                diagonals(vc, m, x, y, w, h, Math.max(0.5F, h / 8), zz + 0.02F, 0xFF000000 | c.get(2), light);
+                cross(vc, m, x, y, w, h, x + w / 2, y + h / 2, Math.max(1.5F, h / 3), zz + 0.03F, 0xFF000000 | c.get(1), light);
+                cross(vc, m, x, y, w, h, x + w / 2, y + h / 2, Math.max(0.6F, h / 5), zz + 0.04F, 0xFF000000 | c.get(2), light);
+            }
             default -> {
                 rect(vc, m, x, y, x + w, y + h, zz, 0xFF000000 | c.get(0), light);
                 float cx = x + w * 3 / 8, cy = y + h / 2, t = Math.max(1.2F, h / 4);
                 cross(vc, m, x, y, w, h, cx, cy, t, zz + 0.01F, 0xFF000000 | c.get(1), light);
                 if (c.size() > 2) cross(vc, m, x, y, w, h, cx, cy, Math.max(0.6F, t / 2), zz + 0.02F, 0xFF000000 | c.get(2), light);
             }
+        }
+    }
+
+    /** Both diagonals as thin vertical slices (24 across): the vertex count stays small and the stripes read as straight lines. */
+    private static void diagonals(VertexConsumer vc, Matrix4f m, float x, float y, float w, float h, float t, float z, int argb, int light) {
+        int n = 24;
+        for (int i = 0; i < n; i++) {
+            float x0 = x + w * i / n, x1 = x + w * (i + 1) / n, d = h * (i + 0.5F) / n;
+            rect(vc, m, x0, Math.max(y, y + d - t / 2), x1, Math.min(y + h, y + d + t / 2), z, argb, light);
+            float e = h - d;
+            rect(vc, m, x0, Math.max(y, y + e - t / 2), x1, Math.min(y + h, y + e + t / 2), z, argb, light);
         }
     }
 

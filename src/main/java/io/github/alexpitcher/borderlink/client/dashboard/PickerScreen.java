@@ -20,7 +20,7 @@ final class PickerScreen extends Screen {
 
     record Card(String id, Component title, Component subtitle, Flag flag, int colour, boolean enabled) {}
 
-    private static final int CARD_W = 150, CARD_H = 40, GAP = 6;
+    private static final int CARD_W = 200, CARD_H = 42, GAP = 6;
 
     private final Screen parent;
     private final Component subtitle;
@@ -83,6 +83,9 @@ final class PickerScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         parent.render(g, -1, -1, pt);
+        g.flush();          // the parent's text is batched separately from its fills; send it now so it cannot draw over this screen
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);   // text is depth-tested above fills drawn at the same depth, so lift this whole screen over its parent
         g.fill(0, 0, width, height, 0x99000000);
         g.fill(px, py, px + pw, py + ph, Palette.PANEL);
         g.renderOutline(px, py, pw, ph, Palette.PANEL_EDGE);
@@ -102,11 +105,17 @@ final class PickerScreen extends Screen {
             g.renderOutline(r[0], r[1], r[2], r[3], hover ? Palette.ACCENT : Palette.PANEL_EDGE);
             FlagRenderer.draw(g, c.flag(), r[0] + 8, r[1] + 10, 30, 20);
             int tint = c.enabled() ? Palette.TEXT : Palette.TEXT_DIM;
-            g.drawString(font, font.plainSubstrByWidth(c.title().getString(), r[2] - 52), r[0] + 46, r[1] + 9, tint, false);
-            g.drawString(font, font.plainSubstrByWidth(c.subtitle().getString(), r[2] - 52), r[0] + 46, r[1] + 22, Palette.TEXT_DIM, false);
+            g.drawString(font, font.plainSubstrByWidth(c.title().getString(), r[2] - 52), r[0] + 46, r[1] + 6, tint, false);
+            int ly = r[1] + 17;
+            for (var line : font.split(c.subtitle(), r[2] - 52)) {          // wrap rather than cut: the where and the why both matter
+                if (ly > r[1] + r[3] - 9) break;
+                g.drawString(font, line, r[0] + 46, ly, Palette.TEXT_DIM, false);
+                ly += 10;
+            }
         }
         g.disableScissor();
         if (shown.isEmpty()) g.drawCenteredString(font, emptyText, px + pw / 2, gridTop() + 20, Palette.TEXT_DIM);
+        g.pose().popPose();
     }
 
     @Override

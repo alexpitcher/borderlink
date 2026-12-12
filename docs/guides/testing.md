@@ -5,12 +5,13 @@ Run all commands with JDK 17 (`export JAVA_HOME=/path/to/jdk17`).
 | Level | Command | What it proves | Status in this work |
 |---|---|---|---|
 | Unit (pure Java) | `./gradlew test` | policy, registry, lane geometry, gate state machine (scenarios + 40-seed fuzz with invariants), safe file IO, lang completeness, core isolation | run, passing |
-| In-world GameTests (headless Forge server) | `./gradlew runGameTestServer` | real blocks/block entities/NBT: crossing in 4 directions, refusals, wrong holder/copied item, revoked/expired/replaced, concurrency, adjacent lanes, 2-wide lane, restart recovery, vanished player, emergency redstone, door obstruction, fail-open on controller removal, door collision per phase, persistence round trip, kiosk | run, 29 passing |
+| In-world GameTests (headless Forge server) | `./gradlew runGameTestServer` | real blocks/block entities/NBT: crossing in 4 directions, refusals, wrong holder/copied item, revoked/expired/replaced, concurrency, adjacent lanes, 2-wide lane, restart recovery, vanished player, emergency redstone, door obstruction, fail-open on controller removal, door collision per phase, persistence round trip, kiosk | run, 70 passing |
 | Jar build | `./gradlew build` | reobfuscated jar, resources | run, passing |
 | Client launch + screenshots (dev only) | `xvfb-run … ./gradlew runClient -Pscreenshots` | real client loads all assets, renders blocks and the bilingual display (software GL) | see PR for screenshots |
 | Dedicated-server smoke | **not run** | needs the operator to accept the Minecraft EULA; the GameTest server does run the mod on the dedicated-server dist | not done |
 | Two-client multiplayer | **not run** | no second client/network in this environment | manual procedure below |
-| MTR 4.0.5 coexistence | **not run** | jar not downloaded; belongs to #5 | not done |
+| MTR 4.0.5 coexistence + map layers | real client, `-Pshowcase` (below) | MTR 4.0.5 loads beside BorderLink in the dev client; its own `update_data` pipeline delivers stations/rails/a route to the client and the map reads them | run, see `docs/evidence/dashboard/` |
+| Dashboard, three countries, equipment inheritance, crossing, restart | real client, `-Pshowcase` / `-Pshowcase=2` | scripted walkthrough described below | run, see `docs/evidence/dashboard/` |
 
 ## Known limits of the automated tests
 - Mock players do not run client movement: "walking" is a teleport between lane cells. Collision geometry is checked separately; timing and safety are covered by the fuzzed core.
@@ -38,3 +39,16 @@ Deliberately breaking the controller's recovery call and the exit-cell guard eac
      xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pscreenshots
    ```
    The dev-only `ScreenshotHarness` (gametest source set, never shipped) builds a lane in a flat creative world and drives the **real** state machine for the idle/approved/denied/out-of-service scenes, slows the door to 80 ticks for the opening sequence, spawns a NoAI villager for player scale, and *forces* some display states onto the client block entity for the `50_…55_` gallery (labelled as such). Output: `run/screenshots/*.png` (copied to `docs/evidence/visuals/`). `00_warmup` is a throw-away first frame.
+
+
+## Dashboard showcase (issue #4) — real client, scripted
+The first build needs network access: `build.gradle` downloads MTR 4.0.5 once into `build/mtr-lib/` and verifies its SHA-1. The dev-only `DashboardShowcase` (gametest source set, never shipped) drives the **real** client screens with synthetic mouse/keyboard events:
+```
+rm -rf run/saves/bl_showcase run/screenshots/*.png
+LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.3 MESA_GLSL_VERSION_OVERRIDE=430 \
+  xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pshowcase      # phase 1: build, save world bl_showcase, quit
+LIBGL_ALWAYS_SOFTWARE=1 ... xvfb-run ... ./gradlew runClient -Pshowcase=2    # phase 2: reopen the saved world, verify persistence
+```
+Phase 1 builds an MTR network (three stations, rails, one route) through MTR's own server operation, adds France/Germany/United Kingdom from the picker, draws their zones with the mouse, directs the gates through the UI, checks each country's equipment look, issues a passport at the French kiosk, crosses the French arrival lane, edits a boundary (an overlapping edit is refused, a legal one saved), `/clone`s a lane, and saves. Every `PASS`/`FAIL` is logged with the prefix `[Showcase]`. Screenshots land in `run/screenshots/`.
+
+Not covered: a second client or a dedicated server (not available here), real mouse/keyboard input from a person, other GUI scales and resolutions beyond 1280×720 at scale 2.

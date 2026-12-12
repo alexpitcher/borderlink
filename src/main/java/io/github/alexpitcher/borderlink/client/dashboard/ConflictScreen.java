@@ -105,6 +105,9 @@ final class ConflictScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float delta) {
         parent.render(g, -1, -1, delta);
+        g.flush();          // the parent's text is batched separately from its fills; send it now so it cannot draw over this screen
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);   // text is depth-tested above fills drawn at the same depth, so lift this whole screen over its parent
         g.fill(0, 0, width, height, 0xAA000000);
         g.fill(px, py, px + pw, py + ph, Palette.PANEL);
         g.renderOutline(px, py, pw, ph, Palette.PANEL_EDGE);
@@ -129,6 +132,7 @@ final class ConflictScreen extends Screen {
         g.disableScissor();
         if (!error.isEmpty()) g.drawString(font, font.plainSubstrByWidth(error, pw - 20), px + 10, py + ph - 38, Palette.BAD, false);
         super.render(g, mx, my, delta);
+        g.pose().popPose();
     }
 
     private void drawButton(GuiGraphics g, int x, int y, int w, Component text, int mx, int my, int colour) {

@@ -30,6 +30,9 @@ public final class DashboardClient {
         }
     }
 
+    /** The open dashboard, if any (the dev showcase drives it through the screen's ordinary input methods). */
+    public static DashboardScreen current() { return current; }
+
     static void send(Request r) {
         BorderLinkNet.CHANNEL.sendToServer(new BorderLinkNet.RequestMessage(r));
     }

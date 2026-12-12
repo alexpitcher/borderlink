@@ -4,8 +4,8 @@
   "demonym": "British",
   "code": "GBR",
   "colour": "#C8102E",
-  "languages": ["en", "fr"],
-  "flag": { "pattern": "cross", "colours": ["#012169", "#FFFFFF", "#C8102E"] },
+  "languages": ["en"],
+  "flag": { "pattern": "union", "colours": ["#012169", "#FFFFFF", "#C8102E"] },
   "passport": { "validity_days": 30, "self_service": true },
   "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
 }

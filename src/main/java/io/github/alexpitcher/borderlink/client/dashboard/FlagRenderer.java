@@ -19,6 +19,16 @@ final class FlagRenderer {
             case VERTICAL:
                 for (int i = 0; i < c.size(); i++) g.fill(x + w * i / c.size(), y, x + w * (i + 1) / c.size(), y + h, 0xFF000000 | c.get(i));
                 break;
+            case UNION: {
+                int f = 0xFF000000 | c.get(0), broad = 0xFF000000 | c.get(1), narrow = 0xFF000000 | c.get(2);
+                g.fill(x, y, x + w, y + h, f);
+                diagonals(g, x, y, w, h, Math.max(2, h / 4), broad);
+                diagonals(g, x, y, w, h, Math.max(1, h / 8), narrow);
+                int cx = x + w / 2, cy = y + h / 2;
+                cross(g, x, y, w, h, cx, cy, Math.max(3, h / 3), broad);
+                cross(g, x, y, w, h, cx, cy, Math.max(1, h / 5), narrow);
+                break;
+            }
             default: { // CROSS: field, cross, optional narrower inner cross
                 g.fill(x, y, x + w, y + h, 0xFF000000 | c.get(0));
                 int cx = x + w * 3 / 8, cy = y + h / 2;
@@ -28,6 +38,16 @@ final class FlagRenderer {
             }
         }
         g.renderOutline(x - 1, y - 1, w + 2, h + 2, 0xAA000000);
+    }
+
+    /** Both diagonals as one-pixel columns, so a saltire needs no texture and stays crisp at any size. */
+    private static void diagonals(GuiGraphics g, int x, int y, int w, int h, int t, int colour) {
+        for (int i = 0; i < w; i++) {
+            int d = i * h / w;
+            g.fill(x + i, Math.max(y, y + d - t / 2), x + i + 1, Math.min(y + h, y + d - t / 2 + t), colour);
+            int e = h - 1 - d;
+            g.fill(x + i, Math.max(y, y + e - t / 2), x + i + 1, Math.min(y + h, y + e - t / 2 + t), colour);
+        }
     }
 
     private static void cross(GuiGraphics g, int x, int y, int w, int h, int cx, int cy, int t, int colour) {

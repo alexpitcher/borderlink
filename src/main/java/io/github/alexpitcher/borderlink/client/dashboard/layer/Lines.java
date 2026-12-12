@@ -18,6 +18,7 @@ final class Lines {
     private boolean open;
 
     Lines(GuiGraphics g) {
+        g.flush();          // everything queued so far (terrain, grid) must reach the screen before lines are drawn over it
         this.pose = g.pose().last().pose();
         this.buf = Tesselator.getInstance().getBuilder();
     }
@@ -27,6 +28,7 @@ final class Lines {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();   // the quads are drawn in either winding so a line is never culled for the direction it runs
         buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         open = true;
     }
@@ -50,6 +52,7 @@ final class Lines {
         if (!open) return;
         open = false;
         BufferUploader.drawWithShader(buf.end());
+        RenderSystem.enableCull();
         RenderSystem.disableBlend();
     }
 }

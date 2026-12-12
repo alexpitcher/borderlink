@@ -73,7 +73,9 @@ public final class RenderPassportKiosk implements BlockEntityRenderer<BlockEntit
         }
 
         String header = look != null ? look.name() : TerminalText.INSTANCE.translate(langs.get(0), "borderlink.display.kiosk_title", List.of());
-        draw(pose, buffers, font.plainSubstrByWidth(header, (int) (headerTextW / 0.9F)), 3, 1.7F, 0.9F, 0xFFE6EEF2);
+        // the whole name, shrunk to fit beside the flag; only a name too long even at half size is cut
+        float hs = Math.max(0.5F, Math.min(0.9F, headerTextW / Math.max(1, font.width(header))));
+        draw(pose, buffers, font.plainSubstrByWidth(header, (int) (headerTextW / hs)), 3, 1.7F + (0.9F - hs) * 4F, hs, 0xFFE6EEF2);
 
         // instruction, one block per language, first language emphasised, shrunk uniformly until it all fits
         String key = look != null ? "borderlink.display.kiosk_ready" : "borderlink.display.kiosk_unassigned";

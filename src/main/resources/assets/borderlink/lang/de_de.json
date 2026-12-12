@@ -274,5 +274,7 @@
   "borderlink.dash.form.err.language_bad": "Ein Sprachkürzel besteht aus 2 oder 3 Kleinbuchstaben.",
   "borderlink.dash.lang.en": "Englisch",
   "borderlink.dash.lang.fr": "Französisch",
-  "borderlink.dash.lang.de": "Deutsch"
+  "borderlink.dash.lang.de": "Deutsch",
+  "borderlink.dash.dimension.tip": "Bearbeitete Dimension. Klicken zum Wechseln.",
+  "borderlink.dash.form.flag.pattern.union": "Muster: gekreuzte Streifen"
 }

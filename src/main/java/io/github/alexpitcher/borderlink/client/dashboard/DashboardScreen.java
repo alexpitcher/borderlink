@@ -48,6 +48,34 @@ public final class DashboardScreen extends Screen {
         this.map = new MapWidget(model, this::onEquipmentClicked);
     }
 
+    // ------------------------------------------------------------------ hooks for the dev showcase and tests
+    // They only expose what a person sees (where a world point is on screen; which button says what); every action still goes
+    // through the screen's normal mouse/keyboard handling.
+
+    /** Where a world X/Z point is on the screen right now. */
+    public double[] screenPosOf(double worldX, double worldZ) {
+        return new double[]{map.view.toScreenX(worldX), map.view.toScreenY(worldZ)};
+    }
+
+    /** The visible, enabled button (this screen's or its own widgets') whose label is the translation of {@code key}. */
+    public Button buttonLabelled(String key) {
+        for (var child : children()) {
+            if (child instanceof Button b && b.visible && b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals(key)) return b;
+        }
+        return null;
+    }
+
+    /** Turns a map layer on or off, exactly as the Layers panel does. */
+    public void setLayer(String layerId, boolean on) { map.layers.set(layerId, on); }
+
+    public DashboardModel modelForTests() { return model; }
+
+    /** Centre the map on a world point at a scale (screen pixels per block), as panning and zooming would. */
+    public void focusMap(double worldX, double worldZ, double scale) {
+        map.view.setScale(scale);
+        map.view.centreOn(worldX, worldZ);
+    }
+
     // ------------------------------------------------------------------ layout
 
     @Override
@@ -78,15 +106,17 @@ public final class DashboardScreen extends Screen {
         map.setBounds(mapX, TOP, Math.max(40, mapW), bottomBarY - 6 - TOP);
 
         // top bar: dimension switch, zoom, fit, attention
-        int bx = mapX + Math.max(40, mapW) - 20;
+        int mw = Math.max(40, mapW);
+        int bx = mapX + mw - 20;
         addRenderableWidget(Button.builder(Component.literal("+"), b -> map.zoom(1.5)).bounds(bx, TOP + 4, 16, 16).tooltip(Tooltip.create(Component.translatable("borderlink.dash.zoom_in"))).build());
         addRenderableWidget(Button.builder(Component.literal("−"), b -> map.zoom(1 / 1.5)).bounds(bx, TOP + 22, 16, 16).tooltip(Tooltip.create(Component.translatable("borderlink.dash.zoom_out"))).build());
         addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.centre_me"), b -> map.centreOnPlayer()).bounds(bx - 38, TOP + 4, 34, 16).tooltip(Tooltip.create(Component.translatable("borderlink.dash.centre_me.tip"))).build());
-        dimension = addRenderableWidget(Button.builder(dimensionLabel(), b -> cycleDimension()).bounds(mapX + 4, TOP + 4, 96, 16).build());
-        addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.layers"), b -> layersOpen = !layersOpen).bounds(mapX + 104, TOP + 4, 56, 16).tooltip(Tooltip.create(Component.translatable("borderlink.dash.layers.tip"))).build());
-        equipment = addRenderableWidget(Button.builder(Component.empty(), b -> openEquipmentPicker()).bounds(mapX + 164, TOP + 4, 100, 16).build());
-        conflict = addRenderableWidget(Button.builder(Component.empty(), b -> openConflicts()).bounds(mapX + 268, TOP + 4, 100, 16).build());
-        panelX = mapX + 104;
+        dimension = addRenderableWidget(Button.builder(dimensionLabel(), b -> cycleDimension()).bounds(mapX + 4, TOP + 4, 84, 16).tooltip(Tooltip.create(Component.translatable("borderlink.dash.dimension.tip"))).build());
+        addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.layers"), b -> layersOpen = !layersOpen).bounds(mapX + 91, TOP + 4, 54, 16).tooltip(Tooltip.create(Component.translatable("borderlink.dash.layers.tip"))).build());
+        equipment = addRenderableWidget(Button.builder(Component.empty(), b -> openEquipmentPicker()).bounds(mapX + 148, TOP + 4, Math.max(56, Math.min(100, mw - 148 - 62)), 16).build());
+        boolean roomy = mw >= 410;        // the conflicts button fits on the first row only when it clears the zoom and centre buttons
+        conflict = addRenderableWidget(Button.builder(Component.empty(), b -> openConflicts()).bounds(mapX + (roomy ? 251 : 4), TOP + (roomy ? 4 : 22), 96, 16).build());
+        panelX = mapX + 91;
         panelY = TOP + 22;
         panelW = 168;
 
@@ -107,7 +137,7 @@ public final class DashboardScreen extends Screen {
     }
 
     private Component dimensionLabel() {
-        return Component.translatable("borderlink.dash.dimension", dimensionName(model.dimension()));
+        return dimensionName(model.dimension());
     }
 
     static Component dimensionName(String id) {
@@ -363,8 +393,18 @@ public final class DashboardScreen extends Screen {
         }
     }
 
+    private Component transitStatus() {
+        var tr = map.layers.transit();
+        return switch (tr.state()) {
+            case READY -> Component.translatable("borderlink.dash.layer.mtr_ready", tr.detail());
+            case ABSENT -> Component.translatable("borderlink.dash.layer.mtr_absent");
+            case UNSUPPORTED_VERSION -> Component.translatable("borderlink.dash.layer.mtr_unsupported", tr.detail(), TransitSources.MTR_MAJOR);
+            case FAILED -> Component.translatable("borderlink.dash.layer.mtr_failed", tr.detail());
+        };
+    }
+
     private int layerPanelHeight() {
-        return 8 + map.layers.toggles().size() * LAYER_ROW + 12 + (map.layers.transit().ready() ? 0 : 22);
+        return 8 + map.layers.toggles().size() * LAYER_ROW + 8 + font.wordWrapHeight(transitStatus(), panelW - 10);
     }
 
     private void drawLayerPanel(GuiGraphics g, int mx, int my) {
@@ -390,14 +430,7 @@ public final class DashboardScreen extends Screen {
             }
             y += LAYER_ROW;
         }
-        var tr = map.layers.transit();
-        Component status = switch (tr.state()) {
-            case READY -> Component.translatable("borderlink.dash.layer.mtr_ready", tr.detail());
-            case ABSENT -> Component.translatable("borderlink.dash.layer.mtr_absent");
-            case UNSUPPORTED_VERSION -> Component.translatable("borderlink.dash.layer.mtr_unsupported", tr.detail(), TransitSources.MTR_MAJOR);
-            case FAILED -> Component.translatable("borderlink.dash.layer.mtr_failed", tr.detail());
-        };
-        g.drawWordWrap(font, status, panelX + 5, y + 4, panelW - 10, tr.ready() ? Palette.OK : Palette.TEXT_DIM);
+        g.drawWordWrap(font, transitStatus(), panelX + 5, y + 4, panelW - 10, map.layers.transit().ready() ? Palette.OK : Palette.TEXT_DIM);
         g.pose().popPose();
     }
 

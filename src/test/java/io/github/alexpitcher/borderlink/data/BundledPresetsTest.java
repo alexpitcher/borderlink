@@ -36,7 +36,7 @@ class BundledPresetsTest {
         var parsed = parseAll();
         assertEquals(List.of(), parsed.errors());
         assertEquals(List.of(), parsed.warnings());
-        assertEquals(List.of("borderlink:france", "borderlink:germany", "borderlink:united_kingdom"),
+        assertEquals(List.of("borderlink:austria", "borderlink:belgium", "borderlink:france", "borderlink:germany", "borderlink:ireland", "borderlink:luxembourg", "borderlink:united_kingdom"),
                 parsed.presets().stream().map(CountryPreset::id).toList());
     }
 
@@ -46,7 +46,7 @@ class BundledPresetsTest {
         parseAll().presets().forEach(p -> byId.put(p.id(), p));
         assertEquals(List.of("fr", "en"), byId.get("borderlink:france").country().languages(), "France: FR/EN");
         assertEquals(List.of("de", "en"), byId.get("borderlink:germany").country().languages(), "Germany: DE/EN");
-        assertEquals("en", byId.get("borderlink:united_kingdom").country().languages().get(0), "UK: EN first, FR or DE secondary");
+        assertEquals(List.of("en"), byId.get("borderlink:united_kingdom").country().languages(), "UK: English only");
         for (CountryPreset p : byId.values()) {
             EntryPolicy e = p.country().entry();
             assertEquals(EntryPolicy.Mode.OPEN, e.mode(), p.id() + ": Passport Control = a valid passport only, no ETA/visa by default");

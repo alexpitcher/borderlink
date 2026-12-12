@@ -98,7 +98,13 @@ public final class CountryForm {
     public void cycleFlagPattern() {
         Flag.Pattern[] all = Flag.Pattern.values();
         flagPattern = all[(flagPattern.ordinal() + 1) % all.length];
-        if (flagPattern == Flag.Pattern.CROSS) while (flagColours.size() < 2) flagColours.add(0xFFFFFF);
+        padFlagColours(flagColours);
+    }
+
+    /** Gives the pattern the colours it needs (a cross needs two, a union three) so a half-edited flag still draws. */
+    private void padFlagColours(List<Integer> c) {
+        if (flagPattern == Flag.Pattern.CROSS) while (c.size() < 2) c.add(0xFFFFFF);
+        if (flagPattern == Flag.Pattern.UNION) while (c.size() < 3) c.add(c.size() == 1 ? 0xFFFFFF : 0xC8102E);
     }
 
     public void toggleVisaFree(String countryId) { if (!visaFreeFrom.remove(countryId)) visaFreeFrom.add(countryId); }
@@ -106,7 +112,7 @@ public final class CountryForm {
     /** The flag as currently drawn, never throwing: a cross with one colour is shown with a white cross. */
     public Flag flagPreview() {
         List<Integer> c = new ArrayList<>(flagColours);
-        if (flagPattern == Flag.Pattern.CROSS) while (c.size() < 2) c.add(0xFFFFFF);
+        padFlagColours(c);
         return new Flag(flagPattern, c);
     }
 

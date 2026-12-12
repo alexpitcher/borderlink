@@ -17,6 +17,7 @@ import io.github.alexpitcher.borderlink.admin.Authorization;
 import io.github.alexpitcher.borderlink.admin.EquipmentHints;
 import io.github.alexpitcher.borderlink.admin.EquipmentSync;
 import io.github.alexpitcher.borderlink.admin.GateBindingPlanner;
+import io.github.alexpitcher.borderlink.BorderLinkServices;
 import io.github.alexpitcher.borderlink.core.territory.Assignment;
 import io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes;
 import io.github.alexpitcher.borderlink.core.territory.Equipment;
@@ -89,6 +90,9 @@ public final class BlockEntityGateReader extends BlockEntity {
     private String syncKey = Status.READY, syncPhase = GatePhase.IDLE.name(), syncTitle = "";
     /** How the governing country presents itself on this gate's display (null: not governed, so the generic display). Synced. */
     private Look syncLook;
+    private Look homeLook;
+    private long homeLookStamp = -1;
+    private Object homeLookDefs;
     private List<String> syncArgs = List.of();
 
     public BlockEntityGateReader(BlockPos pos, BlockState state) {
@@ -509,8 +513,19 @@ public final class BlockEntityGateReader extends BlockEntity {
      * checkpoint was generated from the map or bound by hand. An unbound gate shows the generic display.
      */
     private Look lookFor(BorderLinkData data) {
-        return data.definitions().checkpoint(checkpointId)
-                .flatMap(cp -> data.definitions().country(cp.authorityCountryId())).map(Look::of).orElse(null);
+        var byAuthority = data.definitions().checkpoint(checkpointId)
+                .flatMap(cp -> data.definitions().country(cp.authorityCountryId())).map(Look::of);
+        if (byAuthority.isPresent()) return byAuthority.get();
+        // Not (yet) a border crossing: a gate that still needs a direction presents itself as the country it stands in.
+        if (!(level instanceof ServerLevel sl)) return null;
+        long stamp = data.territory().stamp();
+        if (stamp == homeLookStamp && data.definitions() == homeLookDefs) return homeLook;      // the map has not changed: no need to look the position up again every tick
+        homeLookStamp = stamp;
+        homeLookDefs = data.definitions();
+        return homeLook = data.territory().equipment().at(EquipmentSync.dimensionOf(sl), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ())
+                .map(eq -> BorderLinkServices.equipmentTypes().assign(data.territory().map(), eq, id -> data.definitions().country(id).isPresent()))
+                .flatMap(a -> a instanceof Assignment.Unassigned u && u.location() != null && !u.location().isEmpty() ? data.definitions().country(u.location()) : java.util.Optional.empty())
+                .map(Look::of).orElse(null);
     }
 
     @Override

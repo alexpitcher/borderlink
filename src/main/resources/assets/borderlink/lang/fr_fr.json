@@ -274,5 +274,7 @@
   "borderlink.dash.form.err.language_bad": "Un code de langue comporte 2 ou 3 lettres minuscules.",
   "borderlink.dash.lang.en": "Anglais",
   "borderlink.dash.lang.fr": "Français",
-  "borderlink.dash.lang.de": "Allemand"
+  "borderlink.dash.lang.de": "Allemand",
+  "borderlink.dash.dimension.tip": "Dimension modifiée. Cliquez pour changer.",
+  "borderlink.dash.form.flag.pattern.union": "Motif : bandes croisées"
 }

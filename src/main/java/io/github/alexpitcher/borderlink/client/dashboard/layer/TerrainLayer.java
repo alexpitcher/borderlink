@@ -115,7 +115,7 @@ final class TerrainLayer implements MapLayer {
     }
 
     private static int surfaceY(LevelChunk chunk, BlockPos.MutableBlockPos pos, int x, int z) {
-        int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+        int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);       // already the top block's Y, not one above it
         int minY = chunk.getMinBuildHeight();
         for (int i = 0; i < 24 && y > minY; i++) {                         // see through glass, leaves-free air, plants
             pos.set(chunk.getPos().getMinBlockX() + x, y, chunk.getPos().getMinBlockZ() + z);

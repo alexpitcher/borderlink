@@ -51,3 +51,6 @@ See [AGENTS.md](AGENTS.md) for the working agreement and [the issue tracker](htt
 Open decisions include the project's licence, exact policy defaults, visual style and lane dimensions, document issuance rules, and how optional MTR integration should behave. Fictional borders and world layout belong to individual servers rather than being hard-coded into the mod.
 
 No code or assets are claimed to exist until they are actually committed and validated.
+
+## Third-party software
+BorderLink can display the railway network of [Minecraft Transit Railway](https://modrinth.com/mod/minecraft-transit-railway) 4.x on its territory map when that mod is installed. MTR is released under the MIT licence (© the MTR authors). BorderLink does not include or redistribute MTR: the build downloads release 4.0.5 (SHA-1 verified) only to compile and test the optional integration, and the shipped jar has no dependency on it. See `docs/adr/0006-mtr-map-integration.md`.

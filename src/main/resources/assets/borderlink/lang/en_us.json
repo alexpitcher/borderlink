@@ -274,5 +274,7 @@
   "borderlink.dash.form.err.language_bad": "A language code must be 2 or 3 lowercase letters.",
   "borderlink.dash.lang.en": "English",
   "borderlink.dash.lang.fr": "French",
-  "borderlink.dash.lang.de": "German"
+  "borderlink.dash.lang.de": "German",
+  "borderlink.dash.dimension.tip": "Dimension being edited. Click to switch.",
+  "borderlink.dash.form.flag.pattern.union": "Pattern: crossed stripes"
 }

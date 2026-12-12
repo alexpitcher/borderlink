@@ -307,6 +307,9 @@ final class CountryScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float delta) {
         parent.render(g, -1, -1, delta);
+        g.flush();          // the parent's text is batched separately from its fills; send it now so it cannot draw over this screen
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);   // text is depth-tested above fills drawn at the same depth, so lift this whole screen over its parent
         g.fill(0, 0, width, height, 0x99000000);
         g.fill(px, py, px + pw, py + ph, Palette.PANEL);
         g.renderOutline(px, py, pw, ph, Palette.PANEL_EDGE);
@@ -321,6 +324,7 @@ final class CountryScreen extends Screen {
         }
         drawFooter(g);
         super.render(g, mx, my, delta);
+        g.pose().popPose();
     }
 
     private void label(GuiGraphics g, String key, int x, int y) { g.drawString(font, Component.translatable(key), x, y, Palette.TEXT_DIM, false); }

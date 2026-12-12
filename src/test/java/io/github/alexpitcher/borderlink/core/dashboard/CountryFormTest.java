@@ -102,6 +102,20 @@ class CountryFormTest {
     }
 
     @Test
+    void aUnionFlagAlwaysHasAFieldAndTwoStripeColours() {
+        CountryForm f = valid();
+        for (int i = 0; i < 3; i++) f.cycleFlagPattern();
+        assertEquals(Flag.Pattern.UNION, f.flagPattern);
+        assertTrue(f.flagColours.size() >= 3);
+        assertEquals(3, f.flagPreview().colours().size());
+        assertTrue(f.check().ok());
+        f.removeFlagColour(2);
+        f.removeFlagColour(1);
+        assertTrue(f.flagPreview().colours().size() >= 3, "a half-edited union flag still draws");
+        assertTrue(f.check().ok());
+    }
+
+    @Test
     void hexColoursParseInTheFormsPeopleType() {
         assertEquals(0xE5484D, CountryForm.parseColour("#E5484D"));
         assertEquals(0xE5484D, CountryForm.parseColour("e5484d"));

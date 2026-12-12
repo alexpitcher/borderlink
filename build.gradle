@@ -28,6 +28,7 @@ sourceSets {
 configurations {
     gametestImplementation.extendsFrom implementation
     gametestRuntimeOnly.extendsFrom runtimeOnly
+    gametestCompileOnly.extendsFrom compileOnly
 }
 
 minecraft {
@@ -58,6 +59,12 @@ minecraft {
             // Dev-only screenshot harness (src/gametest/.../dev): ./gradlew runClient -Pscreenshots
             if (project.hasProperty('screenshots')) {
                 property 'borderlink.screenshots', 'true'
+                args '--width', '1280', '--height', '720'
+            }
+            // Dev-only dashboard showcase (real client, real MTR): ./gradlew runClient -Pshowcase[=2 for the after-restart phase]
+            if (project.hasProperty('showcase')) {
+                property 'borderlink.showcase', 'true'
+                property 'borderlink.showcase.phase', (project.property('showcase') == '2' ? '2' : '1')
                 args '--width', '1280', '--height', '720'
             }
         }

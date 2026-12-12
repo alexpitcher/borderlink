@@ -101,7 +101,8 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
             rect(px, m, 0, H - 1.6F, W, H, 0.3F, 0xFF000000 | look.colour(), LightTexture.FULL_BRIGHT);        // national colour edge
             headerW = W - 6 - fw - 2;
         }
-        drawFitted(pose, buffers, font.plainSubstrByWidth(header, (int) (headerW / 0.75F)), 3, 1.6F, headerW, 0.75F, 0xFFC8D2D8, 1.0F);
+        float hs = Math.max(0.5F, Math.min(0.75F, headerW / Math.max(1, font.width(header))));       // whole route name if it fits at >= half size
+        drawFitted(pose, buffers, font.plainSubstrByWidth(header, (int) (headerW / hs)), 3, 1.6F + (0.75F - hs) * 4F, headerW, hs, 0xFFC8D2D8, 1.0F);
 
         // body text
         float tx = 3 + iconSize + 4, tw = W - tx - 3, ty = 13.5F, th = H - ty - 2;

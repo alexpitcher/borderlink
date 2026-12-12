@@ -16,4 +16,4 @@
 | Edit packets without server checks (as far as read) | server-side permission checks | Server authority is a hard requirement. |
 
 ## Status of the MTR-style work
-Done: package layout, block conventions, world-stored data. **Not done yet:** dashboard item/GUI, custom packets, resource-pack content loader. Setup currently uses `/borderlink` commands (op level 2). These are tracked as follow-up work packages (#4 and the territory/BMS work), not silently dropped.
+Done: package layout, block conventions, world-stored data, and (issue #4) the in-game dashboard, custom packets, datapack presets and a map that shows MTR's network — see [ADR 0005](0005-territory-and-jurisdiction.md) and [ADR 0006](0006-mtr-map-integration.md). The `/borderlink` commands remain for scripted setup and recovery.
