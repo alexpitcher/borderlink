@@ -134,7 +134,13 @@ public final class TerritoryRegistry {
         return gone;
     }
 
-    private static Rejection checkGeometry(String dimension, Rect r) {
+    /**
+     * The size/position rules every region must satisfy. Public so the dashboard's draft map validates with exactly the
+     * rules the server enforces (one source of truth); the server still re-checks everything.
+     *
+     * @return null when acceptable
+     */
+    public static Rejection checkGeometry(String dimension, Rect r) {
         if (dimension == null || dimension.isBlank() || dimension.indexOf(':') < 1) return Rejection.BAD_DIMENSION;
         if (Math.abs((long) r.minX()) > Rect.WORLD_LIMIT || Math.abs((long) r.maxX()) > Rect.WORLD_LIMIT
                 || Math.abs((long) r.minZ()) > Rect.WORLD_LIMIT || Math.abs((long) r.maxZ()) > Rect.WORLD_LIMIT) return Rejection.OUT_OF_WORLD;
@@ -143,7 +149,12 @@ public final class TerritoryRegistry {
     }
 
     private static Region conflict(Map<String, Region> all, Region candidate) {
-        for (Region o : all.values()) {
+        return findConflict(all.values(), candidate);
+    }
+
+    /** The region that stops {@code candidate} existing (another country's land it would overlap), or null. */
+    public static Region findConflict(java.util.Collection<Region> all, Region candidate) {
+        for (Region o : all) {
             if (o.id().equals(candidate.id())) continue;
             if (!o.countryId().equals(candidate.countryId()) && o.dimension().equals(candidate.dimension()) && o.rect().overlaps(candidate.rect())) return o;
         }
