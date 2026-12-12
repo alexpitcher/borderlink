@@ -4,6 +4,10 @@ import io.github.alexpitcher.borderlink.core.model.Checkpoint;
 import io.github.alexpitcher.borderlink.core.model.Country;
 import io.github.alexpitcher.borderlink.core.model.Definitions;
 
+import io.github.alexpitcher.borderlink.core.territory.Assignment;
+
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
 /**
@@ -26,13 +30,24 @@ public final class AutoCheckpoints {
     }
 
     /**
-     * The definitions with this gate's checkpoint set to {@code from -> to}. Returns the very same instance when nothing
+     * The definitions with this gate's checkpoint set to what the crossing says. Returns the very same instance when nothing
      * changes, so callers can detect "no change" by identity and avoid marking the world dirty.
      */
-    public static Definitions ensure(Definitions defs, UUID equipmentId, String from, String to, boolean accessible) {
-        Country f = defs.country(from).orElseThrow(() -> new IllegalArgumentException("unknown country " + from));
-        Country t = defs.country(to).orElseThrow(() -> new IllegalArgumentException("unknown country " + to));
-        Checkpoint wanted = new Checkpoint(idFor(equipmentId), f.displayName() + " → " + t.displayName(), from, to, java.util.Set.of(), accessible);
+    public static Definitions ensure(Definitions defs, UUID equipmentId, Assignment.Crossing c, boolean accessible) {
+        Country f = defs.country(c.origin()).orElseThrow(() -> new IllegalArgumentException("unknown country " + c.origin()));
+        Country t = defs.country(c.destination()).orElseThrow(() -> new IllegalArgumentException("unknown country " + c.destination()));
+        defs.country(c.authority()).orElseThrow(() -> new IllegalArgumentException("unknown country " + c.authority()));
+        Set<String> eligible = switch (c.lane()) {
+            case ALL -> Set.of();
+            case NATIONALS -> Set.of(c.authority());
+            case FOREIGNERS -> {
+                Set<String> others = new TreeSet<>(defs.countries().keySet());
+                others.remove(c.authority());
+                yield others;
+            }
+        };
+        Checkpoint wanted = new Checkpoint(idFor(equipmentId), f.displayName() + " → " + t.displayName(), c.origin(), c.destination(),
+                c.authority(), eligible, accessible);
         return defs.checkpoint(wanted.id()).filter(wanted::equals).isPresent() ? defs : defs.withCheckpoint(wanted);
     }
 

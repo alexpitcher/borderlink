@@ -1,6 +1,9 @@
 package io.github.alexpitcher.borderlink.core.dashboard;
 
+import io.github.alexpitcher.borderlink.core.model.Country;
+import io.github.alexpitcher.borderlink.core.territory.Direction;
 import io.github.alexpitcher.borderlink.core.territory.Edit;
+import io.github.alexpitcher.borderlink.core.territory.LaneMode;
 
 import java.util.List;
 import java.util.UUID;
@@ -23,9 +26,23 @@ public sealed interface Request {
 
     record RemoveCountry(String countryId) implements Request {}
 
-    /** The gate at {@code equipmentId} lets people through from country {@code from} to country {@code to}. */
-    record ResolveGate(UUID equipmentId, String from, String to) implements Request {}
+    /**
+     * Create ({@code countryId} empty) or edit a country. For a new country the server chooses the id; for an edit the draft's
+     * id must equal {@code countryId} (an id never changes).
+     */
+    record SaveCountry(String countryId, Country draft) implements Request {}
 
-    /** Forget the admin's direction choice for a gate (it goes back to what the map says). */
+    /** Name a player as an administrator of a country. The server resolves the name; the client only says who. */
+    record AddAdmin(String countryId, UUID player) implements Request {}
+
+    record RemoveAdmin(String countryId, UUID player) implements Request {}
+
+    /**
+     * Set up a gate: {@code direction} relative to the country it stands in, the {@code foreign} country at the other end,
+     * an optional {@code authority} (empty = the country it stands in) and the lane rule.
+     */
+    record ConfigureGate(UUID equipmentId, Direction direction, String foreign, String authority, LaneMode lane) implements Request {}
+
+    /** Forget the admin's choices for a gate (it goes back to what the map says). */
     record ClearGateChoice(UUID equipmentId) implements Request {}
 }

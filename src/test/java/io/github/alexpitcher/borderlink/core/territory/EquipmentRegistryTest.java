@@ -56,7 +56,7 @@ class EquipmentRegistryTest {
         r.setChangeListener(() -> n[0]++);
         Equipment a = r.register(null, BuiltinEquipmentTypes.GATE, OW, 1, 64, 1, this::fresh);
         r.register(a.id(), BuiltinEquipmentTypes.GATE, OW, 1, 64, 1, this::fresh);   // no change
-        r.update(a.withOverride("fr", "uk"));
+        r.update(a.withSetting(new GateSetting(Direction.ARRIVAL, "uk", "", LaneMode.ALL)));
         r.unregister(a.id());
         assertEquals(3, n[0]);
     }

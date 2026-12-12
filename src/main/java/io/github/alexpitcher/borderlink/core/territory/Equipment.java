@@ -10,36 +10,28 @@ import java.util.UUID;
  * travellers wait, and where they arrive). The gate controller records them when its lane is valid, so the assignment can be
  * worked out from the registry alone, without loading chunks. For a kiosk both equal its own column.
  *
- * @param fromOverride for a gate: the country travellers come from, when an admin resolved an ambiguous placement; empty otherwise
- * @param toOverride   for a gate: the country travellers enter, when an admin resolved an ambiguous placement; empty otherwise
+ * @param setting for a gate: the administrator's choices (direction, foreign country, ...); {@link GateSetting#NONE} otherwise
  */
-public record Equipment(UUID id, String type, String dimension, int x, int y, int z, String fromOverride, String toOverride,
+public record Equipment(UUID id, String type, String dimension, int x, int y, int z, GateSetting setting,
                         int entryX, int entryZ, int exitX, int exitZ) {
 
     public Equipment {
         Objects.requireNonNull(id, "id");
         if (type == null || type.isBlank()) throw new IllegalArgumentException("equipment type must not be blank");
         Objects.requireNonNull(dimension, "dimension");
-        fromOverride = fromOverride == null ? "" : fromOverride;
-        toOverride = toOverride == null ? "" : toOverride;
+        setting = setting == null ? GateSetting.NONE : setting;
     }
 
     public Equipment(UUID id, String type, String dimension, int x, int y, int z) {
-        this(id, type, dimension, x, y, z, "", "", x, z, x, z);
+        this(id, type, dimension, x, y, z, GateSetting.NONE, x, z, x, z);
     }
 
-    public Equipment(UUID id, String type, String dimension, int x, int y, int z, String fromOverride, String toOverride) {
-        this(id, type, dimension, x, y, z, fromOverride, toOverride, x, z, x, z);
-    }
-
-    public boolean hasOverride() { return !fromOverride.isEmpty() && !toOverride.isEmpty(); }
-
-    public Equipment withOverride(String from, String to) {
-        return new Equipment(id, type, dimension, x, y, z, from, to, entryX, entryZ, exitX, exitZ);
+    public Equipment withSetting(GateSetting s) {
+        return new Equipment(id, type, dimension, x, y, z, s, entryX, entryZ, exitX, exitZ);
     }
 
     public Equipment withApproach(int entryX, int entryZ, int exitX, int exitZ) {
-        return new Equipment(id, type, dimension, x, y, z, fromOverride, toOverride, entryX, entryZ, exitX, exitZ);
+        return new Equipment(id, type, dimension, x, y, z, setting, entryX, entryZ, exitX, exitZ);
     }
 
     public boolean sameSpot(String dim, int px, int py, int pz) {

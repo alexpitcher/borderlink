@@ -332,9 +332,9 @@ final class MapWidget {
 
     static int statusColour(Status s) {
         switch (s) {
-            case BORDER: return Palette.OK;
+            case CROSSING: return Palette.OK;
             case HOME: return Palette.ACCENT;
-            case NEEDS_DIRECTION: return Palette.WARN;
+            case NEEDS_DIRECTION: case INVALID_SETTING: return Palette.WARN;
             case UNKNOWN_TYPE: return 0xFFB04CD9;
             default: return 0xFF8A8F98;
         }
@@ -352,7 +352,7 @@ final class MapWidget {
             g.fill(cx - r + 1, cy - r + 1, cx + r, cy + r, 0xFF000000);
             g.fill(cx - r + 2, cy - r + 2, cx + r - 1, cy + r - 1, colour);
         }
-        if (e.status() == Status.NEEDS_DIRECTION) g.drawString(font, "!", cx - 2, cy - 4, 0xFF000000, false);
+        if (e.status() == Status.NEEDS_DIRECTION || e.status() == Status.INVALID_SETTING) g.drawString(font, "!", cx - 2, cy - 4, 0xFF000000, false);
     }
 
     private void drawEquipmentTooltip(GuiGraphics g, Font font, int mx, int my) {
@@ -361,7 +361,7 @@ final class MapWidget {
         lines.add(typeName(e.type()));
         lines.add(Component.literal(e.x() + ", " + e.y() + ", " + e.z()).withStyle(net.minecraft.ChatFormatting.GRAY));
         lines.add(describe(e));
-        if (e.status() == Status.NEEDS_DIRECTION) lines.add(Component.translatable("borderlink.dash.eq.click_to_set").withStyle(net.minecraft.ChatFormatting.YELLOW));
+        if (e.status() == Status.NEEDS_DIRECTION || e.status() == Status.INVALID_SETTING || e.type().endsWith(":gate")) lines.add(Component.translatable("borderlink.dash.eq.click_to_set").withStyle(net.minecraft.ChatFormatting.YELLOW));
         g.renderComponentTooltip(font, lines, mx, my);
     }
 
@@ -372,11 +372,12 @@ final class MapWidget {
 
     Component describe(EquipmentInfo e) {
         switch (e.status()) {
-            case BORDER:
-                return Component.translatable(e.byChoice() ? "borderlink.dash.eq.border_chosen" : "borderlink.dash.eq.border", name(e.from()), name(e.to()));
-            case HOME: return Component.translatable("borderlink.dash.eq.home", name(e.to()));
-            case NEEDS_DIRECTION: return Component.translatable("borderlink.dash.eq.needs_direction", name(e.from().isEmpty() ? e.to() : e.from()));
-            case NOT_BORDER: return Component.translatable("borderlink.dash.eq.not_border", name(e.to()));
+            case CROSSING:
+                return Component.translatable("borderlink.dash.eq.crossing." + e.clearance().name().toLowerCase(Locale.ROOT),
+                        name(e.origin()), name(e.destination()), name(e.authority()));
+            case HOME: return Component.translatable("borderlink.dash.eq.home", name(e.location()));
+            case NEEDS_DIRECTION: return Component.translatable("borderlink.dash.eq.needs_direction", name(e.location()));
+            case INVALID_SETTING: return Component.translatable("borderlink.dash.eq.invalid_setting", name(e.location()));
             case UNKNOWN_TYPE: return Component.translatable("borderlink.dash.eq.unknown_type");
             default: return Component.translatable("borderlink.dash.eq.outside");
         }

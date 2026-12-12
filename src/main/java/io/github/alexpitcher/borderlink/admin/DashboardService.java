@@ -6,6 +6,7 @@ import io.github.alexpitcher.borderlink.core.dashboard.DashboardSnapshot.Equipme
 import io.github.alexpitcher.borderlink.core.dashboard.DashboardSnapshot.Status;
 import io.github.alexpitcher.borderlink.core.dashboard.Reply;
 import io.github.alexpitcher.borderlink.core.dashboard.Request;
+import io.github.alexpitcher.borderlink.core.model.Clearance;
 import io.github.alexpitcher.borderlink.core.model.Country;
 import io.github.alexpitcher.borderlink.core.preset.CountryPreset;
 import io.github.alexpitcher.borderlink.core.preset.PresetCatalog;
@@ -16,6 +17,9 @@ import io.github.alexpitcher.borderlink.persist.BorderLinkData;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -34,7 +38,8 @@ public final class DashboardService {
      *                     chunks that are already loaded (it must say "present" for anything it cannot see), and only here,
      *                     when an admin opens or refreshes the dashboard: never per tick, never by scanning the world.
      */
-    public static DashboardSnapshot snapshot(BorderLinkData data, PresetCatalog presets, String dimension, int playerX, int playerZ,
+    public static DashboardSnapshot snapshot(BorderLinkData data, PresetCatalog presets, TerritoryService.Actor viewer, String dimension,
+                                             int playerX, int playerZ, List<DashboardSnapshot.PlayerInfo> onlinePlayers,
                                              Predicate<Equipment> stillPresent) {
         // Forget machines whose block has gone (broken by something that bypassed onRemove, e.g. world edit tools).
         for (Equipment e : data.territory().equipment().all()) {
@@ -51,22 +56,22 @@ public final class DashboardService {
             var block = TerritoryService.removalBlock(data, c.id());
             int homed = 0;
             for (Equipment e : equipmentAll) if (countryOf(data, e).equals(c.id())) homed++;
-            countries.add(new DashboardSnapshot.CountryInfo(c.id(), c.displayName(), c.code(), c.colour(), c.languages(), c.flag(),
-                    map.regionsOf(c.id()).size(), homed, passports, block.isEmpty(), block.orElse("")));
+            List<DashboardSnapshot.PlayerInfo> admins = new ArrayList<>();
+            for (var a : data.territory().admins().of(c.id())) admins.add(new DashboardSnapshot.PlayerInfo(a.id(), a.name()));
+            countries.add(new DashboardSnapshot.CountryInfo(c, map.regionsOf(c.id()).size(), homed, passports, block.isEmpty(), block.orElse(""), admins));
         }
 
         List<DashboardSnapshot.PresetInfo> presetInfos = new ArrayList<>();
         for (CountryPreset p : presets.all()) {
             if (presetInfos.size() >= DashboardSnapshot.MAX_PRESETS) break;
             Country c = p.country();
-            presetInfos.add(new DashboardSnapshot.PresetInfo(c.id(), c.displayName(), c.code(), c.colour(), c.languages(), c.flag(), p.source(),
-                    defs.country(c.id()).isPresent()));
+            presetInfos.add(new DashboardSnapshot.PresetInfo(c, p.source(), defs.country(c.id()).isPresent()));
         }
 
         List<EquipmentInfo> infos = new ArrayList<>();
         for (Equipment e : equipmentAll) infos.add(info(data, e));
         // When there is more than fits: unresolved machines first (they need the admin), then those nearest the admin.
-        infos.sort(Comparator.<EquipmentInfo>comparingInt(i -> i.status() == Status.NEEDS_DIRECTION ? 0 : 1)
+        infos.sort(Comparator.<EquipmentInfo>comparingInt(i -> i.status() == Status.NEEDS_DIRECTION || i.status() == Status.INVALID_SETTING ? 0 : 1)
                 .thenComparingLong(i -> i.dimension().equals(dimension) ? dist2(i.x(), i.z(), playerX, playerZ) : Long.MAX_VALUE));
         boolean truncated = infos.size() > DashboardSnapshot.MAX_EQUIPMENT;
         if (truncated) infos = new ArrayList<>(infos.subList(0, DashboardSnapshot.MAX_EQUIPMENT));
@@ -74,7 +79,10 @@ public final class DashboardService {
         List<DashboardSnapshot.AuditInfo> audit = new ArrayList<>();
         for (var a : data.territory().audit().latest(DashboardSnapshot.MAX_AUDIT)) audit.add(new DashboardSnapshot.AuditInfo(a.epochMillisUtc(), a.actorName(), a.summary()));
 
-        return new DashboardSnapshot(map.revision(), dimension, playerX, playerZ, countries, presetInfos, map.regions(), infos, truncated, audit);
+        List<DashboardSnapshot.PlayerInfo> players = onlinePlayers.size() > DashboardSnapshot.MAX_PLAYERS
+                ? onlinePlayers.subList(0, DashboardSnapshot.MAX_PLAYERS) : onlinePlayers;
+        var who = new DashboardSnapshot.Viewer(viewer.authorized(), viewer.countries());
+        return new DashboardSnapshot(map.revision(), dimension, playerX, playerZ, who, countries, presetInfos, map.regions(), infos, truncated, players, audit);
     }
 
     private static long dist2(int x, int z, int px, int pz) {
@@ -85,39 +93,37 @@ public final class DashboardService {
     private static String countryOf(BorderLinkData data, Equipment e) {
         Assignment a = BorderLinkServices.equipmentTypes().assign(data.territory().map(), e, id -> data.definitions().country(id).isPresent());
         if (a instanceof Assignment.Home h) return h.country();
-        if (a instanceof Assignment.Border b) return b.to();
+        if (a instanceof Assignment.Crossing c) return c.location();
+        if (a instanceof Assignment.Unassigned u) return u.location();
         return "";
     }
 
     static EquipmentInfo info(BorderLinkData data, Equipment e) {
         Assignment a = BorderLinkServices.equipmentTypes().assign(data.territory().map(), e, id -> data.definitions().country(id).isPresent());
-        Status status;
-        String from = "", to = "";
-        boolean choice = false;
-        if (a instanceof Assignment.Border b) {
-            status = Status.BORDER; from = b.from(); to = b.to(); choice = b.byOverride();
-        } else if (a instanceof Assignment.Home h) {
-            status = Status.HOME; to = h.country();
-        } else {
-            Assignment.Unassigned u = (Assignment.Unassigned) a;
-            switch (u.reason()) {
-                case NEEDS_DIRECTION -> {
-                    status = Status.NEEDS_DIRECTION;
-                    if (u.knownIsEntrySide()) from = u.knownCountry(); else to = u.knownCountry();
-                }
-                case NOT_A_BORDER -> { status = Status.NOT_BORDER; to = u.knownCountry(); }
-                case UNKNOWN_TYPE -> status = Status.UNKNOWN_TYPE;
-                default -> status = Status.OUTSIDE;
-            }
+        if (a instanceof Assignment.Crossing c) {
+            return new EquipmentInfo(e.id(), e.type(), e.dimension(), e.x(), e.y(), e.z(), Status.CROSSING, c.location(), c.authority(),
+                    c.origin(), c.destination(), c.clearance(), e.setting(), c.basis() == Assignment.Basis.ADMIN_SETTING);
         }
-        return new EquipmentInfo(e.id(), e.type(), e.dimension(), e.x(), e.y(), e.z(), status, from, to, choice);
+        if (a instanceof Assignment.Home h) {
+            return new EquipmentInfo(e.id(), e.type(), e.dimension(), e.x(), e.y(), e.z(), Status.HOME, h.country(), h.country(), "", "",
+                    Clearance.ENTRY, e.setting(), false);
+        }
+        Assignment.Unassigned u = (Assignment.Unassigned) a;
+        Status status = switch (u.reason()) {
+            case NEEDS_DIRECTION -> Status.NEEDS_DIRECTION;
+            case INVALID_SETTING -> Status.INVALID_SETTING;
+            case UNKNOWN_TYPE -> Status.UNKNOWN_TYPE;
+            case OUTSIDE_ANY_COUNTRY -> Status.OUTSIDE;
+        };
+        return new EquipmentInfo(e.id(), e.type(), e.dimension(), e.x(), e.y(), e.z(), status, u.location(), "", "", "", Clearance.ENTRY, e.setting(), false);
     }
 
     // ------------------------------------------------------------------ requests
 
     /** Execute one request. The caller sends the admin a fresh snapshot afterwards whatever the outcome. */
-    public static Reply handle(BorderLinkData data, PresetCatalog presets, TerritoryService.Actor actor, Request request, long nowMillisUtc) {
-        if (!actor.authorized()) return Reply.fail("borderlink.dash.err.unauthorized");
+    public static Reply handle(BorderLinkData data, PresetCatalog presets, TerritoryService.Actor actor, Request request, long nowMillisUtc,
+                               Function<UUID, Optional<String>> playerNames) {
+        if (!actor.any()) return Reply.fail("borderlink.dash.err.unauthorized");
         if (request instanceof Request.Close) return Reply.ok("borderlink.dash.ok.refreshed");
         if (request instanceof Request.Refresh) return Reply.ok("borderlink.dash.ok.refreshed");
         if (request instanceof Request.ApplyEdits r) return reply(TerritoryService.applyEdits(data, actor, r.revision(), r.edits(), nowMillisUtc), "borderlink.dash.ok.saved", String.valueOf(r.edits().size()));
@@ -130,7 +136,18 @@ public final class DashboardService {
             String name = data.definitions().country(r.countryId()).map(Country::displayName).orElse(r.countryId());
             return reply(TerritoryService.removeCountry(data, actor, r.countryId(), nowMillisUtc), "borderlink.dash.ok.country_removed", name);
         }
-        if (request instanceof Request.ResolveGate r) return reply(TerritoryService.resolveGate(data, actor, r.equipmentId(), r.from(), r.to(), nowMillisUtc), "borderlink.dash.ok.gate_set");
+        if (request instanceof Request.SaveCountry r) {
+            var res = TerritoryService.saveCountry(data, actor, r.countryId(), r.draft(), nowMillisUtc);
+            return reply(res, r.countryId().isEmpty() ? "borderlink.dash.ok.country_created" : "borderlink.dash.ok.country_saved", r.draft().displayName());
+        }
+        if (request instanceof Request.AddAdmin r) {
+            String name = playerNames.apply(r.player()).orElse("");
+            return reply(TerritoryService.addAdmin(data, actor, r.countryId(), r.player(), name, nowMillisUtc), "borderlink.dash.ok.admin_added", name);
+        }
+        if (request instanceof Request.RemoveAdmin r) return reply(TerritoryService.removeAdmin(data, actor, r.countryId(), r.player(), nowMillisUtc), "borderlink.dash.ok.admin_removed");
+        if (request instanceof Request.ConfigureGate r) {
+            return reply(TerritoryService.configureGate(data, actor, r.equipmentId(), r.direction(), r.foreign(), r.authority(), r.lane(), nowMillisUtc), "borderlink.dash.ok.gate_set");
+        }
         if (request instanceof Request.ClearGateChoice r) return reply(TerritoryService.clearGateChoice(data, actor, r.equipmentId(), nowMillisUtc), "borderlink.dash.ok.gate_cleared");
         return Reply.fail("borderlink.dash.err.unknown_request");
     }

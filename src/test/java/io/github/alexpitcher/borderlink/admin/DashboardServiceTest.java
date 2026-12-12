@@ -12,7 +12,9 @@ import io.github.alexpitcher.borderlink.core.model.EntryPolicy;
 import io.github.alexpitcher.borderlink.core.preset.CountryPreset;
 import io.github.alexpitcher.borderlink.core.preset.PresetCatalog;
 import io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes;
+import io.github.alexpitcher.borderlink.core.territory.Direction;
 import io.github.alexpitcher.borderlink.core.territory.Edit;
+import io.github.alexpitcher.borderlink.core.territory.LaneMode;
 import io.github.alexpitcher.borderlink.core.territory.EquipmentTypes;
 import io.github.alexpitcher.borderlink.core.territory.Rect;
 import io.github.alexpitcher.borderlink.persist.BorderLinkData;
@@ -50,15 +52,23 @@ class DashboardServiceTest {
                 .datapack(new CountryPreset(country(UK, "United Kingdom", "GBR"), "datapack")).build();
     }
 
-    private DashboardSnapshot snap() { return DashboardService.snapshot(data, presets, OW, 10, 20, e -> true); }
+    private final java.util.Map<UUID, String> online = new java.util.HashMap<>();
+
+    private DashboardSnapshot snap() { return DashboardService.snapshot(data, presets, admin, OW, 10, 20, List.of(), e -> true); }
+
+    private io.github.alexpitcher.borderlink.core.dashboard.Reply h(Actor who, Request r) {
+        return DashboardService.handle(data, presets, who, r, NOW, id -> java.util.Optional.ofNullable(online.get(id)));
+    }
 
     @Test
     void everyRequestIsRefusedForANonAdminAndChangesNothing() {
         List<Request> all = List.of(new Request.Refresh(), new Request.AddCountry(FR), new Request.RemoveCountry(FR),
                 new Request.ApplyEdits(0, List.of(new Edit.Add(FR, OW, new Rect(0, 0, 9, 9)))),
-                new Request.ResolveGate(UUID.randomUUID(), FR, UK), new Request.ClearGateChoice(UUID.randomUUID()), new Request.Close());
+                new Request.ConfigureGate(UUID.randomUUID(), Direction.ARRIVAL, UK, "", LaneMode.ALL), new Request.ClearGateChoice(UUID.randomUUID()),
+                new Request.SaveCountry("", country("borderlink_custom:x", "X", "XXX")), new Request.AddAdmin(FR, UUID.randomUUID()), new Request.RemoveAdmin(FR, UUID.randomUUID()),
+                new Request.Close());
         for (Request r : all) {
-            var reply = DashboardService.handle(data, presets, player, r, NOW);
+            var reply = h(player, r);
             assertFalse(reply.ok(), r.toString());
             assertEquals("borderlink.dash.err.unauthorized", reply.key());
         }
@@ -71,7 +81,7 @@ class DashboardServiceTest {
         var before = snap();
         assertEquals(2, before.presets().size());
         assertTrue(before.presets().stream().noneMatch(DashboardSnapshot.PresetInfo::added));
-        assertTrue(DashboardService.handle(data, presets, admin, new Request.AddCountry(FR), NOW).ok());
+        assertTrue(h(admin, new Request.AddCountry(FR)).ok());
         var after = snap();
         assertEquals(2, after.presets().size(), "the list never changes shape");
         assertTrue(after.presets().stream().filter(p -> p.id().equals(FR)).findFirst().orElseThrow().added());
@@ -81,37 +91,37 @@ class DashboardServiceTest {
 
     @Test
     void savingEditsReportsTheCountAndRejectionsAreTranslatableKeys() {
-        DashboardService.handle(data, presets, admin, new Request.AddCountry(FR), NOW);
-        DashboardService.handle(data, presets, admin, new Request.AddCountry(UK), NOW);
+        h(admin, new Request.AddCountry(FR));
+        h(admin, new Request.AddCountry(UK));
         long rev = snap().revision();
-        var ok = DashboardService.handle(data, presets, admin, new Request.ApplyEdits(rev, List.of(new Edit.Add(FR, OW, new Rect(0, 0, 49, 49)))), NOW);
+        var ok = h(admin, new Request.ApplyEdits(rev, List.of(new Edit.Add(FR, OW, new Rect(0, 0, 49, 49)))));
         assertTrue(ok.ok());
         assertEquals("borderlink.dash.ok.saved", ok.key());
-        var overlap = DashboardService.handle(data, presets, admin, new Request.ApplyEdits(rev + 1, List.of(new Edit.Add(UK, OW, new Rect(40, 40, 99, 99)))), NOW);
+        var overlap = h(admin, new Request.ApplyEdits(rev + 1, List.of(new Edit.Add(UK, OW, new Rect(40, 40, 99, 99)))));
         assertFalse(overlap.ok());
         assertEquals("borderlink.dash.err.overlaps_other_country", overlap.key());
-        var stale = DashboardService.handle(data, presets, admin, new Request.ApplyEdits(rev, List.of(new Edit.Add(UK, OW, new Rect(200, 0, 249, 49)))), NOW);
+        var stale = h(admin, new Request.ApplyEdits(rev, List.of(new Edit.Add(UK, OW, new Rect(200, 0, 249, 49)))));
         assertEquals("borderlink.dash.err.stale_revision", stale.key());
         assertEquals(1, snap().regions().size(), "rejections change nothing");
     }
 
     @Test
     void countriesReportWhatTheyOwnAndWhetherTheyCanBeRemoved() {
-        DashboardService.handle(data, presets, admin, new Request.AddCountry(FR), NOW);
-        DashboardService.handle(data, presets, admin, new Request.AddCountry(UK), NOW);
-        DashboardService.handle(data, presets, admin, new Request.ApplyEdits(data.territory().map().revision(), List.of(new Edit.Add(FR, OW, new Rect(0, 0, 49, 49)), new Edit.Add(FR, OW, new Rect(100, 0, 149, 49)))), NOW);
+        h(admin, new Request.AddCountry(FR));
+        h(admin, new Request.AddCountry(UK));
+        h(admin, new Request.ApplyEdits(data.territory().map().revision(), List.of(new Edit.Add(FR, OW, new Rect(0, 0, 49, 49)), new Edit.Add(FR, OW, new Rect(100, 0, 149, 49)))));
         var fr = snap().countries().stream().filter(c -> c.id().equals(FR)).findFirst().orElseThrow();
         assertEquals(2, fr.regions());
         assertTrue(fr.removable());
-        var gone = DashboardService.handle(data, presets, admin, new Request.RemoveCountry(FR), NOW);
+        var gone = h(admin, new Request.RemoveCountry(FR));
         assertTrue(gone.ok());
         assertTrue(snap().regions().isEmpty(), "its territory goes with it");
     }
 
     @Test
     void equipmentIsListedWithItsAssignmentAndTheAmbiguousOnesComeFirst() {
-        DashboardService.handle(data, presets, admin, new Request.AddCountry(FR), NOW);
-        DashboardService.handle(data, presets, admin, new Request.ApplyEdits(data.territory().map().revision(), List.of(new Edit.Add(FR, OW, new Rect(0, 0, 49, 49)))), NOW);
+        h(admin, new Request.AddCountry(FR));
+        h(admin, new Request.ApplyEdits(data.territory().map().revision(), List.of(new Edit.Add(FR, OW, new Rect(0, 0, 49, 49)))));
         var kiosk = data.territory().equipment().register(null, BuiltinEquipmentTypes.KIOSK, OW, 5, 64, 5, UUID::randomUUID);
         var lonely = data.territory().equipment().register(null, BuiltinEquipmentTypes.KIOSK, OW, 900, 64, 900, UUID::randomUUID);
         var gate = data.territory().equipment().register(null, BuiltinEquipmentTypes.GATE, OW, 49, 64, 20, UUID::randomUUID);
@@ -120,36 +130,111 @@ class DashboardServiceTest {
         assertEquals(3, s.equipment().size());
         assertEquals(gate.id(), s.equipment().get(0).id(), "unresolved first");
         assertEquals(Status.NEEDS_DIRECTION, s.equipment().get(0).status());
-        assertEquals(FR, s.equipment().get(0).from(), "the known country is the entry side");
+        assertEquals(FR, s.equipment().get(0).location(), "the gate stands in France: that jurisdiction is inherited");
         var byId = s.equipment().stream().collect(java.util.stream.Collectors.toMap(DashboardSnapshot.EquipmentInfo::id, e -> e));
         assertEquals(Status.HOME, byId.get(kiosk.id()).status());
-        assertEquals(FR, byId.get(kiosk.id()).to());
+        assertEquals(FR, byId.get(kiosk.id()).location());
         assertEquals(Status.OUTSIDE, byId.get(lonely.id()).status());
-        assertEquals(1, s.countries().get(0).equipment(), "the kiosk belongs to France");
+        assertEquals(2, s.countries().get(0).equipment(), "the kiosk and the gate both stand in France");
     }
 
     @Test
-    void choosingAGatesDirectionResolvesIt() {
-        DashboardService.handle(data, presets, admin, new Request.AddCountry(FR), NOW);
-        DashboardService.handle(data, presets, admin, new Request.AddCountry(UK), NOW);
+    void choosingAGatesDirectionResolvesItAndTheGateKeepsItsJurisdiction() {
+        h(admin, new Request.AddCountry(FR));
+        h(admin, new Request.AddCountry(UK));
+        h(admin, new Request.ApplyEdits(data.territory().map().revision(), List.of(new Edit.Add(FR, OW, new Rect(0, 0, 99, 99)))));
         var gate = data.territory().equipment().register(null, BuiltinEquipmentTypes.GATE, OW, 49, 64, 20, UUID::randomUUID);
-        var reply = DashboardService.handle(data, presets, admin, new Request.ResolveGate(gate.id(), FR, UK), NOW);
+        assertEquals(Status.NEEDS_DIRECTION, snap().equipment().get(0).status());
+        var reply = h(admin, new Request.ConfigureGate(gate.id(), Direction.DEPARTURE, UK, "", LaneMode.ALL));
         assertTrue(reply.ok());
         var info = snap().equipment().get(0);
-        assertEquals(Status.BORDER, info.status());
+        assertEquals(Status.CROSSING, info.status());
         assertTrue(info.byChoice());
-        assertEquals(UK, info.to());
-        assertTrue(DashboardService.handle(data, presets, admin, new Request.ClearGateChoice(gate.id()), NOW).ok());
-        assertEquals(Status.OUTSIDE, snap().equipment().get(0).status());
-        assertFalse(DashboardService.handle(data, presets, admin, new Request.ResolveGate(UUID.randomUUID(), FR, UK), NOW).ok());
-        assertFalse(DashboardService.handle(data, presets, admin, new Request.ResolveGate(gate.id(), FR, FR), NOW).ok());
+        assertEquals(FR, info.location());
+        assertEquals(FR, info.authority(), "a French gate is run by France unless someone says otherwise");
+        assertEquals(FR, info.origin());
+        assertEquals(UK, info.destination());
+        assertEquals(io.github.alexpitcher.borderlink.core.model.Clearance.DEPARTURE, info.clearance());
+        assertTrue(h(admin, new Request.ClearGateChoice(gate.id())).ok());
+        assertEquals(Status.NEEDS_DIRECTION, snap().equipment().get(0).status());
+        assertFalse(h(admin, new Request.ConfigureGate(UUID.randomUUID(), Direction.ARRIVAL, UK, "", LaneMode.ALL)).ok());
+        assertFalse(h(admin, new Request.ConfigureGate(gate.id(), Direction.ARRIVAL, FR, "", LaneMode.ALL)).ok(), "the other country cannot be the one it stands in");
+        assertFalse(h(admin, new Request.ConfigureGate(gate.id(), Direction.ARRIVAL, UK, "borderlink:germany", LaneMode.ALL)).ok(), "a foreign authority must be the other end");
+    }
+
+    @Test
+    void aCountryAdministratorWorksOnlyOnTheirOwnCountry() {
+        h(admin, new Request.AddCountry(FR));
+        h(admin, new Request.AddCountry(UK));
+        UUID marie = UUID.randomUUID();
+        online.put(marie, "Marie");
+        assertTrue(h(admin, new Request.AddAdmin(FR, marie)).ok());
+        Actor marieActor = new Actor(marie, "Marie", false, data.territory().admins().countriesOf(marie));
+        assertTrue(marieActor.any());
+
+        // her own country: territory, configuration, equipment
+        assertTrue(h(marieActor, new Request.ApplyEdits(data.territory().map().revision(), List.of(new Edit.Add(FR, OW, new Rect(0, 0, 99, 99))))).ok());
+        var edit = country(FR, "République française", "FRA");
+        assertTrue(h(marieActor, new Request.SaveCountry(FR, edit)).ok());
+        assertEquals("République française", data.definitions().country(FR).orElseThrow().displayName());
+        var gate = data.territory().equipment().register(null, BuiltinEquipmentTypes.GATE, OW, 10, 64, 10, UUID::randomUUID);
+        assertTrue(h(marieActor, new Request.ConfigureGate(gate.id(), Direction.ARRIVAL, UK, "", LaneMode.ALL)).ok());
+
+        // another country, creating or deleting countries, and naming administrators elsewhere: refused, nothing changes
+        long rev = data.territory().map().revision();
+        assertFalse(h(marieActor, new Request.ApplyEdits(rev, List.of(new Edit.Add(UK, OW, new Rect(500, 0, 599, 99))))).ok());
+        assertFalse(h(marieActor, new Request.SaveCountry(UK, country(UK, "Hijacked", "GBR"))).ok());
+        assertFalse(h(marieActor, new Request.SaveCountry("", country("borderlink_custom:z", "Z land", "ZZZ"))).ok());
+        assertFalse(h(marieActor, new Request.RemoveCountry(UK)).ok());
+        assertFalse(h(marieActor, new Request.AddAdmin(UK, marie)).ok());
+        assertEquals(rev, data.territory().map().revision());
+        assertEquals("United Kingdom", data.definitions().country(UK).orElseThrow().displayName());
+
+        // she can share her own country, and an ordinary player still gets nothing
+        UUID luc = UUID.randomUUID();
+        online.put(luc, "Luc");
+        assertTrue(h(marieActor, new Request.AddAdmin(FR, luc)).ok());
+        assertFalse(h(marieActor, new Request.AddAdmin(FR, luc)).ok(), "already an administrator");
+        assertFalse(h(marieActor, new Request.AddAdmin(FR, UUID.randomUUID())).ok(), "only a player the server can see may be named");
+        assertFalse(h(player, new Request.AddAdmin(FR, UUID.randomUUID())).ok());
+        assertTrue(h(marieActor, new Request.RemoveAdmin(FR, luc)).ok());
+        assertEquals(1, snap().countries().stream().filter(c -> c.id().equals(FR)).findFirst().orElseThrow().admins().size());
+    }
+
+    @Test
+    void anAdministratorOfNothingCannotOpenOrDoAnything() {
+        h(admin, new Request.AddCountry(FR));
+        assertFalse(player.any());
+        assertFalse(h(player, new Request.Refresh()).ok());
+        Actor visitor = new Actor(UUID.randomUUID(), "Visitor", false, java.util.Set.of(FR));
+        assertTrue(visitor.canAdminister(FR));
+        assertFalse(visitor.canAdminister(UK));
+    }
+
+    @Test
+    void customCountriesAreCreatedFromAFormWithAnIdTheServerChooses() {
+        var c = new Country("ignored:id", "Newland", "Newlander", "NWL", 20, true, EntryPolicy.open(), 0x336699, List.of("en", "de"),
+                new io.github.alexpitcher.borderlink.core.model.Flag(io.github.alexpitcher.borderlink.core.model.Flag.Pattern.HORIZONTAL, List.of(0x336699, 0xFFFFFF)));
+        assertTrue(h(admin, new Request.SaveCountry("", c)).ok());
+        var made = data.definitions().countries().values().stream().filter(x -> x.displayName().equals("Newland")).findFirst().orElseThrow();
+        assertEquals("borderlink_custom:newland", made.id(), "the id comes from the name, never from the client");
+        assertEquals(List.of("en", "de"), made.languages());
+        assertTrue(h(admin, new Request.SaveCountry("", c)).ok() == false, "the same name twice is refused");
+        var sameCode = new Country("x", "Otherland", "Other", "NWL", 20, true, EntryPolicy.open());
+        assertFalse(h(admin, new Request.SaveCountry("", sameCode)).ok(), "the same code twice is refused");
+        var rename = new Country(made.id(), "Newland II", "Newlander", "NWL", 20, true, EntryPolicy.open(), 0x336699, List.of("en"), made.flag());
+        long stamp = data.territory().stamp();
+        assertTrue(h(admin, new Request.SaveCountry(made.id(), rename)).ok());
+        assertEquals("Newland II", data.definitions().country(made.id()).orElseThrow().displayName());
+        assertTrue(data.territory().stamp() > stamp, "equipment is told to re-resolve");
+        assertFalse(h(admin, new Request.SaveCountry("borderlink_custom:nope", rename)).ok());
     }
 
     @Test
     void machinesWhoseBlockIsGoneAreForgottenButNeverOnTheWordOfAnUnloadedChunk() {
         var a = data.territory().equipment().register(null, BuiltinEquipmentTypes.KIOSK, OW, 1, 64, 1, UUID::randomUUID);
         var b = data.territory().equipment().register(null, BuiltinEquipmentTypes.KIOSK, OW, 2, 64, 2, UUID::randomUUID);
-        var s = DashboardService.snapshot(data, presets, OW, 0, 0, e -> !e.id().equals(a.id()));
+        var s = DashboardService.snapshot(data, presets, admin, OW, 0, 0, List.of(), e -> !e.id().equals(a.id()));
         assertEquals(1, s.equipment().size());
         assertEquals(b.id(), s.equipment().get(0).id());
         assertTrue(data.territory().equipment().get(a.id()).isEmpty());
@@ -160,7 +245,7 @@ class DashboardServiceTest {
         for (int i = 0; i < DashboardSnapshot.MAX_EQUIPMENT + 50; i++) {
             data.territory().equipment().register(null, BuiltinEquipmentTypes.KIOSK, OW, i * 10, 64, 0, UUID::randomUUID);
         }
-        var s = DashboardService.snapshot(data, presets, OW, 0, 0, e -> true);
+        var s = DashboardService.snapshot(data, presets, admin, OW, 0, 0, List.of(), e -> true);
         assertEquals(DashboardSnapshot.MAX_EQUIPMENT, s.equipment().size());
         assertTrue(s.equipmentTruncated());
         assertTrue(s.equipment().stream().anyMatch(e -> e.x() == 0), "the nearest is kept");
@@ -169,7 +254,7 @@ class DashboardServiceTest {
 
     @Test
     void theAuditTrailShowsRecentChangesWithWhoMadeThem() {
-        DashboardService.handle(data, presets, admin, new Request.AddCountry(FR), NOW);
+        h(admin, new Request.AddCountry(FR));
         var a = snap().audit();
         assertEquals(1, a.size());
         assertEquals("Admin", a.get(0).actor());

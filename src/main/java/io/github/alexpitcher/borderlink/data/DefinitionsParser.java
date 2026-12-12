@@ -161,12 +161,14 @@ public final class DefinitionsParser {
     static Checkpoint checkpoint(String id, JsonElement el, List<String> warnings) {
         JsonObject o = object(el, "root");
         checkSchema(o);
-        warnUnknown(o, Set.of("schema", "display_name", "from", "to", "eligible_nationalities", "accessible"), "checkpoints/" + id, warnings);
+        warnUnknown(o, Set.of("schema", "display_name", "from", "to", "authority", "eligible_nationalities", "accessible"), "checkpoints/" + id, warnings);
         String from = string(o, "from", null);
         String to = string(o, "to", null);
         requireId(from, "from");
         requireId(to, "to");
-        return new Checkpoint(id, string(o, "display_name", id), from, to,
+        String authority = string(o, "authority", to);   // default: the destination runs entry control
+        requireId(authority, "authority");
+        return new Checkpoint(id, string(o, "display_name", id), from, to, authority,
                 ids(o, "eligible_nationalities", "eligible_nationalities"), bool(o, "accessible", false));
     }
 

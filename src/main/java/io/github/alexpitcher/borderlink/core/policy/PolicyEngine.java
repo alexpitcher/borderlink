@@ -50,7 +50,13 @@ public final class PolicyEngine {
             return Decision.approve(doc.id(), doc.countryId());
         }
 
-        // --- CHAMBER stage: may this nationality enter the destination, with enough validity left? ---
+        // --- CHAMBER stage ---
+        // Departure clearance: the origin's authority only confirms a valid document and its holder (done above); whether
+        // the traveller may enter the destination is the destination's decision, taken at its own entry checkpoint.
+        if (checkpoint.get().clearance() == io.github.alexpitcher.borderlink.core.model.Clearance.DEPARTURE) {
+            return Decision.approve(doc.id(), doc.countryId());
+        }
+        // Entry clearance: may this nationality enter the destination, with enough validity left?
         Country destination = to.get();
         EntryPolicy entry = destination.entry();
         boolean ownNational = doc.countryId().equals(destination.id());

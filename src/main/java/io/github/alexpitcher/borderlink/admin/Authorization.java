@@ -14,7 +14,10 @@ public final class Authorization {
         return player.hasPermissions(BorderLinkConfig.adminPermissionLevel());
     }
 
+    /** The acting player with everything the server knows about what they may administer (operator status and country grants). */
     public static TerritoryService.Actor actor(ServerPlayer player) {
-        return new TerritoryService.Actor(player.getUUID(), player.getGameProfile().getName(), isAdmin(player));
+        var data = io.github.alexpitcher.borderlink.persist.BorderLinkData.get(player.getServer());
+        return new TerritoryService.Actor(player.getUUID(), player.getGameProfile().getName(), isAdmin(player),
+                data.territory().admins().countriesOf(player.getUUID()));
     }
 }

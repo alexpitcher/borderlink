@@ -24,8 +24,8 @@ public final class GateBindingPlanner {
         if (!currentCheckpoint.isEmpty() && !currentlyAuto) {
             return new Plan(a, currentCheckpoint, false);        // manual binding wins
         }
-        if (a instanceof Assignment.Border b) {
-            var defs = AutoCheckpoints.ensure(data.definitions(), gate.id(), b.from(), b.to(), width > 1);
+        if (a instanceof Assignment.Crossing c) {
+            var defs = AutoCheckpoints.ensure(data.definitions(), gate.id(), c, width > 1);
             if (defs != data.definitions()) data.setDefinitions(defs);
             return new Plan(a, AutoCheckpoints.idFor(gate.id()), true);
         }

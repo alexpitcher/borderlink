@@ -21,7 +21,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -52,7 +54,7 @@ public final class DashboardSessions {
 
     /** Right-click on the administration block. Non-admins are told, and nothing is opened. */
     public static void open(ServerPlayer player, BlockPos pos) {
-        if (!Authorization.isAdmin(player)) {
+        if (!Authorization.actor(player).any()) {
             player.displayClientMessage(Component.translatable("borderlink.dash.restricted"), true);
             return;
         }
@@ -80,7 +82,7 @@ public final class DashboardSessions {
             reply(player, Reply.fail("borderlink.dash.err.too_fast"));
             return;
         }
-        if (!Authorization.isAdmin(player)) { end(player, "borderlink.dash.err.unauthorized"); return; }
+        if (!Authorization.actor(player).any()) { end(player, "borderlink.dash.err.unauthorized"); return; }
         if (!level.dimension().equals(s.dimension()) || player.distanceToSqr(Vec3.atCenterOf(s.pos())) > MAX_DISTANCE * MAX_DISTANCE) {
             end(player, "borderlink.dash.err.too_far");
             return;
@@ -90,7 +92,8 @@ public final class DashboardSessions {
             return;
         }
         BorderLinkData data = BorderLinkData.get(player.getServer());
-        Reply reply = DashboardService.handle(data, BorderLinkServices.presets(), Authorization.actor(player), request, System.currentTimeMillis());
+        Reply reply = DashboardService.handle(data, BorderLinkServices.presets(), Authorization.actor(player), request, System.currentTimeMillis(),
+                id -> onlineName(player.getServer(), id));
         if (!reply.ok()) Init.LOGGER.debug("[BorderLink] dashboard request from {} refused: {}", player.getGameProfile().getName(), reply.key());
         reply(player, reply);
     }
@@ -107,8 +110,16 @@ public final class DashboardSessions {
     public static DashboardSnapshot snapshotFor(ServerPlayer player) {
         var server = player.getServer();
         BorderLinkData data = BorderLinkData.get(server);
-        return DashboardService.snapshot(data, BorderLinkServices.presets(), EquipmentSync.dimensionOf(player.serverLevel()),
-                player.blockPosition().getX(), player.blockPosition().getZ(), e -> blockStillThere(server, e));
+        List<DashboardSnapshot.PlayerInfo> online = new ArrayList<>();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) online.add(new DashboardSnapshot.PlayerInfo(p.getUUID(), p.getGameProfile().getName()));
+        return DashboardService.snapshot(data, BorderLinkServices.presets(), Authorization.actor(player), EquipmentSync.dimensionOf(player.serverLevel()),
+                player.blockPosition().getX(), player.blockPosition().getZ(), online, e -> blockStillThere(server, e));
+    }
+
+    /** Only players who are online right now can be named: the server, not the client, supplies the name that is stored. */
+    private static Optional<String> onlineName(net.minecraft.server.MinecraftServer server, UUID id) {
+        ServerPlayer p = server.getPlayerList().getPlayer(id);
+        return p == null ? Optional.empty() : Optional.of(p.getGameProfile().getName());
     }
 
     /** True unless the machine's chunk is loaded and the block that should be there is not. Never loads a chunk. */

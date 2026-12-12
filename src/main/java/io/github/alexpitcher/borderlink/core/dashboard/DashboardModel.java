@@ -6,6 +6,10 @@ import io.github.alexpitcher.borderlink.core.dashboard.DashboardSnapshot.Status;
 import io.github.alexpitcher.borderlink.core.territory.Edit;
 import io.github.alexpitcher.borderlink.core.territory.Rect;
 
+import io.github.alexpitcher.borderlink.core.model.Country;
+import io.github.alexpitcher.borderlink.core.territory.Direction;
+import io.github.alexpitcher.borderlink.core.territory.LaneMode;
+
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -28,6 +32,7 @@ public final class DashboardModel {
     private String dimension;
     private String search = "";
     private String selectAfterAdd;      // a preset just added: select the country when it arrives
+    private String selectNewCountryNamed;   // a custom country just created: select it when it arrives
     private boolean busy;
     private Request inFlight;
 
@@ -89,7 +94,7 @@ public final class DashboardModel {
     /** Machines only an admin can resolve, in every dimension (they are the one thing worth interrupting for). */
     public List<EquipmentInfo> needsDirection() {
         List<EquipmentInfo> out = new ArrayList<>();
-        for (EquipmentInfo e : snapshot.equipment()) if (e.status() == Status.NEEDS_DIRECTION) out.add(e);
+        for (EquipmentInfo e : snapshot.equipment()) if (e.status() == Status.NEEDS_DIRECTION || e.status() == Status.INVALID_SETTING) out.add(e);
         return out;
     }
 
@@ -187,9 +192,26 @@ public final class DashboardModel {
         return Optional.of(send(new Request.RemoveCountry(countryId)));
     }
 
-    public Optional<Request> resolveGate(java.util.UUID id, String from, String to) {
+    public Optional<Request> configureGate(java.util.UUID id, Direction direction, String foreign, String authority, LaneMode lane) {
         if (busy) return Optional.empty();
-        return Optional.of(send(new Request.ResolveGate(id, from, to)));
+        return Optional.of(send(new Request.ConfigureGate(id, direction, foreign, authority, lane)));
+    }
+
+    /** Create ({@code existingId} empty) or edit a country. */
+    public Optional<Request> saveCountry(String existingId, Country draft) {
+        if (busy) return Optional.empty();
+        if (existingId.isEmpty()) selectNewCountryNamed = draft.displayName();
+        return Optional.of(send(new Request.SaveCountry(existingId, draft)));
+    }
+
+    public Optional<Request> addAdmin(String countryId, java.util.UUID player) {
+        if (busy) return Optional.empty();
+        return Optional.of(send(new Request.AddAdmin(countryId, player)));
+    }
+
+    public Optional<Request> removeAdmin(String countryId, java.util.UUID player) {
+        if (busy) return Optional.empty();
+        return Optional.of(send(new Request.RemoveAdmin(countryId, player)));
     }
 
     public Optional<Request> clearGateChoice(java.util.UUID id) {
@@ -223,6 +245,10 @@ public final class DashboardModel {
         if (selectedRegion != null && draft.item(selectedRegion).isEmpty()) selectedRegion = null;
         if (selectAfterAdd != null && country(selectAfterAdd).isPresent()) selectedCountry = selectAfterAdd;
         selectAfterAdd = null;
+        if (selectNewCountryNamed != null && reply != null && reply.ok()) {
+            for (var c : s.countries()) if (c.name().equalsIgnoreCase(selectNewCountryNamed.trim())) selectedCountry = c.id();
+        }
+        selectNewCountryNamed = null;
         if (selectedCountry == null && !s.countries().isEmpty()) selectedCountry = s.countries().get(0).id();
 
         if (reply != null) {

@@ -14,16 +14,17 @@ public final class EquipmentHints {
     private EquipmentHints() {}
 
     public static Component forGate(Assignment a, Definitions defs) {
-        if (a instanceof Assignment.Border b) {
-            return Component.translatable("borderlink.hint.gate_registered", name(defs, b.from()), name(defs, b.to()));
+        if (a instanceof Assignment.Crossing c) {
+            return Component.translatable("borderlink.hint.gate_registered." + c.clearance().name().toLowerCase(java.util.Locale.ROOT),
+                    name(defs, c.origin()), name(defs, c.destination()), name(defs, c.authority()));
         }
         if (a instanceof Assignment.Home h) {
             return Component.translatable("borderlink.hint.kiosk_registered", name(defs, h.country()));
         }
         Assignment.Unassigned u = (Assignment.Unassigned) a;
         return switch (u.reason()) {
-            case NOT_A_BORDER -> Component.translatable("borderlink.hint.not_border", name(defs, u.knownCountry()));
-            case NEEDS_DIRECTION -> Component.translatable("borderlink.hint.needs_direction", name(defs, u.knownCountry()));
+            case NEEDS_DIRECTION -> Component.translatable("borderlink.hint.needs_direction", name(defs, u.location()));
+            case INVALID_SETTING -> Component.translatable("borderlink.hint.invalid_setting", name(defs, u.location()));
             case OUTSIDE_ANY_COUNTRY, UNKNOWN_TYPE -> Component.translatable("borderlink.hint.outside");
         };
     }

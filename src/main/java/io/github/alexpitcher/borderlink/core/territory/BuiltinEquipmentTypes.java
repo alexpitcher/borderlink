@@ -1,5 +1,7 @@
 package io.github.alexpitcher.borderlink.core.territory;
 
+import io.github.alexpitcher.borderlink.core.model.Clearance;
+
 import java.util.Optional;
 import java.util.function.Predicate;
 
@@ -11,29 +13,52 @@ public final class BuiltinEquipmentTypes {
 
     private BuiltinEquipmentTypes() {}
 
+    /** The country a gate stands in: the one at the gate block, else at either end of its lane. */
+    public static Optional<String> locationOf(TerritoryRegistry map, Equipment gate) {
+        Optional<String> here = map.countryAt(gate.dimension(), gate.x(), gate.z());
+        if (here.isPresent()) return here;
+        Optional<String> in = map.countryAt(gate.dimension(), gate.entryX(), gate.entryZ());
+        return in.isPresent() ? in : map.countryAt(gate.dimension(), gate.exitX(), gate.exitZ());
+    }
+
     /**
-     * A gate belongs to a border when the two ends of its lane are in different countries. The direction of travel is
-     * entry side to exit side. An admin override (set only to resolve a one-sided placement) takes precedence.
+     * A gate inherits its jurisdiction from where it stands: the country at the gate is its <em>location</em> and, unless an
+     * admin says a foreign authority runs it, its authority too. The admin only chooses the direction of travel and the
+     * foreign country at the other end. There is no border line through the building: a gate that stands wholly inside
+     * one country is the normal case.
+     *
+     * <p>The one inference the map can make alone is a lane whose two ends the admin has drawn into two different
+     * countries; then the crossing is exactly that, with the destination's entry control.
      */
     public static final EquipmentType GATE_TYPE = new EquipmentType() {
         @Override public String id() { return GATE; }
 
         @Override
         public Assignment assign(TerritoryRegistry map, Equipment gate, Predicate<String> countryExists) {
-            if (gate.hasOverride() && !gate.fromOverride().equals(gate.toOverride())
-                    && countryExists.test(gate.fromOverride()) && countryExists.test(gate.toOverride())) {
-                return new Assignment.Border(gate.fromOverride(), gate.toOverride(), true);
-            }
             Optional<String> in = map.countryAt(gate.dimension(), gate.entryX(), gate.entryZ());
             Optional<String> out = map.countryAt(gate.dimension(), gate.exitX(), gate.exitZ());
-            if (in.isPresent() && out.isPresent()) {
-                return in.get().equals(out.get())
-                        ? new Assignment.Unassigned(Assignment.Reason.NOT_A_BORDER, in.get(), true)
-                        : new Assignment.Border(in.get(), out.get(), false);
+            Optional<String> here = map.countryAt(gate.dimension(), gate.x(), gate.z());
+            GateSetting s = gate.setting();
+
+            if (s.isSet()) {
+                String location = locationOf(map, gate).orElse("");
+                if (location.isEmpty()) return new Assignment.Unassigned(Assignment.Reason.OUTSIDE_ANY_COUNTRY, "");
+                String authority = s.authority().isEmpty() ? location : s.authority();
+                boolean valid = countryExists.test(s.foreign()) && !s.foreign().equals(location) && countryExists.test(authority);
+                String origin = s.direction() == Direction.ARRIVAL ? s.foreign() : location;
+                String destination = s.direction() == Direction.ARRIVAL ? location : s.foreign();
+                if (!valid || !(authority.equals(origin) || authority.equals(destination))) {
+                    return new Assignment.Unassigned(Assignment.Reason.INVALID_SETTING, location);
+                }
+                Clearance clearance = authority.equals(destination) ? Clearance.ENTRY : Clearance.DEPARTURE;
+                return new Assignment.Crossing(location, authority, clearance, origin, destination, s.lane(), Assignment.Basis.ADMIN_SETTING);
             }
-            if (in.isPresent()) return new Assignment.Unassigned(Assignment.Reason.NEEDS_DIRECTION, in.get(), true);
-            if (out.isPresent()) return new Assignment.Unassigned(Assignment.Reason.NEEDS_DIRECTION, out.get(), false);
-            return new Assignment.Unassigned(Assignment.Reason.OUTSIDE_ANY_COUNTRY, "", true);
+            if (in.isPresent() && out.isPresent() && !in.get().equals(out.get())) {
+                return new Assignment.Crossing(in.get(), out.get(), Clearance.ENTRY, in.get(), out.get(), s.lane(), Assignment.Basis.STRADDLES_BOUNDARY);
+            }
+            Optional<String> location = locationOf(map, gate);
+            if (location.isPresent()) return new Assignment.Unassigned(Assignment.Reason.NEEDS_DIRECTION, location.get());
+            return new Assignment.Unassigned(Assignment.Reason.OUTSIDE_ANY_COUNTRY, "");
         }
     };
 
@@ -45,7 +70,7 @@ public final class BuiltinEquipmentTypes {
         public Assignment assign(TerritoryRegistry map, Equipment kiosk, Predicate<String> countryExists) {
             return map.countryAt(kiosk.dimension(), kiosk.x(), kiosk.z())
                     .<Assignment>map(Assignment.Home::new)
-                    .orElseGet(() -> new Assignment.Unassigned(Assignment.Reason.OUTSIDE_ANY_COUNTRY, "", true));
+                    .orElseGet(() -> new Assignment.Unassigned(Assignment.Reason.OUTSIDE_ANY_COUNTRY, ""));
         }
     };
 }

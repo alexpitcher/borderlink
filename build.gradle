@@ -41,6 +41,9 @@ minecraft {
             workingDirectory project.file('run')
             property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'info'
+            // Optional MTR is a production (SRG) jar; its mixin refmap must be translated for dev runs.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
 
             mods {
                 "${mod_id}" {
@@ -80,12 +83,34 @@ minecraft {
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
+// Minecraft Transit Railway (MIT) is an OPTIONAL integration: the mod runs without it. The integration code is compiled
+// against, and tested with, the exact release pinned here. The jar is fetched once into build/ and verified against its
+// published SHA-1 before it is used; it is never committed and never bundled into BorderLink's own jar.
+def mtrJar = layout.buildDirectory.file("mtr-lib/mtr-${mtr_version}.jar").get().asFile
+if (!mtrJar.exists()) {
+    mtrJar.parentFile.mkdirs()
+    println "Fetching Minecraft Transit Railway ${mtr_version} (${mtr_url})"
+    def tmp = new File(mtrJar.parentFile, "mtr-${mtr_version}.jar.part")
+    new URL(mtr_url).withInputStream { i -> tmp.withOutputStream { o -> o << i } }
+    def sha1 = java.security.MessageDigest.getInstance('SHA-1').digest(tmp.bytes).encodeHex().toString()
+    if (sha1 != mtr_sha1) {
+        tmp.delete()
+        throw new GradleException("Minecraft Transit Railway jar has SHA-1 ${sha1}, expected ${mtr_sha1}: refusing to use it")
+    }
+    tmp.renameTo(mtrJar)
+}
+
 repositories {
     // ForgeGradle adds the Forge maven and Maven Central automatically.
+    flatDir { dirs mtrJar.parentFile }
 }
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    // compileOnly: BorderLink's jar never contains MTR. runtimeOnly: dev runs, GameTests and the screenshot harness load the
+    // real MTR next to BorderLink, which is how the integration is verified.
+    compileOnly fg.deobf("local:mtr:${mtr_version}")
+    runtimeOnly fg.deobf("local:mtr:${mtr_version}")
 
     testImplementation platform("org.junit:junit-bom:${junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'

@@ -12,7 +12,11 @@ import io.github.alexpitcher.borderlink.core.model.Flag;
 import io.github.alexpitcher.borderlink.core.model.PassportRecord;
 import io.github.alexpitcher.borderlink.core.model.PassportStatus;
 import io.github.alexpitcher.borderlink.core.territory.AuditLog;
+import io.github.alexpitcher.borderlink.core.territory.CountryAdmins;
+import io.github.alexpitcher.borderlink.core.territory.Direction;
 import io.github.alexpitcher.borderlink.core.territory.Equipment;
+import io.github.alexpitcher.borderlink.core.territory.GateSetting;
+import io.github.alexpitcher.borderlink.core.territory.LaneMode;
 import io.github.alexpitcher.borderlink.core.territory.EquipmentRegistry;
 import io.github.alexpitcher.borderlink.core.territory.Rect;
 import io.github.alexpitcher.borderlink.core.territory.Region;
@@ -211,6 +215,7 @@ public final class DataNbt {
             t.putString("display_name", c.displayName());
             t.putString("from", c.fromCountryId());
             t.putString("to", c.toCountryId());
+            t.putString("authority", c.authorityCountryId());
             t.put("eligible", strings(c.eligibleNationalities()));
             t.putBoolean("accessible", c.accessible());
             list.add(t);
@@ -241,7 +246,7 @@ public final class DataNbt {
             CompoundTag t = pl.getCompound(i);
             try {
                 Checkpoint c = new Checkpoint(requireString(t, "id"), requireString(t, "display_name"), requireString(t, "from"),
-                        requireString(t, "to"), readStrings(t, "eligible"), t.getBoolean("accessible"));
+                        requireString(t, "to"), t.getString("authority"), readStrings(t, "eligible"), t.getBoolean("accessible"));
                 checkpoints.put(c.id(), c);
             } catch (RuntimeException e) {
                 problems.add("checkpoint #" + i + " skipped: " + e.getMessage());
@@ -299,10 +304,13 @@ public final class DataNbt {
             c.putInt("entry_z", e.entryZ());
             c.putInt("exit_x", e.exitX());
             c.putInt("exit_z", e.exitZ());
-            if (e.hasOverride()) {
-                c.putString("from", e.fromOverride());
-                c.putString("to", e.toOverride());
+            GateSetting gs = e.setting();
+            if (gs.isSet()) {
+                c.putString("direction", gs.direction().name());
+                c.putString("foreign", gs.foreign());
+                if (!gs.authority().isEmpty()) c.putString("authority", gs.authority());
             }
+            if (gs.lane() != LaneMode.ALL) c.putString("lane", gs.lane().name());
             equipment.add(c);
         }
         t.put("equipment", equipment);
@@ -316,6 +324,17 @@ public final class DataNbt {
             audit.add(c);
         }
         t.put("audit", audit);
+        ListTag admins = new ListTag();
+        for (String country : ts.admins().countries()) {
+            for (CountryAdmins.Admin a : ts.admins().of(country)) {
+                CompoundTag c = new CompoundTag();
+                c.putString("country", country);
+                c.put("player", NbtUtils.createUUID(a.id()));
+                c.putString("name", a.name());
+                admins.add(c);
+            }
+        }
+        t.put("admins", admins);
         return t;
     }
 
@@ -338,8 +357,10 @@ public final class DataNbt {
         for (int i = 0; i < el.size(); i++) {
             CompoundTag c = el.getCompound(i);
             try {
+                GateSetting setting = new GateSetting(c.contains("direction") ? Direction.valueOf(c.getString("direction")) : null,
+                        c.getString("foreign"), c.getString("authority"), c.contains("lane") ? LaneMode.valueOf(c.getString("lane")) : LaneMode.ALL);
                 equipment.restore(new Equipment(NbtUtils.loadUUID(require(c, "id")), requireString(c, "type"),
-                        requireString(c, "dimension"), c.getInt("x"), c.getInt("y"), c.getInt("z"), c.getString("from"), c.getString("to"),
+                        requireString(c, "dimension"), c.getInt("x"), c.getInt("y"), c.getInt("z"), setting,
                         c.contains("entry_x") ? c.getInt("entry_x") : c.getInt("x"), c.contains("entry_z") ? c.getInt("entry_z") : c.getInt("z"),
                         c.contains("exit_x") ? c.getInt("exit_x") : c.getInt("x"), c.contains("exit_z") ? c.getInt("exit_z") : c.getInt("z")));
             } catch (RuntimeException e) {
@@ -356,7 +377,17 @@ public final class DataNbt {
                 problems.add("audit entry #" + i + " skipped: " + e.getMessage());
             }
         }
-        return new TerritoryState(map, equipment, audit);
+        CountryAdmins admins = new CountryAdmins();
+        ListTag adl = t.getList("admins", Tag.TAG_COMPOUND);
+        for (int i = 0; i < adl.size(); i++) {
+            CompoundTag c = adl.getCompound(i);
+            try {
+                admins.restoreAdd(requireString(c, "country"), NbtUtils.loadUUID(require(c, "player")), c.getString("name"));
+            } catch (RuntimeException e) {
+                problems.add("administrator #" + i + " skipped: " + e.getMessage());
+            }
+        }
+        return new TerritoryState(map, equipment, audit, admins);
     }
 
     private static Tag require(CompoundTag t, String key) {

@@ -33,7 +33,7 @@ public final class EquipmentTypes {
     /** Assignment for any equipment, including equipment whose type is not installed (reported, never dropped). */
     public Assignment assign(TerritoryRegistry map, Equipment e, Predicate<String> countryExists) {
         EquipmentType t = types.get(e.type());
-        if (t == null) return new Assignment.Unassigned(Assignment.Reason.UNKNOWN_TYPE, "", true);
+        if (t == null) return new Assignment.Unassigned(Assignment.Reason.UNKNOWN_TYPE, "");
         return t.assign(map, e, countryExists);
     }
 }

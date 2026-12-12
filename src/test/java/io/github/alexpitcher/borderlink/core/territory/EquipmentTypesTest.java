@@ -2,6 +2,8 @@ package io.github.alexpitcher.borderlink.core.territory;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.alexpitcher.borderlink.core.model.Clearance;
+
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -28,46 +30,80 @@ class EquipmentTypesTest {
 
     private Assignment assign(Equipment e) { return types.assign(map(), e, EXISTS); }
 
-    @Test
-    void gateBetweenTwoCountriesIsABorderInTheDirectionOfTravel() {
-        assertEquals(new Assignment.Border("fr", "uk", false), assign(gate(95, 50, 104, 50)));
-        assertEquals(new Assignment.Border("uk", "fr", false), assign(gate(104, 50, 95, 50)));
+    private static Equipment configured(Equipment e, Direction d, String foreign, String authority, LaneMode lane) {
+        return e.withSetting(new GateSetting(d, foreign, authority, lane));
     }
 
     @Test
-    void gateInsideOneCountryIsNotABorder() {
-        var a = assign(gate(10, 50, 20, 50));
-        assertEquals(new Assignment.Unassigned(Assignment.Reason.NOT_A_BORDER, "fr", true), a);
-        assertFalse(a.assigned());
-        assertFalse(a.needsAdminChoice(), "nothing an admin could choose: the gate is simply in the wrong place");
+    void aGateStandingInOneCountryInheritsItsJurisdictionButNeedsADirection() {
+        Equipment inFrance = new Equipment(UUID.randomUUID(), BuiltinEquipmentTypes.GATE, OW, 15, 64, 50).withApproach(10, 50, 20, 50);
+        var a = assign(inFrance);
+        assertEquals(new Assignment.Unassigned(Assignment.Reason.NEEDS_DIRECTION, "fr"), a);
+        assertTrue(a.needsAdminChoice());
+    }
+
+    @Test
+    void anArrivalGateInsideFranceIsFrenchEntryControlFromTheChosenCountry() {
+        Equipment g = configured(new Equipment(UUID.randomUUID(), BuiltinEquipmentTypes.GATE, OW, 15, 64, 50), Direction.ARRIVAL, "uk", "", LaneMode.ALL);
+        var c = (Assignment.Crossing) assign(g);
+        assertEquals("fr", c.location());
+        assertEquals("fr", c.authority());
+        assertEquals(Clearance.ENTRY, c.clearance());
+        assertEquals("uk", c.origin());
+        assertEquals("fr", c.destination());
+        assertFalse(c.foreignControlled());
+    }
+
+    @Test
+    void aDepartureGateInsideTheSameStationIsFrenchDepartureControlToTheChosenCountry() {
+        Equipment g = configured(new Equipment(UUID.randomUUID(), BuiltinEquipmentTypes.GATE, OW, 16, 64, 50), Direction.DEPARTURE, "uk", "", LaneMode.ALL);
+        var c = (Assignment.Crossing) assign(g);
+        assertEquals("fr", c.location());
+        assertEquals("fr", c.authority());
+        assertEquals(Clearance.DEPARTURE, c.clearance());
+        assertEquals("fr", c.origin());
+        assertEquals("uk", c.destination());
+    }
+
+    @Test
+    void aForeignControlledGateStandsInOneCountryAndIsRunByTheOther() {
+        // British officers posted in a French station: stands in France, travellers going to the UK, UK entry control.
+        Equipment g = configured(new Equipment(UUID.randomUUID(), BuiltinEquipmentTypes.GATE, OW, 15, 64, 50), Direction.DEPARTURE, "uk", "uk", LaneMode.ALL);
+        var c = (Assignment.Crossing) assign(g);
+        assertEquals("fr", c.location());
+        assertEquals("uk", c.authority());
+        assertEquals(Clearance.ENTRY, c.clearance());
+        assertTrue(c.foreignControlled());
+        assertEquals("fr", c.origin());
+        assertEquals("uk", c.destination());
+    }
+
+    @Test
+    void aSettingThatNoLongerFitsDisablesTheGateInsteadOfGuessing() {
+        Equipment gone = configured(new Equipment(UUID.randomUUID(), BuiltinEquipmentTypes.GATE, OW, 15, 64, 50), Direction.ARRIVAL, "zz", "", LaneMode.ALL);
+        assertEquals(Assignment.Reason.INVALID_SETTING, ((Assignment.Unassigned) assign(gone)).reason());
+        Equipment same = configured(new Equipment(UUID.randomUUID(), BuiltinEquipmentTypes.GATE, OW, 15, 64, 50), Direction.ARRIVAL, "fr", "", LaneMode.ALL);
+        assertEquals(Assignment.Reason.INVALID_SETTING, ((Assignment.Unassigned) assign(same)).reason(), "the foreign country cannot be the country it stands in");
+        Equipment badAuthority = configured(new Equipment(UUID.randomUUID(), BuiltinEquipmentTypes.GATE, OW, 15, 64, 50), Direction.ARRIVAL, "uk", "de", LaneMode.ALL);
+        assertEquals(Assignment.Reason.INVALID_SETTING, ((Assignment.Unassigned) assign(badAuthority)).reason(), "the authority must be one end of the journey");
+    }
+
+    @Test
+    void aLaneWhoseTwoEndsAreInTwoCountriesIsACrossingTheMapCanInferAlone() {
+        var c = (Assignment.Crossing) assign(gate(95, 50, 104, 50));
+        assertEquals(Assignment.Basis.STRADDLES_BOUNDARY, c.basis());
+        assertEquals("fr", c.origin());
+        assertEquals("uk", c.destination());
+        assertEquals(Clearance.ENTRY, c.clearance());
+        var back = (Assignment.Crossing) assign(gate(104, 50, 95, 50));
+        assertEquals("uk", back.origin());
     }
 
     @Test
     void gateOutsideEverythingIsOutside() {
-        assertEquals(Assignment.Reason.OUTSIDE_ANY_COUNTRY, ((Assignment.Unassigned) assign(gate(500, 500, 510, 500))).reason());
-    }
-
-    @Test
-    void oneSidedGateNeedsADirectionAndSaysWhichSideItKnows() {
-        var entryKnown = (Assignment.Unassigned) assign(gate(95, 50, 300, 50));
-        assertTrue(entryKnown.knownIsEntrySide());
-        assertEquals("fr", entryKnown.knownCountry());
-        assertTrue(entryKnown.needsAdminChoice());
-        var exitKnown = (Assignment.Unassigned) assign(gate(300, 50, 104, 50));
-        assertFalse(exitKnown.knownIsEntrySide());
-        assertEquals("uk", exitKnown.knownCountry());
-    }
-
-    @Test
-    void anAdminOverrideResolvesAnAmbiguousGate() {
-        var a = assign(gate(95, 50, 300, 50).withOverride("fr", "de"));
-        assertEquals(new Assignment.Border("fr", "de", true), a);
-    }
-
-    @Test
-    void anOverrideNamingAMissingCountryOrTheSameCountryIsIgnored() {
-        assertTrue(assign(gate(95, 50, 300, 50).withOverride("fr", "zz")).needsAdminChoice());
-        assertTrue(assign(gate(95, 50, 300, 50).withOverride("fr", "fr")).needsAdminChoice());
+        Equipment far = new Equipment(UUID.randomUUID(), BuiltinEquipmentTypes.GATE, OW, 500, 64, 500);
+        assertEquals(Assignment.Reason.OUTSIDE_ANY_COUNTRY, ((Assignment.Unassigned) assign(far)).reason());
+        assertEquals(Assignment.Reason.OUTSIDE_ANY_COUNTRY, ((Assignment.Unassigned) assign(configured(far, Direction.ARRIVAL, "uk", "", LaneMode.ALL))).reason());
     }
 
     @Test
@@ -84,7 +120,7 @@ class EquipmentTypesTest {
         @Override public String id() { return "mymod:terminal"; }
         @Override public Assignment assign(TerritoryRegistry map, Equipment e, Predicate<String> exists) {
             return map.countryAt(e.dimension(), e.x(), e.z()).<Assignment>map(Assignment.Home::new)
-                    .orElse(new Assignment.Unassigned(Assignment.Reason.OUTSIDE_ANY_COUNTRY, "", true));
+                    .orElse(new Assignment.Unassigned(Assignment.Reason.OUTSIDE_ANY_COUNTRY, ""));
         }
     };
 

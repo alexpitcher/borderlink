@@ -10,7 +10,10 @@ import io.github.alexpitcher.borderlink.core.registry.CrossingLog;
 import io.github.alexpitcher.borderlink.core.registry.PassportRegistry;
 import io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes;
 import io.github.alexpitcher.borderlink.core.territory.Edit;
+import io.github.alexpitcher.borderlink.core.territory.Direction;
 import io.github.alexpitcher.borderlink.core.territory.Equipment;
+import io.github.alexpitcher.borderlink.core.territory.GateSetting;
+import io.github.alexpitcher.borderlink.core.territory.LaneMode;
 import io.github.alexpitcher.borderlink.core.territory.Rect;
 import io.github.alexpitcher.borderlink.core.territory.TerritoryState;
 import java.util.List;
@@ -42,9 +45,11 @@ class DataNbtTerritoryTest {
                 new Edit.Add("borderlink:uk", OW, new Rect(200, 0, 299, 99))), 0, id -> true);
         assertTrue(out.ok());
         UUID gateId = UUID.randomUUID();
-        ts.equipment().restore(new Equipment(gateId, BuiltinEquipmentTypes.GATE, OW, 5, 64, 6, "borderlink:france", "borderlink:uk").withApproach(1, 6, 9, 6));
+        ts.equipment().restore(new Equipment(gateId, BuiltinEquipmentTypes.GATE, OW, 5, 64, 6,
+                new GateSetting(Direction.DEPARTURE, "borderlink:uk", "borderlink:uk", LaneMode.NATIONALS), 1, 6, 9, 6));
         ts.equipment().restore(new Equipment(UUID.randomUUID(), BuiltinEquipmentTypes.KIOSK, OW, 7, 64, 8));
         UUID admin = UUID.randomUUID();
+        ts.admins().add("borderlink:france", admin, "Admin");
         ts.audit().restore(new io.github.alexpitcher.borderlink.core.territory.AuditLog.Entry(1_765_000_000_000L, admin, "Admin", "added r1"));
 
         DataNbt.Loaded l = DataNbt.read(write(defs(), ts));
@@ -56,13 +61,14 @@ class DataNbtTerritoryTest {
         assertEquals(out.added().get(0), l.territory().map().region("r1").orElseThrow());
         assertEquals("borderlink:france", l.territory().map().countryAt(OW, 10, 10).orElseThrow());
         Equipment gate = l.territory().equipment().get(gateId).orElseThrow();
-        assertTrue(gate.hasOverride());
-        assertEquals("borderlink:uk", gate.toOverride());
+        assertEquals(new GateSetting(Direction.DEPARTURE, "borderlink:uk", "borderlink:uk", LaneMode.NATIONALS), gate.setting());
         assertEquals(1, gate.entryX());
         assertEquals(9, gate.exitX());
         assertEquals(6, gate.exitZ());
         assertEquals(2, l.territory().equipment().size());
         assertEquals(admin, l.territory().audit().all().get(0).actor());
+        assertTrue(l.territory().admins().isAdmin("borderlink:france", admin), "country administrators survive a restart");
+        assertFalse(l.territory().admins().isAdmin("borderlink:uk", admin));
         Country fr = l.definitions().country("borderlink:france").orElseThrow();
         assertEquals(List.of("fr", "en"), fr.languages());
         assertEquals(0x0055A4, fr.colour());

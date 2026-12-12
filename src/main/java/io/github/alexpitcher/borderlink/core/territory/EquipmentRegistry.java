@@ -67,6 +67,15 @@ public final class EquipmentRegistry {
         return e;
     }
 
+    /**
+     * Something the assignments depend on changed outside this registry (a country was renamed, a lane rule changed):
+     * bump the version so every machine re-resolves its assignment the next time it is idle.
+     */
+    public void touch() {
+        version++;
+        changeListener.run();
+    }
+
     public void update(Equipment e) {
         if (e.equals(byId.get(e.id()))) return;
         byId.put(e.id(), e);

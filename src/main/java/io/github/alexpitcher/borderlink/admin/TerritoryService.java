@@ -5,8 +5,11 @@ import io.github.alexpitcher.borderlink.core.model.Country;
 import io.github.alexpitcher.borderlink.core.preset.CountryPreset;
 import io.github.alexpitcher.borderlink.core.preset.PresetCatalog;
 import io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes;
+import io.github.alexpitcher.borderlink.core.territory.Direction;
 import io.github.alexpitcher.borderlink.core.territory.Edit;
 import io.github.alexpitcher.borderlink.core.territory.Equipment;
+import io.github.alexpitcher.borderlink.core.territory.GateSetting;
+import io.github.alexpitcher.borderlink.core.territory.LaneMode;
 import io.github.alexpitcher.borderlink.core.territory.Region;
 import io.github.alexpitcher.borderlink.core.territory.Rejection;
 import io.github.alexpitcher.borderlink.core.territory.TerritoryRegistry;
@@ -24,11 +27,27 @@ import java.util.UUID;
  */
 public final class TerritoryService {
 
-    /** The administrator making a request. {@code authorized} is decided by the server, never read from a packet. */
-    public record Actor(UUID id, String name, boolean authorized) {}
+    /**
+     * The administrator making a request. Both fields are decided by the server from the live player and the stored grants,
+     * never read from a packet.
+     *
+     * @param authorized a server operator: may do everything, including creating and deleting countries
+     * @param countries  the countries this player administers (ignored for operators)
+     */
+    public record Actor(UUID id, String name, boolean authorized, java.util.Set<String> countries) {
+        public Actor { countries = java.util.Set.copyOf(countries); }
+
+        public Actor(UUID id, String name, boolean authorized) { this(id, name, authorized, java.util.Set.of()); }
+
+        public boolean canAdminister(String countryId) { return authorized || countries.contains(countryId); }
+
+        /** May open the dashboard at all. */
+        public boolean any() { return authorized || !countries.isEmpty(); }
+    }
 
     public enum Failure {
         UNAUTHORIZED, UNKNOWN_PRESET, COUNTRY_EXISTS, UNKNOWN_COUNTRY, COUNTRY_IN_USE, UNKNOWN_EQUIPMENT, BAD_CHOICE,
+        BAD_COUNTRY, NAME_TAKEN, CODE_TAKEN, TOO_MANY_ADMINS, ALREADY_ADMIN, NOT_ADMIN, UNKNOWN_PLAYER,
         /** The territory edit itself was refused; see {@link Result#rejection()}. */
         TERRITORY
     }
@@ -45,8 +64,15 @@ public final class TerritoryService {
     // ------------------------------------------------------------------ territory
 
     public static Result applyEdits(BorderLinkData data, Actor actor, long expectedRevision, List<Edit> edits, long nowMillisUtc) {
-        if (!actor.authorized()) return Result.fail(Failure.UNAUTHORIZED, actor.name());
+        if (!actor.any()) return Result.fail(Failure.UNAUTHORIZED, actor.name());
         var map = data.territory().map();
+        for (Edit edit : edits) {
+            String country = edit instanceof Edit.Add a ? a.countryId()
+                    : edit instanceof Edit.Reshape r ? map.region(r.regionId()).map(Region::countryId).orElse("")
+                    : edit instanceof Edit.Remove r ? map.region(r.regionId()).map(Region::countryId).orElse("")
+                    : "";
+            if (!country.isEmpty() && !actor.canAdminister(country)) return Result.fail(Failure.UNAUTHORIZED, country);
+        }
         var outcome = map.applyBatch(edits, expectedRevision, id -> data.definitions().country(id).isPresent());
         if (!outcome.ok()) return Result.territory(outcome.rejection(), outcome.detail());
         data.setDirty();
@@ -64,9 +90,62 @@ public final class TerritoryService {
         if (preset == null) return Result.fail(Failure.UNKNOWN_PRESET, presetId);
         Country c = preset.country();
         if (data.definitions().country(c.id()).isPresent()) return Result.fail(Failure.COUNTRY_EXISTS, c.id());
+        Result clash = uniqueness(data, c, c.id());
+        if (!clash.ok()) return clash;
         data.setDefinitions(data.definitions().withCountry(c));
+        data.territory().equipment().touch();
         audit(data, actor, nowMillisUtc, "added country " + c.displayName() + " (" + c.id() + ") from preset");
         return Result.success();
+    }
+
+    /**
+     * Create a country from scratch ({@code existingId} empty; operators only) or change an existing one (operators and that
+     * country's own administrators). The id of a new country is chosen here, from its name; an existing id never changes.
+     * Equipment already standing in the country notices the change and re-resolves its assignment, language and look.
+     */
+    public static Result saveCountry(BorderLinkData data, Actor actor, String existingId, Country draft, long nowMillisUtc) {
+        boolean creating = existingId == null || existingId.isEmpty();
+        if (creating ? !actor.authorized() : !actor.canAdminister(existingId)) return Result.fail(Failure.UNAUTHORIZED, actor.name());
+        Country before = creating ? null : data.definitions().country(existingId).orElse(null);
+        if (!creating && before == null) return Result.fail(Failure.UNKNOWN_COUNTRY, existingId);
+        String id = creating ? freshId(data, draft.displayName()) : existingId;
+        Country c;
+        try {
+            c = new Country(id, draft.displayName().trim(), draft.demonym().trim(), draft.code(), draft.passportValidityDays(),
+                    draft.selfServiceIssuance(), draft.entry(), draft.colour(), draft.languages(), draft.flag());
+        } catch (IllegalArgumentException e) {
+            return Result.fail(Failure.BAD_COUNTRY, e.getMessage());
+        }
+        Result clash = uniqueness(data, c, id);
+        if (!clash.ok()) return clash;
+        if (c.equals(before)) return Result.success();
+        data.setDefinitions(data.definitions().withCountry(c));
+        data.territory().equipment().touch();
+        audit(data, actor, nowMillisUtc, (creating ? "created country " : "changed country ") + c.displayName() + " (" + c.id() + ")");
+        return Result.success();
+    }
+
+    /** Names and codes identify countries to people (passport serials start with the code): no two may match. */
+    private static Result uniqueness(BorderLinkData data, Country c, String ownId) {
+        for (Country o : data.definitions().countries().values()) {
+            if (o.id().equals(ownId)) continue;
+            if (o.displayName().equalsIgnoreCase(c.displayName())) return Result.fail(Failure.NAME_TAKEN, o.displayName());
+            if (o.code().equals(c.code())) return Result.fail(Failure.CODE_TAKEN, o.code());
+        }
+        return Result.success();
+    }
+
+    private static String freshId(BorderLinkData data, String name) {
+        StringBuilder slug = new StringBuilder();
+        for (char ch : name.toLowerCase(java.util.Locale.ROOT).toCharArray()) {
+            if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')) slug.append(ch);
+            else if (slug.length() > 0 && slug.charAt(slug.length() - 1) != '_') slug.append('_');
+        }
+        String base = slug.length() == 0 ? "country" : slug.toString().replaceAll("_+$", "");
+        if (base.length() > 40) base = base.substring(0, 40);
+        String id = "borderlink_custom:" + base;
+        for (int n = 2; data.definitions().country(id).isPresent(); n++) id = "borderlink_custom:" + base + "_" + n;
+        return id;
     }
 
     /**
@@ -87,6 +166,8 @@ public final class TerritoryService {
         for (String id : auto) defs = defs.withoutCheckpoint(id);
         data.setDefinitions(defs);
         int regions = data.territory().map().removeCountry(countryId).size();
+        data.territory().admins().removeCountry(countryId);
+        data.territory().equipment().touch();
         data.setDirty();
         audit(data, actor, nowMillisUtc, "removed country " + c.displayName() + " (" + countryId + ") and " + regions + " region(s)");
         return Result.success();
@@ -104,32 +185,71 @@ public final class TerritoryService {
         return java.util.Optional.empty();
     }
 
-    // ------------------------------------------------------------------ equipment
+    // ------------------------------------------------------------------ country administrators
 
-    /**
-     * Say which country is on the other side of a gate whose placement left it ambiguous (the one case the system prompts
-     * for). {@code from -> to} is the direction of travel through the gate.
-     */
-    public static Result resolveGate(BorderLinkData data, Actor actor, UUID equipmentId, String from, String to, long nowMillisUtc) {
-        if (!actor.authorized()) return Result.fail(Failure.UNAUTHORIZED, actor.name());
-        Equipment e = data.territory().equipment().get(equipmentId).orElse(null);
-        if (e == null || !e.type().equals(BuiltinEquipmentTypes.GATE)) return Result.fail(Failure.UNKNOWN_EQUIPMENT, String.valueOf(equipmentId));
-        Country f = data.definitions().country(from).orElse(null);
-        Country t = data.definitions().country(to).orElse(null);
-        if (f == null || t == null || from.equals(to)) return Result.fail(Failure.BAD_CHOICE, from + " -> " + to);
-        data.territory().equipment().update(e.withOverride(from, to));
-        audit(data, actor, nowMillisUtc, "set gate " + shortId(e.id()) + " at " + e.x() + "," + e.y() + "," + e.z() + " to " + f.displayName() + " → " + t.displayName());
+    /** Name a player as an administrator of a country (operators, and the country's own administrators, may). */
+    public static Result addAdmin(BorderLinkData data, Actor actor, String countryId, UUID player, String playerName, long nowMillisUtc) {
+        Country c = data.definitions().country(countryId).orElse(null);
+        if (c == null) return Result.fail(Failure.UNKNOWN_COUNTRY, countryId);
+        if (!actor.canAdminister(countryId)) return Result.fail(Failure.UNAUTHORIZED, actor.name());
+        if (playerName == null || playerName.isBlank()) return Result.fail(Failure.UNKNOWN_PLAYER, String.valueOf(player));
+        var admins = data.territory().admins();
+        if (admins.isAdmin(countryId, player)) return Result.fail(Failure.ALREADY_ADMIN, playerName);
+        if (!admins.add(countryId, player, playerName)) return Result.fail(Failure.TOO_MANY_ADMINS, countryId);
+        audit(data, actor, nowMillisUtc, "named " + playerName + " an administrator of " + c.displayName());
         return Result.success();
     }
 
-    /** Forget an admin's choice for a gate (it reverts to what the map says). */
+    public static Result removeAdmin(BorderLinkData data, Actor actor, String countryId, UUID player, long nowMillisUtc) {
+        Country c = data.definitions().country(countryId).orElse(null);
+        if (c == null) return Result.fail(Failure.UNKNOWN_COUNTRY, countryId);
+        if (!actor.canAdminister(countryId)) return Result.fail(Failure.UNAUTHORIZED, actor.name());
+        String name = data.territory().admins().of(countryId).stream().filter(a -> a.id().equals(player)).map(a -> a.name()).findFirst().orElse(null);
+        if (name == null) return Result.fail(Failure.NOT_ADMIN, String.valueOf(player));
+        data.territory().admins().remove(countryId, player);
+        audit(data, actor, nowMillisUtc, "removed " + name + " as an administrator of " + c.displayName());
+        return Result.success();
+    }
+
+    // ------------------------------------------------------------------ equipment
+
+    /**
+     * Set up a gate. The gate already knows which country it stands in (the map says so) and inherits its jurisdiction; the
+     * administrator only says which way travellers go and which foreign country is at the other end, plus the optional
+     * foreign authority and lane rule. Requires administering the country the gate stands in.
+     */
+    public static Result configureGate(BorderLinkData data, Actor actor, UUID equipmentId, Direction direction, String foreign,
+                                       String authority, LaneMode lane, long nowMillisUtc) {
+        Equipment e = data.territory().equipment().get(equipmentId).orElse(null);
+        if (e == null || !e.type().equals(BuiltinEquipmentTypes.GATE)) return Result.fail(Failure.UNKNOWN_EQUIPMENT, String.valueOf(equipmentId));
+        var map = data.territory().map();
+        String location = BuiltinEquipmentTypes.locationOf(map, e).orElse("");
+        if (location.isEmpty()) return Result.fail(Failure.BAD_CHOICE, "outside");
+        if (!actor.canAdminister(location)) return Result.fail(Failure.UNAUTHORIZED, actor.name());
+        Country foreignCountry = data.definitions().country(foreign).orElse(null);
+        String auth = authority == null || authority.equals(location) ? "" : authority;
+        if (direction == null || lane == null || foreignCountry == null || foreign.equals(location)
+                || (!auth.isEmpty() && !auth.equals(foreign))) {
+            return Result.fail(Failure.BAD_CHOICE, direction + " " + foreign);
+        }
+        Country loc = data.definitions().country(location).orElse(null);
+        if (loc == null) return Result.fail(Failure.UNKNOWN_COUNTRY, location);
+        data.territory().equipment().update(e.withSetting(new GateSetting(direction, foreign, auth, lane)));
+        audit(data, actor, nowMillisUtc, "set gate " + shortId(e.id()) + " at " + e.x() + "," + e.y() + "," + e.z() + " in " + loc.displayName() + ": "
+                + (direction == Direction.ARRIVAL ? "arrivals from " : "departures to ") + foreignCountry.displayName()
+                + (auth.isEmpty() ? "" : ", run by " + foreignCountry.displayName()) + (lane == LaneMode.ALL ? "" : ", lane " + lane.name().toLowerCase(java.util.Locale.ROOT)));
+        return Result.success();
+    }
+
+    /** Forget an admin's choices for a gate (it reverts to what the map says). */
     public static Result clearGateChoice(BorderLinkData data, Actor actor, UUID equipmentId, long nowMillisUtc) {
-        if (!actor.authorized()) return Result.fail(Failure.UNAUTHORIZED, actor.name());
         Equipment e = data.territory().equipment().get(equipmentId).orElse(null);
         if (e == null) return Result.fail(Failure.UNKNOWN_EQUIPMENT, String.valueOf(equipmentId));
-        if (!e.hasOverride()) return Result.success();
-        data.territory().equipment().update(e.withOverride("", ""));
-        audit(data, actor, nowMillisUtc, "cleared the manual direction of gate " + shortId(e.id()));
+        String location = BuiltinEquipmentTypes.locationOf(data.territory().map(), e).orElse("");
+        if (!(location.isEmpty() ? actor.authorized() : actor.canAdminister(location))) return Result.fail(Failure.UNAUTHORIZED, actor.name());
+        if (e.setting().equals(GateSetting.NONE)) return Result.success();
+        data.territory().equipment().update(e.withSetting(GateSetting.NONE));
+        audit(data, actor, nowMillisUtc, "cleared the settings of gate " + shortId(e.id()));
         return Result.success();
     }
 

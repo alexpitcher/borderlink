@@ -15,14 +15,17 @@ class DashboardModelTest {
 
     private static final String OW = "minecraft:overworld", NETHER = "minecraft:the_nether";
 
+    private static final DashboardSnapshot.Viewer VIEWER = new DashboardSnapshot.Viewer(true, java.util.Set.of());
+
     private static CountryInfo country(String id, String name, String code) {
-        return new CountryInfo(id, name, code, 0x336699, List.of("en"), Flag.solid(0x336699), 0, 0, 0, true, "");
+        return new CountryInfo(new io.github.alexpitcher.borderlink.core.model.Country(id, name, name + "n", code, 30, true,
+                io.github.alexpitcher.borderlink.core.model.EntryPolicy.open(), 0x336699, List.of("en"), Flag.solid(0x336699)), 0, 0, 0, true, "", List.of());
     }
 
     private static DashboardSnapshot snap(long rev, List<Region> regions, List<EquipmentInfo> eq) {
-        return new DashboardSnapshot(rev, OW, 0, 0,
+        return new DashboardSnapshot(rev, OW, 0, 0, VIEWER,
                 List.of(country("a:fr", "France", "FRA"), country("a:uk", "United Kingdom", "GBR"), country("a:de", "Germany", "DEU")),
-                List.of(), regions, eq, false, List.of());
+                List.of(), regions, eq, false, List.of(), List.of());
     }
 
     private static DashboardModel model() { return new DashboardModel(snap(5, List.of(new Region("r1", "a:fr", OW, new Rect(0, 0, 49, 49))), List.of())); }
@@ -136,7 +139,7 @@ class DashboardModelTest {
     void addingACountrySelectsItWhenItArrives() {
         DashboardModel m = model();
         assertTrue(m.addCountry("a:es").isPresent());
-        var withSpain = new DashboardSnapshot(5, OW, 0, 0, List.of(country("a:fr", "France", "FRA"), country("a:es", "Spain", "ESP")), List.of(), List.of(new Region("r1", "a:fr", OW, new Rect(0, 0, 49, 49))), List.of(), false, List.of());
+        var withSpain = new DashboardSnapshot(5, OW, 0, 0, VIEWER, List.of(country("a:fr", "France", "FRA"), country("a:es", "Spain", "ESP")), List.of(), List.of(new Region("r1", "a:fr", OW, new Rect(0, 0, 49, 49))), List.of(), false, List.of(), List.of());
         m.onSnapshot(withSpain, Reply.ok("borderlink.dash.ok.country_added", "Spain"));
         assertEquals("a:es", m.selectedCountryId().orElseThrow());
     }
@@ -146,14 +149,14 @@ class DashboardModelTest {
         DashboardModel m = model();
         m.selectCountry("a:uk");
         m.removeCountry("a:uk");
-        m.onSnapshot(new DashboardSnapshot(6, OW, 0, 0, List.of(country("a:fr", "France", "FRA")), List.of(), List.of(), List.of(), false, List.of()), Reply.ok("borderlink.dash.ok.country_removed", "UK"));
+        m.onSnapshot(new DashboardSnapshot(6, OW, 0, 0, VIEWER, List.of(country("a:fr", "France", "FRA")), List.of(), List.of(), List.of(), false, List.of(), List.of()), Reply.ok("borderlink.dash.ok.country_removed", "UK"));
         assertEquals("a:fr", m.selectedCountryId().orElseThrow());
     }
 
     @Test
     void gatesNeedingADirectionAreFoundInEveryDimension() {
-        var gate = new EquipmentInfo(UUID.randomUUID(), "borderlink:gate", NETHER, 1, 2, 3, Status.NEEDS_DIRECTION, "a:fr", "", false);
-        var ok = new EquipmentInfo(UUID.randomUUID(), "borderlink:gate", OW, 1, 2, 3, Status.BORDER, "a:fr", "a:uk", false);
+        var gate = new EquipmentInfo(UUID.randomUUID(), "borderlink:gate", NETHER, 1, 2, 3, Status.NEEDS_DIRECTION, "a:fr", "", "", "", io.github.alexpitcher.borderlink.core.model.Clearance.ENTRY, io.github.alexpitcher.borderlink.core.territory.GateSetting.NONE, false);
+        var ok = new EquipmentInfo(UUID.randomUUID(), "borderlink:gate", OW, 1, 2, 3, Status.CROSSING, "a:fr", "a:fr", "a:uk", "a:fr", io.github.alexpitcher.borderlink.core.model.Clearance.ENTRY, io.github.alexpitcher.borderlink.core.territory.GateSetting.NONE, false);
         DashboardModel m = new DashboardModel(snap(5, List.of(), List.of(gate, ok)));
         assertEquals(List.of(gate), m.needsDirection());
         assertEquals(List.of(ok), m.equipmentHere());

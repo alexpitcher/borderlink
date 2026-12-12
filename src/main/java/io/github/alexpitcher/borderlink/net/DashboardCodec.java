@@ -4,7 +4,14 @@ import io.github.alexpitcher.borderlink.core.dashboard.DashboardSnapshot;
 import io.github.alexpitcher.borderlink.core.dashboard.DashboardSnapshot.*;
 import io.github.alexpitcher.borderlink.core.dashboard.Reply;
 import io.github.alexpitcher.borderlink.core.dashboard.Request;
+import io.github.alexpitcher.borderlink.core.model.Clearance;
+import io.github.alexpitcher.borderlink.core.model.Country;
+import io.github.alexpitcher.borderlink.core.model.EntryPolicy;
 import io.github.alexpitcher.borderlink.core.model.Flag;
+import io.github.alexpitcher.borderlink.core.territory.CountryAdmins;
+import io.github.alexpitcher.borderlink.core.territory.Direction;
+import io.github.alexpitcher.borderlink.core.territory.GateSetting;
+import io.github.alexpitcher.borderlink.core.territory.LaneMode;
 import io.github.alexpitcher.borderlink.core.territory.Edit;
 import io.github.alexpitcher.borderlink.core.territory.Rect;
 import io.github.alexpitcher.borderlink.core.territory.Region;
@@ -42,11 +49,25 @@ public final class DashboardCodec {
         } else if (r instanceof Request.RemoveCountry a) {
             b.writeByte(3);
             b.writeUtf(a.countryId(), ID);
-        } else if (r instanceof Request.ResolveGate g) {
+        } else if (r instanceof Request.SaveCountry c) {
             b.writeByte(4);
+            b.writeUtf(c.countryId(), ID);
+            writeCountry(b, c.draft());
+        } else if (r instanceof Request.AddAdmin a) {
+            b.writeByte(7);
+            b.writeUtf(a.countryId(), ID);
+            b.writeUUID(a.player());
+        } else if (r instanceof Request.RemoveAdmin a) {
+            b.writeByte(8);
+            b.writeUtf(a.countryId(), ID);
+            b.writeUUID(a.player());
+        } else if (r instanceof Request.ConfigureGate g) {
+            b.writeByte(9);
             b.writeUUID(g.equipmentId());
-            b.writeUtf(g.from(), ID);
-            b.writeUtf(g.to(), ID);
+            b.writeEnum(g.direction());
+            b.writeUtf(g.foreign(), ID);
+            b.writeUtf(g.authority(), ID);
+            b.writeEnum(g.lane());
         } else if (r instanceof Request.ClearGateChoice g) {
             b.writeByte(5);
             b.writeUUID(g.equipmentId());
@@ -70,7 +91,10 @@ public final class DashboardCodec {
             }
             case 2: return new Request.AddCountry(b.readUtf(ID));
             case 3: return new Request.RemoveCountry(b.readUtf(ID));
-            case 4: return new Request.ResolveGate(b.readUUID(), b.readUtf(ID), b.readUtf(ID));
+            case 4: return new Request.SaveCountry(b.readUtf(ID), readCountry(b));
+            case 7: return new Request.AddAdmin(b.readUtf(ID), b.readUUID());
+            case 8: return new Request.RemoveAdmin(b.readUtf(ID), b.readUUID());
+            case 9: return new Request.ConfigureGate(b.readUUID(), b.readEnum(Direction.class), b.readUtf(ID), b.readUtf(ID), b.readEnum(LaneMode.class));
             case 5: return new Request.ClearGateChoice(b.readUUID());
             case 6: return new Request.Close();
             default: throw new IllegalArgumentException("unknown request kind " + kind);
@@ -140,17 +164,18 @@ public final class DashboardCodec {
         b.writeUtf(s.dimension(), ID);
         b.writeInt(s.playerX());
         b.writeInt(s.playerZ());
+        b.writeBoolean(s.viewer().global());
+        writeStrings(b, s.viewer().countries());
         b.writeVarInt(s.countries().size());
         for (CountryInfo c : s.countries()) {
-            b.writeUtf(c.id(), ID); b.writeUtf(c.name(), NAME); b.writeUtf(c.code(), 8);
-            b.writeInt(c.colour()); writeLanguages(b, c.languages()); writeFlag(b, c.flag());
+            writeCountry(b, c.country());
             b.writeVarInt(c.regions()); b.writeVarInt(c.equipment()); b.writeVarInt(c.passports());
             b.writeBoolean(c.removable()); b.writeUtf(c.removeBlock(), 32);
+            writePlayers(b, c.admins());
         }
         b.writeVarInt(s.presets().size());
         for (PresetInfo p : s.presets()) {
-            b.writeUtf(p.id(), ID); b.writeUtf(p.name(), NAME); b.writeUtf(p.code(), 8);
-            b.writeInt(p.colour()); writeLanguages(b, p.languages()); writeFlag(b, p.flag());
+            writeCountry(b, p.country());
             b.writeUtf(p.source(), NAME); b.writeBoolean(p.added());
         }
         b.writeVarInt(s.regions().size());
@@ -161,9 +186,12 @@ public final class DashboardCodec {
         for (EquipmentInfo e : s.equipment()) {
             b.writeUUID(e.id()); b.writeUtf(e.type(), ID); b.writeUtf(e.dimension(), ID);
             b.writeInt(e.x()); b.writeInt(e.y()); b.writeInt(e.z());
-            b.writeEnum(e.status()); b.writeUtf(e.from(), ID); b.writeUtf(e.to(), ID); b.writeBoolean(e.byChoice());
+            b.writeEnum(e.status()); b.writeUtf(e.location(), ID); b.writeUtf(e.authority(), ID);
+            b.writeUtf(e.origin(), ID); b.writeUtf(e.destination(), ID); b.writeEnum(e.clearance());
+            writeSetting(b, e.setting()); b.writeBoolean(e.byChoice());
         }
         b.writeBoolean(s.equipmentTruncated());
+        writePlayers(b, s.players());
         b.writeVarInt(s.audit().size());
         for (AuditInfo a : s.audit()) {
             b.writeLong(a.epochMillisUtc()); b.writeUtf(a.actor(), NAME);
@@ -175,17 +203,16 @@ public final class DashboardCodec {
         long revision = b.readLong();
         String dimension = b.readUtf(ID);
         int px = b.readInt(), pz = b.readInt();
+        boolean global = b.readBoolean();
+        var viewer = new Viewer(global, new java.util.LinkedHashSet<>(readStrings(b, DashboardSnapshot.MAX_COUNTRIES)));
         int nc = count(b, DashboardSnapshot.MAX_COUNTRIES);
         List<CountryInfo> countries = new ArrayList<>(nc);
         for (int i = 0; i < nc; i++) {
-            countries.add(new CountryInfo(b.readUtf(ID), b.readUtf(NAME), b.readUtf(8), b.readInt(), readLanguages(b), readFlag(b),
-                    b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readUtf(32)));
+            countries.add(new CountryInfo(readCountry(b), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readUtf(32), readPlayers(b, CountryAdmins.MAX_PER_COUNTRY)));
         }
         int np = count(b, DashboardSnapshot.MAX_PRESETS);
         List<PresetInfo> presets = new ArrayList<>(np);
-        for (int i = 0; i < np; i++) {
-            presets.add(new PresetInfo(b.readUtf(ID), b.readUtf(NAME), b.readUtf(8), b.readInt(), readLanguages(b), readFlag(b), b.readUtf(NAME), b.readBoolean()));
-        }
+        for (int i = 0; i < np; i++) presets.add(new PresetInfo(readCountry(b), b.readUtf(NAME), b.readBoolean()));
         int nr = count(b, TerritoryRegistry.MAX_REGIONS);
         List<Region> regions = new ArrayList<>(nr);
         for (int i = 0; i < nr; i++) regions.add(new Region(b.readUtf(ID), b.readUtf(ID), b.readUtf(ID), readRect(b)));
@@ -193,13 +220,75 @@ public final class DashboardCodec {
         List<EquipmentInfo> equipment = new ArrayList<>(ne);
         for (int i = 0; i < ne; i++) {
             equipment.add(new EquipmentInfo(b.readUUID(), b.readUtf(ID), b.readUtf(ID), b.readInt(), b.readInt(), b.readInt(),
-                    b.readEnum(Status.class), b.readUtf(ID), b.readUtf(ID), b.readBoolean()));
+                    b.readEnum(Status.class), b.readUtf(ID), b.readUtf(ID), b.readUtf(ID), b.readUtf(ID), b.readEnum(Clearance.class),
+                    readSetting(b), b.readBoolean()));
         }
         boolean truncated = b.readBoolean();
+        List<PlayerInfo> players = readPlayers(b, DashboardSnapshot.MAX_PLAYERS);
         int na = count(b, DashboardSnapshot.MAX_AUDIT);
         List<AuditInfo> audit = new ArrayList<>(na);
         for (int i = 0; i < na; i++) audit.add(new AuditInfo(b.readLong(), b.readUtf(NAME), b.readUtf(TEXT)));
-        return new DashboardSnapshot(revision, dimension, px, pz, countries, presets, regions, equipment, truncated, audit);
+        return new DashboardSnapshot(revision, dimension, px, pz, viewer, countries, presets, regions, equipment, truncated, players, audit);
+    }
+
+    // ------------------------------------------------------------------ shared pieces
+
+    static void writeCountry(FriendlyByteBuf b, Country c) {
+        b.writeUtf(c.id(), ID); b.writeUtf(c.displayName(), NAME); b.writeUtf(c.demonym(), NAME); b.writeUtf(c.code(), 8);
+        b.writeVarInt(c.passportValidityDays()); b.writeBoolean(c.selfServiceIssuance());
+        EntryPolicy e = c.entry();
+        b.writeEnum(e.mode()); writeStrings(b, new java.util.TreeSet<>(e.visaFreeFrom())); b.writeBoolean(e.allowOwnNationals()); b.writeVarInt(e.minValidityDays());
+        b.writeInt(c.colour()); writeLanguages(b, c.languages()); writeFlag(b, c.flag());
+    }
+
+    /** Throws {@link IllegalArgumentException} for anything the {@link Country} invariants refuse. */
+    static Country readCountry(FriendlyByteBuf b) {
+        String id = b.readUtf(ID), name = b.readUtf(NAME), demonym = b.readUtf(NAME), code = b.readUtf(8);
+        int validity = b.readVarInt();
+        boolean self = b.readBoolean();
+        EntryPolicy.Mode mode = b.readEnum(EntryPolicy.Mode.class);
+        var visaFree = new java.util.LinkedHashSet<>(readStrings(b, DashboardSnapshot.MAX_COUNTRIES));
+        boolean own = b.readBoolean();
+        int minValidity = b.readVarInt();
+        int colour = b.readInt();
+        List<String> languages = readLanguages(b);
+        Flag flag = readFlag(b);
+        return new Country(id, name, demonym, code, validity, self, new EntryPolicy(mode, visaFree, own, minValidity), colour, languages, flag);
+    }
+
+    private static void writeSetting(FriendlyByteBuf b, GateSetting s) {
+        b.writeBoolean(s.direction() != null);
+        if (s.direction() != null) b.writeEnum(s.direction());
+        b.writeUtf(s.foreign(), ID); b.writeUtf(s.authority(), ID); b.writeEnum(s.lane());
+    }
+
+    private static GateSetting readSetting(FriendlyByteBuf b) {
+        Direction d = b.readBoolean() ? b.readEnum(Direction.class) : null;
+        return new GateSetting(d, b.readUtf(ID), b.readUtf(ID), b.readEnum(LaneMode.class));
+    }
+
+    private static void writePlayers(FriendlyByteBuf b, List<PlayerInfo> l) {
+        b.writeVarInt(l.size());
+        for (PlayerInfo p : l) { b.writeUUID(p.id()); b.writeUtf(p.name(), 32); }
+    }
+
+    private static List<PlayerInfo> readPlayers(FriendlyByteBuf b, int max) {
+        int n = count(b, max);
+        List<PlayerInfo> l = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) l.add(new PlayerInfo(b.readUUID(), b.readUtf(32)));
+        return l;
+    }
+
+    private static void writeStrings(FriendlyByteBuf b, java.util.Collection<String> l) {
+        b.writeVarInt(l.size());
+        for (String s : l) b.writeUtf(s, ID);
+    }
+
+    private static List<String> readStrings(FriendlyByteBuf b, int max) {
+        int n = count(b, max);
+        List<String> l = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) l.add(b.readUtf(ID));
+        return l;
     }
 
     private static void writeLanguages(FriendlyByteBuf b, List<String> l) {

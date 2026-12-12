@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.alexpitcher.borderlink.admin.TerritoryService.Actor;
 import io.github.alexpitcher.borderlink.admin.TerritoryService.Failure;
 import io.github.alexpitcher.borderlink.core.model.Checkpoint;
+import io.github.alexpitcher.borderlink.core.model.Clearance;
+import io.github.alexpitcher.borderlink.core.territory.Assignment;
+import io.github.alexpitcher.borderlink.core.territory.Direction;
+import io.github.alexpitcher.borderlink.core.territory.GateSetting;
+import io.github.alexpitcher.borderlink.core.territory.LaneMode;
 import io.github.alexpitcher.borderlink.core.model.Country;
 import io.github.alexpitcher.borderlink.core.model.EntryPolicy;
 import io.github.alexpitcher.borderlink.core.preset.CountryPreset;
@@ -58,7 +63,7 @@ class TerritoryServiceTest {
         add(admin, FR);
         assertEquals(Failure.UNAUTHORIZED, claim(player, FR, 0, 0, 50, 50).failure());
         assertEquals(Failure.UNAUTHORIZED, TerritoryService.removeCountry(data, player, FR, NOW).failure());
-        assertEquals(Failure.UNAUTHORIZED, TerritoryService.resolveGate(data, player, UUID.randomUUID(), FR, UK, NOW).failure());
+        assertEquals(Failure.UNKNOWN_EQUIPMENT, TerritoryService.configureGate(data, player, UUID.randomUUID(), Direction.ARRIVAL, UK, "", LaneMode.ALL, NOW).failure());
         assertTrue(data.territory().map().regions().isEmpty());
         assertEquals(1, data.definitions().countries().size());
         assertEquals(1, data.territory().audit().all().size(), "only the admin's own addition is audited");
@@ -136,7 +141,7 @@ class TerritoryServiceTest {
         claim(admin, FR, 200, 0, 299, 99);
         claim(admin, UK, 100, 0, 199, 99);
         UUID gate = UUID.randomUUID();
-        data.setDefinitions(AutoCheckpoints.ensure(data.definitions(), gate, FR, UK, false));
+        data.setDefinitions(AutoCheckpoints.ensure(data.definitions(), gate, crossing(FR, UK, FR, UK, LaneMode.ALL), false));
         assertTrue(data.definitions().checkpoint(AutoCheckpoints.idFor(gate)).isPresent());
 
         assertTrue(TerritoryService.removeCountry(data, admin, FR, NOW).ok());
@@ -148,20 +153,35 @@ class TerritoryServiceTest {
         assertEquals(Failure.UNKNOWN_COUNTRY, TerritoryService.removeCountry(data, admin, FR, NOW).failure());
     }
 
+    private static Assignment.Crossing crossing(String origin, String destination, String authority, String location, LaneMode lane) {
+        Clearance c = authority.equals(destination) ? Clearance.ENTRY : Clearance.DEPARTURE;
+        return new Assignment.Crossing(location, authority, c, origin, destination, lane, Assignment.Basis.ADMIN_SETTING);
+    }
+
     @Test
-    void resolvingAGateRecordsTheChoiceAndValidatesIt() {
+    void configuringAGateRecordsTheChoiceAndValidatesIt() {
+        add(admin, FR);
+        add(admin, UK);
+        claim(admin, FR, 0, 0, 99, 99);
+        var gate = data.territory().equipment().register(null, BuiltinEquipmentTypes.GATE, OW, 1, 64, 1, UUID::randomUUID);
+        assertTrue(TerritoryService.configureGate(data, admin, gate.id(), Direction.DEPARTURE, UK, "", LaneMode.NATIONALS, NOW).ok());
+        var stored = data.territory().equipment().get(gate.id()).orElseThrow();
+        assertEquals(new GateSetting(Direction.DEPARTURE, UK, "", LaneMode.NATIONALS), stored.setting());
+        assertEquals(Failure.BAD_CHOICE, TerritoryService.configureGate(data, admin, gate.id(), Direction.ARRIVAL, FR, "", LaneMode.ALL, NOW).failure());
+        assertEquals(Failure.BAD_CHOICE, TerritoryService.configureGate(data, admin, gate.id(), Direction.ARRIVAL, "borderlink:nowhere", "", LaneMode.ALL, NOW).failure());
+        assertEquals(Failure.BAD_CHOICE, TerritoryService.configureGate(data, admin, gate.id(), null, UK, "", LaneMode.ALL, NOW).failure());
+        assertEquals(Failure.UNKNOWN_EQUIPMENT, TerritoryService.configureGate(data, admin, UUID.randomUUID(), Direction.ARRIVAL, UK, "", LaneMode.ALL, NOW).failure());
+        assertEquals(Failure.UNAUTHORIZED, TerritoryService.configureGate(data, player, gate.id(), Direction.ARRIVAL, UK, "", LaneMode.ALL, NOW).failure());
+        assertTrue(TerritoryService.clearGateChoice(data, admin, gate.id(), NOW).ok());
+        assertEquals(GateSetting.NONE, data.territory().equipment().get(gate.id()).orElseThrow().setting());
+    }
+
+    @Test
+    void aGateOutsideEveryCountryCannotBeConfigured() {
         add(admin, FR);
         add(admin, UK);
         var gate = data.territory().equipment().register(null, BuiltinEquipmentTypes.GATE, OW, 1, 64, 1, UUID::randomUUID);
-        assertTrue(TerritoryService.resolveGate(data, admin, gate.id(), FR, UK, NOW).ok());
-        var stored = data.territory().equipment().get(gate.id()).orElseThrow();
-        assertEquals(FR, stored.fromOverride());
-        assertEquals(UK, stored.toOverride());
-        assertEquals(Failure.BAD_CHOICE, TerritoryService.resolveGate(data, admin, gate.id(), FR, FR, NOW).failure());
-        assertEquals(Failure.BAD_CHOICE, TerritoryService.resolveGate(data, admin, gate.id(), FR, "borderlink:nowhere", NOW).failure());
-        assertEquals(Failure.UNKNOWN_EQUIPMENT, TerritoryService.resolveGate(data, admin, UUID.randomUUID(), FR, UK, NOW).failure());
-        assertTrue(TerritoryService.clearGateChoice(data, admin, gate.id(), NOW).ok());
-        assertFalse(data.territory().equipment().get(gate.id()).orElseThrow().hasOverride());
+        assertEquals(Failure.BAD_CHOICE, TerritoryService.configureGate(data, admin, gate.id(), Direction.ARRIVAL, UK, "", LaneMode.ALL, NOW).failure());
     }
 
     @Test
@@ -169,7 +189,7 @@ class TerritoryServiceTest {
         add(admin, FR);
         add(admin, UK);
         var kiosk = data.territory().equipment().register(null, BuiltinEquipmentTypes.KIOSK, OW, 1, 64, 1, UUID::randomUUID);
-        assertEquals(Failure.UNKNOWN_EQUIPMENT, TerritoryService.resolveGate(data, admin, kiosk.id(), FR, UK, NOW).failure());
+        assertEquals(Failure.UNKNOWN_EQUIPMENT, TerritoryService.configureGate(data, admin, kiosk.id(), Direction.ARRIVAL, UK, "", LaneMode.ALL, NOW).failure());
     }
 
     @Test
@@ -177,15 +197,44 @@ class TerritoryServiceTest {
         add(admin, FR);
         add(admin, UK);
         UUID gate = UUID.randomUUID();
-        var d1 = AutoCheckpoints.ensure(data.definitions(), gate, FR, UK, false);
+        var d1 = AutoCheckpoints.ensure(data.definitions(), gate, crossing(FR, UK, UK, UK, LaneMode.ALL), false);
         assertNotSame(data.definitions(), d1);
-        assertSame(d1, AutoCheckpoints.ensure(d1, gate, FR, UK, false), "unchanged -> same instance, so no spurious dirty marking");
-        var d2 = AutoCheckpoints.ensure(d1, gate, UK, FR, false);
+        assertSame(d1, AutoCheckpoints.ensure(d1, gate, crossing(FR, UK, UK, UK, LaneMode.ALL), false), "unchanged -> same instance, so no spurious dirty marking");
+        var d2 = AutoCheckpoints.ensure(d1, gate, crossing(UK, FR, FR, FR, LaneMode.ALL), false);
         assertEquals(UK, d2.checkpoint(AutoCheckpoints.idFor(gate)).orElseThrow().fromCountryId());
         assertTrue(AutoCheckpoints.isAuto(AutoCheckpoints.idFor(gate)));
         assertFalse(AutoCheckpoints.isAuto("pack:fr_uk"));
         assertSame(d2, AutoCheckpoints.remove(d2, UUID.randomUUID()));
         assertTrue(AutoCheckpoints.remove(d2, gate).checkpoint(AutoCheckpoints.idFor(gate)).isEmpty());
         assertEquals("France → United Kingdom", d1.checkpoint(AutoCheckpoints.idFor(gate)).orElseThrow().displayName());
+    }
+
+    @Test
+    void theCheckpointCarriesTheAuthorityTheClearanceAndTheLane() {
+        add(admin, FR);
+        add(admin, UK);
+        UUID gate = UUID.randomUUID();
+        // a British-run gate standing in France: France -> UK, UK entry control, UK nationals only
+        var d = AutoCheckpoints.ensure(data.definitions(), gate, crossing(FR, UK, UK, FR, LaneMode.NATIONALS), true);
+        var cp = d.checkpoint(AutoCheckpoints.idFor(gate)).orElseThrow();
+        assertEquals(UK, cp.authorityCountryId());
+        assertEquals(Clearance.ENTRY, cp.clearance());
+        assertEquals(java.util.Set.of(UK), cp.eligibleNationalities());
+        // the same journey run by the origin is departure control, and the foreigners lane is everyone but the authority
+        var dep = AutoCheckpoints.ensure(data.definitions(), gate, crossing(FR, UK, FR, FR, LaneMode.FOREIGNERS), false);
+        var cp2 = dep.checkpoint(AutoCheckpoints.idFor(gate)).orElseThrow();
+        assertEquals(Clearance.DEPARTURE, cp2.clearance());
+        assertEquals(java.util.Set.of(UK), cp2.eligibleNationalities(), "everyone except France");
+    }
+
+    @Test
+    void creatingACountryRefusesNameAndCodeClashes() {
+        var a = country("borderlink_custom:a", "Alpha", "ALP");
+        assertTrue(TerritoryService.saveCountry(data, admin, "", a, NOW).ok());
+        var made = data.definitions().countries().values().iterator().next();
+        assertEquals(Failure.NAME_TAKEN, TerritoryService.saveCountry(data, admin, "", country("x", "alpha", "ALQ"), NOW).failure());
+        assertEquals(Failure.CODE_TAKEN, TerritoryService.saveCountry(data, admin, "", country("x", "Beta", "ALP"), NOW).failure());
+        assertTrue(TerritoryService.saveCountry(data, admin, made.id(), made, NOW).ok(), "saving a country over itself is not a clash");
+        assertEquals(Failure.UNAUTHORIZED, TerritoryService.saveCountry(data, player, "", country("x", "Gamma", "GAM"), NOW).failure());
     }
 }

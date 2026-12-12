@@ -154,7 +154,7 @@ public final class DashboardScreen extends Screen {
     private void openAttentionPicker() {
         List<PickerScreen.Card> cards = new ArrayList<>();
         for (EquipmentInfo e : model.needsDirection()) {
-            cards.add(new PickerScreen.Card(e.id().toString(), MapWidget.typeName(e.type()), Component.literal(e.x() + ", " + e.y() + ", " + e.z()), model.country(known(e)).map(CountryInfo::flag).orElse(io.github.alexpitcher.borderlink.core.model.Flag.solid(0x888888)), 0, true));
+            cards.add(new PickerScreen.Card(e.id().toString(), MapWidget.typeName(e.type()), Component.literal(e.x() + ", " + e.y() + ", " + e.z()), model.country(e.location()).map(CountryInfo::flag).orElse(io.github.alexpitcher.borderlink.core.model.Flag.solid(0x888888)), 0, true));
         }
         minecraft.setScreen(new PickerScreen(this, Component.translatable("borderlink.dash.picker.attention_title"), Component.translatable("borderlink.dash.picker.attention_subtitle"),
                 cards, Component.translatable("borderlink.dash.picker.empty"), id -> model.needsDirection().stream().filter(e -> e.id().toString().equals(id)).findFirst().ifPresent(e -> {
@@ -164,29 +164,9 @@ public final class DashboardScreen extends Screen {
         })));
     }
 
-    private static String known(EquipmentInfo e) { return e.from().isEmpty() ? e.to() : e.from(); }
-
     private void onEquipmentClicked(EquipmentInfo e) {
-        if (e.status() != Status.NEEDS_DIRECTION && !(e.status() == Status.BORDER && e.byChoice())) return;
-        if (model.busy()) return;
-        List<PickerScreen.Card> cards = new ArrayList<>();
-        if (e.status() == Status.BORDER) {
-            cards.add(new PickerScreen.Card("", Component.translatable("borderlink.dash.picker.clear_choice"), Component.translatable("borderlink.dash.picker.clear_choice.sub"),
-                    io.github.alexpitcher.borderlink.core.model.Flag.solid(0x666666), 0, true));
-        }
-        String knownId = e.status() == Status.BORDER ? e.from() : known(e);
-        boolean knownIsEntry = e.status() == Status.BORDER || !e.from().isEmpty();
-        for (CountryInfo c : model.snapshot().countries()) {
-            if (c.id().equals(knownId)) continue;
-            cards.add(new PickerScreen.Card(c.id(), Component.literal(c.name()), Component.literal(c.code()), c.flag(), c.colour(), true));
-        }
-        String known = model.country(knownId).map(CountryInfo::name).orElse(knownId);
-        minecraft.setScreen(new PickerScreen(this, Component.translatable("borderlink.dash.picker.gate_title"),
-                Component.translatable("borderlink.dash.picker.gate_subtitle", e.x() + ", " + e.y() + ", " + e.z(), known),
-                cards, Component.translatable("borderlink.dash.picker.empty"), id -> {
-            if (id.isEmpty()) model.clearGateChoice(e.id()).ifPresent(DashboardClient::send);
-            else model.resolveGate(e.id(), knownIsEntry ? knownId : id, knownIsEntry ? id : knownId).ifPresent(DashboardClient::send);
-        }));
+        if (!e.type().endsWith(":gate") || model.busy()) return;
+        minecraft.setScreen(new GateScreen(this, model, e));
     }
 
     // ------------------------------------------------------------------ server -> screen

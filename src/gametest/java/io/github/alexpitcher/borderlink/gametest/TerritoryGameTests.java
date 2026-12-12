@@ -193,8 +193,9 @@ public class TerritoryGameTests {
                 .thenIdle(20)
                 .thenExecute(() -> {
                     if (!lane.reader().checkpointId().isEmpty()) h.fail("must not guess the other side");
-                    var r = TerritoryService.resolveGate(lane.data, ADMIN, lane.reader().equipmentId(), AUR, BOR, 2L);
-                    if (!r.ok()) h.fail("resolve rejected " + r.failure());
+                    var r = TerritoryService.configureGate(lane.data, ADMIN, lane.reader().equipmentId(), io.github.alexpitcher.borderlink.core.territory.Direction.ARRIVAL, AUR, "",
+                            io.github.alexpitcher.borderlink.core.territory.LaneMode.ALL, 2L);
+                    if (!r.ok()) h.fail("configure rejected " + r.failure() + " " + r.detail());
                 })
                 .thenWaitUntil(() -> waitBound(h, lane));
         walkThrough(h, lane, p, seq, null);
@@ -203,6 +204,76 @@ public class TerritoryGameTests {
             if (!c.fromCountryId().equals(AUR) || !c.toCountryId().equals(BOR)) h.fail("crossing " + c.fromCountryId() + " -> " + c.toCountryId());
         }).thenSucceed();
     }
+
+    // ------------------------------------------------------------------ a gate wholly inside one country: jurisdiction is inherited
+
+    /**
+     * The station stands entirely inside {@code home}; the admin only chooses the direction, the other country and (optionally)
+     * who runs the checkpoint. No boundary runs through the building.
+     */
+    private static void insideOneCountry(GameTestHelper h, String home, io.github.alexpitcher.borderlink.core.territory.Direction dir, String foreign, String authority,
+                                         String passport, boolean expectCrossing, io.github.alexpitcher.borderlink.core.model.Clearance expectClearance, String expectAuthority) {
+        LaneRig lane = rig(h, Direction.EAST, 1, null);
+        ServerPlayer p = lane.player();
+        lane.give(p, passport);
+        lane.moveTo(p, -4, -1);
+        edit(h, lane, new Edit.Add(home, dim(h), zone(h, lane, -5, 5)));     // the whole lane, both doors and the approaches
+        var seq = h.startSequence()
+                .thenWaitUntil(() -> { if (lane.reader().equipmentId() == null) h.fail("not registered"); })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    if (!lane.reader().checkpointId().isEmpty()) h.fail("a gate nobody set up must stay closed");
+                    var r = TerritoryService.configureGate(lane.data, ADMIN, lane.reader().equipmentId(), dir, foreign, authority,
+                            io.github.alexpitcher.borderlink.core.territory.LaneMode.ALL, 2L);
+                    if (!r.ok()) h.fail("configure rejected " + r.failure() + " " + r.detail());
+                })
+                .thenWaitUntil(() -> waitBound(h, lane))
+                .thenExecute(() -> {
+                    var cp = lane.data.definitions().checkpoint(lane.reader().checkpointId()).orElseThrow();
+                    if (cp.clearance() != expectClearance) h.fail("clearance " + cp.clearance() + ", expected " + expectClearance);
+                    if (!cp.authorityCountryId().equals(expectAuthority)) h.fail("authority " + cp.authorityCountryId() + ", expected " + expectAuthority);
+                    boolean arrival = dir == io.github.alexpitcher.borderlink.core.territory.Direction.ARRIVAL;
+                    if (!cp.fromCountryId().equals(arrival ? foreign : home) || !cp.toCountryId().equals(arrival ? home : foreign)) {
+                        h.fail("journey " + cp.fromCountryId() + " -> " + cp.toCountryId());
+                    }
+                });
+        if (expectCrossing) {
+            walkThrough(h, lane, p, seq, null);
+            seq.thenExecute(() -> {
+                CrossingRecord c = onlyCrossing(h, lane, p);
+                boolean arrival = dir == io.github.alexpitcher.borderlink.core.territory.Direction.ARRIVAL;
+                if (!c.fromCountryId().equals(arrival ? foreign : home) || !c.toCountryId().equals(arrival ? home : foreign)) h.fail("crossing recorded as " + c.fromCountryId() + " -> " + c.toCountryId());
+            }).thenSucceed();
+        } else {
+            seq.thenExecute(() -> lane.tap(p)).thenIdle(40).thenExecute(() -> {
+                if (lane.crossingsOf(p) != 0) h.fail("the authority must have refused this passport");
+                if (lane.entry() == DoorPhase.OPEN && lane.exit() == DoorPhase.OPEN) h.fail("a refused traveller must not be let through");
+            }).thenSucceed();
+        }
+    }
+
+    private static final io.github.alexpitcher.borderlink.core.territory.Direction ARRIVAL = io.github.alexpitcher.borderlink.core.territory.Direction.ARRIVAL;
+    private static final io.github.alexpitcher.borderlink.core.territory.Direction DEPARTURE = io.github.alexpitcher.borderlink.core.territory.Direction.DEPARTURE;
+    private static final io.github.alexpitcher.borderlink.core.model.Clearance ENTRY = io.github.alexpitcher.borderlink.core.model.Clearance.ENTRY;
+    private static final io.github.alexpitcher.borderlink.core.model.Clearance DEPART = io.github.alexpitcher.borderlink.core.model.Clearance.DEPARTURE;
+
+    /** An arrival checkpoint inside Aurelia: Aurelia's entry control, travellers from Borealis (visa-free under Aurelia's policy). */
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void arrivalGateInsideOneCountryAppliesThatCountrysEntryPolicy(GameTestHelper h) { insideOneCountry(h, AUR, ARRIVAL, BOR, "", "borealis", true, ENTRY, AUR); }
+
+    /**
+     * A departure checkpoint inside Aurelia: Aurelia clears its own national to leave. Borealis would refuse an Aurelian at
+     * its own entry control (nationals only): that is Borealis's decision, taken at Borealis's gate, not here.
+     */
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void departureGateInsideOneCountryClearsThemToLeaveWithoutApplyingTheDestinationsPolicy(GameTestHelper h) { insideOneCountry(h, AUR, DEPARTURE, BOR, "", "aurelia", true, DEPART, AUR); }
+
+    /** Borealis officers posted in an Aurelian station: Borealis's nationals-only entry control applies on Aurelian soil. */
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void foreignControlledGateAppliesTheForeignAuthoritysPolicyOnLocalSoil(GameTestHelper h) { insideOneCountry(h, AUR, DEPARTURE, BOR, BOR, "aurelia", false, ENTRY, BOR); }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void foreignControlledGateLetsItsOwnNationalsThrough(GameTestHelper h) { insideOneCountry(h, AUR, DEPARTURE, BOR, BOR, "borealis", true, ENTRY, BOR); }
 
     // ------------------------------------------------------------------ edits move the border; nobody is hurt
 
