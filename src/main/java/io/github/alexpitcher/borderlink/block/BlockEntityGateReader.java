@@ -298,7 +298,18 @@ public final class BlockEntityGateReader extends BlockEntity {
         }
         boolean entryBlocked = !sl.getEntitiesOfClass(LivingEntity.class, aabb(layout.entryCell()), LaneEntityFilter::counts).isEmpty();
         boolean exitBlocked = !sl.getEntitiesOfClass(LivingEntity.class, aabb(layout.exitCell()), LaneEntityFilter::counts).isEmpty();
-        return new Observation(present, zone, occupants(sl).size(), entryBlocked, exitBlocked);
+        return new Observation(present, zone, occupants(sl).size(), entryBlocked, exitBlocked,
+                doorsSettled(sl, lane.entryDoors(), m.entryTarget()), doorsSettled(sl, lane.exitDoors(), m.exitTarget()));
+    }
+
+    /** True when every door block of the side is in the settled phase matching the commanded target (read from the world, not assumed). */
+    private static boolean doorsSettled(ServerLevel sl, Iterable<BlockPos> doors, DoorTarget target) {
+        DoorPhase want = target == DoorTarget.OPEN ? DoorPhase.OPEN : DoorPhase.CLOSED;
+        for (BlockPos p : doors) {
+            var s = sl.getBlockState(p);
+            if (!(s.getBlock() instanceof BlockGateDoor) || s.getValue(BlockGateDoor.PHASE) != want) return false;
+        }
+        return true;
     }
 
     private void reconcileDoors(ServerLevel sl, GateMachine m) {

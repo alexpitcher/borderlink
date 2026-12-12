@@ -452,4 +452,53 @@ class GateMachineTest {
         assertThrows(IllegalArgumentException.class, () -> new GateTimings(5, 1, 1, 1, 1, 20, 1, 1, 0));
         assertThrows(IllegalArgumentException.class, () -> new GateTimings(200, 0, 1, 1, 1, 20, 1, 1, 0));
     }
+
+    // -------------------------------------------------------------- door confirmation (not just elapsed time)
+
+    @Test
+    void lateDoorBlocksHoldTheMachineUntilTheDoorsActuallyReportSettled() {
+        LaneSim s = new LaneSim();
+        s.doorLag = 30; // block ticks arrive 30 ticks after the nominal door time
+        s.scan();
+        s.until("entry open", 200, s.entry::passable);
+        s.moveTo(Zone.CHAMBER);
+        s.untilPhase(GatePhase.SECURING);
+        // Past the nominal door time, but the entry has not confirmed closed: no checks may start behind an open entry.
+        for (int i = 0; i < s.timings.doorTicks() + 10; i++) {
+            s.tick();
+            if (s.machine.phase() == GatePhase.PROCESSING) assertTrue(s.entry.solid(), "processing began with the entry door not closed");
+        }
+        s.untilPhase(GatePhase.EXIT_OPEN);
+        assertTrue(s.exit.passable(), "EXIT_OPEN must mean the exit door really is open");
+    }
+
+    @Test
+    void exitPhaseNeverClaimsOpenWhileTheExitDoorIsStillMoving() {
+        LaneSim s = new LaneSim();
+        s.doorLag = 20;
+        s.scan();
+        s.until("entry open", 200, s.entry::passable);
+        s.moveTo(Zone.CHAMBER);
+        for (int i = 0; i < 2_000 && s.machine.phase() != GatePhase.IDLE; i++) {
+            s.tick();
+            if (s.machine.phase() == GatePhase.EXIT_OPEN) assertTrue(s.exit.passable(), "EXIT_OPEN while the exit door is not open");
+            if (s.machine.phase() == GatePhase.EXIT_OPEN && s.playerZone == Zone.CHAMBER) s.moveTo(Zone.EXIT_SIDE);
+        }
+        assertEquals(1, s.effects(Effect.RecordCrossing.class).size());
+    }
+
+    @Test
+    void aDoorThatNeverSettlesFailsSafeIntoTheReturnPathInsteadOfHanging() {
+        LaneSim s = new LaneSim();
+        s.scan();
+        s.until("entry open", 200, s.entry::passable);
+        s.moveTo(Zone.CHAMBER);
+        s.untilPhase(GatePhase.SECURING);
+        s.doorLag = Integer.MAX_VALUE; // the entry never reports closed
+        s.until("fault is recovered", 2 * (s.timings.doorTicks() + GateMachine.DOOR_SETTLE_GRACE_TICKS) + 50,
+                () -> s.machine.phase() == GatePhase.OPENING_RETURN || s.machine.phase() == GatePhase.RETURN_OPEN);
+        assertTrue(s.effects(Effect.RecordCrossing.class).isEmpty(), "no crossing may be recorded");
+        assertTrue(s.outcomes().contains(TxOutcome.FAULT));
+        assertNotEquals(GatePhase.EXIT_OPEN, s.machine.phase());
+    }
 }

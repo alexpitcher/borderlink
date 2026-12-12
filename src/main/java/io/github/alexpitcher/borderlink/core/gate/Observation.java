@@ -14,7 +14,18 @@ import java.util.Objects;
  * @param exitCellBlocked   likewise for the exit door
  */
 public record Observation(boolean boundPresent, Zone boundZone, int chamberOccupants,
-                          boolean entryCellBlocked, boolean exitCellBlocked) {
+                          boolean entryCellBlocked, boolean exitCellBlocked,
+                          boolean entryDoorsSettled, boolean exitDoorsSettled) {
+
+    /** Convenience for callers (and pure tests) that have no door feedback: doors are taken to be where they were commanded. */
+    public Observation(boolean boundPresent, Zone boundZone, int chamberOccupants,
+                       boolean entryCellBlocked, boolean exitCellBlocked) {
+        this(boundPresent, boundZone, chamberOccupants, entryCellBlocked, exitCellBlocked, true, true);
+    }
+
+    boolean doorsSettled() {
+        return entryDoorsSettled && exitDoorsSettled;
+    }
 
     public Observation {
         Objects.requireNonNull(boundZone, "boundZone");

@@ -168,7 +168,12 @@ public final class GateMachine {
             case SECURING -> tickSecuring(now, o);
             case PROCESSING -> tickProcessing(now, o);
             case OPENING_EXIT -> {
-                if (now - phaseSince >= t.doorTicks()) {
+                if (!doorsDone(now, o)) {
+                    if (doorsOverdue(now)) { // the exit never confirmed open: do not release anyone into it, walk back out
+                        endTx(TxOutcome.FAULT);
+                        beginReturn(now, Status.INTERRUPTED, List.of());
+                    }
+                } else {
                     deadline = now + t.exitTimeoutTicks();
                     exitTicks = 0;
                     enter(GatePhase.EXIT_OPEN, now, Status.APPROVED);
@@ -176,14 +181,14 @@ public final class GateMachine {
             }
             case EXIT_OPEN -> tickExitOpen(now, o);
             case OPENING_RETURN -> {
-                if (now - phaseSince >= t.doorTicks()) {
+                if (doorsDone(now, o) || doorsOverdue(now)) {
                     emptyTicks = 0;
                     enter(GatePhase.RETURN_OPEN, now, statusKey);
                 }
             }
             case RETURN_OPEN -> tickReturnOpen(now, o);
             case RESETTING -> {
-                if (now - phaseSince >= t.doorTicks()) toIdle(now);
+                if (doorsDone(now, o) || doorsOverdue(now)) toIdle(now);
             }
             case EMERGENCY -> { /* held until released */ }
         }
@@ -299,8 +304,26 @@ public final class GateMachine {
         }
     }
 
+    /** Safety margin after the nominal door time before an unconfirmed door is treated as a fault. */
+    static final int DOOR_SETTLE_GRACE_TICKS = 100;
+
+    /** A door move is finished only when its time has elapsed AND the door blocks report the commanded state. */
+    private boolean doorsDone(long now, Observation o) {
+        return now - phaseSince >= t.doorTicks() && o.doorsSettled();
+    }
+
+    private boolean doorsOverdue(long now) {
+        return now - phaseSince >= (long) t.doorTicks() + DOOR_SETTLE_GRACE_TICKS;
+    }
+
     private void tickSecuring(long now, Observation o) {
-        if (now - phaseSince < t.doorTicks()) return;
+        if (!doorsDone(now, o)) {
+            if (doorsOverdue(now)) { // the entry never confirmed closed: it must not be treated as secure
+                endTx(TxOutcome.FAULT);
+                beginReturn(now, Status.INTERRUPTED, List.of());
+            }
+            return;
+        }
         if (!o.boundInChamber()) {
             // The passenger vanished (disconnect/teleport/death) while the door closed.
             endTx(TxOutcome.DISCONNECTED);
