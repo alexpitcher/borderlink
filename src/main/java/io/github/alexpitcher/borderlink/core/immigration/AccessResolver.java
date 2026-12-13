@@ -125,9 +125,9 @@ public final class AccessResolver {
                 return admit(in, rule.access(), rule.access().key() + ":" + source, null, until, steps);
             }
             case ETA_REQUIRED:
-                return needAuthorization(in, rule, source, List.of(AuthKind.ETA, AuthKind.TOURIST_VISA, AuthKind.WORK_VISA), DenialReason.ETA_REQUIRED, transitHours, steps);
+                return needAuthorization(in, rule, source, accepted(Access.ETA_REQUIRED), DenialReason.ETA_REQUIRED, transitHours, steps);
             case VISA_REQUIRED:
-                return needAuthorization(in, rule, source, List.of(AuthKind.TOURIST_VISA, AuthKind.WORK_VISA, AuthKind.TRANSIT_VISA), DenialReason.VISA_REQUIRED, transitHours, steps);
+                return needAuthorization(in, rule, source, accepted(Access.VISA_REQUIRED), DenialReason.VISA_REQUIRED, transitHours, steps);
             default:
                 steps.add(Step.of("prohibited"));
                 return deny(in, Access.PROHIBITED, DenialReason.ENTRY_NOT_PERMITTED, List.of(), steps);
@@ -135,6 +135,15 @@ public final class AccessResolver {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /** The kinds of authorization that satisfy an access level (empty where none is needed or none helps). */
+    public static List<AuthKind> accepted(Access access) {
+        return switch (access) {
+            case ETA_REQUIRED -> List.of(AuthKind.ETA, AuthKind.TOURIST_VISA, AuthKind.WORK_VISA);
+            case VISA_REQUIRED -> List.of(AuthKind.TOURIST_VISA, AuthKind.WORK_VISA, AuthKind.TRANSIT_VISA);
+            default -> List.of();
+        };
+    }
 
     private static Result needAuthorization(Input in, Rule rule, String source, List<AuthKind> accepted, DenialReason missing, int transitHours, List<Step> steps) {
         Authorization a = usable(in, accepted).orElse(null);

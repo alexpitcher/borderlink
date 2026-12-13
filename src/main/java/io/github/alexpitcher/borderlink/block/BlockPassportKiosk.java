@@ -111,8 +111,14 @@ public final class BlockPassportKiosk extends BaseEntityBlock {
         boolean hasActive = data.passports().activeFor(player.getUUID(), country.get().id()).isPresent();
         // First use issues; using it again while holding the item is a no-op message; sneaking replaces ("lost passport").
         boolean replace = hasActive && player.isShiftKeyDown();
-        Issuance.Result r = Issuance.selfService(data.passports(), country.get(), player.getUUID(),
-                player.getGameProfile().getName(), sl.getGameTime(), UUID.randomUUID(), replace);
+        var issued = io.github.alexpitcher.borderlink.admin.CitizenshipService.issue(data, country.get(), player.getUUID(),
+                player.getGameProfile().getName(), sl.getGameTime(), System.currentTimeMillis(), replace, UUID.randomUUID());
+        if (issued.result() == null) {
+            // The country's citizenship rules say no: tell the person exactly why (they can act on it), never "denied".
+            player.displayClientMessage(Component.translatable(issued.eligibility().key(), issued.eligibility().args().toArray()), false);
+            return;
+        }
+        Issuance.Result r = issued.result();
         switch (r.outcome()) {
             case ISSUED, REPLACED -> {
                 BorderLinkData.flush(sl.getServer());
