@@ -197,6 +197,15 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
                 DisplayPlane.rect(vc, m, x + n / 2 - t * 0.6F, y + n * 0.3F, x + n / 2 + t * 0.6F, y + n * 0.62F, 0.5F, cut, light);
                 DisplayPlane.rect(vc, m, x + n / 2 - t * 0.6F, y + n * 0.7F, x + n / 2 + t * 0.6F, y + n * 0.84F, 0.5F, cut, light);
             }
+            case NO_ENTRY -> {                                         // the no-entry sign: a white disc with a bar in the tile's colour
+                float r = n / 2F, cx = x + r, cy = y + r;
+                for (int i = 0; i < 16; i += 2) {                      // 8 convex quads (centre + three rim points) make the disc
+                    float a0 = (float) (Math.PI * 2 * i / 16), a1 = (float) (Math.PI * 2 * (i + 1) / 16), a2 = (float) (Math.PI * 2 * (i + 2) / 16);
+                    poly(vc, m, 0.4F, c, light, cx, cy, cx + (float) Math.cos(a0) * r, cy + (float) Math.sin(a0) * r,
+                            cx + (float) Math.cos(a1) * r, cy + (float) Math.sin(a1) * r, cx + (float) Math.cos(a2) * r, cy + (float) Math.sin(a2) * r);
+                }
+                DisplayPlane.rect(vc, m, x + n * 0.18F, cy - t * 0.85F, x + n * 0.82F, cy + t * 0.85F, 0.5F, cut, light);
+            }
             case UNLINKED, AMBIGUOUS -> {                              // a broken link: two bars with a gap
                 DisplayPlane.rect(vc, m, x, y + n / 2 - t * 0.8F, x + n * 0.38F, y + n / 2 + t * 0.8F, 0.4F, c, light);
                 DisplayPlane.rect(vc, m, x + n * 0.62F, y + n / 2 - t * 0.8F, x + n, y + n / 2 + t * 0.8F, 0.4F, c, light);
