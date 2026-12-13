@@ -62,6 +62,7 @@ public final class BorderLinkData extends SavedData {
         territory.equipment().setChangeListener(this::setDirty);
         territory.audit().setChangeListener(this::setDirty);
         territory.admins().setChangeListener(this::setDirty);
+        territory.facilities().setChangeListener(this::setDirty);
     }
 
     public PassportRegistry passports() { return passports; }
