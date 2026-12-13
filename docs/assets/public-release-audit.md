@@ -1,0 +1,44 @@
+# Public distribution audit — 2026-12-13
+
+Scope: documentation and targeted GitHub searches of main at `770beef7bf0424b701b62190336144b68d7331ac`, plus review of the latest 100 commit subjects and selected commit details. This is a preliminary audit, not a full clone, binary inspection, legal clearance or all-ref secret scan.
+
+## Findings
+
+| Component | Evidence | Decision |
+|---|---|---|
+| Core models, textures, synthesized sounds | [Asset register](register.md), editable Blockbench sources and generation scripts | Documented as original; MIT for contributor-owned work, subject to contributor consent and verification. |
+| Railway pictograms and Pinhead | [Symbol sources](../../assets-src/symbols/README.md), [Pinhead attribution](../../assets-src/symbols/pinhead/README.md) | Documented CC0; preserve notices, verify upstream bytes and include notices in distributions. |
+| Barlow SemiBold | [Font provenance](../../assets-src/fonts/README.md), OFL-Barlow.txt | SIL OFL 1.1, not MIT. Build now copies OFL and MIT notices into the mod JAR; verify actual JAR contents. |
+| MTR | Optional compile/runtime development dependency, pinned SHA-1 in gradle.properties | Not intended to be redistributed inside BorderLink; inspect final JAR. |
+| Optional MTR signage pack | [AI sheet provenance](../../assets-src/ai-icons/PROVENANCE.md) | HOLD separate pack distribution until Ollie confirms source rights and permission; alternatively replace sheet with verified original/CC0 graphics. Root MIT does not establish missing rights. |
+| National chimes | [Pack documentation](../../resourcepacks/borderlink-announcements/README.md), mathematical synthesis script | Documented original, no recorded samples; no spoken voice files claimed. Verify manifest and package notices. |
+| National totems | [Guide](../guides/national-totems.md), scripts/totems/build_pack.py | Documented generated geometry and flags; DejaVu Sans used to render text. Verify actual font inputs and any redistribution obligations. |
+| Local Train 3.0 modpack | modpack/third-party.json, modpack/extras.json, modpack/README.md | HOLD public modpack release. Hash-pinned downloads are not proof of redistribution permission or platform compliance; six extras have unknown licence metadata. Inspect actual archives for bundled third-party files; separate from standalone mod release. |
+| Gradle wrapper | gradlew, gradlew.bat and wrapper JAR | Preserve upstream Apache notices and verify wrapper integrity. |
+| Historical evidence | Screenshots, playtest logs, local-project references, older modpack revisions | Check for private server details, player identifiers, credentials and third-party material. The modpack README references an internal infrastructure repository. |
+
+## Repository history and credentials
+
+Default-branch keyword searches: password returned no matches; token returned two formatting/policy files; secret returned three files (working agreement, policy decision and test). These are not reliable secret scanning results: indexed search cannot prove absence of secrets, inspect every binary, or cover deleted content. Latest 100 commit subjects were inspected; older commits, tags, other refs and full historical patches were not exhaustively scanned.
+
+Before announcing release, run from a trusted full clone:
+```sh
+git fetch --all --tags --prune
+git log --all --name-only --format= | sort -u
+gitleaks git --log-opts="--all" --redact .
+git ls-files
+./gradlew clean build
+jar tf build/libs/borderlink-0.1.0.jar
+```
+
+Inspect all history path names and evidence binaries, any archives and their contents; review findings privately. If a real secret is found, rotate it before considering coordinated history rewriting. Do not put secret values in issues or logs. Do not rewrite history without maintainer approval.
+
+## Release gates
+
+- Confirm contributor permission for MIT, including the owner-supplied icon sheet if intended for release.
+- Verify CC0 source files and provenance; package appropriate third-party notices.
+- Verify final standalone JAR contains only intended assets and required notices.
+- Complete all-ref secret/history scan and manual evidence/privacy review.
+- Keep optional signage and local modpack out of public release artifacts pending their separate clearance.
+
+No clean bill of health is asserted. The repository is already reported public by GitHub; the gates above concern further distribution and promotion.
