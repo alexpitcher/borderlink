@@ -90,6 +90,7 @@ final class OverviewPane extends Pane {
         g.drawString(font, Fmt.clip(font, Component.translatable("borderlink.bms.facts.gates_state", o.gates() - o.gatesClosed() - o.gatesMaintenance(), o.gatesClosed(), o.gatesMaintenance()), fw), sx, sy + 11, Palette.TEXT_DIM, false);
         g.drawString(font, Fmt.clip(font, Component.translatable("borderlink.bms.facts.passports", o.passportsValid(), o.passportsNotValid()), fw), sx, sy + 26, Palette.TEXT, false);
         g.drawString(font, Fmt.clip(font, Component.translatable("borderlink.bms.facts.records", st.total()), fw), sx, sy + 41, Palette.TEXT, false);
+        if (o.possibleOverstays() > 0) g.drawString(font, Fmt.clip(font, Component.translatable("borderlink.bms.facts.overstays", o.possibleOverstays()), fw), sx, sy + 63, Palette.WARN, false);
         if (st.undated() > 0) g.drawString(font, Fmt.clip(font, Component.translatable("borderlink.bms.facts.undated", st.undated()), w - (sx - x)), sx, sy + 52, Palette.WARN, false);
 
         // legend

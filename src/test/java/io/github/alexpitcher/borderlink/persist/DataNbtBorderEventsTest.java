@@ -35,9 +35,11 @@ class DataNbtBorderEventsTest {
         bms.setOps(gate, BmsState.Ops.MAINTENANCE, "Bob", 55L);
         bms.setNotifications(admin, List.of(BmsState.NotifyKind.REFUSAL));
         bms.requestReset(gate);
+        bms.setHandBound(gate, "pack:gare");
         CompoundTag t = DataNbt.write(new PassportRegistry(), new CrossingLog(), defs(), new TerritoryState(), ledger, bms);
         var l = DataNbt.read(t);
         assertTrue(l.problems().isEmpty(), l.problems().toString());
+        assertEquals("pack:gare", l.bms().handBoundCheckpoint(gate), "a hand-bound gate in an unloaded chunk is still monitored after a restart");
         assertEquals(List.of(e), l.ledger().all());
         assertEquals(BmsState.Ops.MAINTENANCE, l.bms().opsOf(gate));
         assertEquals("Bob", l.bms().overrideOf(gate).orElseThrow().byName());

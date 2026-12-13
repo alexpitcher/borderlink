@@ -129,12 +129,16 @@ public final class BmsCodec {
         b.writeUtf(e.toCountryId(), ID);
         b.writeLong(e.epochMillisUtc());
         b.writeBoolean(e.legacy());
+        b.writeVarLong(e.policyRevision());
+        b.writeUtf(e.basis(), ID);
+        optUuid(b, e.authorizationId());
+        b.writeLong(e.stayUntilMillis());
     }
 
     static BorderEvent readEvent(FriendlyByteBuf b) {
         return new BorderEvent(b.readUUID(), readOptUuid(b), b.readUtf(ID), readEnum(b, Clearance.class), readEnum(b, Outcome.class), b.readUtf(ID),
                 b.readUUID(), b.readUtf(NAME), readOptUuid(b), b.readUtf(NAME), b.readUtf(ID), b.readUtf(ID), b.readUtf(ID), b.readUtf(NAME),
-                readOptUuid(b), b.readUtf(ID), b.readUtf(ID), b.readLong(), b.readBoolean());
+                readOptUuid(b), b.readUtf(ID), b.readUtf(ID), b.readLong(), b.readBoolean(), b.readVarLong(), b.readUtf(ID), readOptUuid(b), b.readLong());
     }
 
     private static <T> void page(FriendlyByteBuf b, Page<T> p, java.util.function.BiConsumer<FriendlyByteBuf, T> w) {
@@ -167,6 +171,9 @@ public final class BmsCodec {
         else if (r instanceof BmsRequest.GetNotifications) b.writeByte(12);
         else if (r instanceof BmsRequest.SetNotifications p) { b.writeByte(13); list(b, List.copyOf(p.kinds()), BmsCodec::writeEnum); }
         else if (r instanceof BmsRequest.Close) b.writeByte(14);
+        else if (r instanceof BmsRequest.Authorizations p) { b.writeByte(15); b.writeUtf(p.text(), 2 * EventQuery.MAX_TEXT); b.writeVarInt(p.status()); b.writeVarInt(p.offset()); b.writeVarInt(p.limit()); }
+        else if (r instanceof BmsRequest.RevokeAuthorization p) { b.writeByte(16); b.writeUUID(p.id()); b.writeUtf(p.note(), 256); }
+        else if (r instanceof BmsRequest.Alerts p) { b.writeByte(17); b.writeVarInt(p.offset()); b.writeVarInt(p.limit()); }
         else throw new IllegalArgumentException("unknown request " + r);
     }
 
@@ -188,6 +195,9 @@ public final class BmsCodec {
             case 12 -> new BmsRequest.GetNotifications();
             case 13 -> new BmsRequest.SetNotifications(Set.copyOf(readNotifyKinds(b)));
             case 14 -> new BmsRequest.Close();
+            case 15 -> new BmsRequest.Authorizations(b.readUtf(2 * EventQuery.MAX_TEXT), b.readVarInt(), b.readVarInt(), b.readVarInt());
+            case 16 -> new BmsRequest.RevokeAuthorization(b.readUUID(), b.readUtf(256));
+            case 17 -> new BmsRequest.Alerts(b.readVarInt(), b.readVarInt());
             default -> throw new IllegalArgumentException("unknown request tag " + tag);
         };
     }
@@ -201,6 +211,26 @@ public final class BmsCodec {
     private static void passport(FriendlyByteBuf b, BmsResponse.PassportRow p) {
         b.writeUUID(p.id()); b.writeUtf(p.serial(), NAME); b.writeUUID(p.holderId()); b.writeUtf(p.holderName(), NAME); b.writeUtf(p.countryId(), ID);
         writeEnum(b, p.status()); b.writeInt(p.daysLeft()); b.writeUtf(p.note(), 256);
+    }
+
+    private static void authRow(FriendlyByteBuf b, BmsResponse.AuthRow a) {
+        b.writeUUID(a.id()); writeEnum(b, a.kind()); b.writeUtf(a.issuerCountryId(), ID); b.writeUtf(a.nationalityId(), ID); b.writeUUID(a.holderId());
+        b.writeUtf(a.holderName(), NAME); writeEnum(b, a.status()); b.writeVarInt(a.used()); b.writeVarInt(a.entries()); b.writeLong(a.validFrom());
+        b.writeLong(a.validUntil()); b.writeVarInt(a.stayDays()); b.writeUtf(a.revokedBy(), NAME); b.writeUtf(a.revokedReason(), 256);
+    }
+
+    private static BmsResponse.AuthRow readAuthRow(FriendlyByteBuf b) {
+        return new BmsResponse.AuthRow(b.readUUID(), readEnum(b, io.github.alexpitcher.borderlink.core.immigration.AuthKind.class), b.readUtf(ID), b.readUtf(ID), b.readUUID(),
+                b.readUtf(NAME), readEnum(b, io.github.alexpitcher.borderlink.core.immigration.Authorization.Status.class), b.readVarInt(), b.readVarInt(), b.readLong(),
+                b.readLong(), b.readVarInt(), b.readUtf(NAME), b.readUtf(256));
+    }
+
+    private static void alertRow(FriendlyByteBuf b, BmsResponse.AlertRow a) {
+        b.writeUUID(a.playerId()); b.writeUtf(a.playerName(), NAME); b.writeUtf(a.countryId(), ID); b.writeLong(a.enteredAtMillis()); b.writeLong(a.stayUntilMillis()); b.writeUtf(a.basis(), ID);
+    }
+
+    private static BmsResponse.AlertRow readAlertRow(FriendlyByteBuf b) {
+        return new BmsResponse.AlertRow(b.readUUID(), b.readUtf(NAME), b.readUtf(ID), b.readLong(), b.readLong(), b.readUtf(ID));
     }
 
     private static BmsResponse.PassportRow readPassport(FriendlyByteBuf b) {
@@ -217,7 +247,7 @@ public final class BmsCodec {
             list(b, o.stats().periods(), (x, p) -> { x.writeVarInt(p.days()); x.writeVarInt(p.cleared()); x.writeVarInt(p.refused()); x.writeVarInt(p.interrupted());
                 x.writeVarInt(p.abandoned()); x.writeVarInt(p.entries()); x.writeVarInt(p.departures()); x.writeVarInt(p.travellers()); });
             list(b, o.stats().daily(), (x, d) -> { x.writeLong(d.dayStartMillis()); x.writeVarInt(d.cleared()); x.writeVarInt(d.refused()); x.writeVarInt(d.other()); });
-            b.writeVarInt(o.passportsValid()); b.writeVarInt(o.passportsNotValid()); b.writeVarInt(o.gates()); b.writeVarInt(o.gatesClosed()); b.writeVarInt(o.gatesMaintenance());
+            b.writeVarInt(o.passportsValid()); b.writeVarInt(o.passportsNotValid()); b.writeVarInt(o.gates()); b.writeVarInt(o.gatesClosed()); b.writeVarInt(o.gatesMaintenance()); b.writeVarInt(o.possibleOverstays());
             names(b, o.countries());
         } else if (r instanceof BmsResponse.Events e) { b.writeByte(1); page(b, e.page(), BmsCodec::writeEvent); names(b, e.countries()); }
         else if (r instanceof BmsResponse.Visitors e) { b.writeByte(2); page(b, e.page(), BmsCodec::writeEvent); names(b, e.countries()); }
@@ -231,6 +261,8 @@ public final class BmsCodec {
             b.writeVarInt(d.cleared()); b.writeVarInt(d.refused()); b.writeVarInt(d.interrupted()); b.writeVarInt(d.abandoned());
             list(b, d.passports(), BmsCodec::passport);
             list(b, d.recent(), BmsCodec::writeEvent);
+            list(b, d.authorizations(), BmsCodec::authRow);
+            list(b, d.alerts(), BmsCodec::alertRow);
             names(b, d.countries());
         } else if (r instanceof BmsResponse.Gates g) {
             b.writeByte(6);
@@ -246,8 +278,10 @@ public final class BmsCodec {
             b.writeByte(7);
             page(b, a.page(), (x, row) -> { x.writeLong(row.epochMillisUtc()); x.writeUtf(row.actor(), NAME); x.writeUtf(row.summary(), TEXT); });
         } else if (r instanceof BmsResponse.ExportChunk c) {
-            b.writeByte(8); b.writeUtf(c.csv(), CSV); b.writeVarInt(c.next()); b.writeVarInt(c.total()); b.writeBoolean(c.done());
+            b.writeByte(8); b.writeUtf(c.csv(), CSV); b.writeVarInt(c.next()); b.writeVarInt(c.total()); b.writeBoolean(c.done()); b.writeBoolean(c.capped());
         } else if (r instanceof BmsResponse.Notifications n) { b.writeByte(9); list(b, List.copyOf(n.kinds()), BmsCodec::writeEnum); }
+        else if (r instanceof BmsResponse.Authorizations a) { b.writeByte(11); page(b, a.page(), BmsCodec::authRow); names(b, a.countries()); }
+        else if (r instanceof BmsResponse.Alerts a) { b.writeByte(12); page(b, a.page(), BmsCodec::alertRow); names(b, a.countries()); }
         else if (r instanceof BmsResponse.Ack a) { b.writeByte(10); b.writeBoolean(a.ok()); b.writeUtf(a.key(), ID); list(b, a.args(), (x, s) -> x.writeUtf(s, NAME)); }
         else throw new IllegalArgumentException("unknown response " + r);
     }
@@ -263,7 +297,7 @@ public final class BmsCodec {
                 List<Stats.Period> periods = readList(b, 8, x -> new Stats.Period(x.readVarInt(), x.readVarInt(), x.readVarInt(), x.readVarInt(), x.readVarInt(), x.readVarInt(), x.readVarInt(), x.readVarInt()));
                 List<Stats.Day> daily = readList(b, MAX_DAYS, x -> new Stats.Day(x.readLong(), x.readVarInt(), x.readVarInt(), x.readVarInt()));
                 return new BmsResponse.Overview(new BmsResponse.Viewer(global, countries), nowMillis, new Stats(periods, daily, undated, total),
-                        b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), readNames(b));
+                        b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), readNames(b));
             }
             case 1: return new BmsResponse.Events(readPage(b, BmsCodec::readEvent), readNames(b));
             case 2: return new BmsResponse.Visitors(readPage(b, BmsCodec::readEvent), readNames(b));
@@ -273,7 +307,8 @@ public final class BmsCodec {
                 UUID id = b.readUUID();
                 String name = b.readUtf(NAME);
                 int c = b.readVarInt(), rf = b.readVarInt(), i = b.readVarInt(), a = b.readVarInt();
-                return new BmsResponse.ProfileDetail(id, name, c, rf, i, a, readList(b, MAX_ROWS, BmsCodec::readPassport), readList(b, MAX_ROWS, BmsCodec::readEvent), readNames(b));
+                return new BmsResponse.ProfileDetail(id, name, c, rf, i, a, readList(b, MAX_ROWS, BmsCodec::readPassport), readList(b, MAX_ROWS, BmsCodec::readEvent),
+                        readList(b, MAX_ROWS, BmsCodec::readAuthRow), readList(b, MAX_ROWS, BmsCodec::readAlertRow), readNames(b));
             }
             case 6: {
                 boolean truncated = b.readBoolean();
@@ -282,8 +317,10 @@ public final class BmsCodec {
                         x.readBoolean(), x.readVarInt(), x.readVarInt(), x.readVarInt()));
                 return new BmsResponse.Gates(rows, truncated, readNames(b));
             }
+            case 11: return new BmsResponse.Authorizations(readPage(b, BmsCodec::readAuthRow), readNames(b));
+            case 12: return new BmsResponse.Alerts(readPage(b, BmsCodec::readAlertRow), readNames(b));
             case 7: return new BmsResponse.AuditPage(readPage(b, x -> new BmsResponse.AuditRow(x.readLong(), x.readUtf(NAME), x.readUtf(TEXT))));
-            case 8: return new BmsResponse.ExportChunk(b.readUtf(CSV), b.readVarInt(), b.readVarInt(), b.readBoolean());
+            case 8: return new BmsResponse.ExportChunk(b.readUtf(CSV), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readBoolean());
             case 9: return new BmsResponse.Notifications(Set.copyOf(readNotifyKinds(b)));
             case 10: return new BmsResponse.Ack(b.readBoolean(), b.readUtf(ID), readList(b, 8, x -> x.readUtf(NAME)));
             default: throw new IllegalArgumentException("unknown response tag " + tag);

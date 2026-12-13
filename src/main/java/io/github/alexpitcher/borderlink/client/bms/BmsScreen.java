@@ -20,9 +20,17 @@ import java.util.UUID;
  */
 public final class BmsScreen extends Screen {
 
-    public enum Tab { OVERVIEW, ENTRIES, DEPARTURES, REFUSALS, INTERRUPTED, VISITORS, PEOPLE, PASSPORTS, CHECKPOINTS, AUDIT, SETTINGS }
+    public enum Tab { OVERVIEW, ENTRIES, DEPARTURES, REFUSALS, INTERRUPTED, VISITORS, PEOPLE, PASSPORTS, TRAVEL, CHECKPOINTS, AUDIT, SETTINGS }
 
-    private static final int MARGIN = 6, TAB_W = 92, TAB_H = 16, TOP = 24, BOTTOM = 18;
+    private static final int MARGIN = 6, TAB_W = 92, MAX_TAB_H = 16, MIN_TAB_H = 10, TOP = 24, BOTTOM = 18;
+
+    /** The height of one tab so that every tab fits the window (a short window squeezes the tabs instead of hiding the last ones). */
+    static int tabHeight(int windowHeight, int tabs) {
+        int room = windowHeight - TOP - BOTTOM - 4;
+        return Math.max(MIN_TAB_H, Math.min(MAX_TAB_H, room / tabs - 2));
+    }
+
+    private int tabH() { return tabHeight(height, Tab.values().length); }
 
     private final Map<Tab, Pane> panes = new EnumMap<>(Tab.class);
     private Tab active = Tab.OVERVIEW;
@@ -43,12 +51,15 @@ public final class BmsScreen extends Screen {
         panes.put(Tab.VISITORS, new RegisterPane(this, RegisterPane.Kind.VISITORS));
         panes.put(Tab.PEOPLE, new PeoplePane(this));
         panes.put(Tab.PASSPORTS, new PassportsPane(this));
+        panes.put(Tab.TRAVEL, new TravelPane(this));
         panes.put(Tab.CHECKPOINTS, new GatesPane(this));
         panes.put(Tab.AUDIT, new AuditPane(this));
         panes.put(Tab.SETTINGS, new SettingsPane(this));
     }
 
     // ------------------------------------------------------------------ services for the panes
+
+    void rebuild() { rebuildWidgets(); }
 
     <T extends AbstractWidget> T add(T widget) { return addRenderableWidget(widget); }
 
@@ -173,13 +184,13 @@ public final class BmsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        int ty = TOP;
+        int ty = TOP, th = tabH();
         for (Tab t : Tab.values()) {
-            if (mx >= MARGIN && mx < MARGIN + TAB_W && my >= ty && my < ty + TAB_H) {
+            if (mx >= MARGIN && mx < MARGIN + TAB_W && my >= ty && my < ty + th) {
                 if (t != active) show(t);
                 return true;
             }
-            ty += TAB_H + 2;
+            ty += th + 2;
         }
         if (super.mouseClicked(mx, my, button)) return true;
         return panes.get(active).mouseClicked(mx, my, button);
@@ -195,13 +206,13 @@ public final class BmsScreen extends Screen {
                 : Component.translatable("borderlink.bms.viewer.country", String.join(", ", overview.viewer().countries().stream().map(id -> overview.countries().getOrDefault(id, id)).sorted().toList()));
         g.drawString(font, Fmt.clip(font, who, width - font.width(title) - 3 * MARGIN), width - MARGIN - Math.min(font.width(who), width - font.width(title) - 3 * MARGIN), 8, Palette.TEXT_DIM, false);
 
-        int ty = TOP;
+        int ty = TOP, th = tabH();
         for (Tab t : Tab.values()) {
-            boolean on = t == active, hover = mx >= MARGIN && mx < MARGIN + TAB_W && my >= ty && my < ty + TAB_H;
-            g.fill(MARGIN, ty, MARGIN + TAB_W, ty + TAB_H, on ? Palette.ROW_SELECTED : hover ? Palette.ROW_HOVER : 0x22000000);
-            if (on) g.fill(MARGIN, ty, MARGIN + 2, ty + TAB_H, Palette.ACCENT);
-            g.drawString(font, Fmt.clip(font, Component.translatable("borderlink.bms.tab." + t.name().toLowerCase(java.util.Locale.ROOT)), TAB_W - 10), MARGIN + 6, ty + 4, on ? Palette.TEXT : Palette.TEXT_DIM, false);
-            ty += TAB_H + 2;
+            boolean on = t == active, hover = mx >= MARGIN && mx < MARGIN + TAB_W && my >= ty && my < ty + th;
+            g.fill(MARGIN, ty, MARGIN + TAB_W, ty + th, on ? Palette.ROW_SELECTED : hover ? Palette.ROW_HOVER : 0x22000000);
+            if (on) g.fill(MARGIN, ty, MARGIN + 2, ty + th, Palette.ACCENT);
+            g.drawString(font, Fmt.clip(font, Component.translatable("borderlink.bms.tab." + t.name().toLowerCase(java.util.Locale.ROOT)), TAB_W - 10), MARGIN + 6, ty + (th - 8) / 2 + 0, on ? Palette.TEXT : Palette.TEXT_DIM, false);
+            ty += th + 2;
         }
         g.fill(MARGIN + TAB_W + 2, TOP, MARGIN + TAB_W + 3, height - BOTTOM - 4, Palette.PANEL_EDGE);
 

@@ -29,7 +29,9 @@ import io.github.alexpitcher.borderlink.core.model.Checkpoint;
 import io.github.alexpitcher.borderlink.core.model.Country;
 import io.github.alexpitcher.borderlink.core.model.Look;
 import io.github.alexpitcher.borderlink.core.model.CrossingRecord;
+import io.github.alexpitcher.borderlink.core.border.BorderEvent;
 import io.github.alexpitcher.borderlink.core.policy.Decision;
+import io.github.alexpitcher.borderlink.core.policy.PolicyEngine;
 import io.github.alexpitcher.borderlink.core.policy.DenialReason;
 import io.github.alexpitcher.borderlink.core.policy.Presentation;
 import io.github.alexpitcher.borderlink.core.policy.Stage;
@@ -83,6 +85,10 @@ public final class BlockEntityGateReader extends BlockEntity {
     private boolean emergencyLatched;
     /** Policy context captured when the current transaction was accepted. Transient: a restart interrupts the transaction. */
     private TxContext txContext;
+    /** The latest decision made here (transient; read by the recording of the effect that decision caused, in the same tick). */
+    private Decision lastDecision;
+    /** What the CHAMBER approval of the running transaction established (policy revision, basis, authorization, stay). Transient: a restart interrupts the transaction. */
+    private io.github.alexpitcher.borderlink.core.policy.DecisionInfo txApproval;
     /** Last controller state written to disk, to mark the chunk dirty exactly when it changes. */
     private GateMachine.Snapshot lastPersisted;
 
@@ -177,7 +183,31 @@ public final class BlockEntityGateReader extends BlockEntity {
         if (!(level instanceof ServerLevel sl)) return Decision.deny(DenialReason.CHECKPOINT_UNAVAILABLE);
         BorderLinkData data = BorderLinkData.get(sl.getServer());
         String cp = txContext != null ? txContext.checkpoint().id() : checkpointId;
-        return POLICY.evaluate(stage, new Presentation(player, passport, cp), data.definitions(), data.passports(), sl.getGameTime());
+        Decision d = POLICY.evaluate(stage, new Presentation(player, passport, cp), policyContext(sl, data));
+        lastDecision = d;
+        if (d.approved() && stage == Stage.CHAMBER) txApproval = d.info();   // pinned: what was approved is what is recorded and consumed
+        return d;
+    }
+
+    private static PolicyEngine.Context policyContext(ServerLevel sl, BorderLinkData data) {
+        return new PolicyEngine.Context(data.definitions(), data.passports(), data.immigration(), sl.getGameTime(), System.currentTimeMillis());
+    }
+
+    /**
+     * Which of the passports a player carries to present. The held one first (main hand, off hand), then the rest of the
+     * inventory in slot order; the first that this gate would admit wins, and if none would be admitted the first one found is
+     * presented, so the refusal explains the document the person most plausibly meant. Evaluation only: nothing is consumed.
+     */
+    private UUID choosePassport(ServerLevel sl, BorderLinkData data, Player player) {
+        List<UUID> all = new java.util.ArrayList<>();
+        for (ItemStack s : List.of(player.getMainHandItem(), player.getOffhandItem())) ItemPassport.passportId(s).filter(id -> !all.contains(id)).ifPresent(all::add);
+        for (ItemStack s : player.getInventory().items) ItemPassport.passportId(s).filter(id -> !all.contains(id)).ifPresent(all::add);
+        if (all.size() <= 1) return all.isEmpty() ? null : all.get(0);
+        var ctx = policyContext(sl, data);
+        for (UUID id : all) {
+            if (POLICY.evaluate(Stage.CHAMBER, new Presentation(player.getUUID(), id, checkpointId), ctx).approved()) return id;
+        }
+        return all.get(0);
     }
 
     private static final io.github.alexpitcher.borderlink.core.policy.PolicyEngine POLICY = new io.github.alexpitcher.borderlink.core.policy.PolicyEngine();
@@ -197,7 +227,7 @@ public final class BlockEntityGateReader extends BlockEntity {
                     io.github.alexpitcher.borderlink.BorderLinkServices.equipmentTypes().assign(data.territory().map(), e,
                             id -> data.definitions().country(id).isPresent()), data.definitions()), false));
         }
-        UUID passport = findPassport(player);
+        UUID passport = choosePassport(sl, data, player);
         long now = sl.getGameTime();
         registerIdentity(sl); // the gate's identity must exist before any context is captured from it
         ensureRecovered(now); // a tap can arrive before this block entity's first tick
@@ -211,23 +241,10 @@ public final class BlockEntityGateReader extends BlockEntity {
             case OUT_OF_SERVICE -> player.displayClientMessage(Component.translatable(Status.OUT_OF_SERVICE), true);
             default -> { /* ACCEPTED/REFUSED/IN_PROGRESS are reported through effects */ }
         }
-        if (!wasActive && machine().hasActiveTransaction()) txContext = captureContext(data); // accepted: pin the policy context
+        if (!wasActive && machine().hasActiveTransaction()) { txContext = captureContext(data); txApproval = null; } // accepted: pin the policy context
         data.passports().touchHolderName(player.getUUID(), player.getGameProfile().getName());
         applyEffects(sl);
         sync();
-    }
-
-    /** Held passport first (main hand, off hand), then the first one anywhere in the inventory. */
-    private static UUID findPassport(Player player) {
-        for (ItemStack s : List.of(player.getMainHandItem(), player.getOffhandItem())) {
-            var id = ItemPassport.passportId(s);
-            if (id.isPresent()) return id.get();
-        }
-        for (ItemStack s : player.getInventory().items) {
-            var id = ItemPassport.passportId(s);
-            if (id.isPresent()) return id.get();
-        }
-        return null;
     }
 
     // ------------------------------------------------------------------ tick
@@ -250,6 +267,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         ensureRecovered(now);
         refreshLane();
         registerIdentity(sl);
+        reportBinding(sl);
         if (lane == null) {
             // Unknown geometry (or chunk not loaded): never guess. A lane that goes invalid while someone is
             // inside keeps its last door targets; the machine's own timeouts and recovery still apply on reload.
@@ -282,6 +300,20 @@ public final class BlockEntityGateReader extends BlockEntity {
         reconcileDoors(sl, m);
         sync();
         persistIfChanged();
+    }
+
+    private String reportedBinding = null;
+
+    /**
+     * Tell the BMS when this gate is bound by hand (the territory system cannot classify it), and when that stops being true.
+     * One string comparison per tick; the data is touched only when the binding changed.
+     */
+    private void reportBinding(ServerLevel sl) {
+        if (equipmentId == null) return;
+        String wanted = autoBound ? "" : checkpointId;
+        if (wanted.equals(reportedBinding)) return;
+        BorderLinkData.get(sl.getServer()).bms().setHandBound(equipmentId, wanted);
+        reportedBinding = wanted;
     }
 
     /** Give this reader its identity (and detect a copied block) on its first tick, even before its lane is complete. */
@@ -479,8 +511,8 @@ public final class BlockEntityGateReader extends BlockEntity {
                 recordCrossing(sl, data, rc);
             } else if (e instanceof Effect.ScanRefused sr) {
                 if (txMeta != null) {
-                    BorderRecorder.record(sl.getServer(), BorderRecorder.build(txMeta, sr.attemptId(), sr.playerId(), sr.passportId(), txMeta.equipmentId(),
-                            Outcome.REFUSED, sr.reason().name().toLowerCase(java.util.Locale.ROOT), System.currentTimeMillis()));
+                    BorderRecorder.record(sl.getServer(), withInfo(BorderRecorder.build(txMeta, sr.attemptId(), sr.playerId(), sr.passportId(), txMeta.equipmentId(),
+                            Outcome.REFUSED, sr.reason().name().toLowerCase(java.util.Locale.ROOT), System.currentTimeMillis()), lastDecision == null ? null : lastDecision.info()));
                 }
             } else if (e instanceof Effect.TransactionEnded te) {
                 Init.LOGGER.debug("[BorderLink] {} tx {} ended: {}", worldPosition.toShortString(), te.txId(), te.outcome());
@@ -511,7 +543,15 @@ public final class BlockEntityGateReader extends BlockEntity {
             default -> { outcome = Outcome.INTERRUPTED; reason = te.detail().isEmpty() ? "reset" : te.detail(); }
         }
         UUID passport = te.passportId() != null ? te.passportId() : meta.passportId();
-        BorderRecorder.record(sl.getServer(), BorderRecorder.build(meta, te.txId(), te.playerId(), passport, meta.equipmentId(), outcome, reason, System.currentTimeMillis()));
+        // A refusal at the chamber carries the decision that refused it; any other end carries what was approved, if anything was.
+        var info = outcome == Outcome.REFUSED && lastDecision != null && !lastDecision.approved() ? lastDecision.info() : txApproval;
+        BorderRecorder.record(sl.getServer(), withInfo(BorderRecorder.build(meta, te.txId(), te.playerId(), passport, meta.equipmentId(), outcome, reason, System.currentTimeMillis()), info));
+    }
+
+    /** The immigration details of a decision on an event. The stay limit and the authorization only mean something on a completed entry or an explained refusal. */
+    private static BorderEvent withInfo(BorderEvent e, io.github.alexpitcher.borderlink.core.policy.DecisionInfo info) {
+        if (info == null) return e;
+        return e.withDecision(info.policyRevision(), info.basis(), info.authorizationId(), e.outcome() == Outcome.CLEARED ? info.stayUntilMillis() : 0);
     }
 
     private void recordCrossing(ServerLevel sl, BorderLinkData data, Effect.RecordCrossing rc) {
@@ -522,8 +562,11 @@ public final class BlockEntityGateReader extends BlockEntity {
             Init.LOGGER.error("[BorderLink] crossing {} not recorded: transaction context missing or not this gate's", rc.txId());
             return;
         }
-        var crossing = new CrossingRecord(rc.txId(), rc.passportId(), rc.playerId(), ctx.checkpoint().id(), ctx.from().id(), ctx.to().id(), sl.getGameTime());
-        var event = BorderRecorder.build(meta, rc.txId(), rc.playerId(), rc.passportId(), meta.equipmentId(), Outcome.CLEARED, "", System.currentTimeMillis());
+        // An anonymous admission (open borders, no document required) has no passport: the ledger records it, the passport-keyed
+        // compatibility log has nothing to say about it.
+        var crossing = rc.passportId() == null ? null
+                : new CrossingRecord(rc.txId(), rc.passportId(), rc.playerId(), ctx.checkpoint().id(), ctx.from().id(), ctx.to().id(), sl.getGameTime());
+        var event = withInfo(BorderRecorder.build(meta, rc.txId(), rc.playerId(), rc.passportId(), meta.equipmentId(), Outcome.CLEARED, "", System.currentTimeMillis()), txApproval);
         // Ledger and compatibility log together, then ONE durable save before anyone is told: a completed crossing survives a crash
         // (not the next world save), and never exists in one store without the other.
         if (BorderRecorder.commitCleared(data, crossing, BorderLinkConfig.retention(), event)) BorderLinkData.flush(sl.getServer());

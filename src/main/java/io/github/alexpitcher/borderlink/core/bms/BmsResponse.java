@@ -4,6 +4,8 @@ import io.github.alexpitcher.borderlink.core.border.BmsState;
 import io.github.alexpitcher.borderlink.core.border.BorderEvent;
 import io.github.alexpitcher.borderlink.core.border.Page;
 import io.github.alexpitcher.borderlink.core.border.Stats;
+import io.github.alexpitcher.borderlink.core.immigration.AuthKind;
+import io.github.alexpitcher.borderlink.core.immigration.Authorization;
 import io.github.alexpitcher.borderlink.core.model.Clearance;
 import io.github.alexpitcher.borderlink.core.model.PassportStatus;
 
@@ -25,7 +27,7 @@ public sealed interface BmsResponse {
 
     /** Overview figures. {@code passports*}/{@code gates*} count only what the viewer may see. */
     record Overview(Viewer viewer, long nowMillis, Stats stats, int passportsValid, int passportsNotValid, int gates, int gatesClosed, int gatesMaintenance,
-                    Map<String, String> countries) implements BmsResponse {
+                    int possibleOverstays, Map<String, String> countries) implements BmsResponse {
         public Overview { countries = Map.copyOf(countries); }
     }
 
@@ -51,8 +53,26 @@ public sealed interface BmsResponse {
 
     /** One person's profile: documents and the latest events, all within the viewer's scope. */
     record ProfileDetail(UUID id, String name, int cleared, int refused, int interrupted, int abandoned, List<PassportRow> passports,
-                         List<BorderEvent> recent, Map<String, String> countries) implements BmsResponse {
-        public ProfileDetail { passports = List.copyOf(passports); recent = List.copyOf(recent); countries = Map.copyOf(countries); }
+                         List<BorderEvent> recent, List<AuthRow> authorizations, List<AlertRow> alerts, Map<String, String> countries) implements BmsResponse {
+        public ProfileDetail {
+            passports = List.copyOf(passports); recent = List.copyOf(recent); authorizations = List.copyOf(authorizations);
+            alerts = List.copyOf(alerts); countries = Map.copyOf(countries);
+        }
+    }
+
+    /** A visa, ETA or residence permit on record, as the viewer's country issued it. All times are real UTC milliseconds. */
+    record AuthRow(UUID id, AuthKind kind, String issuerCountryId, String nationalityId, UUID holderId, String holderName, Authorization.Status status,
+                   int used, int entries, long validFrom, long validUntil, int stayDays, String revokedBy, String revokedReason) {}
+
+    record Authorizations(Page<AuthRow> page, Map<String, String> countries) implements BmsResponse {
+        public Authorizations { countries = Map.copyOf(countries); }
+    }
+
+    /** A possible overstay: a recorded entry whose permitted stay has ended with no recorded departure. Never proof of location. */
+    record AlertRow(UUID playerId, String playerName, String countryId, long enteredAtMillis, long stayUntilMillis, String basis) {}
+
+    record Alerts(Page<AlertRow> page, Map<String, String> countries) implements BmsResponse {
+        public Alerts { countries = Map.copyOf(countries); }
     }
 
     /** @param phase live gate phase, or {@code UNLOADED} when its chunk is not loaded (never guessed) */
@@ -69,8 +89,8 @@ public sealed interface BmsResponse {
 
     record AuditPage(Page<AuditRow> page) implements BmsResponse {}
 
-    /** @param csv the rows of this page (with the header on the first); @param next the offset to ask for next; @param done nothing more */
-    record ExportChunk(String csv, int next, int total, boolean done) implements BmsResponse {}
+    /** @param csv the rows of this page (with the header on the first); @param next the offset to ask for next; @param done nothing more; @param capped more rows matched than one export may hold (the newest are included) */
+    record ExportChunk(String csv, int next, int total, boolean done, boolean capped) implements BmsResponse {}
 
     record Notifications(Set<BmsState.NotifyKind> kinds) implements BmsResponse {
         public Notifications { kinds = Set.copyOf(kinds); }

@@ -154,24 +154,17 @@ final class CountryScreen extends Screen {
         validity = box(x, y + 52, 50, form.validityText, 4, "borderlink.dash.form.validity", s -> form.validityText = s);
         addRenderableWidget(Button.builder(Component.translatable(form.selfService ? "borderlink.dash.form.self_service.on" : "borderlink.dash.form.self_service.off"), b -> { form.selfService = !form.selfService; init(); })
                 .bounds(x + 90, y + 50, w - 90, 18).tooltip(Tooltip.create(Component.translatable("borderlink.dash.form.self_service.tip"))).build());
-        addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.form.entry." + form.mode.name().toLowerCase(Locale.ROOT)), b -> {
-            EntryPolicy.Mode[] all = EntryPolicy.Mode.values();
-            form.mode = all[(form.mode.ordinal() + 1) % all.length];
-            init();
-        }).bounds(x, y + 86, w, 18).tooltip(Tooltip.create(Component.translatable("borderlink.dash.form.entry.tip"))).build());
-        if (form.mode == EntryPolicy.Mode.AGREEMENTS) {
-            int cx = x, cy = y + 110;
-            for (CountryInfo c : model.snapshot().countries()) {
-                if (editing.isPresent() && c.id().equals(editing.get().id())) continue;
-                int cw = Math.min(96, font.width(c.code()) + 40);
-                boolean on = form.visaFreeFrom.contains(c.id());
-                Button b = Button.builder(Component.literal((on ? "✔ " : "") + c.code()), btn -> { form.toggleVisaFree(c.id()); init(); }).bounds(cx, cy, cw, 16)
-                        .tooltip(Tooltip.create(Component.translatable("borderlink.dash.form.visa_free_from", c.name()))).build();
-                addRenderableWidget(b);
-                cx += cw + 3;
-                if (cx + 60 > x + w) { cx = x; cy += 18; }
-            }
-        }
+        Button imm = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.form.immigration"), b -> openImmigration())
+                .bounds(x, y + 98, w, 18).tooltip(Tooltip.create(Component.translatable(editing.isPresent() ? "borderlink.dash.form.immigration.tip" : "borderlink.dash.form.immigration.tip_new"))).build());
+        imm.active = editing.isPresent();
+    }
+
+    /** The immigration screens are part of the dashboard: they open on this country, and closing them comes back here. */
+    private void openImmigration() {
+        if (editing.isEmpty()) return;
+        net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
+        t.putString("country", editing.get().id());
+        io.github.alexpitcher.borderlink.net.BorderLinkNet.CHANNEL.sendToServer(new io.github.alexpitcher.borderlink.net.ImmRequestMessage("open_admin", t));
     }
 
     private Component languageLabel(String l) {
@@ -374,7 +367,12 @@ final class CountryScreen extends Screen {
         label(g, "borderlink.dash.form.validity", x, y + 40);
         g.drawString(font, Component.translatable("borderlink.dash.form.days"), x + 54, y + 56, Palette.TEXT_DIM, false);
         label(g, "borderlink.dash.form.entry", x, y + 75);
-        if (form.mode == EntryPolicy.Mode.AGREEMENTS) label(g, "borderlink.dash.form.visa_free", x, y + 110 - 10);
+        int ly = y + 120;
+        for (var line : font.getSplitter().splitLines(Component.translatable("borderlink.dash.form.immigration.about"), w, net.minecraft.network.chat.Style.EMPTY)) {
+            if (ly > y + 150) break;
+            g.drawString(font, line.getString(), x, ly, Palette.TEXT_DIM, false);
+            ly += 10;
+        }
         if (form.languages.size() > 1 || !form.languages.isEmpty()) {
             StringBuilder order = new StringBuilder();
             for (String l : form.languages) order.append(order.length() == 0 ? "" : " › ").append(l.toUpperCase(Locale.ROOT));

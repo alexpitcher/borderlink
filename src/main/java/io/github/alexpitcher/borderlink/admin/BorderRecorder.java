@@ -57,7 +57,14 @@ public final class BorderRecorder {
     public static boolean commitCleared(BorderLinkData data, io.github.alexpitcher.borderlink.core.model.CrossingRecord crossing,
                                         io.github.alexpitcher.borderlink.core.registry.Retention crossingRetention, BorderEvent cleared) {
         boolean fresh = data.ledger().add(cleared, retention(), cleared.epochMillisUtc());
-        data.crossings().add(crossing, crossingRetention);
+        if (crossing != null) data.crossings().add(crossing, crossingRetention);
+        // The authorization an admitted entry relied on is used up HERE, in the same in-memory step as the ledger entry and
+        // covered by the caller's single flush: there is no moment at which the entry is saved but its authorization is not
+        // (and a crash before the flush loses both, so the traveller simply walks through again). Only a new ledger entry
+        // consumes, and consuming is idempotent per transaction, so repeats and replays cannot use a second entry.
+        if (fresh && cleared.clearance() == Clearance.ENTRY && cleared.outcome() == Outcome.CLEARED && cleared.authorizationId() != null && cleared.txId() != null) {
+            data.immigration().authorizations().consume(cleared.authorizationId(), cleared.txId());
+        }
         return fresh;
     }
 

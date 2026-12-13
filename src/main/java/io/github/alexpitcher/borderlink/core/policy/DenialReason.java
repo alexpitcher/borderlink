@@ -12,7 +12,15 @@ public enum DenialReason {
     ISSUER_UNKNOWN,
     WRONG_LANE,
     DOCUMENT_EXPIRES_TOO_SOON,
-    ENTRY_NOT_PERMITTED;
+    ENTRY_NOT_PERMITTED,
+    /** An individual restriction placed by the destination country is in force. */
+    ENTRY_RESTRICTED,
+    ETA_REQUIRED,
+    VISA_REQUIRED,
+    AUTHORIZATION_EXPIRED,
+    AUTHORIZATION_REVOKED,
+    AUTHORIZATION_EXHAUSTED,
+    AUTHORIZATION_NOT_YET_VALID;
 
     public String translationKey() {
         return "borderlink.denial." + name().toLowerCase(java.util.Locale.ROOT);

@@ -56,9 +56,9 @@ public final class BmsSessions {
         BorderLinkNet.send(player, new BmsMessage(BmsMessage.Kind.OPEN, Optional.empty()));
     }
 
-    public static void close(UUID player) { SESSIONS.remove(player); }
+    public static void close(UUID player) { SESSIONS.remove(player); BmsService.endSession(player); }
 
-    public static void clear() { SESSIONS.clear(); }
+    public static void clear() { SESSIONS.clear(); BmsService.endAllSessions(); }
 
     public static boolean isOpen(UUID player) { return SESSIONS.containsKey(player); }
 
@@ -94,6 +94,7 @@ public final class BmsSessions {
 
     private static void end(ServerPlayer player, String key) {
         SESSIONS.remove(player.getUUID());
+        BmsService.endSession(player.getUUID());
         BorderLinkNet.send(player, new BmsMessage(BmsMessage.Kind.CLOSE, Optional.of(BmsResponse.Ack.fail(key))));
     }
 
