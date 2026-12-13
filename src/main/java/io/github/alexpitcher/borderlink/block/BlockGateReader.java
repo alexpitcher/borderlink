@@ -64,6 +64,19 @@ public final class BlockGateReader extends BaseEntityBlock {
         return defaultBlockState().setValue(FACING, facing).setValue(DOORS_LEFT, left);
     }
 
+    /** A rotated paste/clone must turn the reader with its lane: {@code FACING} is the lane's direction of travel. */
+    @Override
+    public BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    /** A mirrored lane has its left and right swapped, so the side the doors are on swaps with it. */
+    @Override
+    public BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        if (mirror == net.minecraft.world.level.block.Mirror.NONE) return state;
+        return state.setValue(FACING, mirror.mirror(state.getValue(FACING))).setValue(DOORS_LEFT, !state.getValue(DOORS_LEFT));
+    }
+
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return SHAPE;

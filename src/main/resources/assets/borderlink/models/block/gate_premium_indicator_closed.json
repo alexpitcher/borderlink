@@ -1,0 +1,104 @@
+{
+  "textures": {
+    "0": "borderlink:block/gate_variants",
+    "particle": "borderlink:block/gate_variants"
+  },
+  "elements": [
+    {
+      "name": "ind_premium_closed/l/front",
+      "from": [
+        0.5,
+        21.5,
+        15.82
+      ],
+      "to": [
+        2.8,
+        23.7,
+        15.84
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            13,
+            3,
+            16,
+            6
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "ind_premium_closed/l/back",
+      "from": [
+        0.5,
+        21.5,
+        1.56
+      ],
+      "to": [
+        2.8,
+        23.7,
+        1.58
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            3,
+            16,
+            6
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "ind_premium_closed/r/front",
+      "from": [
+        13.2,
+        21.5,
+        15.82
+      ],
+      "to": [
+        15.5,
+        23.7,
+        15.84
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            13,
+            3,
+            16,
+            6
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "ind_premium_closed/r/back",
+      "from": [
+        13.2,
+        21.5,
+        1.56
+      ],
+      "to": [
+        15.5,
+        23.7,
+        1.58
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            3,
+            16,
+            6
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

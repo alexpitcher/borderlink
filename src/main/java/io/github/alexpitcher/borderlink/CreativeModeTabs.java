@@ -14,6 +14,9 @@ public final class CreativeModeTabs {
             .icon(() -> Items.GATE_READER.get().getDefaultInstance())
             .displayItems((params, out) -> {
                 out.accept(Items.GATE_DOOR.get());
+                out.accept(Items.GATE_DOOR_COMPACT.get());
+                out.accept(Items.GATE_DOOR_PREMIUM.get());
+                out.accept(Items.GATE_DOOR_WIDE.get());
                 out.accept(Items.GATE_READER.get());
                 out.accept(Items.PASSPORT_KIOSK.get());
                 out.accept(Items.COUNTRY_ADMIN.get());

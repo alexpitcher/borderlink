@@ -9,7 +9,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from author import admin_table, bms, gate, icons, kiosk, reader  # noqa: E402
+from author import admin_table, bms, gate, gate_variants, icons, kiosk, reader  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "assets-src", "blockbench")
@@ -17,7 +17,7 @@ OUT = os.path.join(ROOT, "src", "main", "resources", "assets", "borderlink", "te
 
 os.makedirs(SRC, exist_ok=True)
 os.makedirs(OUT, exist_ok=True)
-for mod, tex in ((gate, "gate"), (reader, "reader"), (kiosk, "kiosk"), (admin_table, "admin_table"), (bms, "bms")):
+for mod, tex in ((gate, "gate"), (gate_variants, "gate_variants"), (reader, "reader"), (kiosk, "kiosk"), (admin_table, "admin_table"), (bms, "bms")):
     mod.model().write_bbmodel(os.path.join(SRC, tex + ".bbmodel"), tex)
 icons.build(os.path.join(OUT, "icons.png"), os.path.join(OUT, "pixel.png"))
 print("authored", sorted(os.listdir(SRC)))

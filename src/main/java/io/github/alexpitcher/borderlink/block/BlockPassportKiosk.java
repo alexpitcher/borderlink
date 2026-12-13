@@ -125,4 +125,14 @@ public final class BlockPassportKiosk extends BaseEntityBlock {
             case DISABLED -> player.displayClientMessage(Component.translatable("borderlink.kiosk.disabled"), true);
         }
     }
+
+    @Override
+    public BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
 }

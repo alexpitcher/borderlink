@@ -5,6 +5,9 @@
     "borderlink:gate_reader",
     "borderlink:passport_kiosk",
     "borderlink:country_admin",
-    "borderlink:border_management"
+    "borderlink:border_management",
+    "borderlink:gate_compact",
+    "borderlink:gate_premium",
+    "borderlink:gate_wide"
   ]
 }

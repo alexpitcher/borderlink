@@ -1,0 +1,104 @@
+{
+  "textures": {
+    "0": "borderlink:block/gate_variants",
+    "particle": "borderlink:block/gate_variants"
+  },
+  "elements": [
+    {
+      "name": "ind_compact_closed/l/front",
+      "from": [
+        0.3,
+        21.7,
+        15.22
+      ],
+      "to": [
+        1.7,
+        23.6,
+        15.24
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            13,
+            3,
+            16,
+            6
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "ind_compact_closed/l/back",
+      "from": [
+        0.3,
+        21.7,
+        3.56
+      ],
+      "to": [
+        1.7,
+        23.6,
+        3.58
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            3,
+            16,
+            6
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "ind_compact_closed/r/front",
+      "from": [
+        14.3,
+        21.7,
+        15.22
+      ],
+      "to": [
+        15.7,
+        23.6,
+        15.24
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            13,
+            3,
+            16,
+            6
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "ind_compact_closed/r/back",
+      "from": [
+        14.3,
+        21.7,
+        3.56
+      ],
+      "to": [
+        15.7,
+        23.6,
+        3.58
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            3,
+            16,
+            6
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

@@ -446,13 +446,16 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     private void reconcileDoors(ServerLevel sl, GateMachine m) {
         int t = BorderLinkConfig.timings().doorTicks();
+        int accent = syncLook != null ? syncLook.colour() : -1; // cosmetic only: the governing country's accent on the housings
         for (BlockPos p : lane.entryDoors()) {
             BlockGateDoor.setTarget(sl, p, m.entryTarget() == DoorTarget.OPEN, t);
             BlockGateDoor.settleIfStuck(sl, p);
+            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) d.setAccent(accent);
         }
         for (BlockPos p : lane.exitDoors()) {
             BlockGateDoor.setTarget(sl, p, m.exitTarget() == DoorTarget.OPEN, t);
             BlockGateDoor.settleIfStuck(sl, p);
+            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) d.setAccent(accent);
         }
     }
 
