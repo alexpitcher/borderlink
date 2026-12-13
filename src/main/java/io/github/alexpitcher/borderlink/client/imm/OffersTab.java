@@ -50,8 +50,9 @@ final class OffersTab extends Tab {
         row(rx, ry + 60, rw, Component.translatable("borderlink.imm.offers.entries"), o.entries(), Offer.MAX_ENTRIES, v -> change(selected, new Offer(o.enabled(), o.validityDays(), o.stayDays(), v, o.eligible())));
         labels.add(new Label(Fmt.entries(o.entries()), rx + rw - 90, ry + 84 - 4));
 
-        int ey = y + kinds.h + 6;
-        eligible.bounds(x, ey, w, Math.max(30, h - kinds.h - 6 - 12));
+        int top = Math.max(kinds.h, 92);   // the right column (switch + three fields) is taller than the list of kinds
+        int ey = y + top + 6;
+        eligible.bounds(x, ey, w, Math.max(30, h - top - 6 - 22));
         eligible.title(o.eligible().isEmpty() ? Component.translatable("borderlink.imm.offers.eligible_all") : Component.translatable("borderlink.imm.offers.eligible_listed", o.eligible().size()));
         eligible.empty = Component.empty();
         eligible.text = c -> Component.literal((o.eligible().contains(c.id()) ? "✔ " : "   ") + c.name());
@@ -98,6 +99,7 @@ final class OffersTab extends Tab {
         kinds.render(g, font, mx, my);
         for (Label l : labels) g.drawString(font, Fmt.clip(font, l.text(), w - (l.x() - x) - 50), l.x(), l.y(), Palette.TEXT_DIM, false);
         eligible.render(g, font, mx, my);
-        g.drawString(font, Fmt.clip(font, Component.translatable("borderlink.imm.offers.hint"), w), x, y + h - 10, Palette.TEXT_DIM, false);
+        var hint = font.split(Component.translatable("borderlink.imm.offers.hint"), w);
+        for (int i = 0; i < Math.min(2, hint.size()); i++) g.drawString(font, hint.get(i), x, y + h - 20 + i * 10, Palette.TEXT_DIM, false);
     }
 }

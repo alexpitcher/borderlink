@@ -135,7 +135,10 @@ final class GroupsTab extends Tab {
         var font = s.font();
         groups.render(g, font, mx, my);
         members.render(g, font, mx, my);
-        if (warning != null) g.drawString(font, Fmt.clip(font, warning, w), x, y + h - 10, Palette.WARN, false);
+        if (warning != null) {
+            var lines = font.split(warning, w);
+            for (int i = 0; i < Math.min(2, lines.size()); i++) g.drawString(font, lines.get(i), x, y + h - 20 + i * 10, Palette.WARN, false);
+        }
         else g.drawString(font, Fmt.clip(font, Component.translatable("borderlink.imm.groups.hint"), w), x, y + h - 10, Palette.TEXT_DIM, false);
     }
 }

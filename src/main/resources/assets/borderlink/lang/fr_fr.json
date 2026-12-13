@@ -552,7 +552,7 @@
   "borderlink.imm.tab.offers": "Visas et AVE",
   "borderlink.imm.tab.citizenship": "Citoyenneté",
   "borderlink.imm.tab.agreements": "Accords",
-  "borderlink.imm.tab.issued": "Délivrés et restreints",
+  "borderlink.imm.tab.issued": "Délivrés",
   "borderlink.imm.tab.history": "Historique",
   "borderlink.imm.save": "Enregistrer",
   "borderlink.imm.revert": "Annuler",
@@ -871,5 +871,10 @@
   "borderlink.bms.profile.authorizations": "Autorisations de voyage",
   "borderlink.bms.facts.overstays": "%s dépassement(s) possible(s)",
   "borderlink.bms.export.done_capped": "Les %s lignes les plus récentes ont été exportées (d’autres correspondaient ; affinez les filtres) vers %s",
-  "borderlink.bms.err.export_expired": "Cet export ne peut plus être poursuivi. Relancez-le."
+  "borderlink.bms.err.export_expired": "Cet export ne peut plus être poursuivi. Relancez-le.",
+  "borderlink.bms.err.auth_not_valid": "Cette autorisation est déjà révoquée.",
+  "borderlink.bms.auth.reason": "Motif (obligatoire)",
+  "borderlink.imm.agreements.reason.declined": "refusé par %s",
+  "borderlink.imm.agreements.reason.withdrawn": "retiré par %s",
+  "borderlink.imm.agreements.reason.cancelled": "annulé par %s"
 }

@@ -44,6 +44,13 @@ public final class ImmClient {
     /** For the dev showcase: the open kiosk screen, if any. */
     public static TravelScreen kiosk() { return kiosk; }
 
+    /** For the dev showcase: ask the server for a fresh view of a country (what the screen does after any change it made itself). */
+    public static void refresh(String countryId) {
+        net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
+        t.putString("country", countryId);
+        send("view", t);
+    }
+
     static void send(String op, CompoundTag args) { BorderLinkNet.CHANNEL.sendToServer(new ImmRequestMessage(op, args)); }
 
     static void finished(Object screen) {

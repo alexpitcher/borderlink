@@ -266,8 +266,8 @@ public final class BmsService {
         var res = ImmigrationService.revoke(data, actor, r.id(), clip(r.note(), MAX_NOTE), env.nowMillis());
         if (res.ok()) return BmsResponse.Ack.ok("borderlink.bms.ok.auth_revoked");
         return BmsResponse.Ack.fail(switch (res.key()) {
-            case "reason_needed" -> "borderlink.bms.err.reason_needed";
-            case "already_revoked" -> "borderlink.bms.err.not_valid";
+            case "borderlink.imm.err.reason_needed" -> "borderlink.bms.err.reason_needed";
+            case "borderlink.imm.err.already_revoked" -> "borderlink.bms.err.auth_not_valid";
             default -> "borderlink.bms.err.unknown_authorization";   // missing and not-yours are indistinguishable
         });
     }

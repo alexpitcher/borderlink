@@ -76,6 +76,7 @@ public final class ImmigrationService {
         if (data.immigration().revision(countryId) != expectedRevision) return Result.fail("stale_policy");
         String problem = validate(data, draft);
         if (problem != null) return Result.fail(problem);
+        draft = draft.relabelled(countryId);   // the label never claims a preset the rules are not
         long before = data.immigration().revision(countryId);
         long after = data.immigration().save(c, draft, nowMillis, actor.name());
         if (after != before) audit(data, actor, nowMillis, "saved immigration policy of " + c.displayName() + " (revision " + after + ", " + draft.preset().name().toLowerCase(java.util.Locale.ROOT) + ")", countryId);

@@ -26,6 +26,22 @@ final class AgreementsTab extends Tab {
 
     AgreementsTab(ImmigrationScreen s) { super(s); }
 
+    /** Dev showcase: select the agreement at this row of the list, as a click would. */
+    void select(int row) {
+        var rows = new java.util.ArrayList<>(s.view().agreements());
+        if (row >= 0 && row < rows.size()) { selectedId = rows.get(row).id(); scroll = 0; s.rebuild(); }
+    }
+
+    /** The stored reason reads "cancelled by <country id>"; show it with the country's name, in the player's language. */
+    private Component endReason(Agreement a) {
+        String r = a.endReason();
+        if (r.isEmpty()) return Component.literal("—");
+        for (String verb : new String[]{"declined", "withdrawn", "cancelled"}) {
+            if (r.startsWith(verb + " by ")) return Component.translatable("borderlink.imm.agreements.reason." + verb, s.view().nameOf(r.substring(verb.length() + 4)));
+        }
+        return Component.literal(r);
+    }
+
     private Agreement selected() {
         for (Agreement a : s.view().agreements()) if (a.id().equals(selectedId)) return a;
         return null;
@@ -116,7 +132,7 @@ final class AgreementsTab extends Tab {
         lines.add(Component.translatable("borderlink.imm.agreements.d.dates", a.terms().effectiveFrom() == 0 ? Component.translatable("borderlink.imm.agreements.d.on_agreement") : Component.literal(Fmt.date(a.terms().effectiveFrom())),
                 a.terms().expiresAt() == 0 ? Component.translatable("borderlink.imm.agreements.d.never") : Component.literal(Fmt.date(a.terms().expiresAt()))));
         if (!a.awaiting().isEmpty() && (st == Agreement.Status.PROPOSED)) lines.add(Component.translatable("borderlink.imm.agreements.d.awaiting", String.join(", ", a.awaiting().stream().map(s.view()::nameOf).toList())).withStyle(net.minecraft.ChatFormatting.GOLD));
-        if (a.state() == Agreement.State.CANCELLED || a.state() == Agreement.State.REJECTED) lines.add(Component.translatable("borderlink.imm.agreements.d.ended", Fmt.time(a.endedAt()), a.endedBy(), a.endReason().isEmpty() ? "—" : a.endReason()));
+        if (a.state() == Agreement.State.CANCELLED || a.state() == Agreement.State.REJECTED) lines.add(Component.translatable("borderlink.imm.agreements.d.ended", Fmt.time(a.endedAt()), a.endedBy(), endReason(a)));
         for (Provision p : a.terms().provisions()) lines.add(Component.literal("• ").append(Fmt.provision(p, s.view()::nameOf)));
         if (a.amendment() != null) {
             lines.add(Component.translatable("borderlink.imm.agreements.d.amendment", s.view().nameOf(a.amendment().proposerCountry()), a.amendment().proposerName()).withStyle(net.minecraft.ChatFormatting.GOLD));

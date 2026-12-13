@@ -552,7 +552,7 @@
   "borderlink.imm.tab.offers": "Visas & ETA",
   "borderlink.imm.tab.citizenship": "Citizenship",
   "borderlink.imm.tab.agreements": "Agreements",
-  "borderlink.imm.tab.issued": "Issued & restricted",
+  "borderlink.imm.tab.issued": "Issued",
   "borderlink.imm.tab.history": "History",
   "borderlink.imm.save": "Save policy",
   "borderlink.imm.revert": "Revert",
@@ -871,5 +871,10 @@
   "borderlink.bms.profile.authorizations": "Travel authorizations",
   "borderlink.bms.facts.overstays": "%s possible overstay(s)",
   "borderlink.bms.export.done_capped": "Exported the newest %s rows (more matched; narrow the filters for the rest) to %s",
-  "borderlink.bms.err.export_expired": "That export can no longer be continued. Start it again."
+  "borderlink.bms.err.export_expired": "That export can no longer be continued. Start it again.",
+  "borderlink.bms.err.auth_not_valid": "This authorization is already revoked.",
+  "borderlink.bms.auth.reason": "Reason (required)",
+  "borderlink.imm.agreements.reason.declined": "declined by %s",
+  "borderlink.imm.agreements.reason.withdrawn": "withdrawn by %s",
+  "borderlink.imm.agreements.reason.cancelled": "cancelled by %s"
 }

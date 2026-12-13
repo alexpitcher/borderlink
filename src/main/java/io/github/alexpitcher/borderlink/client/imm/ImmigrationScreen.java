@@ -114,6 +114,12 @@ public final class ImmigrationScreen extends Screen {
         t.sendPreview();
     }
 
+    /** For the dev showcase: switch tab like a click on the tab list. */
+    public void showTab(TabId id) { show(id); }
+
+    /** For the dev showcase: select the first agreement, as a click on the list would. */
+    public void selectFirstAgreement() { if (tabs.get(TabId.AGREEMENTS) instanceof AgreementsTab t) t.select(0); }
+
     void show(TabId id) {
         active = id;
         rebuildWidgets();
@@ -163,7 +169,10 @@ public final class ImmigrationScreen extends Screen {
         save.visible = policyTab;
         revert.visible = policyTab;
         tabs.get(active).init(cx, TOP, width - cx - MARGIN, height - TOP - BOTTOM - 4);
+        if (lastPreview == null && !previewAsked) { previewAsked = true; requestPreview(); }   // the example passenger is answered as soon as the screen opens
     }
+
+    private boolean previewAsked;
 
     private void save() {
         saving = true;
@@ -261,7 +270,13 @@ public final class ImmigrationScreen extends Screen {
         boolean show = System.currentTimeMillis() < statusUntil;
         int sx = MARGIN + TAB_W + MARGIN + 76, sw = width - sx - 170 - MARGIN;
         Component line = show ? status : dirty() ? Component.translatable("borderlink.imm.unsaved") : Component.translatable("borderlink.imm.footer");
-        if (sw > 40) g.drawString(font, Fmt.clip(font, line, sw), sx, height - BOTTOM + 7, show ? statusColour : dirty() ? Palette.WARN : Palette.TEXT_DIM, false);
+        // Up to two lines: a long message (fr/de) wraps instead of being cut off at the buttons.
+        if (sw > 40) {
+            var lines = font.split(line, sw);
+            int colour = show ? statusColour : dirty() ? Palette.WARN : Palette.TEXT_DIM;
+            int ly = lines.size() > 1 ? height - BOTTOM + 3 : height - BOTTOM + 7;
+            for (int i = 0; i < Math.min(2, lines.size()); i++) g.drawString(font, lines.get(i), sx, ly + i * 10, colour, false);
+        }
     }
 
     private Component revisionLabel() {

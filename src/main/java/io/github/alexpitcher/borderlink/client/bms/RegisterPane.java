@@ -280,13 +280,22 @@ final class RegisterPane extends Pane {
 
     private int rowLimit = Integer.MAX_VALUE;
 
+    /** One label/value pair: on one line when both fit, otherwise the value drops under its label (wrapped to two lines) so nothing is cut off. */
     private int row(GuiGraphics g, int dx, int ly, int dw, String labelKey, Component value) {
         var font = s.font();
         if (ly > rowLimit) return ly;   // a short window: never draw past the panel, the rest is in the CSV export
-        int lw = Math.min(82, dw * 2 / 5);
-        g.drawString(font, Fmt.clip(font, Component.translatable(labelKey), lw - 4), dx + 6, ly, Palette.TEXT_DIM, false);
-        g.drawString(font, Fmt.clip(font, value, dw - lw - 12), dx + 6 + lw, ly, Palette.TEXT, false);
-        return ly + 11;
+        Component label = Component.translatable(labelKey);
+        int labelW = font.width(label) + 8;
+        if (labelW + font.width(value) + 12 <= dw) {
+            g.drawString(font, label, dx + 6, ly, Palette.TEXT_DIM, false);
+            g.drawString(font, value, dx + 6 + labelW, ly, Palette.TEXT, false);
+            return ly + 11;
+        }
+        g.drawString(font, Fmt.clip(font, label, dw - 12), dx + 6, ly, Palette.TEXT_DIM, false);
+        var lines = font.split(value, dw - 12);
+        int n = Math.min(2, lines.size());
+        for (int i = 0; i < n; i++) g.drawString(font, lines.get(i), dx + 6, ly + 10 + i * 10, Palette.TEXT, false);
+        return ly + 11 + n * 10;
     }
 
     @Override

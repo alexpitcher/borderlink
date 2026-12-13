@@ -222,10 +222,14 @@ class BmsServiceTest {
         var refused = (BmsResponse.Ack) ask(de, new BmsRequest.RevokeAuthorization(a.id(), "fraud"));
         assertEquals(refused, ask(de, new BmsRequest.RevokeAuthorization(UUID.randomUUID(), "fraud")), "foreign and missing are indistinguishable");
         assertFalse(refused.ok());
-        assertFalse(((BmsResponse.Ack) ask(fr, new BmsRequest.RevokeAuthorization(a.id(), ""))).ok(), "a reason is required");
+        var noReason = (BmsResponse.Ack) ask(fr, new BmsRequest.RevokeAuthorization(a.id(), ""));
+        assertFalse(noReason.ok(), "a reason is required");
+        assertEquals("borderlink.bms.err.reason_needed", noReason.key(), "and the screen is told so, not 'no such authorization'");
         assertTrue(data.immigration().authorizations().get(a.id()).orElseThrow().revokedAt() == 0, "nothing changed");
         assertTrue(((BmsResponse.Ack) ask(fr, new BmsRequest.RevokeAuthorization(a.id(), "fraud"))).ok());
         assertTrue(data.immigration().authorizations().get(a.id()).orElseThrow().revokedAt() > 0);
+        assertEquals("borderlink.bms.err.auth_not_valid", ((BmsResponse.Ack) ask(fr, new BmsRequest.RevokeAuthorization(a.id(), "again"))).key());
+        assertEquals("borderlink.bms.err.unknown_authorization", refused.key());
         assertEquals(1, ((BmsResponse.Authorizations) ask(fr, new BmsRequest.Authorizations("", 2, 0, 10))).page().total(), "now not usable");
         var profile = (BmsResponse.ProfileDetail) ask(fr, new BmsRequest.Profile(alice));
         assertEquals(1, profile.authorizations().size(), "France sees only its own authorization of her");

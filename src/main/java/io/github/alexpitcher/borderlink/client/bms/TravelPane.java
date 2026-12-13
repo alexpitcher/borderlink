@@ -26,6 +26,7 @@ final class TravelPane extends Pane {
     private String text = "";
     private long dirtyAt = -1;
     private EditBox search, note;
+    private int noteX;
     private Button mode, filter, prev, next, revoke, profile;
     private int detailW;
 
@@ -34,11 +35,11 @@ final class TravelPane extends Pane {
         auths.emptyKey = "borderlink.bms.empty.auths";
         auths.leadWidth = 11;
         auths.lead = (g, a, x, y, size) -> Skins.face(g, a.holderId(), a.holderName(), x, y - 1, size);
-        auths.cols.add(Table.Col.of("borderlink.bms.col.holder", 1.3f, a -> Component.literal(Fmt.orDash(a.holderName()))));
-        auths.cols.add(Table.Col.of("borderlink.bms.col.kind", 1.2f, a -> Component.translatable("borderlink.imm.kind." + a.kind().key())));
-        auths.cols.add(Table.Col.of("borderlink.bms.col.issuer", 1.1f, a -> Component.literal(Fmt.country(names, a.issuerCountryId()))));
-        auths.cols.add(Table.Col.of("borderlink.bms.col.uses", 0.6f, a -> Fmt.entriesUsed(a.used(), a.entries())));
-        auths.cols.add(new Table.Col<>("borderlink.bms.col.status", 1f, a -> Fmt.authStatus(a.status()), a -> Fmt.authColour(a.status())));
+        auths.cols.add(Table.Col.of("borderlink.bms.col.holder", 1.2f, a -> Component.literal(Fmt.orDash(a.holderName()))));
+        auths.cols.add(Table.Col.of("borderlink.bms.col.kind", 1.1f, a -> Component.translatable("borderlink.imm.kind." + a.kind().key())));
+        auths.cols.add(Table.Col.of("borderlink.bms.col.issuer", 1.0f, a -> Component.literal(Fmt.country(names, a.issuerCountryId()))));
+        auths.cols.add(Table.Col.of("borderlink.bms.col.uses", 0.95f, a -> Fmt.entriesUsed(a.used(), a.entries())));
+        auths.cols.add(new Table.Col<>("borderlink.bms.col.status", 1.25f, a -> Fmt.authStatus(a.status()), a -> Fmt.authColour(a.status())));
         alerts.emptyKey = "borderlink.bms.empty.stays";
         alerts.leadWidth = 11;
         alerts.lead = (g, a, x, y, size) -> Skins.face(g, a.playerId(), a.playerName(), x, y - 1, size);
@@ -55,8 +56,10 @@ final class TravelPane extends Pane {
         super.init(x, y, w, h);
         detailW = w >= 430 ? Math.min(190, w * 30 / 100) : 0;
         int tw = w - detailW - (detailW > 0 ? 6 : 0);
-        mode = s.add(Button.builder(modeLabel(), b -> { stays = !stays; offset = 0; s.rebuild(); onOpen(); }).bounds(x, y, 110, 16).build());
-        search = new EditBox(s.font(), x + 114, y, Math.max(60, tw - 114 - 104), 16, Component.translatable("borderlink.bms.filter.auth_search"));
+        var f = s.font();
+        int mw = Math.min(tw / 2, Math.max(f.width(Component.translatable("borderlink.bms.travel.mode_stays")), f.width(Component.translatable("borderlink.bms.travel.mode_auths"))) + 14);
+        mode = s.add(Button.builder(modeLabel(), b -> { stays = !stays; offset = 0; s.rebuild(); onOpen(); }).bounds(x, y, mw, 16).build());
+        search = new EditBox(s.font(), x + mw + 4, y, Math.max(60, tw - mw - 4 - 104), 16, Component.translatable("borderlink.bms.filter.auth_search"));
         search.setHint(Component.translatable("borderlink.bms.filter.auth_search").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         search.setValue(text);
         search.setResponder(t -> { text = t; dirtyAt = System.currentTimeMillis() + 350; });
@@ -70,8 +73,9 @@ final class TravelPane extends Pane {
         int by = y + h - 18;
         prev = s.add(Button.builder(Component.literal("◀"), b -> reload(Math.max(0, offset - active().capacity()))).bounds(x, by, 20, 14).build());
         next = s.add(Button.builder(Component.literal("▶"), b -> reload(offset + active().capacity())).bounds(x + 24, by, 20, 14).build());
-        note = new EditBox(s.font(), x + tw - 300, by - 1, 120, 16, Component.translatable("borderlink.bms.revoke.note"));
-        note.setHint(Component.translatable("borderlink.bms.revoke.note").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        noteX = Math.max(x + 110, x + tw - 300);
+        note = new EditBox(s.font(), noteX, by - 1, x + tw - 176 - 4 - noteX, 16, Component.translatable("borderlink.bms.auth.reason"));
+        note.setHint(Component.translatable("borderlink.bms.auth.reason").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         note.setMaxLength(80);
         note.visible = !stays;
         s.add(note);
@@ -103,10 +107,11 @@ final class TravelPane extends Pane {
     private void doRevoke() {
         var a = auths.selectedRow();
         if (a == null) return;
-        if (note.getValue().isBlank()) { s.say(Component.translatable("borderlink.bms.err.reason_needed"), false); return; }
+        String reason = note.getValue();   // read now: the confirmation screen rebuilds this pane and its text box is new afterwards
+        if (reason.isBlank()) { s.say(Component.translatable("borderlink.bms.err.reason_needed"), false); return; }
         s.confirm(Component.translatable("borderlink.bms.auth.revoke.confirm.title"),
                 Component.translatable("borderlink.bms.auth.revoke.confirm", Component.translatable("borderlink.imm.kind." + a.kind().key()), Fmt.orDash(a.holderName())),
-                () -> { s.request(new BmsRequest.RevokeAuthorization(a.id(), note.getValue())); note.setValue(""); });
+                () -> s.request(new BmsRequest.RevokeAuthorization(a.id(), reason)));
     }
 
     private void refresh() {
@@ -152,7 +157,7 @@ final class TravelPane extends Pane {
         var font = s.font();
         active().render(g, font, mx, my);
         int shownTo = Math.min(total, offset + active().rows.size());
-        g.drawString(font, total == 0 ? Component.translatable("borderlink.bms.pager.none") : Component.translatable("borderlink.bms.pager", offset + 1, shownTo, total), x + 50, y + h - 15, Palette.TEXT_DIM, false);
+        g.drawString(font, total == 0 ? Component.translatable("borderlink.bms.pager.none") : Component.translatable("borderlink.bms.pager", offset + 1, shownTo, total), x + 48, y + h - 15, Palette.TEXT_DIM, false);
         if (detailW == 0) return;
         int dx = x + active().w + 6, dw = detailW;
         g.fill(dx, y, dx + dw, y + h, Palette.MAP_BG);
