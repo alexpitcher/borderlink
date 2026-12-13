@@ -70,6 +70,6 @@ See [AGENTS.md](AGENTS.md) for development and review conventions. Contributions
 
 ## Licensing and acknowledgements
 
-BorderLink currently uses an All Rights Reserved placeholder in its mod metadata. A final project licence has not been selected. Public source availability does not itself grant permission to redistribute or modify the project.
+BorderLink is licensed under the [MIT License](LICENSE). Third-party materials retain their respective licences.
 
 The optional integration uses [Minecraft Transit Railway](https://modrinth.com/mod/minecraft-transit-railway), released under the MIT licence by its authors. BorderLink does not redistribute MTR and is not an official MTR project.
