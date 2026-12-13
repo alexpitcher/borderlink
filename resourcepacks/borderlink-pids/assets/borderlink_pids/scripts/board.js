@@ -17,7 +17,8 @@ var BL = {
         delayed: { en: "Delayed", fr: "Retard", de: "Verspätet" },
         early:   { en: "Early", fr: "En avance", de: "Früher" },
         sched:   { en: "Scheduled", fr: "Prévu", de: "Planmäßig" },
-        none:    { en: "No departures", fr: "Aucun départ", de: "Keine Abfahrten" },
+        unknown: { en: "Status unknown", fr: "Statut inconnu", de: "Status unbekannt" },
+        none:    { en: "No departure data", fr: "Pas de données", de: "Keine Daten" },
         due:     { en: "Due", fr: "Imminent", de: "Gleich" },
         next:    { en: "Next train", fr: "Prochain train", de: "Nächster Zug" },
         then:    { en: "Then", fr: "Ensuite", de: "Danach" },
@@ -54,10 +55,12 @@ BL.hhmm = function (ms) { var d = new Date(ms); return BL.pad2(d.getHours()) + "
 // Pure: what an entry means right now. e = {arrival, departure, deviation, realtime, terminating}
 BL.classify = function (e, now) {
     var dep = e.departure > 0 ? e.departure : e.arrival;          // expected departure (MTR adds the deviation to its times)
-    var sched = dep - (e.realtime ? e.deviation : 0);
+    var known = e.realtime && isFinite(e.deviation);
+    var sched = dep - (known ? e.deviation : 0);
     var minutes = Math.max(0, Math.ceil((dep - now) / 60000));     // never negative
     var kind, late = 0;
     if (!e.realtime) kind = "sched";
+    else if (!known) kind = "unknown";
     else if (e.deviation > BL.ON_TIME_MS) { kind = "delayed"; late = Math.round(e.deviation / 60000); }
     else if (e.deviation < -BL.ON_TIME_MS) kind = "early";
     else kind = "on_time";
@@ -75,8 +78,11 @@ BL.collect = function (list, now) {
     for (var i = 0; i < list.length; i++) {
         var a = list[i];
         if (a.terminating || a.departed) continue;
+        var dep = a.departure > 0 ? a.departure : a.arrival;
+        if (!isFinite(dep) || dep <= 0) continue;
         out.push({ a: a, c: BL.classify(a, now) });
     }
+    out.sort(function (a, b) { return a.c.expected - b.c.expected; });
     return out;
 };
 BL.page = function (rows, perPage, now) {
@@ -105,7 +111,7 @@ BL.rect = function (ctx, x, y, w, h, colour) { Rect.create("bl").size(w, h).pos(
 // the expected time beneath it in the delay colour. Box width is the text's own width (about 0.5 em per digit) so the strike-through fits it.
 BL.timeCell = function (ctx, r, x, y, rowH, colW, anchor, bold) {
     var T = BL_THEME, txtH = rowH * 0.56;
-    if (r.c.kind !== "delayed") { BL.text(ctx, BL.hhmm(r.c.sched), x, y + (rowH - txtH) / 2, colW, txtH, T.text, anchor, true); return; }
+    if (r.c.kind !== "delayed") { BL.text(ctx, BL.hhmm(r.c.kind === "early" ? r.c.expected : r.c.sched), x, y + (rowH - txtH) / 2, colW, txtH, T.text, anchor, true); return; }
     var sh = rowH * 0.36, sw = Math.min(colW, sh * 2.6), eh = rowH * 0.5, top = y + rowH * 0.03;
     var sx = anchor === "r" ? x - sw : x;
     BL.text(ctx, BL.hhmm(r.c.sched), x, top, sw, sh, T.muted, anchor, false);
@@ -164,7 +170,7 @@ BL.drawPortrait = function (ctx, pids, rows, now) {
         BL.text(ctx, BL.hhmm(n.c.sched), pad, H * 0.235, W * 0.2, H * 0.03, T.muted, "l");
         BL.rect(ctx, pad, H * 0.2495, W * 0.2, Math.max(0.25, H * 0.0025), T.muted);
         BL.text(ctx, BL.hhmm(n.c.expected), pad, H * 0.27, W * 0.4, H * 0.06, T.status.delayed, "l", true);
-    } else BL.text(ctx, BL.hhmm(n.c.sched), pad, H * 0.25, W * 0.4, H * 0.07, T.text, "l", true);
+    } else BL.text(ctx, BL.hhmm(n.c.kind === "early" ? n.c.expected : n.c.sched), pad, H * 0.25, W * 0.4, H * 0.07, T.text, "l", true);
     BL.text(ctx, BL.withSuffix("plat", " " + n.a.platformName), W - pad, H * 0.25, W * 0.5, H * 0.07, T.accent, "r", true);
     BL.text(ctx, BL.statusText(n.c), pad, H * 0.345, W - pad * 2, H * 0.05, BL.statusColour(n.c.kind), "l");
     BL.text(ctx, n.c.minutes > 0 ? n.c.minutes + " " + BL.STR.min[BL_THEME.langs[0]] : BL.words("due"), pad, H * 0.41, W - pad * 2, H * 0.1, T.text, "l", true);
