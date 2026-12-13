@@ -10,7 +10,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import io.github.alexpitcher.borderlink.BlockEntityTypes;
+import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -23,7 +29,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * equipment overview. It holds no data itself; everything lives in the world's BorderLink data, so the block can be placed
  * anywhere, moved, or destroyed without losing any setup. Non-administrators get a polite refusal.
  */
-public final class BlockCountryAdmin extends Block {
+public final class BlockCountryAdmin extends BaseEntityBlock {
 
     /** The console's silhouette (plinth, cabinet, deck and rear rack; see {@code admin_table.bbmodel}). */
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 15, 16);
@@ -31,6 +37,17 @@ public final class BlockCountryAdmin extends Block {
     public BlockCountryAdmin(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH));
+    }
+
+    @Override
+    public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new BlockEntityCountryAdmin(pos, state); }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide ? null : createTickerHelper(type, BlockEntityTypes.COUNTRY_ADMIN.get(), BlockEntityCountryAdmin::tick);
     }
 
     @Override

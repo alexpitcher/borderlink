@@ -227,6 +227,13 @@ public final class DashboardShowcase {
         act("close dashboard", () -> press("borderlink.dash.close"));
         until("dashboard closed", 100, () -> mc().screen == null);
 
+        act("camera above table", () -> onServer(() -> teleport(new double[]{100.5, -58.18, -4.62},
+                new double[]{100.5, -59.27, -5.5})));
+        act("hide HUD for table", () -> mc().options.hideGui = true);
+        pause(85);
+        shot("08_live_table");
+        act("restore HUD", () -> mc().options.hideGui = false);
+
         // ---- identical equipment in every country
         act("place equipment", () -> onServer(() -> {
             for (int x : LANE_X) lane(x);
