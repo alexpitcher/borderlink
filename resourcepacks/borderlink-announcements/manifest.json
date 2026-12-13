@@ -1,0 +1,121 @@
+{
+  "clips": [
+    {
+      "id": "borderlink_announce:chime.fr",
+      "file": "assets/borderlink_announce/sounds/chime/fr.ogg",
+      "country": "France",
+      "cue": "international_service_chime",
+      "notes": [
+        "D5",
+        "F5",
+        "A5"
+      ],
+      "timbre": "bell",
+      "duration_s": 1.0,
+      "peak_dbfs": -9.1,
+      "rms_dbfs": -21.0,
+      "format": "ogg vorbis mono 44.1 kHz",
+      "provenance": "Original synthesis by scripts/announcements/build_pack.py (additive sine partials, exponential decay). No samples, no recorded or imitated operator jingle. Licence: not chosen (maintainers)."
+    },
+    {
+      "id": "borderlink_announce:chime.gb",
+      "file": "assets/borderlink_announce/sounds/chime/gb.ogg",
+      "country": "United Kingdom",
+      "cue": "international_service_chime",
+      "notes": [
+        "G4",
+        "D5"
+      ],
+      "timbre": "mellow",
+      "duration_s": 1.0,
+      "peak_dbfs": -10.6,
+      "rms_dbfs": -21.0,
+      "format": "ogg vorbis mono 44.1 kHz",
+      "provenance": "Original synthesis by scripts/announcements/build_pack.py (additive sine partials, exponential decay). No samples, no recorded or imitated operator jingle. Licence: not chosen (maintainers)."
+    },
+    {
+      "id": "borderlink_announce:chime.de",
+      "file": "assets/borderlink_announce/sounds/chime/de.ogg",
+      "country": "Germany",
+      "cue": "international_service_chime",
+      "notes": [
+        "E5",
+        "G5",
+        "E5"
+      ],
+      "timbre": "clean",
+      "duration_s": 1.0,
+      "peak_dbfs": -9.3,
+      "rms_dbfs": -21.0,
+      "format": "ogg vorbis mono 44.1 kHz",
+      "provenance": "Original synthesis by scripts/announcements/build_pack.py (additive sine partials, exponential decay). No samples, no recorded or imitated operator jingle. Licence: not chosen (maintainers)."
+    },
+    {
+      "id": "borderlink_announce:chime.at",
+      "file": "assets/borderlink_announce/sounds/chime/at.ogg",
+      "country": "Austria",
+      "cue": "international_service_chime",
+      "notes": [
+        "A4",
+        "C5",
+        "E5"
+      ],
+      "timbre": "mallet",
+      "duration_s": 1.0,
+      "peak_dbfs": -10.3,
+      "rms_dbfs": -21.0,
+      "format": "ogg vorbis mono 44.1 kHz",
+      "provenance": "Original synthesis by scripts/announcements/build_pack.py (additive sine partials, exponential decay). No samples, no recorded or imitated operator jingle. Licence: not chosen (maintainers)."
+    },
+    {
+      "id": "borderlink_announce:chime.be",
+      "file": "assets/borderlink_announce/sounds/chime/be.ogg",
+      "country": "Belgium",
+      "cue": "international_service_chime",
+      "notes": [
+        "F4",
+        "A4"
+      ],
+      "timbre": "round",
+      "duration_s": 1.0,
+      "peak_dbfs": -10.6,
+      "rms_dbfs": -21.0,
+      "format": "ogg vorbis mono 44.1 kHz",
+      "provenance": "Original synthesis by scripts/announcements/build_pack.py (additive sine partials, exponential decay). No samples, no recorded or imitated operator jingle. Licence: not chosen (maintainers)."
+    },
+    {
+      "id": "borderlink_announce:chime.ie",
+      "file": "assets/borderlink_announce/sounds/chime/ie.ogg",
+      "country": "Ireland",
+      "cue": "international_service_chime",
+      "notes": [
+        "D5",
+        "A4"
+      ],
+      "timbre": "pluck",
+      "duration_s": 1.0,
+      "peak_dbfs": -7.6,
+      "rms_dbfs": -21.0,
+      "format": "ogg vorbis mono 44.1 kHz",
+      "provenance": "Original synthesis by scripts/announcements/build_pack.py (additive sine partials, exponential decay). No samples, no recorded or imitated operator jingle. Licence: not chosen (maintainers)."
+    },
+    {
+      "id": "borderlink_announce:chime.lu",
+      "file": "assets/borderlink_announce/sounds/chime/lu.ogg",
+      "country": "Luxembourg",
+      "cue": "international_service_chime",
+      "notes": [
+        "G4",
+        "B4",
+        "E5"
+      ],
+      "timbre": "clear",
+      "duration_s": 1.0,
+      "peak_dbfs": -10.0,
+      "rms_dbfs": -21.0,
+      "format": "ogg vorbis mono 44.1 kHz",
+      "provenance": "Original synthesis by scripts/announcements/build_pack.py (additive sine partials, exponential decay). No samples, no recorded or imitated operator jingle. Licence: not chosen (maintainers)."
+    }
+  ],
+  "voice": "pending: see voice-scripts.json (no licensed or consented voice recordings are included)"
+}
