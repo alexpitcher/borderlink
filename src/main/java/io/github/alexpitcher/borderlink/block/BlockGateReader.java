@@ -101,7 +101,8 @@ public final class BlockGateReader extends BaseEntityBlock {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        if (player.isShiftKeyDown() && player.getItemInHand(hand).isEmpty() && player.hasPermissions(2)) {
+        if (player.isShiftKeyDown() && player.getItemInHand(hand).isEmpty() && player instanceof ServerPlayer flipper && level instanceof net.minecraft.server.level.ServerLevel fl
+                && Authorization.mayAdministerAt(flipper, fl, pos)) {
             level.setBlock(pos, state.cycle(DOORS_LEFT), Block.UPDATE_ALL);
             return InteractionResult.CONSUME;
         }
@@ -120,7 +121,7 @@ public final class BlockGateReader extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide && placer instanceof ServerPlayer sp && Authorization.isAdmin(sp)
+        if (!level.isClientSide && placer instanceof ServerPlayer sp && level instanceof net.minecraft.server.level.ServerLevel pl && Authorization.mayAdministerAt(sp, pl, pos)
                 && level.getBlockEntity(pos) instanceof BlockEntityGateReader be) {
             be.setPlacer(sp.getUUID());
         }

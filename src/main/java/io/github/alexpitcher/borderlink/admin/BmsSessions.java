@@ -86,6 +86,13 @@ public final class BmsSessions {
                 BorderRecorder.notifyGateState(server, data, name, ops.ops(), actor.name(), info.authority());
             });
         }
+        if (request instanceof BmsRequest.FacilityOps fo && response instanceof BmsResponse.Ack a && a.ok()) {
+            for (UUID lane : data.territory().facilities().membersOf(fo.facility())) data.territory().equipment().get(lane).ifPresent(e -> {
+                var info = DashboardService.info(data, e);
+                String name = data.definitions().checkpoint(AutoCheckpoints.idFor(e.id())).map(c -> c.displayName()).orElse(e.id().toString());
+                BorderRecorder.notifyGateState(server, data, name, fo.ops(), actor.name(), info.authority());
+            });
+        }
         if (response instanceof BmsResponse.Ack a && !a.ok()) Init.LOGGER.debug("[BorderLink] BMS request from {} refused: {}", player.getGameProfile().getName(), a.key());
         send(player, response);
     }

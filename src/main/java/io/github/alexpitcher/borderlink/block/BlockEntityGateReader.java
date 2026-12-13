@@ -377,7 +377,7 @@ public final class BlockEntityGateReader extends BlockEntity {
             player.displayClientMessage(Component.translatable(DenialReason.CHECKPOINT_UNAVAILABLE.translationKey()), true);
             return;
         }
-        if (checkpointId.isEmpty() && Authorization.isAdmin(player) && equipmentId != null) {
+        if (checkpointId.isEmpty() && Authorization.mayAdministerAt(player, sl, worldPosition) && equipmentId != null) {
             // An unassigned gate refuses everyone; tell the administrator why and what to do about it.
             data.territory().equipment().get(equipmentId).ifPresent(e -> player.displayClientMessage(EquipmentHints.forGate(
                     io.github.alexpitcher.borderlink.BorderLinkServices.equipmentTypes().assign(data.territory().map(), e,
@@ -413,7 +413,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         applyEffects(sl);
         sync();
         if (passport == null && carriesPassport(player)) player.displayClientMessage(Component.translatable("borderlink.hint.hold_passport"), true);
-        if (Authorization.isAdmin(player) && lane != null) {
+        if (lane != null && Authorization.mayAdministerAt(player, sl, worldPosition)) {
             int open = LaneSides.open(sl, lane, worldPosition).size();
             if (open > 0) player.displayClientMessage(Component.translatable("borderlink.hint.open_sides", open), false);
         }

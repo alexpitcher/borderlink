@@ -71,7 +71,7 @@ public final class BlockPassportKiosk extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level instanceof ServerLevel sl && placer instanceof ServerPlayer sp && Authorization.isAdmin(sp)
+        if (level instanceof ServerLevel sl && placer instanceof ServerPlayer sp && Authorization.mayAdministerAt(sp, sl, pos)
                 && level.getBlockEntity(pos) instanceof BlockEntityPassportKiosk be) {
             sp.displayClientMessage(EquipmentHints.forKiosk(be.assignment(sl), BorderLinkData.get(sl.getServer()).definitions()), false);
         }
@@ -92,7 +92,7 @@ public final class BlockPassportKiosk extends BaseEntityBlock {
             String country = be.effectiveCountryId(sl);
             if (data.definitions().country(country).isEmpty()) {
                 sp.displayClientMessage(Component.translatable("borderlink.kiosk.unbound"), true);
-                if (Authorization.isAdmin(sp)) sp.displayClientMessage(EquipmentHints.forKiosk(be.assignment(sl), data.definitions()), false);
+                if (Authorization.mayAdministerAt(sp, sl, pos)) sp.displayClientMessage(EquipmentHints.forKiosk(be.assignment(sl), data.definitions()), false);
             } else {
                 io.github.alexpitcher.borderlink.admin.PassengerSessions.openKiosk(sp, pos, country);
             }
