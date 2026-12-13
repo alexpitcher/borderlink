@@ -41,3 +41,25 @@ Wide-lane (accessible) variant without central piers, queue rails/signage (#9), 
 - Reader gained `doors_left` and `width` properties (needed to separate adjacent lanes from wide lanes).
 - Country/checkpoint definitions moved from datapack JSON to **world data edited in game** (per the MTR direction); the datapack loader was removed; bundled examples import with `/borderlink example import`.
 - Texts are French/English/German, not only French/English.
+
+---
+
+# Issue #9 additions
+
+## Door styles (`GateStyle`)
+`gate_door` (STANDARD, unchanged), `gate_compact`, `gate_premium` (single cell, same `facing`/`phase` properties, same closed bar z7–9 and housings-only open collision, different housing/leaf models and housing accent stripe) and `gate_wide` (a **pair** of half-blocks, property `part` = `left`/`right` besides `facing`/`phase`; each half has only its outer housing x0–3.4 / x12.6–16, so two cells open to one contiguous clear opening of about 28 px with no pier; leaves are two-panel bi-fold, hinged at the outer housing and at the seam joint). A wide half without its partner is removed (`updateShape`); a lane whose wide halves do not form a matching width-2 pair in both lines is out of service ("pair" in the message). All four styles share the single `BlockEntityTypes.GATE_DOOR`. `RenderGateDoor` animates single-leaf swings and wide bi-fold from the synced phase; the accent stripe is the governing country's colour pushed by the reader (`BlockEntityGateDoor.accent`, never persisted, never an operational colour).
+
+## `borderlink:checkpoint_display`
+`facing` = direction of travel of the lane it serves; the screen is on the opposite side. Links itself (see ADR 0008) to the lane below; screen geometry in `client/OverheadGeometry` (checked against `checkpoint_display.json`). Public states and symbols: AVAILABLE ↓ green, IN_USE amber, CLOSED ✕ red, FAULT ⊘ amber, EMERGENCY exit red, UNLINKED/AMBIGUOUS grey "not linked". Sneak + empty hand rotates it.
+
+## Scan deck light
+`ReaderDisplay.deck(statusKey, phase)`: ready = pulsing cyan, checking = amber sweep, approved/please-enter = steady green, refusal = steady red, closed/out of service = dim red, emergency = flashing red. Drawn by `RenderGateReader` over `deck/pad` (`ReaderGeometry.DECK_*`).
+
+## Connected and inert blocks
+`queue_post`, `glass_partition` (auto-connect N/E/S/W to each other and to sturdy faces, rotate/mirror), `floor_<kind>` ×9 (0.5 px decal, `facing`, needs a sturdy floor), `decor_gate_reader` (no block entity; reports "decorative"). None registers equipment or records events.
+
+## Decorative flags
+`flag_pole` (freestanding) and `flag_wall` (bracket); `facing` = side the cloth is read from. Cloth geometry in `client/FlagGeometry` (checked against the models). Flag comes from the territory the block stands in.
+
+## Sounds
+`borderlink:scan_ack|approved|refused|door_motor|welcome` with subtitles.
