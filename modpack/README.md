@@ -10,14 +10,14 @@ arm64 Java 17. Then run `modpack/install-extras.sh` once (see Contents) to add t
 (the plan's mode; Schematicannon works there). Skipping the script still gives a working pack; it only omits those 6 mods.
 
 ## Contents
-BorderLink jar: built from `claude/model-fixes` at `3538617` (main `84c6d75` plus the control-block and gate model fixes; not yet merged). It does **not** include the passenger
+BorderLink jar: built from this branch (main plus the control-block and gate model fixes and the gate-setup shortcut). It does **not** include the passenger
 booklet/terminal work (issue #8). Total third-party download is about **2.1 GB** (the `.mrpack` itself is ~1 MB), so the first
 import takes a while and the instance needs ~2.5 GB of disk.
 
 ### Mods (installed by the `.mrpack`)
 | Purpose / note | File | Plan status | Size |
 |---|---|---|---|
-| BorderLink (`claude/model-fixes` `3538617`) | `borderlink-0.1.0.jar` | this repo | 0.4 MB |
+| BorderLink (`claude/model-fixes-and-gates` (main plus the model fixes and gate setup from the reader)) | `borderlink-0.1.0.jar` | this repo | 0.4 MB |
 | Minecraft Transit Railway | `MTR-forge-4.0.5+1.20.1.jar` | baseline | 84.6 MB |
 | Create (Schematicannon) | `create-1.20.1-6.0.8.jar` | baseline | 19.2 MB |
 | Modrinth marks this file beta | `MSD-forge-1.20.1-4.0.5-1.4.5.jar` | planned | 8.0 MB |
