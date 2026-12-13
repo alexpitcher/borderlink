@@ -293,4 +293,48 @@ class AssetValidationTest {
             assertTrue(found, "gate_leaf_" + side + ": hinge stile must start at the renderer's pivot x=" + hinge);
         }
     }
+
+    /**
+     * Two cuboids with a face on (or within 0.05 px of) the same plane, facing the same way, over an overlapping area are drawn at the same depth and the GPU
+     * alternates between them as the camera moves (the flicker seen on the gate pillars). Fix with scripts/fix_coplanar.py.
+     */
+    @Test
+    void noCoplanarSameDirectionFacesOverlap() throws Exception {
+        String[] dirs = {"west", "east", "down", "up", "north", "south"};
+        int[] axis = {0, 0, 1, 1, 2, 2};
+        int[] sign = {-1, 1, -1, 1, -1, 1};
+        List<String> problems = new ArrayList<>();
+        for (String model : List.of("gate_door", "gate_door_display", "gate_leaf_l", "gate_leaf_r", "gate_indicator_open", "gate_indicator_closed", "gate_indicator_moving", "gate_reader", "passport_kiosk", "bms", "country_admin")) {
+            JsonArray els = json("models/block/" + model + ".json").getAsJsonArray("elements");
+            if (model.startsWith("gate_indicator")) { // overlays are drawn on top of the housing
+                JsonArray both = json("models/block/gate_door.json").getAsJsonArray("elements").deepCopy();
+                both.addAll(els);
+                els = both;
+            }
+            for (int i = 0; i < els.size(); i++) {
+                for (int k = i + 1; k < els.size(); k++) {
+                    JsonObject a = els.get(i).getAsJsonObject(), b = els.get(k).getAsJsonObject();
+                    if (a.has("rotation") || b.has("rotation")) continue;
+                    for (int d = 0; d < 6; d++) {
+                        if (!a.getAsJsonObject("faces").has(dirs[d]) || !b.getAsJsonObject("faces").has(dirs[d])) continue;
+                        double[] fa = coords(a, "from"), ta = coords(a, "to"), fb = coords(b, "from"), tb = coords(b, "to");
+                        double pa = sign[d] > 0 ? ta[axis[d]] : fa[axis[d]], pb = sign[d] > 0 ? tb[axis[d]] : fb[axis[d]];
+                        if (Math.abs(pa - pb) >= 0.049) continue;
+                        double overlap = 1;
+                        for (int ax = 0; ax < 3; ax++) {
+                            if (ax == axis[d]) continue;
+                            overlap *= Math.max(0, Math.min(ta[ax], tb[ax]) - Math.max(fa[ax], fb[ax]));
+                        }
+                        if (overlap > 0.001) problems.add(model + ": elements " + i + " and " + k + " share a " + dirs[d] + " face");
+                    }
+                }
+            }
+        }
+        assertTrue(problems.isEmpty(), "z-fighting faces: " + problems);
+    }
+
+    private static double[] coords(JsonObject el, String key) {
+        JsonArray arr = el.getAsJsonArray(key);
+        return new double[]{arr.get(0).getAsDouble(), arr.get(1).getAsDouble(), arr.get(2).getAsDouble()};
+    }
 }

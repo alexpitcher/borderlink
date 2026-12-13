@@ -20,6 +20,7 @@ public final class DashboardClient {
                 m.snapshot().ifPresent(s -> {
                     current = new DashboardScreen(s);
                     mc.setScreen(current);
+                    m.focus().ifPresent(current::focusGate);
                 });
                 break;
             case UPDATE:

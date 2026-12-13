@@ -411,25 +411,6 @@
     "_plan": "candidate"
   },
   {
-    "path": "mods/BTA-forge-1.0.0-beta.3+1.20.1.jar",
-    "hashes": {
-      "sha1": "c27311784dd55ef1fa92b3e30020a5e627213f70",
-      "sha512": "2d110696a03b436ec7675cfa036f1e784039294dd2a55bba2990b2f0b1ce2784e9d60f71f68ff6b9c185e81b7baa7bc1bfcf6da01b6e157e55f97fbcd4634273"
-    },
-    "env": {
-      "client": "required",
-      "server": "unsupported"
-    },
-    "downloads": [
-      "https://cdn.modrinth.com/data/EohbPKqQ/versions/5qXzvF1j/BTA-forge-1.0.0-beta.3%2B1.20.1.jar"
-    ],
-    "fileSize": 59982968,
-    "_requires": [
-      "XKPAmI6u"
-    ],
-    "_plan": "candidate"
-  },
-  {
     "path": "mods/UMD0.8.0-BETA-1.20.1-FORGE.jar",
     "hashes": {
       "sha1": "94f9fafbeea66b186481460f8df4ac92b6eca335",

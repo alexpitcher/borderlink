@@ -106,6 +106,14 @@ public final class BorderLinkCommand {
                             reply(c, "Lane width set (1 = standard, 2 = accessible).");
                             return 1;
                         }))))
+                .then(Commands.literal("setup").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {
+                    var pos = BlockPosArgument.getLoadedBlockPos(c, "pos");
+                    if (!(c.getSource().getLevel().getBlockEntity(pos) instanceof BlockEntityGateReader)) return fail(c, "No gate reader there");
+                    net.minecraft.server.level.ServerPlayer sp = c.getSource().getPlayer();
+                    if (sp == null) return fail(c, "Run this as a player");
+                    if (!io.github.alexpitcher.borderlink.admin.DashboardSessions.openForGate(sp, pos)) return fail(c, "You do not administer the country this gate stands in");
+                    return 1;
+                })))
                 .then(Commands.literal("reset").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {
                     if (!(c.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(c, "pos")) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader there");
                     be.adminReset();
