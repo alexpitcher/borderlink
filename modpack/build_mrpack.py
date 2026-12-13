@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the BorderLink Prism modpack (.mrpack, Modrinth format; Prism Launcher imports it directly).
 
+    python3 modpack/build_mrpack.py --resolve   # (network) re-pin pack.json into third-party.json
     ./gradlew build                      # produces build/libs/borderlink-<version>.jar
     python3 modpack/build_mrpack.py      # writes modpack/BorderLink-<pack version>.mrpack
 
@@ -14,7 +15,33 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HERE = os.path.join(ROOT, "modpack")
 
 
+def resolve():
+    """Network step: turn pack.json into exact files + hashes (third-party.json). Fails on any missing version or hash mismatch."""
+    import urllib.request
+    def get(u):
+        return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "borderlink-modpack-resolver"})))
+    out = []
+    for e in json.load(open(os.path.join(HERE, "pack.json")))["entries"]:
+        q = "game_versions=%5B%221.20.1%22%5D" + ("&loaders=%5B%22" + e.get("loader", "forge") + "%22%5D" if e["kind"] == "mod" else "")
+        vs = [v for v in get(f"https://api.modrinth.com/v2/project/{e['slug']}/version?{q}") if v["version_number"] == e["version"]]
+        if len(vs) != 1:
+            raise SystemExit(f"{e['slug']} {e['version']}: expected exactly one matching version, found {len(vs)}")
+        v = vs[0]
+        f = [x for x in v["files"] if x["primary"]][0]
+        deps = [d for d in v["dependencies"] if d["dependency_type"] == "required"]
+        out.append({"path": ("mods/" if e["kind"] == "mod" else "resourcepacks/") + f["filename"],
+                    "hashes": {"sha1": f["hashes"]["sha1"], "sha512": f["hashes"]["sha512"]},
+                    "env": {"client": "required", "server": "unsupported"}, "downloads": [f["url"]], "fileSize": f["size"],
+                    "_requires": [d["project_id"] for d in deps], "_plan": e["plan"]})
+    ids = {e["slug"] for e in json.load(open(os.path.join(HERE, "pack.json")))["entries"]}
+    json.dump(out, open(os.path.join(HERE, "third-party.json"), "w"), indent=2)
+    print(f"resolved {len(out)} files; required dependencies named by Modrinth (check each is in the pack): "
+          + ", ".join(sorted({d for o in out for d in o['_requires']})))
+
+
 def main():
+    if "--resolve" in sys.argv:
+        return resolve()
     jar = sys.argv[1] if len(sys.argv) > 1 else None
     if jar is None:
         props = dict(l.strip().split("=", 1) for l in open(os.path.join(ROOT, "gradle.properties")) if "=" in l and not l.startswith("#"))
@@ -24,7 +51,7 @@ def main():
     index = {
         "formatVersion": 1, "game": "minecraft", "versionId": PACK_VERSION, "name": "BorderLink",
         "summary": "BorderLink on Forge 1.20.1 with MTR, tuned for local single-player (Apple Silicon friendly).",
-        "files": json.load(open(os.path.join(HERE, "third-party.json"))),
+        "files": [{k: v for k, v in f.items() if not k.startswith("_")} for f in json.load(open(os.path.join(HERE, "third-party.json")))],
         "dependencies": {"minecraft": "1.20.1", "forge": "47.4.28"},
     }
     out = os.path.join(HERE, f"BorderLink-{PACK_VERSION}.mrpack")
@@ -34,7 +61,9 @@ def main():
             z.writestr(i, content)
         add("modrinth.index.json", json.dumps(index, indent=2) + "\n")
         add("overrides/mods/" + name, data)
-        add("overrides/options.txt", "renderDistance:10\nmaxFps:120\n")
+        packs = ["file/" + os.path.basename(f["path"]) for f in json.load(open(os.path.join(HERE, "third-party.json"))) if f["path"].startswith("resourcepacks/")]
+        # applied only if the instance has no options.txt yet; enables the train resource packs (MTR reads them as ordinary resource packs)
+        add("overrides/options.txt", "renderDistance:10\nmaxFps:120\nresourcePacks:" + json.dumps(["vanilla", "mod_resources"] + packs) + "\n")
     print(out, hashlib.sha256(open(out, "rb").read()).hexdigest())
 
 

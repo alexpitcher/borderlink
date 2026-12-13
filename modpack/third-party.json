@@ -12,22 +12,117 @@
     "downloads": [
       "https://cdn.modrinth.com/data/XKPAmI6u/versions/R05lh1Ys/MTR-forge-4.0.5%2B1.20.1.jar"
     ],
-    "fileSize": 84608102
+    "fileSize": 84608102,
+    "_requires": [],
+    "_plan": "baseline"
   },
   {
-    "path": "mods/embeddium-0.3.31+mc1.20.1.jar",
+    "path": "mods/create-1.20.1-6.0.8.jar",
     "hashes": {
-      "sha1": "bb2fa8f3e493af16af9160d049f96c614a1faf2f",
-      "sha512": "ffbf2da4685260a4d5c14c621708bd20722563f084f042d3dfb0a7b87f048e39299648c854a93939129da0d23a15a91ec628560d601e76074b08e275f6e132e9"
+      "sha1": "b13d912b9247a38d66d11598c121442585a1c1e9",
+      "sha512": "5b51f5d31437d9bfbf221b67459abd87260d284874e1e23b7ed1d522b23a48059a3b1d2c1c541428da35dc6be15561b4f3c7f36aac6df3a0e8db6a278f6b0316"
     },
     "env": {
       "client": "required",
       "server": "unsupported"
     },
     "downloads": [
-      "https://cdn.modrinth.com/data/sk9rgfiA/versions/UTbfe5d1/embeddium-0.3.31%2Bmc1.20.1.jar"
+      "https://cdn.modrinth.com/data/LNytGWDc/versions/8amzvn9x/create-1.20.1-6.0.8.jar"
     ],
-    "fileSize": 1320675
+    "fileSize": 19170905,
+    "_requires": [],
+    "_plan": "baseline"
+  },
+  {
+    "path": "mods/MSD-forge-1.20.1-4.0.5-1.4.5.jar",
+    "hashes": {
+      "sha1": "eaef2dc0b5a21cc5449dbb614f6393f25b1ee628",
+      "sha512": "90568117cd03c199127e31e57ebe73efff375b75b25777affae14d909cafadd20ab17b2a3db0e9793bed47d342cd2885e8abc6a7f9f72030a04aab54990d7a72"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/AM3NyLOZ/versions/HW6Mmnny/MSD-forge-1.20.1-4.0.5-1.4.5.jar"
+    ],
+    "fileSize": 7991412,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "planned"
+  },
+  {
+    "path": "mods/JCM-forge-2.3.0+1.20.1.jar",
+    "hashes": {
+      "sha1": "0bd53592434bbd9b0d12db0274b870bc9563cbe0",
+      "sha512": "e81b2f7ce128b5fd947b1a800d96f8cf09e73a235ff92b012fb499b77df1b62ab7cc88fefbec37e64153d4c75d48b136c44cb2fc29234f9f9d5c7f6621811d11"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/lQqKCDhg/versions/rVuzvd0A/JCM-forge-2.3.0%2B1.20.1.jar"
+    ],
+    "fileSize": 25452514,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "planned"
+  },
+  {
+    "path": "mods/create_pattern_schematics-1.3.3.jar",
+    "hashes": {
+      "sha1": "54ad9320a644dbcde87118e82a6dfcc81cd4757b",
+      "sha512": "04f49c34176970b1133099a181e74eea221c92b35cc6374fa63f7c248c6c8204afc9a6c596870e644d1d030b307811ab503d87d9482e0366e65280c145a6b897"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/cpqKG67r/versions/Rfwgb1aK/create_pattern_schematics-1.3.3.jar"
+    ],
+    "fileSize": 220784,
+    "_requires": [
+      "LNytGWDc"
+    ],
+    "_plan": "planned"
+  },
+  {
+    "path": "mods/worldedit-mod-7.2.15.jar",
+    "hashes": {
+      "sha1": "9c52765ca56f917ef8cbafc20e9a4f45c346508f",
+      "sha512": "2c41dcd9a622f948ed5409eecc485018fbf274945bdd1a9c0fdf4c4954f9a47dc311e6e0f9e445180d8b771e4a40947533d67bd66feb4ab8c8f87c2880dba7ef"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/1u6JkXh5/versions/Wrlqaul6/worldedit-mod-7.2.15.jar"
+    ],
+    "fileSize": 5825402,
+    "_requires": [],
+    "_plan": "planned"
+  },
+  {
+    "path": "mods/spark-1.10.53-forge.jar",
+    "hashes": {
+      "sha1": "231fb325368c0660954f47bfb03493f5246fa4d1",
+      "sha512": "15c6a3753dcba380624643a1e19c856240e8f6bed280f908e1be12c6154a86284ac86405c806273842975e0b7270af93ea9b1db5cf575a3853e54e1088cf7343"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/l6YH9Als/versions/4FXHDE9F/spark-1.10.53-forge.jar"
+    ],
+    "fileSize": 3114590,
+    "_requires": [],
+    "_plan": "planned"
   },
   {
     "path": "mods/modernfix-forge-5.28.9+mc1.20.1.jar",
@@ -42,7 +137,9 @@
     "downloads": [
       "https://cdn.modrinth.com/data/nmDcB62a/versions/bN1zN6sT/modernfix-forge-5.28.9%2Bmc1.20.1.jar"
     ],
-    "fileSize": 1045690
+    "fileSize": 1045690,
+    "_requires": [],
+    "_plan": "candidate"
   },
   {
     "path": "mods/ferritecore-6.0.1-forge.jar",
@@ -57,6 +154,188 @@
     "downloads": [
       "https://cdn.modrinth.com/data/uXXizFIs/versions/DG5Fn9Sz/ferritecore-6.0.1-forge.jar"
     ],
-    "fileSize": 123034
+    "fileSize": 123034,
+    "_requires": [],
+    "_plan": "candidate"
+  },
+  {
+    "path": "mods/embeddium-0.3.31+mc1.20.1.jar",
+    "hashes": {
+      "sha1": "bb2fa8f3e493af16af9160d049f96c614a1faf2f",
+      "sha512": "ffbf2da4685260a4d5c14c621708bd20722563f084f042d3dfb0a7b87f048e39299648c854a93939129da0d23a15a91ec628560d601e76074b08e275f6e132e9"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/sk9rgfiA/versions/UTbfe5d1/embeddium-0.3.31%2Bmc1.20.1.jar"
+    ],
+    "fileSize": 1320675,
+    "_requires": [],
+    "_plan": "candidate"
+  },
+  {
+    "path": "mods/xaeroworldmap-forge-1.20.1-1.47.0.jar",
+    "hashes": {
+      "sha1": "6715c1d3758a3805589d82c41dc581537fe185cd",
+      "sha512": "a8c775ad1645cd3dc922072955fff65f7874bd6a1c99e6a61d370e7a9a5880e450ba61dafa6c719ad8f719fcff3b17ec6124b7f47288009547b4b136d81e5657"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/NcUtCpym/versions/KtEupJvB/xaeroworldmap-forge-1.20.1-1.47.0.jar"
+    ],
+    "fileSize": 1429424,
+    "_requires": [],
+    "_plan": "candidate"
+  },
+  {
+    "path": "mods/MTR-London-Underground-Addon-forge-2.2.4+1.20.1.jar",
+    "hashes": {
+      "sha1": "f1884dfbb50194950b39fc13387b7e34d5a340b5",
+      "sha512": "146b9689c7462831cd7908464db9905a52472db7fafa6a878934fb42085a912d46f6ef338ff052f57ba14175d403807bd41ec4eafa365d28d7d54bad98e5b211"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/jrAXj11W/versions/5mA7Y5hH/MTR-London-Underground-Addon-forge-2.2.4%2B1.20.1.jar"
+    ],
+    "fileSize": 63836024,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate"
+  },
+  {
+    "path": "mods/MTR-London-Underground-Trains-forge-1.0.5-beta.3+1.20.1.jar",
+    "hashes": {
+      "sha1": "7d8e57da8a940a642910d22c98bf142ea54ca119",
+      "sha512": "384fc79120fd671a8a4bdb3fe1fd83910f5010f918b2726864cde22a8a1637613f42b548aef4f483813433727aa32e76758ef954449ab85b6cad6fcdb882eaa3"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/W66PiEZF/versions/wnpH3KJ7/MTR-London-Underground-Trains-forge-1.0.5-beta.3%2B1.20.1.jar"
+    ],
+    "fileSize": 357171768,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate"
+  },
+  {
+    "path": "resourcepacks/IET Pack v1.0.zip",
+    "hashes": {
+      "sha1": "40d0a6b1fe096ad7f1454c47d67c25cccf6459c8",
+      "sha512": "b5ecd722f0079f79397c897863cbe4a9d40a81f9670187c102cbbd1fa53925567ff50c98ac027d2aece668f2ffd13da193de20b0e0266019bd7b00dab88f6559"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/TDiNajgf/versions/5h4B8iBr/IET%20Pack%20v1.0.zip"
+    ],
+    "fileSize": 2907239,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate"
+  },
+  {
+    "path": "resourcepacks/BR_Class_373_TGV_TMST_MTR4.zip",
+    "hashes": {
+      "sha1": "602d79a3e79609baab8862e0aa010ae3520451dd",
+      "sha512": "c09cd0962b4d580b57e05ae4270dc69ce0c627851602b6266a725b52493c680c4261d1c433ae092ce56a8c943cc3295ed2af1fd61666b66473d3e45357390172"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/IkZp3S0I/versions/pZLo8oah/BR_Class_373_TGV_TMST_MTR4.zip"
+    ],
+    "fileSize": 101842825,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate"
+  },
+  {
+    "path": "resourcepacks/Class 180 MTR4.zip",
+    "hashes": {
+      "sha1": "f6dffe40503cd7c2a4d07d09342e9644fa483a11",
+      "sha512": "afeba5160d798798ebf8decc5dfae0df6a4cbfe78bbdee8d48e324e1683c4fa0be169cac1e4e90b034f660e24e24a16ac339282aed46949cfb508197d8aed576"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/kkkLlsHX/versions/AASp8tLS/Class%20180%20MTR4.zip"
+    ],
+    "fileSize": 101783961,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate"
+  },
+  {
+    "path": "resourcepacks/mtr4_great_british_railways_387_pack_hotfix.zip",
+    "hashes": {
+      "sha1": "90974abb754f4dfc45a8a2057fe93e1920114e0f",
+      "sha512": "4ec6b5a1f90edc64672df8d390342617be15191f9c1ed6bc9fe50b762ab0e74b3a6f2382be63fd1f36ced364618e92337878cf190f0083d7bfe37fd1607b25bd"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/glvka9d2/versions/W1Fmkb5I/mtr4_great_british_railways_387_pack_hotfix.zip"
+    ],
+    "fileSize": 1444375,
+    "_requires": [],
+    "_plan": "candidate"
+  },
+  {
+    "path": "resourcepacks/Manchester_MetroLink_M5000.zip",
+    "hashes": {
+      "sha1": "9cc9cb067cb94ff883534910d1c15ff8fadbe533",
+      "sha512": "8e7b7dbd165e841cc1b7814ba95fc006e3f43127bbfef4577c624dee9ce56763077f538bbb388730d6a55034ff9bb87e163adb550dfb5e1c331f64c4b3eb4059"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/bgUS7BuV/versions/cSKSdUz6/Manchester_MetroLink_M5000.zip"
+    ],
+    "fileSize": 132207898,
+    "_requires": [],
+    "_plan": "candidate"
+  },
+  {
+    "path": "resourcepacks/Modular Tram Tracks.zip",
+    "hashes": {
+      "sha1": "bc7785419e8d425d1b3aa45d6c8ca894ca2de049",
+      "sha512": "0a5ef9675ee4d479faf4e14ba23913dc39dccdd46b91bee3e1f7ca77367b034060d8c9f34f187d3d2f8c8e28befa83c98c7737b7aca49b39efe3c76c908277ed"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/58q363Vx/versions/CGQPlRFl/Modular%20Tram%20Tracks.zip"
+    ],
+    "fileSize": 1491734,
+    "_requires": [],
+    "_plan": "candidate"
   }
 ]

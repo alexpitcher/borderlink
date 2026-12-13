@@ -1,0 +1,31 @@
+{
+  "_comment": "Pack contents. Source of intent: coldaisle-infra plans/minecraft-train-3.md (PR 643). 'plan' = status named there. Resolved to exact files and hashes in third-party.json by `build_mrpack.py --resolve`.",
+  "entries": [
+    {"slug": "XKPAmI6u", "version": "FORGE-4.0.5+1.20.1", "kind": "mod", "plan": "baseline", "note": "Minecraft Transit Railway"},
+    {"slug": "create", "version": "mc1.20.1-6.0.8", "kind": "mod", "plan": "baseline", "note": "Create (Schematicannon)"},
+    {"slug": "station-decoration", "version": "4.0.5-1.4.5", "kind": "mod", "plan": "planned", "note": "Modrinth marks this file beta"},
+    {"slug": "jcm", "version": "v2.3.0+1.20.1", "kind": "mod", "plan": "planned", "note": "Joban Client Mod"},
+    {"slug": "create-pattern-schematics", "version": "1.3.3", "kind": "mod", "plan": "planned", "note": "Create: Pattern Schematics"},
+    {"slug": "worldedit", "version": "7.2.15", "kind": "mod", "plan": "planned", "note": "WorldEdit 7.2.15 is the newest 1.20.1 Forge file on Modrinth"},
+    {"slug": "spark", "version": "1.10.53-forge", "kind": "mod", "plan": "planned", "note": "profiling"},
+    {"slug": "modernfix", "version": "5.28.9+mc1.20.1", "kind": "mod", "plan": "candidate", "note": "memory/startup"},
+    {"slug": "ferrite-core", "version": "6.0.1", "kind": "mod", "plan": "candidate", "note": "memory"},
+    {"slug": "embeddium", "version": "0.3.31+mc1.20.1", "kind": "mod", "plan": "candidate", "note": "rendering; plan says test with MTR/Create"},
+    {"slug": "xaeros-world-map", "version": "forge-1.20.1-1.47.0", "kind": "mod", "plan": "candidate", "note": "client map"},
+    {"slug": "the-tube", "version": "FORGE-2.2.4+1.20.1", "kind": "mod", "plan": "candidate", "note": "London Underground infrastructure; plan: MTR API check"},
+    {"slug": "mtr-london-underground-trains", "version": "1.0.5-beta.3", "kind": "mod", "plan": "candidate", "note": "Tube stock (beta); gives the metro class", "loader": "forge"},
+    {"slug": "iet-pack", "version": "1.0", "kind": "resourcepack", "plan": "candidate", "note": "intercity"},
+    {"slug": "eurostar-class-373", "version": "1.2.0", "kind": "resourcepack", "plan": "candidate", "note": "international high-speed"},
+    {"slug": "mtr4-british-rail-class-180-adelante-pack", "version": "1.0", "kind": "resourcepack", "plan": "candidate", "note": "regional/intercity"},
+    {"slug": "mtr4-great-british-railways-387", "version": "1.H", "kind": "resourcepack", "plan": "candidate", "note": "commuter EMU (hotfix file)"},
+    {"slug": "mtr4-manchester-metrolink-bombardier-m5000", "version": "1.3", "kind": "resourcepack", "plan": "candidate", "note": "tram"},
+    {"slug": "modular-tram-tracks", "version": "0.5.1", "kind": "resourcepack", "plan": "candidate", "note": "tram appearance"}
+  ],
+  "not_included": {
+    "gwr387mtr4": "no file tagged 1.20.1 on Modrinth",
+    "upyW0R5C (Class 323 / 157)": "no file tagged 1.20.1 on Modrinth",
+    "worldtrampack": "the stable 1.2.5f file requires Nemo's Transit Expansion, which the plan does not list; 2.0.0 is alpha",
+    "jei": "Modrinth lists MezzConfig as a required dependency of the current file; not understood, so left out rather than guessed",
+    "Create Schematic Preflight, Building Wands, Oculus, Simple Voice Chat, Sound Physics, Chunky, road/urban packs, Ollie's candidates": "plan marks them candidate/optional or without an exact project; not forced into the first playable pack"
+  }
+}
