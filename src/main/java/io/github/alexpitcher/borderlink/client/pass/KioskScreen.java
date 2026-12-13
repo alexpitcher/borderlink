@@ -19,7 +19,7 @@ import java.util.UUID;
 /**
  * The self-service passport terminal: a transport-style kiosk, not a dashboard. Left: the services. Right: the service. Nothing is
  * decided here: every figure, eligibility and result is the server's answer, and every change goes through a confirmation, a
- * visible processing step and the server's real result. Drawn in a fixed logical space and scaled to fit.
+ * visible processing step and the server's real result. Drawn in a fixed logical space at one logical pixel per GUI pixel (the player's GUI scale sets its size), shrunk only when the window is too small.
  */
 public final class KioskScreen extends Screen {
 
@@ -123,8 +123,7 @@ public final class KioskScreen extends Screen {
 
     @Override
     protected void init() {
-        float fit = Math.min(width * 0.97f / W, height * 0.95f / H);
-        scale = Math.max(0.5f, Math.min(3f, (float) Math.floor(fit * 4) / 4));
+        scale = io.github.alexpitcher.borderlink.client.ScreenLayout.guiFitScale(width, height, W, H, 0.97f, 0.95f);
         ox = Math.round((width - W * scale) / 2f);
         oy = Math.round((height - H * scale) / 2f);
     }
