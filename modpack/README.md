@@ -1,0 +1,161 @@
+# BorderLink modpack (Prism Launcher, local single-player)
+
+`BorderLink-0.1.0-alpha1.mrpack`: a client pack for **local single-player** on Forge 1.20.1 (47.4.28), following the Minecraft
+Train 3.0 plan in `coldaisle-infra` (`plans/minecraft-train-3.md`, merged in PR 643) plus BorderLink. No server files.
+
+## Install
+Prism Launcher → **Add Instance → Import** → choose the `.mrpack`. Prism downloads Minecraft, Forge and every third-party file
+(each verified against the SHA hashes in `third-party.json`) and unpacks the BorderLink jar. Needs Java 17; on Apple Silicon use an
+arm64 Java 17. Then run `modpack/install-extras.sh` once (see Contents) to add the 6 CurseForge-only mods, and create a **Creative** world
+(the plan's mode; Schematicannon works there). Skipping the script still gives a working pack; it only omits those 6 mods.
+
+## Contents
+BorderLink jar: built from main at `84c6d75` (immigration system, distant MTR tiles). It does **not** include the passenger
+booklet/terminal work (issue #8). Total third-party download is about **2.1 GB** (the `.mrpack` itself is ~1 MB), so the first
+import takes a while and the instance needs ~2.5 GB of disk.
+
+### Mods (installed by the `.mrpack`)
+| Purpose / note | File | Plan status | Size |
+|---|---|---|---|
+| BorderLink (built from main `84c6d75`) | `borderlink-0.1.0.jar` | this repo | 0.4 MB |
+| Minecraft Transit Railway | `MTR-forge-4.0.5+1.20.1.jar` | baseline | 84.6 MB |
+| Create (Schematicannon) | `create-1.20.1-6.0.8.jar` | baseline | 19.2 MB |
+| Modrinth marks this file beta | `MSD-forge-1.20.1-4.0.5-1.4.5.jar` | planned | 8.0 MB |
+| Joban Client Mod | `JCM-forge-2.3.0+1.20.1.jar` | planned | 25.5 MB |
+| Create: Pattern Schematics | `create_pattern_schematics-1.3.3.jar` | planned | 0.2 MB |
+| WorldEdit 7.2.15 is the newest 1.20.1 Forge file on Modrinth | `worldedit-mod-7.2.15.jar` | planned | 5.8 MB |
+| profiling | `spark-1.10.53-forge.jar` | planned | 3.1 MB |
+| memory/startup | `modernfix-forge-5.28.9+mc1.20.1.jar` | candidate | 1.0 MB |
+| memory | `ferritecore-6.0.1-forge.jar` | candidate | 0.1 MB |
+| rendering; plan says test with MTR/Create | `embeddium-0.3.31+mc1.20.1.jar` | candidate | 1.3 MB |
+| client map | `xaeroworldmap-forge-1.20.1-1.47.0.jar` | candidate | 1.4 MB |
+| London Underground infrastructure; plan: MTR API check | `MTR-London-Underground-Addon-forge-2.2.4+1.20.1.jar` | candidate | 63.8 MB |
+| Tube stock (beta); gives the metro class | `MTR-London-Underground-Trains-forge-1.0.5-beta.3+1.20.1.jar` | candidate | 357.2 MB |
+| MezzConfig, required by JEI per Modrinth (file tagged beta) | `mezz_config-1.20.1-forge-0.7.3.jar` | dependency | 0.4 MB |
+| Just Enough Items | `jei-1.20.1-forge-15.75.0.244.jar` | candidate | 6.6 MB |
+| pre-generate chunks | `Chunky-1.3.146.jar` | candidate | 0.3 MB |
+| MTR France Addon (~140 MB) | `mtrfranceaddon-forge-2.0.1+1.20.1.jar` | candidate | 139.8 MB |
+| British Transport Addon (beta, ~60 MB) | `BTA-forge-1.0.0-beta.3+1.20.1.jar` | candidate | 60.0 MB |
+| Ultra Metro Decorations (beta, ~29 MB) | `UMD0.8.0-BETA-1.20.1-FORGE.jar` | candidate | 28.6 MB |
+| Filters API, required by Tianjin Metro per Modrinth | `filters-forge-1.1.0+1.20.1.jar` | dependency | 0.0 MB |
+| Tianjin Metro (Modrinth marks alpha) | `Tianjin-Metro-1.1.2.261117+1.20.1.jar` | candidate | 13.7 MB |
+| MTR Renfe Addon | `MTR-Renfe-Addon-forge-4.0.2-hotfix.1V+1.20.1.jar` | candidate | 5.9 MB |
+| Russian Metro Addon | `MTR-Russian-Metro-Addon-forge-4.0.0-2.0.0+1.20.1.jar` | candidate | 1.2 MB |
+| Metro Deco | `metro_deco-1.2.2.jar` | candidate | 0.2 MB |
+| Saro's Road Signs (road/urban pack candidate) | `Saros-Road-Signs-Forge-1.20.1-4.17.jar` | candidate | 2.8 MB |
+| DragonLib, required by TrafficCraft | `dragonlib-3.0.29+mc1.20.1-forge.jar` | dependency | 2.6 MB |
+| Cloth Config, required by Building Wands | `cloth-config-11.1.165-forge.jar` | dependency | 1.2 MB |
+| Oculus shaders (needs Embeddium) | `oculus-mc1.20.1-1.8.0.jar` | optional | 2.9 MB |
+| TrafficCraft (beta) | `trafficcraft-forge-1.20.1-1.2.0-beta.3.jar` | candidate | 4.8 MB |
+| Building Wands | `BuildingWands_3.3.4_release_forge_1.20.1.jar` | candidate | 1.8 MB |
+| CityCraft (all rights reserved) | `prebeta_trafficraft-1.1.0-forge-1.20.1.jar` | candidate | 0.7 MB |
+| Terralith terrain (MTR European Project; affects new world generation only) | `Terralith_1.20.x_v2.5.4.jar` | candidate | 3.2 MB |
+| Xaero's Minimap (MTR European Project) | `xaerominimap-forge-1.20.1-26.6.0.jar` | candidate | 2.2 MB |
+
+### Mods only on CurseForge (installed by `install-extras.sh`)
+The `.mrpack` format only allows downloads from a few hosts, and some of these are all-rights-reserved, so they are fetched from CurseForge's CDN to your own machine
+and checked against a pinned SHA-256. After the Prism import, run (instance folder: right-click the instance, Folder, Minecraft Folder):
+```
+sh modpack/install-extras.sh "/path/to/instance/minecraft"
+```
+| Mod | File | Role | Size |
+|---|---|---|---|
+| Create Schematic Preflight | `create-schematic-preflight-1.20.1-1.0.0.jar` | planned/candidate: schematic preview | 0.0 MB |
+| Realistic Elevators and Escalators | `Modern-Elevators-Escalators-1.20.1-1.0.1.jar` | optional: vertical circulation | 18.6 MB |
+| Saro's Road Blocks | `Saros-Road-Blocks-Forge-1.20.1-5.16.jar` | candidate: roads and markings | 1.9 MB |
+| JINZAI Street Props | `JINZAI_Street_props-Forge-1.20.1-1.1.5.jar` | candidate: street fixtures | 3.1 MB |
+| Mishang Urban Construction (Forge port) | `Mishang-Urban-Construction-1.20.1-1.6.5-Forge.jar` | candidate: markings, railings | 6.7 MB |
+| Signs & Signals | `signssignals-1.20.1-0.2.0.jar` | candidate: signs and traffic infrastructure | 1.9 MB |
+
+### Resource packs (37; all enabled by the shipped `options.txt`)
+| Note | File | Plan status |
+|---|---|---|
+| intercity | `IET Pack v1.0.zip` | candidate |
+| international high-speed | `BR_Class_373_TGV_TMST_MTR4.zip` | candidate |
+| regional/intercity | `Class 180 MTR4.zip` | candidate |
+| commuter EMU (hotfix file) | `mtr4_great_british_railways_387_pack_hotfix.zip` | candidate |
+| tram | `Manchester_MetroLink_M5000.zip` | candidate |
+| tram appearance | `Modular Tram Tracks.zip` | candidate |
+| Eurostar 345 | `Eurostar_345.zip` | candidate |
+| Class 67 (~44 MB) | `MTR4_BR_Class_67.zip` | candidate |
+| Mark 2 coaches for the HST/Class 67 set | `MTR_BRMark_srt_4.0_251214.zip` | candidate |
+| UK train announcements (Custom World Project extension) | `CWP Extension - Announcements.zip` | candidate |
+| GWR 387 (file tagged 1.18-1.21, not exactly 1.20.1) | `mtr4_great_western_railway_class_387.zip` | candidate |
+| Class 323 (file tagged up to 1.19.4) | `BR Class 323.zip` | candidate |
+| Metrolink T-68 (older tram) | `MetroLink_t68.zip` | candidate |
+| World Tram Pack 2.0.0 alpha-5 (465 MB, alpha) | `WTP 2.0.0 alpha-5.zip` | candidate |
+| JR East E131 (MTR European Project) | `JR_East_E131_Series_v1.5.zip` | candidate |
+| BR_Class390_MTR4: Class 390 Pendolino (plan names it from All The Trains) | `BR_Class390_MTR4.zip` | candidate |
+| UKSigns v4.0 beta-1.0: UK Signs (plan names it from All The Trains) | `UKSigns v4.0 beta-1.0.zip` | candidate |
+| World_PIDS-Pack-200: World PIDS pack (plan names it from MTR European Project) | `World_PIDS-Pack-200.zip` | candidate |
+| MTR_srteuropean_continental_base_4.0_260327: European continental base | `MTR_srteuropean_continental_base_4.0_260327.zip` | candidate |
+| DEWON-TGV_Duplex_PBKA_2.0: TGV Duplex | `DEWON-TGV_Duplex_PBKA_2.0.zip` | candidate |
+| DEWON-TGV_M-1.2-MTR4: TGV M | `DEWON-TGV_M-1.2-MTR4.zip` | candidate |
+| e5_shinkansen_exterior_test: Shinkansen E5 (test release) | `e5_shinkansen_exterior_test.zip` | candidate |
+| DEWON-N700_&_Kamome-4.0-MTR4: Shinkansen N700 | `DEWON-N700_&_Kamome-4.0-MTR4.zip` | candidate |
+| SCR Class 730 MTR4 3.0: Class 730 | `SCR Class 730 MTR4 3.0.zip` | candidate |
+| Class 720 Greater Anglia - Skywalker_6517: Class 720 Greater Anglia | `Class 720 Greater Anglia - Skywalker_6517.zip` | candidate |
+| Class 720 C2C - Skywalker_6517: Class 720 c2c | `Class 720 C2C - Skywalker_6517.zip` | candidate |
+| Class 777: Class 777 | `Class 777.zip` | candidate |
+| [MTR 4] Metro 777: Metro 777 | `[MTR 4] Metro 777.zip` | candidate |
+| BR_Class_350: Class 350 | `BR_Class_350.zip` | candidate |
+| MTR4_BR_Class360_srt_260823: Class 360 | `MTR4_BR_Class360_srt_260823.zip` | candidate |
+| class_345_official_release (May24): Class 345 | `class_345_official_release (May24).zip` | candidate |
+| London_Underground_345: Class 345 (London Underground) | `London_Underground_345.zip` | candidate |
+| London Underground Piccadilly Line 2024 Tube Stock (New Tube For London)-Skywalker_6517 - Version 2: 2024 Piccadilly stock | `London Underground Piccadilly Line 2024 Tube Stock (New Tube For London)-Skywalker_6517 - Version 2.zip` | candidate |
+| DLR_B90_Stock_trains_04: DLR B90 (automated metro) | `DLR_B90_Stock_trains_04.zip` | candidate |
+| smb112x's CAF Urbos 3 Pack: CAF Urbos 3 tram | `smb112x's CAF Urbos 3 Pack.zip` | candidate |
+| Thadanorka Cargo Pack: freight | `Thadanorka Cargo Pack.zip` | candidate |
+| American Heavy Freight Pack: heavy freight | `American Heavy Freight Pack.zip` | candidate |
+
+### Deliberately not included
+- **CityMod**: tested: on its own it overflows the block texture atlas (32768x16384, over the 16384 limit) in this pack and crashes the client at startup; the plan also asks for one coherent road palette
+- **Nemo's Transit Expansion**: its own page says it is not compatible with MTR 4 (it references MTR 3 classes and crashes MTR 4.0.5 at startup, reproduced); World Tram Pack 2.0.0 for MTR 4 lists it as incompatible, so the two are consistent without it
+- **World Tram Pack 1.2.5f and older**: the MTR 3 / Nemo's Transit Expansion line; superseded here by 2.0.0 alpha-5
+- **ICE 3neo/Velaro, CR400, Eurostar e320, HS2-style stock, Class 195/196/197, Class 745/755 FLIRT, Citadis/Avenio**: plan lists these as research targets only; no matching 1.20.1/MTR 4 file was found in the two discovery modpacks or by Modrinth search (the closest Stadler FLIRT pack is a different class)
+- **Simple Voice Chat, Sound Physics Remastered**: multiplayer/audio extras; no value in local single-player (Simple Voice Chat is all-rights-reserved)
+- **Create Pattern Schematics' and the rest of the 426 packs in All The Trains MTR 5.1.0**: that modpack is 9.3 GB of resource packs; only items the plan names or lists as research targets were taken
+- **Fabric-only content (All The Trains' Fabric mods, Iris, Lithium, etc.)**: not applicable to Forge 1.20.1
+
+## Recommended settings on a Mac (Instance → Settings → Java; an `.mrpack` cannot carry them)
+- Memory: 1024 MB min, **6144 MB max on a 16 GB Mac** (4096 on 8 GB). Create plus MTR plus many mods needs more than vanilla.
+- JVM arguments: `-XX:+UseG1GC -XX:MaxGCPauseMillis=50 -XX:+DisableExplicitGC -XX:+ParallelRefProcEnabled -XX:G1HeapRegionSize=8M`
+- The pack ships `options.txt` (render distance 10, 120 fps cap, the train resource packs enabled). Prism only applies it if the
+  instance has no `options.txt` yet.
+
+## Status (honest)
+Tested by launching the real Forge 1.20.1-47.4.28 client with exactly this file set and the shipped `options.txt` (portablemc, Java 17,
+Linux container, software OpenGL, offline user, 6 GB heap). **This is not Prism and not a Mac.**
+- Passed: the full set (41 mods, 37 resource packs, plus the 6 CurseForge-only jars) boots to the main menu in ~45 s on software GL with no crash;
+  a Creative world creates, saves, quits and reloads; BorderLink's Passport item renders; the MTR dashboard opens; Create blocks and the
+  Schematicannon place and render; 8 blocks from the added road/station mods placed and rendered; Xaero's Minimap and World Map load; JEI,
+  Embeddium and ModernFix coexist with MTR and Create; all 37 packs stay enabled after startup.
+- Found and fixed by testing: (1) Minecraft 1.20.1 silently strips resource packs whose `pack_format` is not 15 from `options.txt`; the pack
+  lists exactly the mismatched ones under `incompatibleResourcePacks` (measured per pack, recorded in `pack.json`; listing a compatible
+  pack there would drop it). (2) Nemo's Transit Expansion crashes MTR 4.0.5 at startup (it targets MTR 3) and was removed; World Tram Pack 2.0.0 is
+  its MTR 4 line. (3) CityMod alone overflows the block texture atlas (32768x16384 > 16384) and crashes the client, so it is excluded.
+- Known upstream defects seen in the log (not fixed here): British Transport Addon beta has 36 broken angled block models; MTR 4.0.5 has two
+  loot tables for items that do not exist; one mod ships a Mixin config without `minVersion`; Saro's Road Signs, Metro Deco and TrafficCraft
+  reference missing tag entries; Oculus modifies Embeddium internals, so Embeddium labels the instance "tainted" (a support banner, no observed
+  fault here). Saro's Road Blocks registers an item under an unexpected id (a harmless warning).
+- Create's Flywheel fell back to its vanilla renderer in the container because software Mesa lacks the GLSL it needs; macOS may do the same. Unverified on a Mac.
+- Not tested: Prism import, `install-extras.sh` on macOS (it ran and verified hashes on Linux only), any Mac or Apple Silicon run, trains running on a built
+  line, each fleet pack's trains and doors, performance and TPS (the full set is heavy: memory use on 8 GB Macs is a real risk), shaders (Oculus loads but
+  no shader pack was tried), Terralith terrain in a *new* world, audio.
+- World Tram Pack 2.0.0 is an alpha and 465 MB; JR East E131, Class 323, GWR 387 packs are tagged for other Minecraft versions on Modrinth but are MTR resource packs that
+  loaded here without error.
+
+## Licences
+BorderLink: All Rights Reserved (no licence chosen). Create: Create Mod License. MTR, Station Decoration, JCM, Pattern Schematics,
+FerriteCore, The Tube: MIT. WorldEdit and spark: GPL-3.0. ModernFix, Embeddium: LGPL-3.0. Xaero's World Map: all rights
+reserved. London Underground Trains: CC-BY-4.0. Oculus LGPL-3.0; Building Wands Apache-2.0; TrafficCraft GPL-3.0; CityCraft, World Tram Pack, Xaero's Minimap, Saro's Road Blocks and several others are all-rights-reserved or custom: check each project page before reuse. Several train packs: CC-BY-NC-SA or CC-BY-SA, IET Pack GPL-3.0. Added in this revision: JEI, MezzConfig (licence: see its Modrinth page), France/British Transport/Ultra Metro/Tianjin/Metro Deco add-ons MIT; Chunky GPL-3.0;
+Russian Metro LGPL-3.0; MTR Renfe Addon custom licence; Saro's Road Signs and the UK announcements extension all rights reserved; Eurostar 345 CC-BY-ND-4.0; Class 67 and Mark 2 CC-BY-NC-SA. Check each project page before reuse. Nothing third-party is
+redistributed from this repository: the launcher downloads each file from Modrinth.
+
+## Rebuild
+```
+python3 modpack/build_mrpack.py --resolve        # (network) pin pack.json into third-party.json; fails on any missing version
+./gradlew build
+python3 modpack/build_mrpack.py                  # deterministic .mrpack from third-party.json and the built jar
+```
+Bump `PACK_VERSION` in the script for a new pack release.
