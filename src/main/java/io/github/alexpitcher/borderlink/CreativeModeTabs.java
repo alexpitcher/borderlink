@@ -26,7 +26,6 @@ public final class CreativeModeTabs {
                 out.accept(Items.BORDER_MANAGEMENT.get());
                 out.accept(Items.QUEUE_POST.get());
                 out.accept(Items.GLASS_PARTITION.get());
-                out.accept(Items.LANE_WALL.get());
                 out.accept(Items.EGATE_STANDARD.get());
                 out.accept(Items.EGATE_ACCESSIBLE.get());
                 Items.FLOOR.values().forEach(i -> out.accept(i.get()));

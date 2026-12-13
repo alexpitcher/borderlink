@@ -104,7 +104,7 @@ public class ItemEGateAssembly extends Item {
         var lane = be.lane();
         List<BlockPos> all = new ArrayList<>(lane.entryDoors());   // never the chamber cells: whatever stands there is not ours
         all.addAll(lane.exitDoors());
-        for (BlockPos p : LaneSides.cells(lane, reader)) if (level.getBlockState(p).getBlock() == Blocks.LANE_WALL.get()) all.add(p);
+        for (BlockPos p : LaneSides.cells(lane, reader)) if (level.getBlockState(p).getBlock() == Blocks.GLASS_PARTITION.get()) all.add(p);
         all.add(reader);
         int n = 0;
         for (BlockPos p : all) if (!level.getBlockState(p).isAir()) { level.removeBlock(p, false); n++; }

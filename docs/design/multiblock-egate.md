@@ -28,11 +28,11 @@ placement validation, safe removal; keep the individual blocks for custom layout
    carriers with an `assembled` state that hides their own static model. Gives unconstrained modelling (the booth is one object, no seams at
    cell boundaries) but costs: render-bounds/culling and lighting work, resource-pack-style model baking for the animated leaves in the big
    model, proxy-part break/neighbour-update rules, save compatibility, and more BER load per lane. Worth a prototype once the visual
-   design is chosen (see `docs/evidence/booth-concepts/`).
+   design is chosen.
 3. **Structure template / blueprint.** Rejected: not rotatable/validated like blocks, doesn't remove cleanly.
 
 ## Recommendation
-Ship option 1 now (it already makes construction one click) together with a dedicated booth-styled side wall (`checkpoint_wall`), and decide the
-final booth design from the three concepts. Prototype option 2 afterwards only if the cell-based look still reads as separate pieces.
-Single blocks remain available. Not covered: restoring a partly hand-modified lane via the remove command (it only removes doors, reader and
-walls the lane actually owns, never what stands in the chamber).
+Option 1 is built (one click, reuses everything, glass partitions stay the existing separate block). Option 2 (one unified model) is the way to get the
+"one manufactured product" look; it should be prototyped next as a separate step: a controller block with a block entity renderer drawing a single
+booth model, with the existing door/reader blocks kept as logic carriers. Single blocks remain available for custom layouts. The remove command only
+removes doors, reader and the walls the lane owns, never what stands in the chamber.

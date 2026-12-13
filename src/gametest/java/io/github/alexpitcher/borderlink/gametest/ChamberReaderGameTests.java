@@ -230,7 +230,7 @@ public class ChamberReaderGameTests {
     public static void glassJoinsDoorHousingsAndReaderButQueuePostsDoNot(GameTestHelper h) {
         LaneRig lane = LaneRig.chamber(h, Direction.EAST, 1, BOR_TO_AUR);
         h.startSequence().thenIdle(2).thenExecute(() -> {
-            var glass = (BlockConnecting) Blocks.LANE_WALL.get();
+            var glass = (BlockConnecting) Blocks.GLASS_PARTITION.get();
             var post = (BlockConnecting) Blocks.QUEUE_POST.get();
             var doorState = h.getBlockState(lane.rel(-2, 0));
             var readerState = h.getBlockState(lane.readerRel);

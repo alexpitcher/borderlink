@@ -82,7 +82,7 @@ public final class LaneSides {
             foreign.addAll(other.lane().allBlocks());
             foreign.add(other.getBlockPos());
         }
-        var glass = io.github.alexpitcher.borderlink.Blocks.LANE_WALL.get();
+        var glass = io.github.alexpitcher.borderlink.Blocks.GLASS_PARTITION.get();
         List<BlockPos> placed = new ArrayList<>();
         for (BlockPos p : open(level, lane, reader)) {
             if (foreign.contains(p) || !level.getBlockState(p).isAir() || !level.getBlockState(p.above()).isAir()) continue;
