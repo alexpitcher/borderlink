@@ -16,16 +16,38 @@ HERE = os.path.join(ROOT, "modpack")
 
 
 def resolve():
-    """Network step: turn pack.json into exact files + hashes (third-party.json). Fails on any missing version or hash mismatch."""
+    """Network step: turn pack.json into exact files + hashes (third-party.json). Fails on any missing version or hash mismatch.
+    An entry is one of: a Modrinth project + version number (or version_id; any_game_version for packs whose file is not tagged
+    1.20.1), or {"index": "<project>/<version id>", "path": ...} taken from the hash-pinned file list of a Modrinth modpack."""
     import urllib.request
     def get(u):
         return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "borderlink-modpack-resolver"})))
+    indexes = {}
+    def index_of(ref):
+        if ref not in indexes:
+            import io
+            proj, vid = ref.split("/")
+            v = get(f"https://api.modrinth.com/v2/project/{proj}/version/{vid}")
+            raw = urllib.request.urlopen(urllib.request.Request(v["files"][0]["url"], headers={"User-Agent": "borderlink-modpack-resolver"})).read()
+            indexes[ref] = {f["path"]: f for f in json.loads(zipfile.ZipFile(io.BytesIO(raw)).read("modrinth.index.json"))["files"]}
+        return indexes[ref]
     out = []
     for e in json.load(open(os.path.join(HERE, "pack.json")))["entries"]:
-        q = "game_versions=%5B%221.20.1%22%5D" + ("&loaders=%5B%22" + e.get("loader", "forge") + "%22%5D" if e["kind"] == "mod" else "")
-        vs = [v for v in get(f"https://api.modrinth.com/v2/project/{e['slug']}/version?{q}") if v["version_number"] == e["version"]]
+        if "index" in e:
+            f = index_of(e["index"]).get(e["path"])
+            if f is None:
+                raise SystemExit(f"{e['index']}: no file {e['path']}")
+            out.append({"path": f["path"], "hashes": {"sha1": f["hashes"]["sha1"], "sha512": f["hashes"]["sha512"]},
+                        "env": {"client": "required", "server": "unsupported"}, "downloads": [f["downloads"][0]], "fileSize": f["fileSize"],
+                        "_requires": [], "_plan": e["plan"]})
+            continue
+        if "version_id" in e:
+            vs = [get(f"https://api.modrinth.com/v2/project/{e['slug']}/version/{e['version_id']}")]
+        else:
+            q = ("" if e.get("any_game_version") else "game_versions=%5B%221.20.1%22%5D") + ("&loaders=%5B%22" + e.get("loader", "forge") + "%22%5D" if e["kind"] == "mod" else "")
+            vs = [v for v in get(f"https://api.modrinth.com/v2/project/{e['slug']}/version?{q}") if v["version_number"] == e["version"]]
         if len(vs) != 1:
-            raise SystemExit(f"{e['slug']} {e['version']}: expected exactly one matching version, found {len(vs)}")
+            raise SystemExit(f"{e['slug']} {e.get('version') or e.get('version_id')}: expected exactly one matching version, found {len(vs)}")
         v = vs[0]
         f = [x for x in v["files"] if x["primary"]][0]
         deps = [d for d in v["dependencies"] if d["dependency_type"] == "required"]
@@ -33,7 +55,6 @@ def resolve():
                     "hashes": {"sha1": f["hashes"]["sha1"], "sha512": f["hashes"]["sha512"]},
                     "env": {"client": "required", "server": "unsupported"}, "downloads": [f["url"]], "fileSize": f["size"],
                     "_requires": [d["project_id"] for d in deps], "_plan": e["plan"]})
-    ids = {e["slug"] for e in json.load(open(os.path.join(HERE, "pack.json")))["entries"]}
     json.dump(out, open(os.path.join(HERE, "third-party.json"), "w"), indent=2)
     print(f"resolved {len(out)} files; required dependencies named by Modrinth (check each is in the pack): "
           + ", ".join(sorted({d for o in out for d in o['_requires']})))
