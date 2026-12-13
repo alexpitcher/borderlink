@@ -27,6 +27,16 @@ class OverheadInfoTest {
     }
 
     @Test
+    void optionalDocumentsDoNotAdvertiseRestrictivePassportCategories() {
+        var cp = new Checkpoint("c", "C", "a", "b", Set.of("gb"), false);
+        var info = OverheadInfo.of(cp, id -> UK, "B2", false);
+        assertEquals(OverheadInfo.Category.NONE, info.category());
+        assertNull(info.eligible());
+        assertEquals("B2", info.lane());
+        assertEquals(OverheadInfo.Category.COUNTRY, OverheadInfo.of(cp, id -> UK, "B2", true).category());
+    }
+
+    @Test
     void laneLabelsAreShortAndPlain() {
         assertEquals("01", OverheadInfo.cleanLabel(" 01 "));
         assertEquals("B2", OverheadInfo.cleanLabel("b2"));
