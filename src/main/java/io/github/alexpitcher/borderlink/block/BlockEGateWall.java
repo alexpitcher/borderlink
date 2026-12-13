@@ -78,17 +78,7 @@ public class BlockEGateWall extends Block {
     /** Breaking any piece takes the whole assembly down (and gives one assembly item back outside creative mode). A stray piece with no lane is an ordinary block. */
     @Override
     public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide) {
-            for (BlockEntityGateReader reader : ReaderIndex.near(level, pos, 8)) {
-                var lane = reader.lane();
-                if (lane == null || !LaneSides.cells(lane, reader.getBlockPos()).contains(pos)) continue;
-                int width = lane.entryDoors().size();
-                if (io.github.alexpitcher.borderlink.item.ItemEGateAssembly.remove(level, reader.getBlockPos()) > 0 && !player.getAbilities().instabuild) {
-                    Block.popResource(level, pos, new ItemStack(width >= 2 ? io.github.alexpitcher.borderlink.Items.EGATE_ACCESSIBLE.get() : io.github.alexpitcher.borderlink.Items.EGATE_STANDARD.get()));
-                }
-                break;
-            }
-        }
+        if (!level.isClientSide) io.github.alexpitcher.borderlink.item.ItemEGateAssembly.breakAssembly(level, pos, player);
         super.playerWillDestroy(level, pos, state, player);
     }
 }

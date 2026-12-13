@@ -74,6 +74,15 @@ public class BlockGateDoor extends Block implements EntityBlock {
 
     public GateStyle style() { return style; }
 
+    /** A booth door belongs to an e-gate assembly: breaking it removes the whole assembly and returns its one item. */
+    @Override
+    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.player.Player player) {
+        if (!level.isClientSide && style == GateStyle.BOOTH) {
+            io.github.alexpitcher.borderlink.item.ItemEGateAssembly.breakAssembly(level, pos, player);
+        }
+        super.playerWillDestroy(level, pos, state, player);
+    }
+
     /** SINGLE for ordinary cells; LEFT/RIGHT for the halves of a wide gate (see {@link BlockGateDoorWide}). */
     public DoorPart part(BlockState state) { return DoorPart.SINGLE; }
 

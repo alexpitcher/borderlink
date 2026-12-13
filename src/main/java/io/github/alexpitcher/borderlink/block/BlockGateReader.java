@@ -40,14 +40,17 @@ public final class BlockGateReader extends BaseEntityBlock {
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty WIDTH =
             net.minecraft.world.level.block.state.properties.IntegerProperty.create("width", 1, 3);
 
+    /** True for the integrated booth console placed by the e-gate assembly (a model variant: same controller, same display and deck geometry). */
+    public static final BooleanProperty BOOTH = BooleanProperty.create("booth");
+
     public BlockGateReader(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(DOORS_LEFT, true).setValue(WIDTH, 1));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(DOORS_LEFT, true).setValue(WIDTH, 1).setValue(BOOTH, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, DOORS_LEFT, WIDTH);
+        builder.add(FACING, DOORS_LEFT, WIDTH, BOOTH);
     }
 
     @Override
@@ -79,6 +82,15 @@ public final class BlockGateReader extends BaseEntityBlock {
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return EquipmentShapes.reader(state.getValue(FACING));
+    }
+
+    /** Breaking the console of an e-gate assembly takes the whole assembly with it (one item back), like every other piece of it. */
+    @Override
+    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && state.getValue(BOOTH)) {
+            io.github.alexpitcher.borderlink.item.ItemEGateAssembly.breakAssembly(level, pos, player);
+        }
+        super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override

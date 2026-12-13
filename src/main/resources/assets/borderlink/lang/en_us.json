@@ -880,6 +880,7 @@
   "borderlink.imm.err.stale_terms": "The terms changed since you opened them. The agreement has been refreshed; review it and accept again.",
   "borderlink.dash.layer.zoom_for_distant": "zoom in for distant railways",
   "borderlink.dash.layer.partial_distant": "distant railways incomplete",
+  "block.borderlink.gate_booth": "E-Gate Booth Pier",
   "block.borderlink.gate_compact": "Compact Gate Door",
   "block.borderlink.gate_premium": "Premium Gate Door",
   "block.borderlink.gate_wide": "Wide Accessible Gate Door (half)",

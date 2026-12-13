@@ -880,6 +880,7 @@
   "borderlink.imm.err.stale_terms": "Die Bedingungen haben sich geändert, seit Sie sie geöffnet haben. Das Abkommen wurde aktualisiert; prüfen Sie es und stimmen Sie erneut zu.",
   "borderlink.dash.layer.zoom_for_distant": "hineinzoomen für ferne Bahnnetze",
   "borderlink.dash.layer.partial_distant": "ferne Bahnnetze unvollständig",
+  "block.borderlink.gate_booth": "E-Gate-Kabinenpfeiler",
   "block.borderlink.gate_compact": "Kompakte Schleusentür",
   "block.borderlink.gate_premium": "Premium-Schleusentür",
   "block.borderlink.gate_wide": "Breite barrierefreie Schleusentür (Hälfte)",

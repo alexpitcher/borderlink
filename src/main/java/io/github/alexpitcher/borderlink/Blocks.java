@@ -27,6 +27,7 @@ public final class Blocks {
     }
 
     public static final RegistryObject<Block> GATE_DOOR = REGISTER.register("gate_door", () -> new BlockGateDoor(metal()));
+    public static final RegistryObject<Block> GATE_DOOR_BOOTH = REGISTER.register("gate_booth", () -> new BlockGateDoor(metal(), GateStyle.BOOTH));
     public static final RegistryObject<Block> GATE_DOOR_COMPACT = REGISTER.register("gate_compact", () -> new BlockGateDoor(metal(), GateStyle.COMPACT));
     public static final RegistryObject<Block> GATE_DOOR_PREMIUM = REGISTER.register("gate_premium", () -> new BlockGateDoor(metal(), GateStyle.PREMIUM));
     public static final RegistryObject<Block> GATE_DOOR_WIDE = REGISTER.register("gate_wide", () -> new BlockGateDoorWide(metal()));

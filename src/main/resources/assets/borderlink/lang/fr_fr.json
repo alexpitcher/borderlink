@@ -880,6 +880,7 @@
   "borderlink.imm.err.stale_terms": "Les conditions ont changé depuis que vous les avez ouvertes. L'accord a été actualisé; relisez-le puis acceptez à nouveau.",
   "borderlink.dash.layer.zoom_for_distant": "zoomez pour voir les réseaux lointains",
   "borderlink.dash.layer.partial_distant": "réseaux lointains incomplets",
+  "block.borderlink.gate_booth": "Pilier de cabine e-gate",
   "block.borderlink.gate_compact": "Porte de portique compacte",
   "block.borderlink.gate_premium": "Porte de portique premium",
   "block.borderlink.gate_wide": "Porte de portique large accessible (moitié)",

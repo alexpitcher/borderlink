@@ -21,6 +21,8 @@ public enum GateStyle {
     STANDARD("gate", 1.0, 15.0, new double[][]{{0, 2.5, 2, 15}}, new double[][]{{14, 2.5, 16, 15}}),
     COMPACT("gate_compact", 0.75, 15.25, new double[][]{{0, 4, 1.5, 15}}, new double[][]{{14.5, 4, 16, 15}}),
     PREMIUM("gate_premium", 1.2, 14.8, new double[][]{{0, 2, 2.4, 15.4}}, new double[][]{{13.6, 2, 16, 15.4}}),
+    /** The integrated e-gate booth: a slim steel pier with a graphite cap and a status slit on its fronts; placed by the assembly item. */
+    BOOTH("gate_booth", 1.0, 15.0, new double[][]{{0, 0.8, 2, 15.2}}, new double[][]{{14, 0.8, 16, 15.2}}),
     WIDE("gate_wide", 1.0, 15.0, new double[][]{{0, 2.5, 3.4, 15}}, new double[][]{{12.6, 2.5, 16, 15}});
 
     /** The leaf line: every style's glass closes on z = 8 (collision bar 7..9). */
@@ -118,6 +120,7 @@ public enum GateStyle {
             case COMPACT -> new double[]{0.35, 1.15, 15, 20, 15.02, 3.98};
             case PREMIUM -> new double[]{0.7, 1.7, 5, 19, 15.62, 1.78};
             case WIDE -> new double[]{0.6, 2.0, 4, 18, 15.02, 2.48};
+            case BOOTH -> new double[]{0.4, 1.6, 4, 10.5, 15.22, 0.78};
         };
     }
 

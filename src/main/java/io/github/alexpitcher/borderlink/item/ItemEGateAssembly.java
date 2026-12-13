@@ -87,7 +87,7 @@ public class ItemEGateAssembly extends Item {
             level.setBlock(cell(base, facing, 1, l), door(facing, width, l), 3);
         }
         BlockPos reader = cell(base, facing, 1, -1);
-        level.setBlock(reader, Blocks.GATE_READER.get().defaultBlockState().setValue(BlockGateReader.FACING, facing)
+        level.setBlock(reader, Blocks.GATE_READER.get().defaultBlockState().setValue(BlockGateReader.FACING, facing).setValue(BlockGateReader.BOOTH, true)
                 .setValue(BlockGateReader.DOORS_LEFT, true).setValue(BlockGateReader.WIDTH, width), 3);
         // the integrated side walls: one piece per cell on both sides, entry piece first, exit piece last (the reader takes the exit cell of its own side)
         for (int a = -2; a <= 1; a++) for (int l : new int[]{-1, width}) {
@@ -104,7 +104,7 @@ public class ItemEGateAssembly extends Item {
     }
 
     private static BlockState door(Direction facing, int width, int l) {
-        if (width == 1) return Blocks.GATE_DOOR.get().defaultBlockState().setValue(BlockGateDoor.FACING, facing);
+        if (width == 1) return Blocks.GATE_DOOR_BOOTH.get().defaultBlockState().setValue(BlockGateDoor.FACING, facing);
         return Blocks.GATE_DOOR_WIDE.get().defaultBlockState().setValue(BlockGateDoor.FACING, facing)
                 .setValue(BlockGateDoorWide.PART, l == 0 ? DoorPart.RIGHT : DoorPart.LEFT);
     }
@@ -120,5 +120,25 @@ public class ItemEGateAssembly extends Item {
         int n = 0;
         for (BlockPos p : all) if (!level.getBlockState(p).isAir()) { level.removeBlock(p, false); n++; }
         return n;
+    }
+
+    /**
+     * Called when a player breaks any piece of an assembly (door pier, side wall, console): finds the lane the position belongs to,
+     * removes the whole assembly and drops one assembly item unless the player is in creative mode.
+     */
+    public static void breakAssembly(Level level, BlockPos pos, Player player) {
+        for (BlockEntityGateReader reader : io.github.alexpitcher.borderlink.block.ReaderIndex.near(level, pos, 8)) {
+            var lane = reader.lane();
+            if (lane == null) continue;
+            boolean ours = pos.equals(reader.getBlockPos()) || lane.entryDoors().contains(pos) || lane.exitDoors().contains(pos)
+                    || LaneSides.cells(lane, reader.getBlockPos()).contains(pos);
+            if (!ours) continue;
+            int width = lane.entryDoors().size();
+            if (remove(level, reader.getBlockPos()) > 0 && !player.getAbilities().instabuild) {
+                net.minecraft.world.level.block.Block.popResource(level, pos, new net.minecraft.world.item.ItemStack(
+                        width >= 2 ? io.github.alexpitcher.borderlink.Items.EGATE_ACCESSIBLE.get() : io.github.alexpitcher.borderlink.Items.EGATE_STANDARD.get()));
+            }
+            return;
+        }
     }
 }
