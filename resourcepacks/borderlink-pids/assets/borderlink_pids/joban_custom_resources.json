@@ -1,0 +1,76 @@
+{
+  "pids_images": [
+    {
+      "id": "borderlink_board_fra",
+      "name": "BorderLink France (LCD)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/fra.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_board_gbr",
+      "name": "BorderLink United Kingdom (amber LED)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/gbr.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_board_deu",
+      "name": "BorderLink Germany (LCD)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/deu.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_board_aut",
+      "name": "BorderLink Austria (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/aut.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_board_bel",
+      "name": "BorderLink Belgium (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/bel.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_board_irl",
+      "name": "BorderLink Ireland (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/irl.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_board_lux",
+      "name": "BorderLink Luxembourg (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/lux.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_board_neutral",
+      "name": "BorderLink Neutral high-contrast (unknown country)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/neutral.js"
+      ],
+      "blacklist": []
+    }
+  ]
+}

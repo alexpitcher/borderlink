@@ -57,12 +57,7 @@ def paint(seed=37):
     s.fill_noise("panel", (150, 155, 162), jitter=2, streak=3)
     d.rectangle([x0, y0, x1 - 1, y1 - 1], outline=(78, 82, 88, 255))
     d.rectangle([x0 + 1, y0 + 1, x1 - 2, y1 - 2], outline=(196, 201, 207, 255))
-    for cx, cy in ((x0 + 6, y0 + 6), (x1 - 7, y0 + 6), (x0 + 6, y1 - 7), (x1 - 7, y1 - 7)):
-        screw(d, cx, cy, 3, (128, 132, 138, 255))
-    for i in range(6):
-        yy = y0 + 12 + i * 4
-        d.rectangle([x0 + 14, yy, x1 - 15, yy + 1], fill=(40, 43, 48, 255))
-        d.line([x0 + 14, yy + 2, x1 - 15, yy + 2], fill=(204, 208, 214, 255))
+    d.line([x0 + 8, y0 + (y1 - y0) // 2, x1 - 9, y0 + (y1 - y0) // 2], fill=(84, 88, 94, 255))   # one service seam only
 
     x0, y0, x1, y1 = s.box("lens")
     d.rectangle([x0, y0, x1 - 1, y1 - 1], fill=(14, 15, 18, 255))
@@ -79,24 +74,20 @@ def model():
     m = Model("kiosk", s)
     R = ("x", TILT, PIVOT)
     none = {"north": None, "east": None, "west": None, "up": None, "down": None}
-    m.box("plinth/rubber_foot", (1, 0, 2), (15, 1, 14), "rubber")
-    m.box("plinth/base", (1.5, 1, 2.5), (14.5, 4, 13.5), "graphite")
-    m.box("plinth/chamfer", (2, 4, 3), (14, 4.7, 13), "graphite")
-    m.box("cabinet/body", (2.5, 4.7, 4), (13.5, 16, 12.5), "steel")
-    m.box("cabinet/trim_l", (2.5, 4.7, 12.5), (3.5, 16, 13), "graphite")
-    m.box("cabinet/trim_r", (12.5, 4.7, 12.5), (13.5, 16, 13), "graphite")
-    m.box("cabinet/panel", (3.5, 5.5, 12.5), (12.5, 10.5, 12.8), "panel", dict(none, south="panel"))
-    m.box("cabinet/slot", (4.5, 11.2, 12.5), (11.5, 12.7, 13.2), "graphite", {"south": "slot"})
-    m.box("cabinet/printer", (5, 13.4, 12.5), (11, 14.6, 13.0), "graphite", {"south": "printer"})
-    m.box("head/shell", (1, 16, 5.5), (15, 26, 11), "graphite", rot=("x", TILT, PIVOT))
-    m.box("head/side_l", (0.7, 16.8, 6.1), (1, 25.2, 10.8), "steel", rot=R)
-    m.box("head/side_r", (15, 16.8, 6.1), (15.3, 25.2, 10.8), "steel", rot=R)
-    m.box("head/bezel_bottom", (1, 16, 11), (15, 17.3, 11.5), "graphite", rot=R)
-    m.box("head/bezel_top", (1, 24.7, 11), (15, 26, 11.5), "graphite", rot=R)
-    m.box("head/bezel_left", (1, 17.3, 11), (2.5, 24.7, 11.5), "graphite", rot=R)
-    m.box("head/bezel_right", (13.5, 17.3, 11), (15, 24.7, 11.5), "graphite", rot=R)
+    # slim pedestal with an integrated document slot and receipt/booklet printer flush in the front face, and a thin tablet-like touchscreen
+    m.box("plinth/base", (2.0, 0, 3.0), (14.0, 0.8, 13.0), "graphite")
+    m.box("cabinet/body", (4.0, 0.8, 5.0), (12.0, 15.0, 12.0), "steel")
+    m.box("cabinet/panel", (4.6, 2.0, 12.0), (11.4, 9.0, 12.1), "graphite", dict(none, south="graphite"))
+    m.box("cabinet/slot", (4.8, 10.4, 12.0), (11.2, 11.8, 12.3), "graphite", {"south": "slot"})
+    m.box("cabinet/printer", (5.4, 12.4, 12.0), (10.6, 13.6, 12.25), "graphite", {"south": "printer"})
+    m.box("head/stem", (6.6, 15.0, 9.0), (9.4, 17.0, 11.0), "graphite")
+    m.box("head/shell", (2.0, 16.6, 9.1), (14.0, 25.9, 11.0), "graphite", rot=R)
+    m.box("head/bezel_bottom", (2.0, 16.6, 11), (14.0, 17.3, 11.5), "graphite", rot=R)
+    m.box("head/bezel_top", (2.0, 24.7, 11), (14.0, 25.9, 11.5), "graphite", rot=R)
+    m.box("head/bezel_left", (2.0, 17.3, 11), (2.5, 24.7, 11.5), "graphite", rot=R)
+    m.box("head/bezel_right", (13.5, 17.3, 11), (14.0, 24.7, 11.5), "graphite", rot=R)
     m.box("head/screen", (2.5, 17.3, 11), (13.5, 24.7, 11.1), "screen", dict(none, south="screen"), rot=R)
-    m.box("head/lens_housing", (6.4, 24.9, 11.5), (9.6, 25.9, 12.1), "graphite", {"south": "lens", "up": "steel"}, rot=R)
+    m.box("head/lens_housing", (6.9, 25.0, 11.5), (9.1, 25.8, 11.9), "graphite", {"south": "lens", "up": "steel"}, rot=R)
     gui = {"rotation": [30, 225, 0], "translation": [0, -2.5, 0], "scale": [0.45, 0.45, 0.45]}
     m.options["outputs"] = {
         "passport_kiosk": {"include": ["plinth/*", "cabinet/*", "head/*"],

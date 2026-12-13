@@ -39,7 +39,6 @@ public final class BlockGateReader extends BaseEntityBlock {
     /** Number of door leaves per door line: 1 standard, 2 accessible. Explicit so adjacent lanes stay separate. */
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty WIDTH =
             net.minecraft.world.level.block.state.properties.IntegerProperty.create("width", 1, 3);
-    private static final VoxelShape SHAPE = net.minecraft.world.phys.shapes.Shapes.or(Block.box(2, 0, 3, 14, 15, 14.7), Block.box(1, 15, 2, 15, 24, 10.5));
 
     public BlockGateReader(Properties properties) {
         super(properties);
@@ -64,9 +63,22 @@ public final class BlockGateReader extends BaseEntityBlock {
         return defaultBlockState().setValue(FACING, facing).setValue(DOORS_LEFT, left);
     }
 
+    /** A rotated paste/clone must turn the reader with its lane: {@code FACING} is the lane's direction of travel. */
+    @Override
+    public BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    /** A mirrored lane has its left and right swapped, so the side the doors are on swaps with it. */
+    @Override
+    public BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        if (mirror == net.minecraft.world.level.block.Mirror.NONE) return state;
+        return state.setValue(FACING, mirror.mirror(state.getValue(FACING))).setValue(DOORS_LEFT, !state.getValue(DOORS_LEFT));
+    }
+
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return SHAPE;
+        return EquipmentShapes.reader(state.getValue(FACING));
     }
 
     @Override
@@ -95,6 +107,11 @@ public final class BlockGateReader extends BaseEntityBlock {
         }
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level.getBlockEntity(pos) instanceof BlockEntityGateReader be && player instanceof ServerPlayer sp) {
+            // An administrator right-clicking a gate that nobody has set up yet gets its setup screen, not just a chat hint.
+            if (be.checkpointId().isEmpty() && player.getItemInHand(hand).isEmpty() && be.equipmentId() != null
+                    && io.github.alexpitcher.borderlink.admin.DashboardSessions.openForGate(sp, pos)) {
+                return InteractionResult.CONSUME;
+            }
             be.tap(sp);
         }
         return InteractionResult.CONSUME;

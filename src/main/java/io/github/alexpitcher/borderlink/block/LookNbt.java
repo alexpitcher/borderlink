@@ -11,11 +11,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** The wire/NBT form of a {@link Look}, for the live displays of readers and kiosks. Reading is defensive: bad data yields a plain look. */
-final class LookNbt {
+public final class LookNbt {
 
     private LookNbt() {}
 
-    static CompoundTag write(Look l) {
+    public static CompoundTag write(Look l) {
         CompoundTag t = new CompoundTag();
         t.putString("name", l.name());
         t.putString("code", l.code());
@@ -28,7 +28,7 @@ final class LookNbt {
         return t;
     }
 
-    static Look read(CompoundTag t) {
+    public static Look read(CompoundTag t) {
         try {
             List<String> langs = new ArrayList<>();
             ListTag l = t.getList("languages", Tag.TAG_STRING);

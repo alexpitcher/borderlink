@@ -1,6 +1,8 @@
 package io.github.alexpitcher.borderlink;
 
 import io.github.alexpitcher.borderlink.block.BlockGateDoor;
+import io.github.alexpitcher.borderlink.block.BlockGateDoorWide;
+import io.github.alexpitcher.borderlink.block.GateStyle;
 import io.github.alexpitcher.borderlink.block.BlockGateReader;
 import io.github.alexpitcher.borderlink.block.BlockPassportKiosk;
 import net.minecraft.world.level.block.Block;
@@ -14,16 +16,44 @@ import net.minecraftforge.registries.RegistryObject;
 public final class Blocks {
     public static final DeferredRegister<Block> REGISTER = DeferredRegister.create(ForgeRegistries.BLOCKS, Init.MOD_ID);
 
+    /**
+     * Every BorderLink block is a partial-height model, so every one must be {@code noOcclusion()}: without it the game treats the block as a
+     * full opaque cube and culls the faces of whatever it stands on and next to (the floor under the block disappears around its edges).
+     * {@code BlocksSourceTest} fails if a block is registered without going through here.
+     */
     private static BlockBehaviour.Properties metal() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL)
                 .noOcclusion().requiresCorrectToolForDrops();
     }
 
     public static final RegistryObject<Block> GATE_DOOR = REGISTER.register("gate_door", () -> new BlockGateDoor(metal()));
+    public static final RegistryObject<Block> GATE_DOOR_COMPACT = REGISTER.register("gate_compact", () -> new BlockGateDoor(metal(), GateStyle.COMPACT));
+    public static final RegistryObject<Block> GATE_DOOR_PREMIUM = REGISTER.register("gate_premium", () -> new BlockGateDoor(metal(), GateStyle.PREMIUM));
+    public static final RegistryObject<Block> GATE_DOOR_WIDE = REGISTER.register("gate_wide", () -> new BlockGateDoorWide(metal()));
     public static final RegistryObject<Block> GATE_READER = REGISTER.register("gate_reader", () -> new BlockGateReader(metal()));
-    public static final RegistryObject<Block> COUNTRY_ADMIN = REGISTER.register("country_admin", () -> new io.github.alexpitcher.borderlink.block.BlockCountryAdmin(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
-    public static final RegistryObject<Block> BORDER_MANAGEMENT = REGISTER.register("border_management", () -> new io.github.alexpitcher.borderlink.block.BlockBorderManagement(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> COUNTRY_ADMIN = REGISTER.register("country_admin", () -> new io.github.alexpitcher.borderlink.block.BlockCountryAdmin(metal()));
+    public static final RegistryObject<Block> BORDER_MANAGEMENT = REGISTER.register("border_management", () -> new io.github.alexpitcher.borderlink.block.BlockBorderManagement(metal()));
     public static final RegistryObject<Block> PASSPORT_KIOSK = REGISTER.register("passport_kiosk", () -> new BlockPassportKiosk(metal()));
+
+    // ---- lane infrastructure and scenery: none of these has a controller, registers equipment or writes events
+    public static final RegistryObject<Block> QUEUE_POST = REGISTER.register("queue_post", () -> new io.github.alexpitcher.borderlink.block.BlockConnecting(metal(), 2, 1, 24));
+    public static final RegistryObject<Block> GLASS_PARTITION = REGISTER.register("glass_partition", () -> new io.github.alexpitcher.borderlink.block.BlockConnecting(metal(), 1.6, 1, 24));
+    public static final RegistryObject<Block> CHECKPOINT_DISPLAY = REGISTER.register("checkpoint_display", () -> new io.github.alexpitcher.borderlink.block.BlockCheckpointDisplay(metal()));
+    public static final RegistryObject<Block> FLAG_POLE = REGISTER.register("flag_pole", () -> new io.github.alexpitcher.borderlink.block.BlockDecorFlag(metal(), false));
+    public static final RegistryObject<Block> FLAG_WALL = REGISTER.register("flag_wall", () -> new io.github.alexpitcher.borderlink.block.BlockDecorFlag(metal(), true));
+    public static final RegistryObject<Block> DECOR_READER = REGISTER.register("decor_gate_reader", () -> new io.github.alexpitcher.borderlink.block.BlockDecorReader(metal()));
+    /** Floor decal kinds, in creative-tab order; each is its own block with its own model and item. */
+    public static final java.util.List<String> FLOOR_KINDS = java.util.List.of("arrow", "double_arrow", "chevrons", "stop_line", "lane_lines", "centre_dash", "wait_corners", "accessible_bay", "end_bar");
+    public static final java.util.Map<String, RegistryObject<Block>> FLOOR = floorMarkings();
+
+    private static java.util.Map<String, RegistryObject<Block>> floorMarkings() {
+        java.util.Map<String, RegistryObject<Block>> m = new java.util.LinkedHashMap<>();
+        for (String k : FLOOR_KINDS) {
+            m.put(k, REGISTER.register("floor_" + k, () -> new io.github.alexpitcher.borderlink.block.BlockFloorMarking(
+                    BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(0.3F).sound(SoundType.STONE).noCollission().noOcclusion().instabreak())));
+        }
+        return java.util.Collections.unmodifiableMap(m);
+    }
 
     private Blocks() {}
 }

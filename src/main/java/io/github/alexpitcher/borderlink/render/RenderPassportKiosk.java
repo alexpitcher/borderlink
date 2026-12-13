@@ -7,6 +7,8 @@ import io.github.alexpitcher.borderlink.Init;
 import io.github.alexpitcher.borderlink.block.BlockEntityPassportKiosk;
 import io.github.alexpitcher.borderlink.block.BlockPassportKiosk;
 import io.github.alexpitcher.borderlink.client.KioskGeometry;
+import io.github.alexpitcher.borderlink.client.ReaderDisplay;
+import io.github.alexpitcher.borderlink.client.ScreenLayout;
 import io.github.alexpitcher.borderlink.client.TerminalText;
 import io.github.alexpitcher.borderlink.config.BorderLinkConfig;
 import io.github.alexpitcher.borderlink.core.model.Look;
@@ -23,7 +25,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import org.joml.Matrix4f;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -37,9 +38,11 @@ public final class RenderPassportKiosk implements BlockEntityRenderer<BlockEntit
     private static final int FULL = LightTexture.FULL_BRIGHT;
 
     private final Font font;
+    private final ScreenLayout.Measure measure;
 
     public RenderPassportKiosk(BlockEntityRendererProvider.Context ctx) {
         this.font = ctx.getFont();
+        this.measure = t -> font.width(DisplayPlane.seq(t));
     }
 
     @Override
@@ -73,47 +76,48 @@ public final class RenderPassportKiosk implements BlockEntityRenderer<BlockEntit
         }
 
         String header = look != null ? look.name() : TerminalText.INSTANCE.translate(langs.get(0), "borderlink.display.kiosk_title", List.of());
-        // the whole name, shrunk to fit beside the flag; only a name too long even at half size is cut
-        float hs = Math.max(0.5F, Math.min(0.9F, headerTextW / Math.max(1, font.width(header))));
-        draw(pose, buffers, font.plainSubstrByWidth(header, (int) (headerTextW / hs)), 3, 1.7F + (0.9F - hs) * 4F, hs, 0xFFE6EEF2);
+        // the whole name, shrunk to fit beside the flag; only a name too long even at half size is cut (with an ellipsis)
+        float hs = Math.max(0.5F, Math.min(0.8F, headerTextW / Math.max(1, font.width(DisplayPlane.seq(header)))));
+        draw(pose, buffers, DisplayPlane.seq(ScreenLayout.line(measure, header, headerTextW / hs)), 3, 1.9F + (0.8F - hs) * 4F, hs, 0xFFE6EEF2);
 
-        // instruction, one block per language, first language emphasised, shrunk uniformly until it all fits
-        String key = look != null ? "borderlink.display.kiosk_ready" : "borderlink.display.kiosk_unassigned";
-        List<String> texts = new ArrayList<>();
-        for (String code : langs) texts.add(TerminalText.INSTANCE.translate(code, key, List.of()));
-        float top = 16F, avail = H - top - 4F, width = W - 8;
-        float scale = 1F;
-        List<FormattedCharSequence> lines = null;
-        float[] scales = null;
-        for (; scale >= 0.5F; scale -= 0.05F) {
-            List<FormattedCharSequence> l = new ArrayList<>();
-            float[] sc = new float[texts.size() * 8];
-            int n = 0;
-            float total = 0;
-            for (int i = 0; i < texts.size(); i++) {
-                float f = scale * (i == 0 ? 1F : 0.82F);
-                for (FormattedCharSequence q : font.split(Component.literal(texts.get(i)), Math.max(8, (int) (width / f)))) {
-                    if (n < sc.length) { sc[n++] = f * (i == 0 ? 1 : -1); l.add(q); total += 9 * f; }
-                }
-                total += 3 * scale;
-            }
-            lines = l;
-            scales = sc;
-            if (total <= avail) break;
+        // main action: a large passport pictogram and the instruction beside it, one language at a time (a row of dots shows which)
+        boolean ready = look != null;
+        float bodyTop = 16F, bodyBottom = H - (look != null ? 5F : 3F);
+        float iconSize = Math.min(bodyBottom - bodyTop, 34F);
+        float iconY = bodyTop + (bodyBottom - bodyTop - iconSize) / 2;
+        int cell = ready ? ReaderDisplay.PASSPORT : ReaderDisplay.BAN;
+        int tint = 0xFF000000 | (ready ? ReaderDisplay.CYAN : ReaderDisplay.AMBER); // a fixed status colour: a dark national blue would vanish on the screen
+        float u0 = (cell % 4) / 4F, v0 = (cell / 4) / 4F;
+        VertexConsumer ic = buffers.getBuffer(RenderType.text(RenderGateReader.ICONS));
+        float ix = 4;
+        ic.vertex(m, ix, iconY, 0.5F).color(tint >> 16 & 255, tint >> 8 & 255, tint & 255, 255).uv(u0, v0).uv2(FULL).endVertex();
+        ic.vertex(m, ix, iconY + iconSize, 0.5F).color(tint >> 16 & 255, tint >> 8 & 255, tint & 255, 255).uv(u0, v0 + 0.25F).uv2(FULL).endVertex();
+        ic.vertex(m, ix + iconSize, iconY + iconSize, 0.5F).color(tint >> 16 & 255, tint >> 8 & 255, tint & 255, 255).uv(u0 + 0.25F, v0 + 0.25F).uv2(FULL).endVertex();
+        ic.vertex(m, ix + iconSize, iconY, 0.5F).color(tint >> 16 & 255, tint >> 8 & 255, tint & 255, 255).uv(u0 + 0.25F, v0).uv2(FULL).endVertex();
+
+        float tx = ix + iconSize + 5, tw = W - tx - 3;
+        int n = langs.size(), cur = ScreenLayout.cycleIndex(n, System.currentTimeMillis(), RenderGateReader.CYCLE_MS);
+        float dotsH = n > 1 ? 4F : 0F;
+        String key = ready ? "borderlink.display.kiosk_action" : "borderlink.display.out_of_service";
+        ScreenLayout.Fit f = ScreenLayout.fit(measure, TerminalText.INSTANCE.translate(langs.get(cur), key, List.of()),
+                tw, bodyBottom - bodyTop - dotsH, 9F, 1.45F, 0.6F, 3);
+        float cy = bodyTop + Math.max(0, (bodyBottom - bodyTop - dotsH - f.height(9F)) / 2);
+        for (String line : f.lines()) {
+            draw(pose, buffers, DisplayPlane.seq(line), tx, cy, f.scale(), 0xFFFFFFFF);
+            cy += 9F * f.scale();
         }
-        float y = top;
-        for (int i = 0; i < lines.size(); i++) {
-            boolean primary = scales[i] > 0;
-            float f = Math.abs(scales[i]);
-            draw(pose, buffers, lines.get(i), 4, y, f, primary ? 0xFFFFFFFF : 0xFFAEBBC4);
-            y += 9 * f;
-            if (i + 1 < lines.size() && (scales[i + 1] > 0) != primary) y += 3 * scale;
+        if (n > 1) {
+            VertexConsumer dp = buffers.getBuffer(RenderType.text(PIXEL));
+            float d = 2.2F, gap = 2F, dy = bodyBottom - d - 0.4F;
+            for (int i = 0; i < Math.min(n, 8); i++) {
+                DisplayPlane.rect(dp, m, tx + i * (d + gap), dy, tx + i * (d + gap) + d, dy + d, 0.6F, i == cur ? 0xFFFFFFFF : 0x66FFFFFF, FULL);
+            }
         }
         pose.popPose();
     }
 
     private void draw(PoseStack pose, MultiBufferSource buffers, String text, float x, float y, float scale, int color) {
-        draw(pose, buffers, FormattedCharSequence.forward(text, Style.EMPTY), x, y, scale, color);
+        draw(pose, buffers, DisplayPlane.seq(text), x, y, scale, color);
     }
 
     private void draw(PoseStack pose, MultiBufferSource buffers, FormattedCharSequence seq, float x, float y, float scale, int color) {

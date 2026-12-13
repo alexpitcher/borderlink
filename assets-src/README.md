@@ -28,6 +28,14 @@ Contracts you must keep when editing (checked by `AssetValidationTest`): the rea
 pivot (`client/ReaderGeometry.java`); the leaf hinge at x=1 / x=15, z=8 (`render/RenderGateDoor.java`); door housings
 within x0–2 / x14–16, z2.5–15 (`block/BlockGateDoor.java` collision). Changing those means changing the Java too.
 
+## Z-fighting (flicker) guard
+
+Two cuboids with a face on, or within 0.05 px of, the same plane facing the same way are drawn at the same depth, so the GPU alternates
+between them as the camera moves. `python3 scripts/fix_coplanar.py` pushes the smaller cuboid's face 0.05 px in front (invisible) and
+`--check` is a pure check; `AssetValidationTest.noCoplanarSameDirectionFacesOverlap` fails on any overlap, including the gate indicator
+lenses against the housing. After editing in Blockbench run the tool, then `export_assets.py`. A still screenshot cannot show this
+defect; it shows as shimmer while moving.
+
 ## Authoring from code (`scripts/author_assets.py`)
 
 The initial models and textures were written as code (`scripts/author/`, needs Pillow) so they are reviewable and

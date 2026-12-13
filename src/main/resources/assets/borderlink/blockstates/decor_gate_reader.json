@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "borderlink:block/gate_reader"
+    },
+    "facing=east": {
+      "model": "borderlink:block/gate_reader",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "borderlink:block/gate_reader",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "borderlink:block/gate_reader",
+      "y": 270
+    }
+  }
+}

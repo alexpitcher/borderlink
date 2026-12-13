@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  */
 public final class BorderLinkNet {
 
-    private static final String PROTOCOL = "5";
+    private static final String PROTOCOL = "7";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Init.MOD_ID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -55,6 +55,8 @@ public final class BorderLinkNet {
         CHANNEL.registerMessage(8, PassRequestMessage.class, PassRequestMessage::write, PassRequestMessage::read, BorderLinkNet::onPassRequest,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(9, PassMessage.class, PassMessage::write, PassMessage::read, BorderLinkNet::onPass,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(10, WelcomeMessage.class, WelcomeMessage::write, WelcomeMessage::read, BorderLinkNet::onWelcome,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
@@ -177,6 +179,25 @@ public final class BorderLinkNet {
         ctx.get().enqueueWork(() -> {
             if (sender != null) io.github.alexpitcher.borderlink.admin.TileService.handle(sender, m.cx(), m.cz());
         });
+        ctx.get().setPacketHandled(true);
+    }
+
+    /** Server to one client: show the national arrival welcome for the country just entered. Carries only presentation (name, languages), no identity. */
+    public record WelcomeMessage(io.github.alexpitcher.borderlink.core.model.Look look) {
+        public void write(FriendlyByteBuf b) { b.writeNbt(io.github.alexpitcher.borderlink.block.LookNbt.write(look)); }
+
+        public static WelcomeMessage read(FriendlyByteBuf b) {
+            var tag = b.readNbt();
+            return new WelcomeMessage(tag == null ? null : io.github.alexpitcher.borderlink.block.LookNbt.read(tag));
+        }
+    }
+
+    public static void send(ServerPlayer player, WelcomeMessage message) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+    }
+
+    private static void onWelcome(WelcomeMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> io.github.alexpitcher.borderlink.client.WelcomeClient.show(m.look())));
         ctx.get().setPacketHandled(true);
     }
 }

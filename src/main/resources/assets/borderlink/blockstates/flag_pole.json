@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "borderlink:block/flag_pole"
+    },
+    "facing=west": {
+      "model": "borderlink:block/flag_pole",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "borderlink:block/flag_pole",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "borderlink:block/flag_pole",
+      "y": 270
+    }
+  }
+}

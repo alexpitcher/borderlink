@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,span=1": {
+      "model": "borderlink:block/checkpoint_display_1"
+    },
+    "facing=east,span=1": {
+      "model": "borderlink:block/checkpoint_display_1",
+      "y": 90
+    },
+    "facing=south,span=1": {
+      "model": "borderlink:block/checkpoint_display_1",
+      "y": 180
+    },
+    "facing=west,span=1": {
+      "model": "borderlink:block/checkpoint_display_1",
+      "y": 270
+    },
+    "facing=north,span=2": {
+      "model": "borderlink:block/checkpoint_display"
+    },
+    "facing=east,span=2": {
+      "model": "borderlink:block/checkpoint_display",
+      "y": 90
+    },
+    "facing=south,span=2": {
+      "model": "borderlink:block/checkpoint_display",
+      "y": 180
+    },
+    "facing=west,span=2": {
+      "model": "borderlink:block/checkpoint_display",
+      "y": 270
+    },
+    "facing=north,span=3": {
+      "model": "borderlink:block/checkpoint_display_3"
+    },
+    "facing=east,span=3": {
+      "model": "borderlink:block/checkpoint_display_3",
+      "y": 90
+    },
+    "facing=south,span=3": {
+      "model": "borderlink:block/checkpoint_display_3",
+      "y": 180
+    },
+    "facing=west,span=3": {
+      "model": "borderlink:block/checkpoint_display_3",
+      "y": 270
+    }
+  }
+}

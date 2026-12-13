@@ -64,6 +64,23 @@ public final class LaneAssembler {
         return s.getBlock() instanceof BlockGateDoor && s.getValue(BlockGateDoor.FACING) == facing;
     }
 
+    /**
+     * A wide gate door is half of a connected pair: it is only valid in a width-2 line where both cells are the matching halves of
+     * one pair, in the order the physical housings require (outer housings at the two ends). Anything else would leave a lone
+     * half-housing in the lane, so the lane is refused (out of service) instead of guessed at.
+     */
+    static String widePairProblem(Level level, List<BlockPos> line, int width) {
+        int wide = 0;
+        for (BlockPos p : line) if (level.getBlockState(p).getBlock() instanceof BlockGateDoorWide) wide++;
+        if (wide == 0) return null;
+        if (width != 2 || wide != 2) return "a wide gate door is half of a pair: it needs a width-2 reader and both halves on the line";
+        BlockState a = level.getBlockState(line.get(0)), b = level.getBlockState(line.get(1));
+        boolean paired = BlockGateDoorWide.pairs(a, b)
+                && line.get(0).relative(BlockGateDoorWide.towardsPartner(a)).equals(line.get(1))
+                && line.get(1).relative(BlockGateDoorWide.towardsPartner(b)).equals(line.get(0));
+        return paired ? null : "the two wide gate door halves do not form a matching pair";
+    }
+
     /** The lateral direction (from reader towards its lane) for the reader's side setting. */
     public static Direction lateral(Direction facing, boolean doorsOnLeft) {
         return doorsOnLeft ? facing.getCounterClockWise() : facing.getClockWise();
@@ -116,6 +133,9 @@ public final class LaneAssembler {
             }
         }
         if (exit == null) return fail("no exit door within " + LaneLayout.MAX_CHAMBER + " cells");
+        String pairing = widePairProblem(level, entry, width);
+        if (pairing == null) pairing = widePairProblem(level, exit, width);
+        if (pairing != null) return fail(pairing);
 
         // Entry cell for the layout = lowest lateral coordinate (+Z for X travel, +X for Z travel).
         BlockPos low = entry.get(0);

@@ -293,7 +293,7 @@ public class RegressionGameTests {
                     var packet = net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(server);
                     var clientSide = new io.github.alexpitcher.borderlink.block.BlockEntityGateReader(server.getBlockPos(), server.getBlockState());
                     clientSide.onDataPacket(null, packet);
-                    if (!clientSide.displayKey().equals(server.displayKey())) h.fail("client display key " + clientSide.displayKey() + " != server " + server.displayKey());
+                    if (!clientSide.displayKey().equals(io.github.alexpitcher.borderlink.core.gate.PublicStatus.key(server.displayKey()))) h.fail("client display key " + clientSide.displayKey() + " != server " + server.displayKey());
                     if (!clientSide.displayPhase().equals(server.displayPhase())) h.fail("client display phase not updated");
                     if (clientSide.displayTitle().isEmpty()) h.fail("client display lost the checkpoint title");
                 })

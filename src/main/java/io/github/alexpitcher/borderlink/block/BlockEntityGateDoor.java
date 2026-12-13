@@ -17,8 +17,43 @@ public final class BlockEntityGateDoor extends BlockEntity {
     private boolean target;
     private float from, since, lastNow;
 
+    /** The governing country's accent colour (0xRRGGBB) pushed by the lane's controller, or -1 for none. Cosmetic and synced to clients only; never persisted. */
+    private int accent = -1;
+
     public BlockEntityGateDoor(BlockPos pos, BlockState state) {
         super(BlockEntityTypes.GATE_DOOR.get(), pos, state);
+    }
+
+    public int accent() { return accent; }
+
+    /** Server: the lane's controller tells this door whose accent to show. Syncs only when it changes. */
+    public void setAccent(int rgb) {
+        if (rgb == accent) return;
+        accent = rgb;
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    @Override
+    public net.minecraft.nbt.CompoundTag getUpdateTag() {
+        var t = new net.minecraft.nbt.CompoundTag();
+        t.putInt("accent", accent);
+        return t;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt) {
+        var tag = pkt.getTag();
+        if (tag != null) handleUpdateTag(tag);
+    }
+
+    @Override
+    public void handleUpdateTag(net.minecraft.nbt.CompoundTag tag) {
+        accent = tag.contains("accent") ? tag.getInt("accent") : -1;
     }
 
     /**

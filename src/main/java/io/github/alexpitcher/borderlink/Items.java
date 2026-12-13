@@ -11,11 +11,28 @@ public final class Items {
     public static final DeferredRegister<Item> REGISTER = DeferredRegister.create(ForgeRegistries.ITEMS, Init.MOD_ID);
 
     public static final RegistryObject<Item> GATE_DOOR = REGISTER.register("gate_door", () -> new BlockItem(Blocks.GATE_DOOR.get(), new Item.Properties()));
+    public static final RegistryObject<Item> GATE_DOOR_COMPACT = REGISTER.register("gate_compact", () -> new BlockItem(Blocks.GATE_DOOR_COMPACT.get(), new Item.Properties()));
+    public static final RegistryObject<Item> GATE_DOOR_PREMIUM = REGISTER.register("gate_premium", () -> new BlockItem(Blocks.GATE_DOOR_PREMIUM.get(), new Item.Properties()));
+    public static final RegistryObject<Item> GATE_DOOR_WIDE = REGISTER.register("gate_wide", () -> new BlockItem(Blocks.GATE_DOOR_WIDE.get(), new Item.Properties()));
     public static final RegistryObject<Item> GATE_READER = REGISTER.register("gate_reader", () -> new BlockItem(Blocks.GATE_READER.get(), new Item.Properties()));
     public static final RegistryObject<Item> PASSPORT_KIOSK = REGISTER.register("passport_kiosk", () -> new BlockItem(Blocks.PASSPORT_KIOSK.get(), new Item.Properties()));
     public static final RegistryObject<Item> COUNTRY_ADMIN = REGISTER.register("country_admin", () -> new BlockItem(Blocks.COUNTRY_ADMIN.get(), new Item.Properties()));
     public static final RegistryObject<Item> BORDER_MANAGEMENT = REGISTER.register("border_management", () -> new BlockItem(Blocks.BORDER_MANAGEMENT.get(), new Item.Properties()));
     public static final RegistryObject<Item> PASSPORT = REGISTER.register("passport", () -> new ItemPassport(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> QUEUE_POST = REGISTER.register("queue_post", () -> new BlockItem(Blocks.QUEUE_POST.get(), new Item.Properties()));
+    public static final RegistryObject<Item> GLASS_PARTITION = REGISTER.register("glass_partition", () -> new BlockItem(Blocks.GLASS_PARTITION.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CHECKPOINT_DISPLAY = REGISTER.register("checkpoint_display", () -> new BlockItem(Blocks.CHECKPOINT_DISPLAY.get(), new Item.Properties()));
+    public static final RegistryObject<Item> FLAG_POLE = REGISTER.register("flag_pole", () -> new BlockItem(Blocks.FLAG_POLE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> FLAG_WALL = REGISTER.register("flag_wall", () -> new BlockItem(Blocks.FLAG_WALL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DECOR_READER = REGISTER.register("decor_gate_reader", () -> new io.github.alexpitcher.borderlink.item.ItemDecor(Blocks.DECOR_READER.get(), new Item.Properties()));
+    public static final java.util.Map<String, RegistryObject<Item>> FLOOR = floorItems();
+
+    private static java.util.Map<String, RegistryObject<Item>> floorItems() {
+        java.util.Map<String, RegistryObject<Item>> m = new java.util.LinkedHashMap<>();
+        for (String k : Blocks.FLOOR_KINDS) m.put(k, REGISTER.register("floor_" + k, () -> new BlockItem(Blocks.FLOOR.get(k).get(), new Item.Properties())));
+        return java.util.Collections.unmodifiableMap(m);
+    }
 
     private Items() {}
 }

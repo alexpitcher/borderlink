@@ -24,6 +24,8 @@ public final class BorderLinkConfig {
     private final ForgeConfigSpec.IntValue admitTimeout, admitDwell, processing, doorTicks, exitDwell, exitTimeout, clearDwell, egressDwell, displayHold;
     private final ForgeConfigSpec.IntValue maxRecords, maxAgeDays, adminLevel;
     private final ForgeConfigSpec.ConfigValue<List<? extends String>> languages;
+    private final ForgeConfigSpec.BooleanValue audioEnabled, welcomeEnabled;
+    private final ForgeConfigSpec.DoubleValue audioVolume;
 
     private BorderLinkConfig(ForgeConfigSpec.Builder b) {
         GateTimings d = GateTimings.defaults();
@@ -47,6 +49,13 @@ public final class BorderLinkConfig {
         b.comment("Who may use the Country Administration block (countries, territory, gate directions).").push("admin");
         adminLevel = b.comment("Minimum operator permission level (1-4). In single-player the world owner is always an administrator.")
                 .defineInRange("permission_level", 2, 1, 4);
+        b.pop();
+
+        b.comment("Equipment sounds and the optional national arrival welcome").push("audio");
+        audioEnabled = b.comment("Scanner, approval, refusal and door-motor sounds. Gameplay never depends on them.").define("enabled", true);
+        audioVolume = b.comment("Volume multiplier for BorderLink equipment sounds (players can also use the Blocks volume slider).").defineInRange("volume", 1.0, 0.0, 1.0);
+        welcomeEnabled = b.comment("Show a short national welcome (and chime) to the player who has just been cleared to ENTER a country. Never on departures, refusals or replays.")
+                .define("welcome", true);
         b.pop();
 
         b.comment("Terminal display").push("terminal");
@@ -77,6 +86,12 @@ public final class BorderLinkConfig {
             return new Retention(5000, 0);
         }
     }
+
+    public static boolean audioEnabled() { try { return SERVER.audioEnabled.get(); } catch (IllegalStateException e) { return true; } }
+
+    public static float audioVolume() { try { return SERVER.audioVolume.get().floatValue(); } catch (IllegalStateException e) { return 1.0F; } }
+
+    public static boolean welcomeEnabled() { try { return SERVER.welcomeEnabled.get(); } catch (IllegalStateException e) { return true; } }
 
     public static int adminPermissionLevel() {
         try {
