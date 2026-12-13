@@ -1,0 +1,102 @@
+{
+  "objects": [
+    {
+      "id": "borderlink_totem_fr_welcome",
+      "name": "object.borderlink_totems.fr_welcome",
+      "color": "14263C",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "textureResource": "borderlink_totems:textures/totem/fr_welcome.png"
+    },
+    {
+      "id": "borderlink_totem_fr_border",
+      "name": "object.borderlink_totems.fr_border",
+      "color": "14263C",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "textureResource": "borderlink_totems:textures/totem/fr_border.png"
+    },
+    {
+      "id": "borderlink_totem_gb_welcome",
+      "name": "object.borderlink_totems.gb_welcome",
+      "color": "131313",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "textureResource": "borderlink_totems:textures/totem/gb_welcome.png"
+    },
+    {
+      "id": "borderlink_totem_gb_border",
+      "name": "object.borderlink_totems.gb_border",
+      "color": "131313",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "textureResource": "borderlink_totems:textures/totem/gb_border.png"
+    },
+    {
+      "id": "borderlink_totem_de_welcome",
+      "name": "object.borderlink_totems.de_welcome",
+      "color": "19334F",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "textureResource": "borderlink_totems:textures/totem/de_welcome.png"
+    },
+    {
+      "id": "borderlink_totem_de_border",
+      "name": "object.borderlink_totems.de_border",
+      "color": "19334F",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "textureResource": "borderlink_totems:textures/totem/de_border.png"
+    },
+    {
+      "id": "borderlink_totem_at_welcome",
+      "name": "object.borderlink_totems.at_welcome",
+      "color": "202A36",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "textureResource": "borderlink_totems:textures/totem/at_welcome.png"
+    },
+    {
+      "id": "borderlink_totem_at_border",
+      "name": "object.borderlink_totems.at_border",
+      "color": "202A36",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "textureResource": "borderlink_totems:textures/totem/at_border.png"
+    },
+    {
+      "id": "borderlink_totem_be_welcome",
+      "name": "object.borderlink_totems.be_welcome",
+      "color": "192638",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "textureResource": "borderlink_totems:textures/totem/be_welcome.png"
+    },
+    {
+      "id": "borderlink_totem_be_border",
+      "name": "object.borderlink_totems.be_border",
+      "color": "192638",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "textureResource": "borderlink_totems:textures/totem/be_border.png"
+    },
+    {
+      "id": "borderlink_totem_ie_welcome",
+      "name": "object.borderlink_totems.ie_welcome",
+      "color": "102C29",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "textureResource": "borderlink_totems:textures/totem/ie_welcome.png"
+    },
+    {
+      "id": "borderlink_totem_ie_border",
+      "name": "object.borderlink_totems.ie_border",
+      "color": "102C29",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "textureResource": "borderlink_totems:textures/totem/ie_border.png"
+    },
+    {
+      "id": "borderlink_totem_lu_welcome",
+      "name": "object.borderlink_totems.lu_welcome",
+      "color": "102A40",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "textureResource": "borderlink_totems:textures/totem/lu_welcome.png"
+    },
+    {
+      "id": "borderlink_totem_lu_border",
+      "name": "object.borderlink_totems.lu_border",
+      "color": "102A40",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "textureResource": "borderlink_totems:textures/totem/lu_border.png"
+    }
+  ]
+}
