@@ -5,7 +5,7 @@ from .model import Model
 from .sheet import Sheet
 
 # Cloth geometry shared with the renderer (client/FlagGeometry.java; AssetValidationTest checks it against the models)
-POLE = {"cloth_x0": 9.5, "cloth_x1": 32.0, "cloth_y0": 3.5, "cloth_y1": 18.5, "z": 8.0}   # 22.5 x 15 px = 3:2, flying to the east of the pole (model elements may not pass x=32)
+POLE = {"cloth_x0": 9.5, "cloth_x1": 32.0, "cloth_y0": 13.6, "cloth_y1": 28.6, "z": 8.0}   # 22.5 x 15 px = 3:2, flying to the east of the pole (model elements may not pass x=32)
 WALL = {"cloth_x0": 1.0, "cloth_x1": 15.0, "cloth_y0": 3.2, "cloth_y1": 12.6, "z": 2.4}   # 14 x 9.4 px against the wall (wall on the south side)
 
 
@@ -28,13 +28,14 @@ def model():
     m = Model("flag", s)
     m.options["note"] = "Flagstaff and wall bracket for decorative national flags; the cloth is drawn from the country's Flag by RenderDecorFlag."
     # freestanding flagstaff: weighted base, tapered pole, halyard cleat, top finial, flying-rod for the cloth
-    m.box("pole/base", (4.0, 0.0, 4.0), (12.0, 1.2, 12.0), "graphite", {"up": "cap_top"})
-    m.box("pole/collar", (6.4, 1.2, 6.4), (9.6, 2.4, 9.6), "steel")
-    m.box("pole/shaft", (7.2, 2.4, 7.2), (8.8, 15.0, 8.8), "steel")
-    m.box("pole/cleat", (8.8, 4.0, 7.6), (9.8, 4.6, 8.4), "graphite")
-    m.box("pole/finial", (6.9, 15.0, 6.9), (9.1, 16.0, 9.1), "gold")
-    m.box("pole/rod_top", (8.8, 18.0, 7.6), (32.0, 18.8, 8.4), "steel")
-    m.box("pole/rod_foot", (8.8, 3.0, 7.6), (9.6, 3.6, 8.4), "steel")
+    m.box("pole/base", (4.4, 0.0, 4.4), (11.6, 1.2, 11.6), "graphite", {"up": "cap_top"})
+    m.box("pole/collar", (6.4, 1.2, 6.4), (9.6, 2.2, 9.6), "steel")
+    m.box("pole/shaft_low", (7.1, 2.2, 7.1), (8.9, 14.0, 8.9), "steel")
+    m.box("pole/shaft_high", (7.4, 14.0, 7.4), (8.6, 30.0, 8.6), "steel")            # a flagstaff nearly two blocks tall: cloth well above head height
+    m.box("pole/cleat", (8.6, 5.0, 7.7), (9.4, 5.6, 8.3), "graphite")
+    m.box("pole/finial", (7.0, 30.0, 7.0), (9.0, 31.2, 9.0), "gold")
+    m.box("pole/rod_top", (8.6, 28.0, 7.7), (32.0, 28.8, 8.3), "steel")
+    m.box("pole/rod_foot", (8.6, 13.2, 7.7), (9.6, 13.8, 8.3), "steel")
     # wall bracket: a plate on the wall (south side), two stand-offs and a hanging rod with end caps
     m.box("wall/plate", (1.0, 11.8, 0.0), (15.0, 13.6, 1.0), "graphite")
     m.box("wall/arm_l", (2.0, 12.2, 1.0), (3.0, 13.2, 2.8), "steel")

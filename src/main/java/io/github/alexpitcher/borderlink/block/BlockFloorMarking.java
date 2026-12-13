@@ -24,7 +24,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class BlockFloorMarking extends Block {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-    private static final VoxelShape DECAL = Block.box(0, 0, 0, 16, 0.5, 16);
+    private static final VoxelShape DECAL = Block.box(0, 0, 0, 16, 0.25, 16);
 
     public BlockFloorMarking(Properties properties) {
         super(properties);

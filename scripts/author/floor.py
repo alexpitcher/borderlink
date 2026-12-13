@@ -25,44 +25,34 @@ def _tile(kind, n=160):
         d.rectangle([x0 * u, y0 * u, x1 * u - 1, y1 * u - 1], fill=c)
 
     if kind == "arrow":      # points to the top of the tile (north)
-        poly([(8, 1.5), (13, 7.5), (9.6, 7.5), (9.6, 14.5), (6.4, 14.5), (6.4, 7.5), (3, 7.5)], WHITE)
+        poly([(8, 1.5), (12.6, 7.2), (9.2, 7.2), (9.2, 14.5), (6.8, 14.5), (6.8, 7.2), (3.4, 7.2)], WHITE)
     elif kind == "double_arrow":
-        poly([(8, 0.8), (12.4, 5.6), (9.5, 5.6), (9.5, 8), (12.4, 8), (8, 12.8), (3.6, 8), (6.5, 8), (6.5, 5.6), (3.6, 5.6)], WHITE)
+        poly([(8, 0.8), (12.4, 5.6), (9.2, 5.6), (9.2, 8), (12.4, 8), (8, 12.8), (3.6, 8), (6.8, 8), (6.8, 5.6), (3.6, 5.6)], WHITE)
     elif kind == "chevrons":
         for y in (2.0, 6.0, 10.0):
-            poly([(8, y), (14, y + 4), (14, y + 6.2), (8, y + 2.2), (2, y + 6.2), (2, y + 4)], WHITE)
+            poly([(8, y), (13.6, y + 3.8), (13.6, y + 5.4), (8, y + 1.6), (2.4, y + 5.4), (2.4, y + 3.8)], WHITE)
     elif kind == "stop_line":
-        rect(0, 7, 16, 9.4, YELLOW)
-        rect(0, 9.4, 16, 9.8, (40, 40, 40, 90))
+        rect(0, 7.2, 16, 8.8, YELLOW)
     elif kind == "lane_lines":
-        rect(1.2, 0, 2.6, 16, WHITE)
-        rect(13.4, 0, 14.8, 16, WHITE)
+        rect(1.2, 0, 2.8, 16, WHITE)
+        rect(13.2, 0, 14.8, 16, WHITE)
     elif kind == "centre_dash":
         for y in (0.5, 8.5):
             rect(7.2, y, 8.8, y + 5, WHITE)
     elif kind == "wait_corners":
         for (cx, cy, sx, sy) in ((1.5, 1.5, 1, 1), (14.5, 1.5, -1, 1), (1.5, 14.5, 1, -1), (14.5, 14.5, -1, -1)):
-            rect(min(cx, cx + 5 * sx), min(cy, cy + 1.3 * sy), max(cx, cx + 5 * sx), max(cy, cy + 1.3 * sy), YELLOW)
-            rect(min(cx, cx + 1.3 * sx), min(cy, cy + 5 * sy), max(cx, cx + 1.3 * sx), max(cy, cy + 5 * sy), YELLOW)
+            rect(min(cx, cx + 5 * sx), min(cy, cy + 1.6 * sy), max(cx, cx + 5 * sx), max(cy, cy + 1.6 * sy), YELLOW)
+            rect(min(cx, cx + 1.6 * sx), min(cy, cy + 5 * sy), max(cx, cx + 1.6 * sx), max(cy, cy + 5 * sy), YELLOW)
     elif kind == "accessible_bay":
         rect(0.8, 0.8, 15.2, 15.2, BLUE)
-        d.rectangle([0.8 * u, 0.8 * u, 15.2 * u - 1, 15.2 * u - 1], outline=WHITE, width=int(0.5 * u))
+        d.rectangle([0.8 * u, 0.8 * u, 15.2 * u - 1, 15.2 * u - 1], outline=WHITE, width=int(0.8 * u))
         from .icons import glyph
         g = glyph("pinhead:international_wheelchair_symbol", int(11.4 * u * 1.0))
         img.alpha_composite(g, (int(2.3 * u), int(2.3 * u)))
     elif kind == "end_bar":
         rect(1, 1.5, 15, 3.1, WHITE)
-        poly([(8, 5.2), (12, 10.5), (9.4, 10.5), (9.4, 14.8), (6.6, 14.8), (6.6, 10.5), (4, 10.5)], WHITE)
+        poly([(8, 5.2), (11.8, 10.5), (9.2, 10.5), (9.2, 14.8), (6.8, 14.8), (6.8, 10.5), (4.2, 10.5)], WHITE)
     img = img.resize((n, n), Image.LANCZOS)
-    # slight wear: deterministic speckle in the paint alpha so markings are not a flat vector fill
-    px = img.load()
-    for y in range(n):
-        for x in range(n):
-            r, g, b, a = px[x, y]
-            if a:
-                h = (x * 73856093 ^ y * 19349663) & 0xFF
-                if h < 9:
-                    px[x, y] = (r, g, b, max(0, a - 70))
     return img
 
 
@@ -80,12 +70,12 @@ def paint():
 def model():
     s = paint()
     m = Model("floor", s)
-    m.options["note"] = "Floor decals: a 0.5 px slab per marking; the tile is stretched over the top face. Authored for FACING=NORTH (arrow points north)."
+    m.options["note"] = "Floor decals: a flush 0.25 px slab per marking; the tile is stretched over the top face. Authored for FACING=NORTH (arrow points north)."
     outs = {}
     for kind in KINDS:
         faces = {f: None for f in ("north", "east", "south", "west", "down")}
         faces["up"] = kind
-        m.box(f"{kind}/tile", (0, 0, 0), (16, 0.5, 16), kind, faces)
+        m.box(f"{kind}/tile", (0, 0, 0), (16, 0.25, 16), kind, faces)
         outs[f"floor_{kind}"] = {"include": [f"{kind}/*"], "render_type": "minecraft:cutout"}
     m.options["outputs"] = outs
     return m

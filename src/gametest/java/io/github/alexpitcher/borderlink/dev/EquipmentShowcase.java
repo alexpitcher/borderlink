@@ -138,8 +138,8 @@ public final class EquipmentShowcase {
         lane(level, PREMIUM_Z, 2, 1, "borderlink_example:borealis_to_aurelia");
         // station roof: a plain concrete soffit over the three lanes (the overhead signs hang from it) on columns at both ends
         var roof = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
-        for (int x = 7; x <= 15; x++) for (int z = PREMIUM_Z - 3; z <= WIDE_Z + 4; z++) level.setBlockAndUpdate(new BlockPos(x, Y + 5, z), roof);
-        for (int z : new int[]{11, 18, 26, 34}) for (int x : new int[]{7, 15}) for (int y = Y; y <= Y + 4; y++)
+        for (int x = 7; x <= 15; x++) for (int z = PREMIUM_Z - 3; z <= WIDE_Z + 6; z++) level.setBlockAndUpdate(new BlockPos(x, Y + 5, z), roof);
+        for (int z : new int[]{11, 18, 26, 36}) for (int x : new int[]{7, 15}) for (int y = Y; y <= Y + 4; y++)
             level.setBlockAndUpdate(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.QUARTZ_PILLAR.defaultBlockState());
         // queue corridor in front of the wide lane: posts every 2 blocks with belts, glass partition along the reader side
         for (int x = 3; x <= 9; x++) for (int z : new int[]{WIDE_Z + 3, WIDE_Z - 3}) {
@@ -232,6 +232,15 @@ public final class EquipmentShowcase {
         };
     }
 
+    /** Real administrator closure through the same BMS ledger the dashboard uses. */
+    private static void setOps(net.minecraft.world.level.block.entity.BlockEntity unused, boolean closed) {
+        MinecraftServer s = Minecraft.getInstance().getSingleplayerServer();
+        if (s.overworld().getBlockEntity(new BlockPos(LX, Y, WIDE_Z + 1)) instanceof BlockEntityGateReader be) {
+            BorderLinkData.get(s).bms().setOps(be.equipmentId(), closed ? io.github.alexpitcher.borderlink.core.border.BmsState.Ops.CLOSED
+                    : io.github.alexpitcher.borderlink.core.border.BmsState.Ops.NORMAL, "showcase", System.currentTimeMillis());
+        }
+    }
+
     private static void sc(String name, Runnable action, double[] eye, double[] target, int ms) { SCENES.add(new Scene(name, action, null, eye, target, ms)); }
 
     private static void scc(String name, Runnable client, double[] eye, double[] target, int ms) { SCENES.add(new Scene(name, () -> {}, client, eye, target, ms)); }
@@ -239,6 +248,13 @@ public final class EquipmentShowcase {
     private static void scenes() {
         double wz = WIDE_Z - 0.5;
         sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(2400, 10)), p(2.5, -58.3, wz + 6), p(11, -59.0, wz), 2500);
+        // approach series at eye height (same FOV/lighting each time): real controller states, nothing forced on the client
+        double ey = -58.38;
+        for (int d : new int[]{3, 6, 10}) sc("r1_idle_" + d + "m", () -> {}, p(10.5 - d, ey, wz), p(11.5, d == 3 ? -57.7 : -58.2, wz), 1300);
+        for (int d : new int[]{3, 6, 10}) sc("r2_closed_" + d + "m", d == 3 ? () -> setOps(null, true) : () -> {}, p(10.5 - d, ey, wz), p(11.5, d == 3 ? -57.7 : -58.2, wz), 1300);
+        sc("r2_closed_screen_close", () -> {}, p(8.8, ey, wz + 0.5), p(11.0, -57.0, wz), 1000);
+        for (int d : new int[]{3, 6, 10}) sc("r3_open_again_" + d + "m", d == 3 ? () -> setOps(null, false) : () -> {}, p(10.5 - d, ey, wz), p(11.5, d == 3 ? -57.7 : -58.2, wz), 1300);
+        for (int d : new int[]{3, 6, 10}) sc("r4_refusal_in_use_" + d + "m", d == 3 ? () -> tapWide(net.minecraft.client.Minecraft.getInstance().getSingleplayerServer()) : () -> {}, p(10.5 - d, ey, wz), p(11.5, d == 3 ? -57.7 : -58.2, wz), 1500);
         sc("e01_station_overview", () -> {}, p(1.5, -55.5, wz + 8), p(11, -59.2, wz - 4), 1500);
         sc("e02_wide_gate_player_scale_front", () -> {}, p(6.5, -58.4, wz), p(10.5, -59.0, wz), 1200);
         sc("e03_wide_gate_oblique", () -> {}, p(7.5, -57.8, wz + 4.5), p(10.5, -59.0, wz), 1200);

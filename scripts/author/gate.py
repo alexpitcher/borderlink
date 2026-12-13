@@ -52,11 +52,10 @@ def paint(seed=11):
             elif diag < 7 * k:
                 a += 18
             px[gx0 + x, gy0 + y] = (r, g, b, a)
-    fy0, fy1 = gy0 + int(h * 0.38), gy0 + int(h * 0.52)
-    for y in range(fy0, fy1):  # frosted band with a dotted pattern
+    fy0, fy1 = gy0 + int(h * 0.42), gy0 + int(h * 0.50)
+    for y in range(fy0, fy1):  # narrow, even frosted safety band (solid, no pattern)
         for x in range(w):
-            on = ((x // (2 * k) + y // (2 * k)) % 2 == 0)
-            px[gx0 + x, y] = (236, 244, 246, 170 if on else 120)
+            px[gx0 + x, y] = (236, 244, 246, 150)
     d.rectangle([gx0, fy0, gx1 - 1, fy0 + k - 1], fill=(246, 250, 250, 200))
     d.rectangle([gx0, fy1 - k, gx1 - 1, fy1 - 1], fill=(246, 250, 250, 200))
     d.rectangle([gx0, gy0, gx0 + k - 1, gy1 - 1], fill=(222, 240, 244, 190))
@@ -81,22 +80,11 @@ def _housing_panel(s, d, k):
         d.line([x0 + ax + 1, y0 + ay + 1, x0 + ax + 1, y0 + by - 1], fill=hi)
 
     m = 3 * k
-    inset(m, m, w - m - 1, int(h * 0.30))                         # upper cover
-    inset(m, int(h * 0.33), w - m - 1, int(h * 0.74))             # motor cover (vents)
-    inset(m, int(h * 0.77), w - m - 1, h - m - 1)                 # kick plate
-    # vents on the motor cover
-    for i in range(7):
-        yy = int(h * 0.37) + i * 3 * k
-        d.rectangle([x0 + 8 * k, y0 + yy, x1 - 1 - 8 * k, y0 + yy + k], fill=(38, 41, 46, 255))
-        d.line([x0 + 8 * k, y0 + yy + k + 1, x1 - 1 - 8 * k, y0 + yy + k + 1], fill=hi)
-    # screws on the covers
-    for (cx, cy) in ((6 * k, 6 * k), (w - 7 * k, 6 * k), (6 * k, int(h * 0.30) - 3 * k), (w - 7 * k, int(h * 0.30) - 3 * k),
-                     (6 * k, int(h * 0.73) - 3 * k), (w - 7 * k, int(h * 0.73) - 3 * k)):
-        screw(d, x0 + cx, y0 + cy, int(1.5 * k), (126, 130, 136, 255))
-    # maintenance label
-    d.rectangle([x0 + w // 2 - 7 * k, y0 + int(h * 0.12), x0 + w // 2 + 7 * k, y0 + int(h * 0.12) + 5 * k], fill=(214, 217, 222, 255), outline=lo)
-    for i in range(2):
-        d.line([x0 + w // 2 - 5 * k, y0 + int(h * 0.12) + (2 + 2 * i) * k, x0 + w // 2 + (5 - 3 * i) * k, y0 + int(h * 0.12) + (2 + 2 * i) * k], fill=(120, 124, 130, 255))
+    # restrained: two hairline seams only (cover / kick plate), no vents, screws or labels
+    d.line([x0 + m, y0 + int(h * 0.30), x1 - 1 - m, y0 + int(h * 0.30)], fill=lo)
+    d.line([x0 + m, y0 + int(h * 0.30) + 1, x1 - 1 - m, y0 + int(h * 0.30) + 1], fill=hi)
+    d.line([x0 + m, y0 + int(h * 0.80), x1 - 1 - m, y0 + int(h * 0.80)], fill=lo)
+    d.line([x0 + m, y0 + int(h * 0.80) + 1, x1 - 1 - m, y0 + int(h * 0.80) + 1], fill=hi)
 
 
 def _lens(s, d, region, bg, fg, kind, k):

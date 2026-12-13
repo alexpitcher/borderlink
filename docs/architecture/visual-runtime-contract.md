@@ -8,7 +8,7 @@ What the code guarantees today, so models can be replaced without touching logic
 | `facing` | n/e/s/w | **direction of travel** through the lane |
 | `phase` | `closed`, `opening`, `open`, `closing` | server-owned; synchronised by vanilla block-state sync, so every player sees the same state |
 
-- The static model (`gate_door`) is the pair of slim side **housings** (x0–2 and x14–16, z2.5–15, 24 px high) with panels, vent covers, a leaf slot, a graphite cap and unlit indicator lenses.
+- The static model (`gate_door`) is the pair of slim side **housings** (x0–2 and x14–16, z2.5–15, 24 px high) with two hairline seams, a leaf slot, a graphite cap and unlit indicator lenses.
 - The two **glass leaves** are *not* part of the blockstate: a block entity (`BlockEntityGateDoor`, client-only animation clock, no persisted data) and a renderer (`RenderGateDoor`) draw `gate_leaf_l/r` swinging 0°→90° about hinges at x=1 / x=15, z=8 *into* the housings, easing from where they currently are (reversals are continuous; a door first seen, or out of view for >2 s, snaps to its final pose). Duration = `gate.door_ticks` (client reads the synced server config; falls back to 10).
 - The same renderer draws the **indicators** fullbright: green down-arrow (`open`), red cross (`closed`), amber chevrons (`opening`/`closing`), on the front and back of both housing caps.
 - Collision (server-authoritative, same rotation as the models, asserted for all four facings by GameTests): `closed/opening/closing` = bar x0–16, z7–9, y0–24; `open` = **two housings** x0–2 and x14–16, z2.5–15, y0–24, leaving a 12 px (0.75 block) clear opening that a 0.6-block player passes. Outline always includes the leaf line plus both housings.
@@ -22,7 +22,7 @@ What the code guarantees today, so models can be replaced without touching logic
 | `doors_left` | door line is on the left (true) or right of the pedestal looking along travel |
 | `width` | 1 standard, 2 accessible, 3 reserved |
 
-- Screen face = opposite of `facing`. Model: rubber foot + graphite plinth, brushed-steel cabinet with service panel (screws, vents, lock, label), scanner deck with lit-border contactless pad, and a head tilted −22.5° about X (pivot 8,15,9) with bezel, **recessed dark display glass** (x2.3–13.7, y16.3–22.8, z9.1 before tilt), camera lens and a status-lamp window. Outline: box(2,0,3 → 14,15,14.7) ∪ box(1,15,2 → 15,24,10.5).
+- Screen face = opposite of `facing`. Model: rubber foot + graphite plinth, brushed-steel cabinet with one service seam, scanner deck with lit-border contactless pad, and a head tilted −22.5° about X (pivot 8,15,9) with bezel, **recessed dark display glass** (x2.3–13.7, y16.3–22.8, z9.1 before tilt), camera lens and a status-lamp window. Outline: box(2,0,3 → 14,15,14.7) ∪ box(1,15,2 → 15,24,10.5).
 - `client/ReaderGeometry` holds those numbers; `AssetValidationTest.readerGeometryMatchesTheModel` fails if the model and renderer drift apart.
 - The block entity renderer (`RenderGateReader`) draws on the tilted glass: dark wash, header band (checkpoint display name, else "Border control" in the first language), state **icon** (`textures/screen/icons.png`), and one **block of concise text per configured language** (default French then English) fitted to the screen — uniform shrink until no word breaks and everything fits (min 45 %). Denials show "Access denied" plus a short reason. The status lamp is drawn fullbright. State is never colour-only: icon + wording always.
 - Status → icon/colour is `client/ReaderDisplay.classify` (pure, no MC types).
@@ -56,10 +56,13 @@ Wide-lane (accessible) variant without central piers, queue rails/signage (#9), 
 `ReaderDisplay.deck(statusKey, phase)`: ready = pulsing cyan, checking = amber sweep, approved/please-enter = steady green, refusal = steady red, closed/out of service = dim red, emergency = flashing red. Drawn by `RenderGateReader` over `deck/pad` (`ReaderGeometry.DECK_*`).
 
 ## Connected and inert blocks
-`queue_post`, `glass_partition` (auto-connect N/E/S/W to each other and to sturdy faces, rotate/mirror), `floor_<kind>` ×9 (0.5 px decal, `facing`, needs a sturdy floor), `decor_gate_reader` (no block entity; reports "decorative"). None registers equipment or records events.
+`queue_post`, `glass_partition` (auto-connect N/E/S/W to each other and to sturdy faces, rotate/mirror), `floor_<kind>` ×9 (0.25 px decal, `facing`, needs a sturdy floor), `decor_gate_reader` (no block entity; reports "decorative"). None registers equipment or records events.
 
 ## Decorative flags
 `flag_pole` (freestanding) and `flag_wall` (bracket); `facing` = side the cloth is read from. Cloth geometry in `client/FlagGeometry` (checked against the models). Flag comes from the territory the block stands in.
 
 ## Sounds
 `borderlink:scan_ack|approved|refused|door_motor|welcome` with subtitles.
+
+### Overhead sign, design pass 2
+`checkpoint_display` is a slim landscape flat panel: housing x0–16, y8.2–15, z7.2–9 (authored FACING=NORTH, screen on the south face), glass x0.6–15.4, y8.7–14.5, z9.05 (≈2.6:1; `OverheadGeometry` mirrors it and `AssetValidationTest` checks it), two small ceiling brackets above y15. `RenderCheckpointDisplay` draws a flat dark face, a bold geometric status symbol (arrow / cross / hourglass / warning triangle / diamond / broken dash; never colour alone) and one large upper-case word in the bundled Barlow SemiBold (`font/signage.json`); with several lane languages they take turns in configured order (dot row shows which). National branding is a small flag chip and a hairline only. Public words are short (≤10 characters, tested).

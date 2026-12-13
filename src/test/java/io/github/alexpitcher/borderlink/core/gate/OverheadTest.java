@@ -89,4 +89,18 @@ class OverheadTest {
     void noLanesAtAllIsUnlinked() {
         assertEquals(OverheadLink.Kind.UNLINKED, OverheadLink.resolve(0, 70, 0, 0, 1, List.of()).kind());
     }
+
+    /** The overhead sign shows one or two short words, never a sentence: every translation of every state stays short enough for the panel. */
+    @org.junit.jupiter.api.Test
+    void everyPublicWordIsShort() throws Exception {
+        for (String lang : new String[]{"en_us", "fr_fr", "de_de"}) {
+            var path = java.nio.file.Path.of("src/main/resources/assets/borderlink/lang/" + lang + ".json");
+            var json = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(path)).getAsJsonObject();
+            for (OverheadState st : OverheadState.values()) {
+                String w = json.get("borderlink.overhead." + st.name().toLowerCase(java.util.Locale.ROOT)).getAsString();
+                org.junit.jupiter.api.Assertions.assertTrue(w.length() <= 10, lang + " " + st + ": '" + w + "' is too long for the panel");
+                org.junit.jupiter.api.Assertions.assertTrue(w.split(" ").length <= 2, lang + " " + st + " should be one or two words");
+            }
+        }
+    }
 }

@@ -8,7 +8,7 @@ public final class OverheadGeometry {
 
     private OverheadGeometry() {}
 
-    public static final float GLASS_X0 = 1.6F, GLASS_X1 = 14.4F, GLASS_Y0 = 2.6F, GLASS_Y1 = 11.4F, GLASS_Z = 10.1F;
+    public static final float GLASS_X0 = 0.6F, GLASS_X1 = 15.4F, GLASS_Y0 = 8.7F, GLASS_Y1 = 14.5F, GLASS_Z = 9.05F;
     /** Font pixels per model unit. */
     public static final float PX = 8.0F;
     public static final float WIDTH_PX = (GLASS_X1 - GLASS_X0) * PX;

@@ -67,24 +67,26 @@ public final class RenderDecorFlag implements BlockEntityRenderer<BlockEntityDec
         Matrix3f n = pose.last().normal();
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(texture(flag)));
         double time = (Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0) + partialTick;
-        int slices = wall ? 1 : 16;
+        int slices = wall ? 10 : 16;
         for (int i = 0; i < slices; i++) {
             float a = (float) i / slices, b = (float) (i + 1) / slices;
-            float za = wall ? z : wave(a, time, z), zb = wall ? z : wave(b, time, z);
+            float za = wall ? pleat(a, time, z) : wave(a, time, z), zb = wall ? pleat(b, time, z) : wave(b, time, z);
+            // cloth shading from the fold slope, so the surface reads as fabric rather than a plank
+            int sh = Math.round(255 * Math.max(0.74F, Math.min(1F, 1F - (zb - za) * 0.9F)));
             float xa = x0 + (x1 - x0) * a, xb = x0 + (x1 - x0) * b;
             // front (read from the south, +z): hoist on the left. The two faces sit 0.06 px apart so they never z-fight.
             za += 0.03F; zb += 0.03F;
-            vert(vc, m, n, xa, y1, za, a, 0, light, overlay, 0, 0, 1);
-            vert(vc, m, n, xa, y0, za, a, 1, light, overlay, 0, 0, 1);
-            vert(vc, m, n, xb, y0, zb, b, 1, light, overlay, 0, 0, 1);
-            vert(vc, m, n, xb, y1, zb, b, 0, light, overlay, 0, 0, 1);
+            vert(vc, m, n, xa, y1, za, a, 0, light, overlay, 0, 0, 1, sh);
+            vert(vc, m, n, xa, y0, za, a, 1, light, overlay, 0, 0, 1, sh);
+            vert(vc, m, n, xb, y0, zb, b, 1, light, overlay, 0, 0, 1, sh);
+            vert(vc, m, n, xb, y1, zb, b, 0, light, overlay, 0, 0, 1, sh);
             // back: the mirror image, as on real cloth (a wall flag has its back against the wall)
             if (!wall) {
                 za -= 0.06F; zb -= 0.06F;
-                vert(vc, m, n, xb, y1, zb, 1 - b, 0, light, overlay, 0, 0, -1);
-                vert(vc, m, n, xb, y0, zb, 1 - b, 1, light, overlay, 0, 0, -1);
-                vert(vc, m, n, xa, y0, za, 1 - a, 1, light, overlay, 0, 0, -1);
-                vert(vc, m, n, xa, y1, za, 1 - a, 0, light, overlay, 0, 0, -1);
+                vert(vc, m, n, xb, y1, zb, 1 - b, 0, light, overlay, 0, 0, -1, sh);
+                vert(vc, m, n, xb, y0, zb, 1 - b, 1, light, overlay, 0, 0, -1, sh);
+                vert(vc, m, n, xa, y0, za, 1 - a, 1, light, overlay, 0, 0, -1, sh);
+                vert(vc, m, n, xa, y1, za, 1 - a, 0, light, overlay, 0, 0, -1, sh);
             }
         }
         pose.popPose();
@@ -95,7 +97,12 @@ public final class RenderDecorFlag implements BlockEntityRenderer<BlockEntityDec
         return z + (float) (Math.sin(time * 0.18 - u * 6.0) * 0.55 * u + Math.sin(time * 0.11 - u * 3.1) * 0.25 * u);
     }
 
-    private static void vert(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float z, float u, float v, int light, int overlay, float nx, float ny, float nz) {
-        vc.vertex(m, x, y, z).color(255, 255, 255, 255).uv(u, v).overlayCoords(overlay).uv2(light).normal(n, nx, ny, nz).endVertex();
+    /** A wall flag hangs from its rod in two soft pleats that sway very slightly. */
+    private static float pleat(float u, double time, float z) {
+        return z + (float) (Math.sin(u * Math.PI * 4 + time * 0.03) * 0.42);
+    }
+
+    private static void vert(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float z, float u, float v, int light, int overlay, float nx, float ny, float nz, int sh) {
+        vc.vertex(m, x, y, z).color(sh, sh, sh, 255).uv(u, v).overlayCoords(overlay).uv2(light).normal(n, nx, ny, nz).endVertex();
     }
 }

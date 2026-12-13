@@ -8,7 +8,7 @@ public final class FlagGeometry {
 
     private FlagGeometry() {}
 
-    public static final float POLE_X0 = 9.5F, POLE_X1 = 32.0F, POLE_Y0 = 3.5F, POLE_Y1 = 18.5F, POLE_Z = 8.0F;
+    public static final float POLE_X0 = 9.5F, POLE_X1 = 32.0F, POLE_Y0 = 13.6F, POLE_Y1 = 28.6F, POLE_Z = 8.0F;
     public static final float WALL_X0 = 1.0F, WALL_X1 = 15.0F, WALL_Y0 = 3.2F, WALL_Y1 = 12.6F, WALL_Z = 2.4F;
     /** Neutral cloth for a flag that stands outside every country: plain graphite, never mistaken for a national flag. */
     public static final int UNASSIGNED = 0x4A5057;

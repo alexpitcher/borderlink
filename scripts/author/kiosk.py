@@ -57,12 +57,7 @@ def paint(seed=37):
     s.fill_noise("panel", (150, 155, 162), jitter=2, streak=3)
     d.rectangle([x0, y0, x1 - 1, y1 - 1], outline=(78, 82, 88, 255))
     d.rectangle([x0 + 1, y0 + 1, x1 - 2, y1 - 2], outline=(196, 201, 207, 255))
-    for cx, cy in ((x0 + 6, y0 + 6), (x1 - 7, y0 + 6), (x0 + 6, y1 - 7), (x1 - 7, y1 - 7)):
-        screw(d, cx, cy, 3, (128, 132, 138, 255))
-    for i in range(6):
-        yy = y0 + 12 + i * 4
-        d.rectangle([x0 + 14, yy, x1 - 15, yy + 1], fill=(40, 43, 48, 255))
-        d.line([x0 + 14, yy + 2, x1 - 15, yy + 2], fill=(204, 208, 214, 255))
+    d.line([x0 + 8, y0 + (y1 - y0) // 2, x1 - 9, y0 + (y1 - y0) // 2], fill=(84, 88, 94, 255))   # one service seam only
 
     x0, y0, x1, y1 = s.box("lens")
     d.rectangle([x0, y0, x1 - 1, y1 - 1], fill=(14, 15, 18, 255))

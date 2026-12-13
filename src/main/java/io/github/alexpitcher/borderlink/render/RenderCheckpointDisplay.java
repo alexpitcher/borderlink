@@ -70,46 +70,105 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
 
         int light0 = LightTexture.FULL_BRIGHT;
         int rgb = face.rgb();
-        boolean pulse = state == OverheadState.IN_USE;
-        int washA = pulse ? 0x10 + (int) (0x10 * (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 250.0))) : 0x16;
+        // flat dark panel; the status colour is carried by the symbol and a short accent bar, never by a wash over the whole face
         VertexConsumer px = buffers.getBuffer(RenderType.text(RenderGateReader.PIXEL));
-        DisplayPlane.rect(px, m, 0, 0, W, H, 0.0F, (rgb & 0xFFFFFF) | (washA << 24), light0);
-        DisplayPlane.rect(px, m, 0, 0, W, 10F, 0.2F, 0xB0000000, light0);
-        DisplayPlane.rect(px, m, 0, 10F, W, 11F, 0.3F, 0xFF000000 | rgb, light0);
-        if (look != null) {
-            float fw = 14, fh = 9;
-            DisplayPlane.flag(px, m, look.flag(), 3, 0.5F, fw, fh - 0.4F, 0.35F, light0);
-            DisplayPlane.rect(px, m, 0, H - 1.4F, W, H, 0.3F, 0xFF000000 | look.colour(), light0);
-            String code = look.code();
-            drawText(pose, buffers, code, 3 + fw + 3, 1.6F, 0.75F, 0xFFC8D2D8);
+        DisplayPlane.rect(px, m, 0, 0, W, H, 0.0F, 0xFF080B0F, light0);
+        DisplayPlane.rect(px, m, 0, 0, 2.2F, H, 0.1F, 0xFF000000 | rgb, light0);
+
+        // symbol block (left): bold geometric status symbols (arrow, cross, hourglass, warning, slash), never colour alone
+        float size = 27, ix = 9, iy = (H - size) / 2F;
+        symbol(px, m, state, ix, iy, size, 0xFF000000 | rgb, light0);
+
+        // words: the lane's first language large, a second one small beneath it; further languages take turns on the second line
+        String key = "borderlink.overhead." + state.name().toLowerCase(java.util.Locale.ROOT);
+        float tx = ix + size + 8, tw = W - tx - 5;
+        // one large word at a time: the lane's languages take their turn in the configured order (a row of dots shows which)
+        int n = Math.max(1, langs.size());
+        int cur = n == 1 ? 0 : (int) ((System.currentTimeMillis() / 3500L) % n);
+        String shown = word(langs.get(cur), key);
+        float sc1 = Math.min(21F / CAP, tw / Math.max(1F, width(shown)));
+        drawText(pose, buffers, shown, tx, (H - sc1 * LINE) / 2F - (n > 1 ? 2.5F : 0F), sc1, 0xFFFFFFFF);
+        if (n > 1) for (int i = 0; i < Math.min(n, 4); i++) {
+            DisplayPlane.rect(px, m, tx + i * 6F, H - 7F, tx + i * 6F + 3.5F, H - 4.5F, 0.4F, i == cur ? 0xFFE6EDF2 : 0xFF3A4650, light0);
         }
 
-        // symbol: the icon cell
-        VertexConsumer ic = buffers.getBuffer(RenderType.text(RenderGateReader.ICONS));
-        float size = 40, ix = 4, iy = 18;
-        int cell = face.icon();
-        float u0 = (cell % 4) / 4F, u1 = u0 + 0.25F, v0 = (cell / 4) / 4F, v1 = v0 + 1F / 4;
-        quad(ic, m, ix, iy, ix + size, iy + size, 0.5F, u0, v0, u1, v1, 0xFF000000 | rgb, light0);
-
-        // public word per language: the first language large, the others smaller
-        String key = "borderlink.overhead." + state.name().toLowerCase(java.util.Locale.ROOT);
-        float tx = ix + size + 5, tw = W - tx - 3;
-        float y = 22;
-        for (int i = 0; i < langs.size() && i < 3; i++) {
-            String text = TerminalText.INSTANCE.translate(langs.get(i), key, List.of());
-            float sc = i == 0 ? 1.0F : 0.7F;
-            sc = Math.min(sc, tw / Math.max(1, font.width(text)));
-            drawText(pose, buffers, text, tx, y, sc, i == 0 ? 0xFFFFFFFF : 0xFFAEBBC4);
-            y += 11 * (i == 0 ? 1.0F : 0.75F);
+        // national branding is deliberately small and last: a flag chip and a hairline in the national colour
+        if (look != null) {
+            DisplayPlane.flag(px, m, look.flag(), W - 16F, H - 10.5F, 10F, 6.7F, 0.35F, light0);
+            DisplayPlane.rect(px, m, 2.2F, H - 1F, W, H, 0.3F, 0xFF000000 | look.colour(), light0);
         }
         pose.popPose();
     }
+
+    /** Barlow at the provider size: cap height and line box in panel pixels at text scale 1 (measured on screen). */
+    private static final float CAP = 7.7F, LINE = 11F;
+
+    private static void poly(VertexConsumer vc, Matrix4f m, float z, int argb, int light, float... p) {
+        int a = argb >>> 24, r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
+        float area = 0;                                                  // the panel plane is culled one-sided: wind like DisplayPlane.rect (negative area)
+        for (int i = 0; i < 4; i++) { int j = (i + 1) % 4; area += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; }
+        for (int k = 0; k < 4; k++) { int i = area > 0 ? 3 - k : k; vc.vertex(m, p[2 * i], p[2 * i + 1], z).color(r, g, b, a).uv(0.5F, 0.5F).uv2(light).endVertex(); }
+    }
+
+    private static void line(VertexConsumer vc, Matrix4f m, float x0, float y0, float x1, float y1, float w, int argb, int light) {
+        float dx = x1 - x0, dy = y1 - y0, len = (float) Math.sqrt(dx * dx + dy * dy), nx = -dy / len * w / 2F, ny = dx / len * w / 2F;
+        poly(vc, m, 0.4F, argb, light, x0 + nx, y0 + ny, x0 - nx, y0 - ny, x1 - nx, y1 - ny, x1 + nx, y1 + ny);
+    }
+
+    private static void tri(VertexConsumer vc, Matrix4f m, float x0, float y0, float x1, float y1, float x2, float y2, int argb, int light) {
+        poly(vc, m, 0.4F, argb, light, x0, y0, x1, y1, x2, y2, x2, y2);
+    }
+
+    /** One bold symbol per public state, drawn from quads in a square of side {@code n} at (x, y). */
+    private static void symbol(VertexConsumer vc, Matrix4f m, OverheadState st, float x, float y, float n, int c, int light) {
+        float t = n / 8F;                                              // stroke unit
+        switch (st) {
+            case AVAILABLE -> {                                        // down arrow
+                DisplayPlane.rect(vc, m, x + n / 2 - t, y, x + n / 2 + t, y + n * 0.58F, 0.4F, c, light);
+                tri(vc, m, x, y + n * 0.5F, x + n, y + n * 0.5F, x + n / 2, y + n, c, light);
+            }
+            case CLOSED -> {                                           // cross
+                line(vc, m, x + t, y + t, x + n - t, y + n - t, t * 1.7F, c, light);
+                line(vc, m, x + n - t, y + t, x + t, y + n - t, t * 1.7F, c, light);
+            }
+            case IN_USE -> {                                           // hourglass
+                DisplayPlane.rect(vc, m, x + t, y, x + n - t, y + t * 0.9F, 0.4F, c, light);
+                DisplayPlane.rect(vc, m, x + t, y + n - t * 0.9F, x + n - t, y + n, 0.4F, c, light);
+                tri(vc, m, x + t, y + t, x + n - t, y + t, x + n / 2, y + n / 2, c, light);
+                tri(vc, m, x + n / 2, y + n / 2, x + t, y + n - t, x + n - t, y + n - t, c, light);
+            }
+            case EMERGENCY, FAULT -> {                                 // warning triangle (emergency) / diamond (fault) with an exclamation mark
+                if (st == OverheadState.EMERGENCY) tri(vc, m, x + n / 2, y, x + n, y + n, x, y + n, c, light);
+                else poly(vc, m, 0.4F, c, light, x + n / 2, y, x + n, y + n / 2, x + n / 2, y + n, x, y + n / 2);
+                int dark = 0xFF080B0F;
+                DisplayPlane.rect(vc, m, x + n / 2 - t * 0.55F, y + n * 0.32F, x + n / 2 + t * 0.55F, y + n * 0.64F, 0.5F, dark, light);
+                DisplayPlane.rect(vc, m, x + n / 2 - t * 0.55F, y + n * 0.72F, x + n / 2 + t * 0.55F, y + n * 0.84F, 0.5F, dark, light);
+            }
+            case UNLINKED, AMBIGUOUS -> {                              // a broken dash
+                DisplayPlane.rect(vc, m, x, y + n / 2 - t * 0.6F, x + n * 0.4F, y + n / 2 + t * 0.6F, 0.4F, c, light);
+                DisplayPlane.rect(vc, m, x + n * 0.6F, y + n / 2 - t * 0.6F, x + n, y + n / 2 + t * 0.6F, 0.4F, c, light);
+            }
+        }
+    }
+
+    private static String word(String lang, String key) {
+        return TerminalText.INSTANCE.translate(lang, key, List.of()).toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private float width(String text) { return font.width(styled(text)); }
+
+    private static FormattedCharSequence styled(String text) {
+        return net.minecraft.network.chat.Component.literal(text).withStyle(net.minecraft.network.chat.Style.EMPTY.withFont(SIGNAGE)).getVisualOrderText();
+    }
+
+    /** The bundled signage typeface (assets/borderlink/font/signage.json). */
+    public static final net.minecraft.resources.ResourceLocation SIGNAGE = new net.minecraft.resources.ResourceLocation("borderlink", "signage");
 
     private void drawText(PoseStack pose, MultiBufferSource buffers, String text, float x, float y, float scale, int color) {
         pose.pushPose();
         pose.translate(0, 0, 1.0F);
         pose.scale(scale, scale, 1F);
-        font.drawInBatch(FormattedCharSequence.forward(text, net.minecraft.network.chat.Style.EMPTY), x / scale, y / scale, color, false,
+        font.drawInBatch(styled(text), x / scale, y / scale, color, false,
                 pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
         pose.popPose();
     }
