@@ -286,6 +286,13 @@
       "note": "Building Wands"
     },
     {
+      "slug": "terralith",
+      "version": "2.5.4",
+      "kind": "mod",
+      "plan": "candidate",
+      "note": "Terralith terrain (MTR European Project; affects new world generation only)"
+    },
+    {
       "slug": "xaeros-minimap",
       "version": "forge-1.20.1-26.6.0",
       "kind": "mod",
@@ -409,11 +416,11 @@
     },
     {
       "index": "all-the-trains-mtr/1uAzHm6V",
-      "path": "resourcepacks/[MTR 4] Metro 777.zip",
+      "path": "resourcepacks/Class 777.zip",
       "kind": "resourcepack",
       "plan": "candidate",
-      "note": "[MTR 4] Metro 777: Metro 777",
-      "pack_format": 22
+      "note": "Class 777: Class 777",
+      "pack_format": 15
     },
     {
       "index": "all-the-trains-mtr/1uAzHm6V",
@@ -489,7 +496,6 @@
     }
   ],
   "not_included": {
-    "Terralith (opt-in)": "tested A/B in the real client on the shipped pack (issue #24): with Terralith 2.5.4 installed a new Superflat world generates natural Terralith terrain (hills, lakes, trees; docs/evidence/modpack-superflat-with-terralith.png); with it removed the same steps give a flat world (docs/evidence/modpack-superflat-without-terralith.png). Terralith is therefore opt-in: drop the jar into the instance's mods folder only for terrain-generated worlds, and not for building/test worlds. Removing it from an existing save that was generated with it needs a backup first",
     "British Transit Addon (BTA)": "static audit of every release (alpha.9 to 1.0.0-beta.3): 1417 of 1586 inventory items (89%) and 1401 of 1559 blockstates reference block models that are not in the jar (about 4800 missing models), plus rotations without an origin and blockstate properties the registered blocks do not have; the in-game inventory shows them as missing-model cubes. Not repairable from the pack side; re-add when upstream ships the models",
     "CityMod": "tested: on its own it overflows the block texture atlas (32768x16384, over the 16384 limit) in this pack and crashes the client at startup; the plan also asks for one coherent road palette",
     "Nemo's Transit Expansion": "its own page says it is not compatible with MTR 4 (it references MTR 3 classes and crashes MTR 4.0.5 at startup, reproduced); World Tram Pack 2.0.0 for MTR 4 lists it as incompatible, so the two are consistent without it",
@@ -498,8 +504,6 @@
     "Simple Voice Chat, Sound Physics Remastered": "multiplayer/audio extras; no value in local single-player (Simple Voice Chat is all-rights-reserved)",
     "Create Pattern Schematics' and the rest of the 426 packs in All The Trains MTR 5.1.0": "that modpack is 9.3 GB of resource packs; only items the plan names or lists as research targets were taken",
     "Fabric-only content (All The Trains' Fabric mods, Iris, Lithium, etc.)": "not applicable to Forge 1.20.1",
-    "Prebeta Trafficraft 1.1.0 (listed in the pack as 'CityCraft')": "It is a one-mob MCreator mod (a 'Fat Train' that spawns in every biome at weight 1000), not CityCraft and not a road mod; the owner gave a mod inventory, not a request to keep a high-weight mob spawn. It was wrongly labelled CityCraft in this manifest. Re-add by version if wanted.",
-    "DEWON-TGV_Duplex_PBKA_2.0 and DEWON-TGV_M-1.2-MTR4": "Every vehicle id they define (89 and 23) is also defined, with different model data, by the pinned MTR France Addon 2.0.1, which produced 112 'duplicated id' warnings. They add no vehicle the addon lacks. Re-add one only after a visual comparison.",
-    "Class 777.zip": "Defines the same 5 vehicle ids as '[MTR 4] Metro 777.zip' (different model files), producing 5 duplicate-id warnings. The newer '[MTR 4] Metro 777.zip' is kept."
+    "Prebeta Trafficraft 1.1.0 (was labelled 'CityCraft' in this manifest)": "It is a one-mob MCreator mod (a 'Fat Train' spawning in every biome at weight 1000), not CityCraft and not a road mod; the owner's list was a mod inventory, not a request to keep a high-weight mob spawn. Re-add by version if wanted."
   }
 }

@@ -114,6 +114,20 @@ public final class BorderLinkCommand {
                     if (!io.github.alexpitcher.borderlink.admin.DashboardSessions.openForGate(sp, pos)) return fail(c, "You do not administer the country this gate stands in");
                     return 1;
                 })))
+                .then(Commands.literal("label").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .then(Commands.literal("clear").executes(c -> {
+                            if (!(c.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(c, "pos")) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader there");
+                            be.setLaneLabel("");
+                            reply(c, "Lane label cleared.");
+                            return 1;
+                        }))
+                        .then(Commands.argument("label", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> {
+                            if (!(c.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(c, "pos")) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader there");
+                            String label = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "label");
+                            if (!be.setLaneLabel(label)) return fail(c, "A lane label is 1 to 3 letters or digits (for example 01 or B2).");
+                            reply(c, "Lane label set to " + be.laneLabel() + ". Its overhead sign shows it unless another LOADED gate of this checkpoint within 96 blocks has the same label. This is only a local duplicate check, not a unique-ID registry: keep labels unique yourself.");
+                            return 1;
+                        }))))
                 .then(Commands.literal("sidepanels").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {
                     if (!(c.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(c, "pos")) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader there");
                     int placed = be.sealSides();

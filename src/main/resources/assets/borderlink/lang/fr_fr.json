@@ -1092,5 +1092,8 @@
   "borderlink.flag.blocked": "Quelque chose gêne au-dessus du mât",
   "borderlink.flag.limit": "Le mât ne peut pas dépasser la limite de construction",
   "block.borderlink.flag_segment": "Élément de mât",
-  "borderlink.pass.k.lanes_withheld": "Aucune voie n'est suggérée : vos documents ne seraient pas acceptés pour ce trajet. Voir les raisons ci-dessus."
+  "borderlink.pass.k.lanes_withheld": "Aucune voie n'est suggérée : vos documents ne seraient pas acceptés pour ce trajet. Voir les raisons ci-dessus.",
+  "borderlink.overhead.category.all": "Tous passeports",
+  "borderlink.overhead.category.country": "Passeports %s",
+  "borderlink.overhead.category.group": "Passeports désignés"
 }

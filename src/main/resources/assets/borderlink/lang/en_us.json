@@ -1092,5 +1092,8 @@
   "borderlink.flag.blocked": "Something is in the way above the flagstaff",
   "borderlink.flag.limit": "The flagstaff cannot go above the world's build limit",
   "block.borderlink.flag_segment": "Flagstaff segment",
-  "borderlink.pass.k.lanes_withheld": "No lane is suggested: the papers you hold would not be accepted for this journey. See the reasons above."
+  "borderlink.pass.k.lanes_withheld": "No lane is suggested: the papers you hold would not be accepted for this journey. See the reasons above.",
+  "borderlink.overhead.category.all": "All passports",
+  "borderlink.overhead.category.country": "%s passports",
+  "borderlink.overhead.category.group": "Selected passports"
 }

@@ -1092,5 +1092,8 @@
   "borderlink.flag.blocked": "Über dem Fahnenmast ist etwas im Weg",
   "borderlink.flag.limit": "Der Fahnenmast kann die Baugrenze nicht überschreiten",
   "block.borderlink.flag_segment": "Fahnenmast-Segment",
-  "borderlink.pass.k.lanes_withheld": "Es wird keine Spur empfohlen: Ihre Unterlagen würden für diese Reise nicht akzeptiert. Gründe siehe oben."
+  "borderlink.pass.k.lanes_withheld": "Es wird keine Spur empfohlen: Ihre Unterlagen würden für diese Reise nicht akzeptiert. Gründe siehe oben.",
+  "borderlink.overhead.category.all": "Alle Pässe",
+  "borderlink.overhead.category.country": "Pässe: %s",
+  "borderlink.overhead.category.group": "Ausgewählte Pässe"
 }

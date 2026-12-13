@@ -10,7 +10,8 @@ arm64 Java 17. Then run `modpack/install-extras.sh` once (see Contents) to add t
 (the plan's mode; Schematicannon works there). Skipping the script still gives a working pack; it only omits those 6 mods.
 
 ## Contents
-BorderLink jar: built from the issue #8 branch (main plus the passenger booklet and self-service terminal, PR #31). Total third-party download is about **2 GB** (the `.mrpack` itself is ~1 MB), so the first
+BorderLink jar: built from this branch (main plus the control-block and gate model fixes and the gate-setup shortcut). It does **not** include the passenger
+booklet/terminal work (issue #8). Total third-party download is about **2.1 GB** (the `.mrpack` itself is ~1 MB), so the first
 import takes a while and the instance needs ~2.5 GB of disk.
 
 ### Mods (installed by the `.mrpack`)
@@ -47,6 +48,7 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | Oculus shaders (needs Embeddium) | `oculus-mc1.20.1-1.8.0.jar` | optional | 2.9 MB |
 | TrafficCraft (beta) | `trafficcraft-forge-1.20.1-1.2.0-beta.3.jar` | candidate | 4.8 MB |
 | Building Wands | `BuildingWands_3.3.4_release_forge_1.20.1.jar` | candidate | 1.8 MB |
+| Terralith terrain (MTR European Project; affects new world generation only) | `Terralith_1.20.x_v2.5.4.jar` | candidate | 3.2 MB |
 | Xaero's Minimap (MTR European Project) | `xaerominimap-forge-1.20.1-26.6.0.jar` | candidate | 2.2 MB |
 
 ### Mods only on CurseForge (installed by `install-extras.sh`)
@@ -64,7 +66,7 @@ sh modpack/install-extras.sh "/path/to/instance/minecraft"
 | Mishang Urban Construction (Forge port) | `Mishang-Urban-Construction-1.20.1-1.6.5-Forge.jar` | candidate: markings, railings | 6.7 MB |
 | Signs & Signals | `signssignals-1.20.1-0.2.0.jar` | candidate: signs and traffic infrastructure | 1.9 MB |
 
-### Resource packs (37; all enabled by the shipped `options.txt`)
+### Resource packs (34; all enabled by the shipped `options.txt`)
 | Note | File | Plan status |
 |---|---|---|
 | intercity | `IET Pack v1.0.zip` | candidate |
@@ -91,7 +93,7 @@ sh modpack/install-extras.sh "/path/to/instance/minecraft"
 | SCR Class 730 MTR4 3.0: Class 730 | `SCR Class 730 MTR4 3.0.zip` | candidate |
 | Class 720 Greater Anglia - Skywalker_6517: Class 720 Greater Anglia | `Class 720 Greater Anglia - Skywalker_6517.zip` | candidate |
 | Class 720 C2C - Skywalker_6517: Class 720 c2c | `Class 720 C2C - Skywalker_6517.zip` | candidate |
-| [MTR 4] Metro 777: Metro 777 | `[MTR 4] Metro 777.zip` | candidate |
+| Class 777: Class 777 (kept over `[MTR 4] Metro 777.zip`, see below) | `Class 777.zip` | candidate |
 | BR_Class_350: Class 350 | `BR_Class_350.zip` | candidate |
 | MTR4_BR_Class360_srt_260823: Class 360 | `MTR4_BR_Class360_srt_260823.zip` | candidate |
 | class_345_official_release (May24): Class 345 | `class_345_official_release (May24).zip` | candidate |
@@ -103,6 +105,8 @@ sh modpack/install-extras.sh "/path/to/instance/minecraft"
 | American Heavy Freight Pack: heavy freight | `American Heavy Freight Pack.zip` | candidate |
 
 ### Deliberately not included
+- **DEWON-TGV_Duplex_PBKA_2.0.zip and DEWON-TGV_M-1.2-MTR4.zip** (removed in #25): every vehicle in them (89 + 23 ids) is also defined by the pinned MTR France Addon 2.0.1, which ships the same TGVs repackaged into `tgv_duplex/` and `tgv_m/` folders. Same ids, names and models; only file paths and the BVE sound base differ. Both together produced 112 `MTR Vehicle resource contains duplicated id` warnings. All 1,312 model/texture/properties references of those 112 definitions resolve inside the France Addon jar, so removing the packs loses no id and no file it needs. Not compared in game: the sound base differs (`tgv` in the addon vs `tgv_duplex` / `tgv_m` in the packs), and one Duplex livery uses a differently named texture file.
+- **`[MTR 4] Metro 777.zip`** (removed in #25): defines the same 5 `class_777_*` ids as `Class 777.zip` at the same file paths, but 14 of its 15 files differ (different models, textures and properties), so it is a different build of the same train, not a copy. With both enabled MTR may take a definition from one and the files from the other. `Class 777.zip` is kept because it declares `pack_format` 15 (what 1.20.1 expects; the Metro build declares 22 and had to be force-listed in `incompatibleResourcePacks`). That choice is not based on how the two look; to prefer the Metro build instead, swap which entry is in `pack.json`.
 - **CityMod**: tested: on its own it overflows the block texture atlas (32768x16384, over the 16384 limit) in this pack and crashes the client at startup; the plan also asks for one coherent road palette
 - **Nemo's Transit Expansion**: its own page says it is not compatible with MTR 4 (it references MTR 3 classes and crashes MTR 4.0.5 at startup, reproduced); World Tram Pack 2.0.0 for MTR 4 lists it as incompatible, so the two are consistent without it
 - **World Tram Pack 1.2.5f and older**: the MTR 3 / Nemo's Transit Expansion line; superseded here by 2.0.0 alpha-5
@@ -123,7 +127,7 @@ Linux container, software OpenGL, offline user, 6 GB heap). **This is not Prism 
 - Passed: the full set (41 mods, 37 resource packs, plus the 6 CurseForge-only jars) boots to the main menu in ~45 s on software GL with no crash;
   a Creative world creates, saves, quits and reloads; BorderLink's Passport item renders; the MTR dashboard opens; Create blocks and the
   Schematicannon place and render; 8 blocks from the added road/station mods placed and rendered; Xaero's Minimap and World Map load; JEI,
-  Embeddium and ModernFix coexist with MTR and Create; all 37 packs stay enabled after startup.
+  Embeddium and ModernFix coexist with MTR and Create; all 37 packs stay enabled after startup. (That run predates the removal of three duplicate packs above: the 34-pack set was checked statically, see `docs/audit/modpack-playtest-13dec.md`, but not relaunched.)
 - Found and fixed by testing: (1) Minecraft 1.20.1 silently strips resource packs whose `pack_format` is not 15 from `options.txt`; the pack
   lists exactly the mismatched ones under `incompatibleResourcePacks` (measured per pack, recorded in `pack.json`; listing a compatible
   pack there would drop it). (2) Nemo's Transit Expansion crashes MTR 4.0.5 at startup (it targets MTR 3) and was removed; World Tram Pack 2.0.0 is
@@ -135,7 +139,7 @@ Linux container, software OpenGL, offline user, 6 GB heap). **This is not Prism 
 - Create's Flywheel fell back to its vanilla renderer in the container because software Mesa lacks the GLSL it needs; macOS may do the same. Unverified on a Mac.
 - Not tested: Prism import, `install-extras.sh` on macOS (it ran and verified hashes on Linux only), any Mac or Apple Silicon run, trains running on a built
   line, each fleet pack's trains and doors, performance and TPS (the full set is heavy: memory use on 8 GB Macs is a real risk), shaders (Oculus loads but
-  no shader pack was tried), audio. Terralith is no longer in the pack: it overrides Superflat world generation (A/B-tested, see `not_included`).
+  no shader pack was tried), Terralith terrain in a *new* world, audio.
 - World Tram Pack 2.0.0 is an alpha and 465 MB; JR East E131, Class 323, GWR 387 packs are tagged for other Minecraft versions on Modrinth but are MTR resource packs that
   loaded here without error.
 

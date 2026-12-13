@@ -1,0 +1,81 @@
+{
+  "status": "pending recording",
+  "note": "Script text is taken from the approved handoff (13 Dec 2026) when a consented or licensed voice is available. No voice audio is in this pack and no script text is duplicated here, so it cannot drift from the approved wording. Scripts must not contain delay, platform or destination data.",
+  "clips": [
+    {
+      "id": "departure_passport_control",
+      "locales": [
+        "fr",
+        "en",
+        "de"
+      ],
+      "variants": [
+        "at",
+        "be",
+        "ie",
+        "lu"
+      ],
+      "recorded": false
+    },
+    {
+      "id": "arrival_passport_control",
+      "locales": [
+        "fr",
+        "en",
+        "de"
+      ],
+      "variants": [
+        "at",
+        "be",
+        "ie",
+        "lu"
+      ],
+      "recorded": false
+    },
+    {
+      "id": "platform_safety",
+      "locales": [
+        "fr",
+        "en",
+        "de"
+      ],
+      "variants": [
+        "at",
+        "be",
+        "ie",
+        "lu"
+      ],
+      "recorded": false
+    },
+    {
+      "id": "welcome",
+      "locales": [
+        "fr",
+        "en",
+        "de"
+      ],
+      "variants": [
+        "at",
+        "be",
+        "ie",
+        "lu"
+      ],
+      "recorded": false
+    },
+    {
+      "id": "international_service",
+      "locales": [
+        "fr",
+        "en",
+        "de"
+      ],
+      "variants": [
+        "at",
+        "be",
+        "ie",
+        "lu"
+      ],
+      "recorded": false
+    }
+  ]
+}

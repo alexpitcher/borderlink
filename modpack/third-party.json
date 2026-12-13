@@ -702,6 +702,23 @@
     "_plan": "candidate"
   },
   {
+    "path": "mods/Terralith_1.20.x_v2.5.4.jar",
+    "hashes": {
+      "sha1": "79e1409b8db4ce86df9d6d6730f09c4bd8860a30",
+      "sha512": "885e171d8b34aae7e142f082d0364285ec5a8e8342f11c60d341f7a94083d5a42c4e30612fe4f9f64d57b484396a3dff3a224e2a2497d4ced8d22f2ad6cd561d"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/8oi3bsk5/versions/WeYhEb5d/Terralith_1.20.x_v2.5.4.jar"
+    ],
+    "fileSize": 3156901,
+    "_requires": [],
+    "_plan": "candidate"
+  },
+  {
     "path": "mods/xaerominimap-forge-1.20.1-26.6.0.jar",
     "hashes": {
       "sha1": "ee73886f2f5f27bf28cffa7cc8f2b9b4540df2aa",
@@ -963,19 +980,19 @@
     "_plan": "candidate"
   },
   {
-    "path": "resourcepacks/[MTR 4] Metro 777.zip",
+    "path": "resourcepacks/Class 777.zip",
     "hashes": {
-      "sha1": "94db090d290686b62429205c0763e0c7797dbc8e",
-      "sha512": "b1849f4d56b809f92ee6f6a7963e3481fefce03f9fd18cec2b8963b74f0dbcd99ea97c89b738123aedca724ec772d95a49f2730c40f6656d85b1fc6f5185a5af"
+      "sha1": "dc0af5abbfdb678f461f2562631b1acf237071cc",
+      "sha512": "c8213058a32171fe07c38599ad22c0dad7c17de445966028c9313491461b253118a1b4468e8e4435d3fa9a5e3d05275456b358fc31412a55daf94b3611042472"
     },
     "env": {
       "client": "required",
       "server": "unsupported"
     },
     "downloads": [
-      "https://cdn.modrinth.com/data/YrdecFet/versions/oZs17isJ/%5BMTR%204%5D%20Metro%20777.zip"
+      "https://cdn.modrinth.com/data/NKQBDWM7/versions/Dcysdwur/Class%20777.zip"
     ],
-    "fileSize": 368589,
+    "fileSize": 342620,
     "_requires": [],
     "_plan": "candidate"
   },

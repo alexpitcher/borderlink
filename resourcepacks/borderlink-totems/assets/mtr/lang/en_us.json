@@ -1,0 +1,16 @@
+{
+  "object.borderlink_totems.fr_welcome": "France welcome totem",
+  "object.borderlink_totems.fr_border": "France border totem",
+  "object.borderlink_totems.gb_welcome": "United Kingdom welcome totem",
+  "object.borderlink_totems.gb_border": "United Kingdom border totem",
+  "object.borderlink_totems.de_welcome": "Germany welcome totem",
+  "object.borderlink_totems.de_border": "Germany border totem",
+  "object.borderlink_totems.at_welcome": "Austria welcome totem",
+  "object.borderlink_totems.at_border": "Austria border totem",
+  "object.borderlink_totems.be_welcome": "Belgium welcome totem",
+  "object.borderlink_totems.be_border": "Belgium border totem",
+  "object.borderlink_totems.ie_welcome": "Ireland welcome totem",
+  "object.borderlink_totems.ie_border": "Ireland border totem",
+  "object.borderlink_totems.lu_welcome": "Luxembourg welcome totem",
+  "object.borderlink_totems.lu_border": "Luxembourg border totem"
+}

@@ -1,0 +1,65 @@
+{
+  "chime.fr": {
+    "subtitle": "subtitles.borderlink_announce.chime.fr",
+    "sounds": [
+      {
+        "name": "borderlink_announce:chime/fr",
+        "stream": false
+      }
+    ]
+  },
+  "chime.gb": {
+    "subtitle": "subtitles.borderlink_announce.chime.gb",
+    "sounds": [
+      {
+        "name": "borderlink_announce:chime/gb",
+        "stream": false
+      }
+    ]
+  },
+  "chime.de": {
+    "subtitle": "subtitles.borderlink_announce.chime.de",
+    "sounds": [
+      {
+        "name": "borderlink_announce:chime/de",
+        "stream": false
+      }
+    ]
+  },
+  "chime.at": {
+    "subtitle": "subtitles.borderlink_announce.chime.at",
+    "sounds": [
+      {
+        "name": "borderlink_announce:chime/at",
+        "stream": false
+      }
+    ]
+  },
+  "chime.be": {
+    "subtitle": "subtitles.borderlink_announce.chime.be",
+    "sounds": [
+      {
+        "name": "borderlink_announce:chime/be",
+        "stream": false
+      }
+    ]
+  },
+  "chime.ie": {
+    "subtitle": "subtitles.borderlink_announce.chime.ie",
+    "sounds": [
+      {
+        "name": "borderlink_announce:chime/ie",
+        "stream": false
+      }
+    ]
+  },
+  "chime.lu": {
+    "subtitle": "subtitles.borderlink_announce.chime.lu",
+    "sounds": [
+      {
+        "name": "borderlink_announce:chime/lu",
+        "stream": false
+      }
+    ]
+  }
+}

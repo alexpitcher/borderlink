@@ -127,7 +127,19 @@ public final class EquipmentShowcase {
                 for (var pr : PresetJson.parse(files, "datapack").presets()) { countries.put(pr.id(), pr.country()); COUNTRIES.put(n, pr.country()); }
             } catch (java.io.IOException e) { throw new IllegalStateException(e); }
         }
-        data.setDefinitions(new Definitions(countries, new HashMap<>(defs.checkpoints())));
+        var cps = new HashMap<>(defs.checkpoints());
+        // category showcase: one real checkpoint per national authority (entry control by the destination), with real eligibility
+        String from = "borderlink_example:borealis";
+        for (String n : PRESETS) {
+            Country c = COUNTRIES.get(n);
+            java.util.Set<String> eligible = switch (n) {
+                case "france", "united_kingdom", "ireland", "luxembourg" -> java.util.Set.of(c.id());
+                case "belgium" -> java.util.Set.of(c.id(), COUNTRIES.get("luxembourg").id());
+                default -> java.util.Set.<String>of();   // Germany, Austria: all passports
+            };
+            cps.put("showcase:to_" + n, new io.github.alexpitcher.borderlink.core.model.Checkpoint("showcase:to_" + n, "To " + c.displayName(), from, c.id(), c.id(), eligible, false));
+        }
+        data.setDefinitions(new Definitions(countries, cps));
         // clear the stage
         for (int x = 0; x <= 40; x++) for (int z = 0; z <= 60; z++) for (int y = Y; y <= Y + 8; y++) level.setBlockAndUpdate(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         for (int x = 0; x <= 40; x++) for (int z = 0; z <= 60; z++) level.setBlockAndUpdate(new BlockPos(x, Y - 1, z), net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState());
@@ -323,6 +335,19 @@ public final class EquipmentShowcase {
         }
     }
 
+    /** Real server-side configuration of one showcase lane: its checkpoint (governing country, eligibility) and lane number. */
+    private static Runnable bindLane(int laneZ, String checkpoint, String label) {
+        return () -> {
+            MinecraftServer s = Minecraft.getInstance().getSingleplayerServer();
+            s.execute(() -> {
+                if (s.overworld().getBlockEntity(new BlockPos(LX, Y, laneZ + 1)) instanceof BlockEntityGateReader be) {
+                    be.bind(checkpoint);
+                    be.setLaneLabel(label);
+                }
+            });
+        };
+    }
+
     private static void sc(String name, Runnable action, double[] eye, double[] target, int ms) { SCENES.add(new Scene(name, action, null, eye, target, ms)); }
 
     private static void scc(String name, Runnable client, double[] eye, double[] target, int ms) { SCENES.add(new Scene(name, () -> {}, client, eye, target, ms)); }
@@ -330,7 +355,7 @@ public final class EquipmentShowcase {
     /** BL_SCENES=prefix keeps only the warm-up and the scenes whose name starts with it (a quick evidence run). */
     private static void filterScenes() {
         String only = System.getenv("BL_SCENES");
-        if (only == null || only.isEmpty()) return;
+        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim")) return;   // those two build their own scene lists
         SCENES.removeIf(sc -> !sc.name().startsWith("e00_") && !sc.name().startsWith(only) && !sc.name().startsWith("o1_reset"));
     }
 
@@ -342,6 +367,31 @@ public final class EquipmentShowcase {
             sc("a0_before", () -> {}, eye, tgt, 600);
             sc("a1_tap", () -> tapWide(Minecraft.getInstance().getSingleplayerServer()), eye, tgt, 120);
             for (int i = 2; i <= 9; i++) sc("a" + i + "_frame", () -> {}, eye, tgt, 150);
+            return;
+        }
+        if ("cat".equals(System.getenv("BL_SCENES"))) {
+            double eyc = -58.38;
+            sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(2400, 10)), p(2.5, -58.3, wz + 6), p(11, -59.0, wz), 2500);
+            int n = 0;
+            for (String c : PRESETS) {
+                n++;
+                String id = c.substring(0, 2);
+                sc("c1_" + c + "_wide_3m", bindLane(WIDE_Z, "showcase:to_" + c, "0" + n), p(7.5, eyc, wz), p(11.5, -56.0, wz), 1800);
+                sc("c2_" + c + "_wide_6m", () -> {}, p(4.5, eyc, wz), p(11.5, -56.8, wz), 900);
+                sc("c2_" + c + "_wide_10m", () -> {}, p(0.5, eyc, wz), p(11.5, -57.0, wz), 900);
+            }
+            // a single-door lane (two columns) at 3 and 6 m, France and UK
+            sc("c3_fr_single_3m", bindLane(COMPACT_Z, "showcase:to_france", "02"), p(7.5, eyc, COMPACT_Z - 0.5), p(11.5, -56.0, COMPACT_Z - 0.5), 1800);
+            sc("c3_gb_single_3m", bindLane(COMPACT_Z, "showcase:to_united_kingdom", "02"), p(7.5, eyc, COMPACT_Z - 0.5), p(11.5, -56.0, COMPACT_Z - 0.5), 1800);
+            sc("c3_gb_single_6m", () -> {}, p(4.5, eyc, COMPACT_Z - 0.5), p(11.5, -56.8, COMPACT_Z - 0.5), 900);
+            sc("c3_gb_single_10m", () -> {}, p(0.5, eyc, COMPACT_Z - 0.5), p(11.5, -57.0, COMPACT_Z - 0.5), 900);
+            // no lane number configured: the number is simply absent
+            sc("c4_gb_wide_no_number", bindLane(WIDE_Z, "showcase:to_united_kingdom", ""), p(7.5, eyc, wz), p(11.5, -56.0, wz), 1800);
+            // real non-open states keep their symbol and wording; the category decoration steps aside
+            sc("c5_gb_wide_closed", () -> { bindLane(WIDE_Z, "showcase:to_united_kingdom", "01").run(); setOpsAt(WIDE_Z, true); }, p(7.5, eyc, wz), p(11.5, -56.0, wz), 1800);
+            sc("c5_gb_wide_open_again", () -> setOpsAt(WIDE_Z, false), p(7.5, eyc, wz), p(11.5, -56.0, wz), 1500);
+            // a lane number that is not unique is withheld (two lanes carry 05)
+            sc("c6_duplicate_number_withheld", () -> { bindLane(WIDE_Z, "showcase:to_united_kingdom", "05").run(); bindLane(COMPACT_Z, "showcase:to_united_kingdom", "05").run(); }, p(7.5, eyc, wz), p(11.5, -56.0, wz), 1800);
             return;
         }
         sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(2400, 10)), p(2.5, -58.3, wz + 6), p(11, -59.0, wz), 2500);
