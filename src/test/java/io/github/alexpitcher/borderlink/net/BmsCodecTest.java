@@ -22,7 +22,7 @@ class BmsCodecTest {
     static BorderEvent event(boolean legacy) {
         return new BorderEvent(UUID.randomUUID(), legacy ? null : UUID.randomUUID(), "j1", Clearance.DEPARTURE, Outcome.ABANDONED, "did_not_exit", UUID.randomUUID(), "Ünïcode",
                 legacy ? null : UUID.randomUUID(), "FRA-1", "x:fr", "x:fr", "cp", "Gare du Nord", legacy ? null : UUID.randomUUID(), "x:fr", "x:uk",
-                legacy ? BorderEvent.UNKNOWN_TIME : 1_700_000_000_000L, legacy);
+                legacy ? BorderEvent.UNKNOWN_TIME : 1_700_000_000_000L, legacy).withDecision(legacy ? 0 : 7, legacy ? "" : "visa_free:group:union", legacy ? null : UUID.randomUUID(), legacy ? 0 : 1_700_999_000_000L);
     }
 
     static BmsRequest roundTrip(BmsRequest r) { var b = buf(); BmsCodec.writeRequest(b, r); var back = BmsCodec.readRequest(b); assertEquals(0, b.readableBytes(), "no trailing bytes"); return back; }
@@ -37,7 +37,8 @@ class BmsCodecTest {
                 new BmsRequest.Profile(id), new BmsRequest.Passports("x", 2, 0, 50), new BmsRequest.Revoke(id, "lost"), new BmsRequest.Checkpoints(),
                 new BmsRequest.SetOps(id, BmsState.Ops.MAINTENANCE), new BmsRequest.Reset(id), new BmsRequest.Audit(5, 5), new BmsRequest.Export(q, 200),
                 new BmsRequest.GetNotifications(), new BmsRequest.SetNotifications(Set.of(BmsState.NotifyKind.REFUSAL, BmsState.NotifyKind.GATE_STATE)),
-                new BmsRequest.SetNotifications(Set.of()), new BmsRequest.Close())) {
+                new BmsRequest.SetNotifications(Set.of()), new BmsRequest.Close(),
+                new BmsRequest.Authorizations("al", 2, 10, 50), new BmsRequest.RevokeAuthorization(id, "fraud"), new BmsRequest.Alerts(0, 25))) {
             assertEquals(r, roundTrip(r));
         }
     }
@@ -47,12 +48,14 @@ class BmsCodecTest {
         var names = Map.of("x:fr", "France");
         var stats = new Stats(List.of(new Stats.Period(1, 1, 2, 3, 4, 5, 6, 7)), List.of(new Stats.Day(86_400_000L, 1, 2, 3)), 2, 9);
         for (BmsResponse r : List.of(
-                new BmsResponse.Overview(new BmsResponse.Viewer(false, Set.of("x:fr")), 1_800_000_000_000L, stats, 1, 2, 3, 4, 5, names),
+                new BmsResponse.Overview(new BmsResponse.Viewer(false, Set.of("x:fr")), 1_800_000_000_000L, stats, 1, 2, 3, 4, 5, 6, names),
                 new BmsResponse.Events(new Page<>(List.of(event(false), event(true)), 77, 50), names),
                 new BmsResponse.Visitors(new Page<>(List.of(event(false)), 1, 0), names),
                 new BmsResponse.People(new Page<>(List.of(new BmsResponse.PersonRow(id, "Al", 3, 1, 99L)), 1, 0)),
                 new BmsResponse.Passports(new Page<>(List.of(new BmsResponse.PassportRow(id, "FRA-1", id, "Al", "x:fr", PassportStatus.REVOKED, -3, "lost")), 1, 0), names),
-                new BmsResponse.ProfileDetail(id, "Al", 1, 2, 3, 4, List.of(new BmsResponse.PassportRow(id, "S", id, "Al", "x:fr", PassportStatus.ACTIVE, 12, "")), List.of(event(false)), names),
+                new BmsResponse.ProfileDetail(id, "Al", 1, 2, 3, 4, List.of(new BmsResponse.PassportRow(id, "S", id, "Al", "x:fr", PassportStatus.ACTIVE, 12, "")), List.of(event(false)), List.of(new BmsResponse.AuthRow(id, io.github.alexpitcher.borderlink.core.immigration.AuthKind.ETA, "x:fr", "x:uk", id, "Al", io.github.alexpitcher.borderlink.core.immigration.Authorization.Status.REVOKED, 1, 1, 5L, 99L, 30, "Op", "fraud")), List.of(new BmsResponse.AlertRow(id, "Al", "x:fr", 5L, 9L, "visa_free:group:union")), names),
+                new BmsResponse.Authorizations(new Page<>(List.of(new BmsResponse.AuthRow(id, io.github.alexpitcher.borderlink.core.immigration.AuthKind.ETA, "x:fr", "x:uk", id, "Al", io.github.alexpitcher.borderlink.core.immigration.Authorization.Status.REVOKED, 1, 1, 5L, 99L, 30, "Op", "fraud")), 1, 0), names),
+                new BmsResponse.Alerts(new Page<>(List.of(new BmsResponse.AlertRow(id, "Al", "x:fr", 5L, 9L, "visa_free:group:union")), 1, 0), names),
                 new BmsResponse.Gates(List.of(new BmsResponse.GateRow(id, "Gate", "minecraft:overworld", 1, 2, 3, "x:fr", "x:fr", "x:uk", Clearance.DEPARTURE, BmsState.Ops.CLOSED, "Op", 5L, "UNLOADED", true, 1, 2, 3)), true, names),
                 new BmsResponse.AuditPage(new Page<>(List.of(new BmsResponse.AuditRow(5L, "Op", "did a thing")), 1, 0)),
                 new BmsResponse.ExportChunk("a,b\r\n", 200, 500, false),

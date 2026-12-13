@@ -169,6 +169,53 @@ class BmsServiceTest {
         assertTrue(ask(fr, new BmsRequest.Profile(UUID.randomUUID())) instanceof BmsResponse.Ack a && !a.ok());
     }
 
+    io.github.alexpitcher.borderlink.core.immigration.Authorization auth(String issuer, UUID holder, String name) {
+        return new io.github.alexpitcher.borderlink.core.immigration.Authorization(UUID.randomUUID(), io.github.alexpitcher.borderlink.core.immigration.AuthKind.ETA, issuer, holder, name, UK,
+                NOW - 1000, NOW - 1000, NOW + 100_000, 30, 1, 0, List.of(), 0, "", "", 1);
+    }
+
+    @Test void travelAuthorizationsAreListedAndRevokedOnlyByTheIssuingCountry() {
+        UUID alice = UUID.nameUUIDFromBytes("alice".getBytes());
+        var a = auth(FR, alice, "alice");
+        var b = auth(DE, alice, "alice");
+        data.immigration().authorizations().add(a);
+        data.immigration().authorizations().add(b);
+        assertEquals(1, ((BmsResponse.Authorizations) ask(fr, new BmsRequest.Authorizations("", 0, 0, 10))).page().total());
+        assertEquals(2, ((BmsResponse.Authorizations) ask(server, new BmsRequest.Authorizations("ali", 1, 0, 10))).page().total());
+        assertEquals(0, ((BmsResponse.Authorizations) ask(server, new BmsRequest.Authorizations("", 2, 0, 10))).page().total());
+        var refused = (BmsResponse.Ack) ask(de, new BmsRequest.RevokeAuthorization(a.id(), "fraud"));
+        assertEquals(refused, ask(de, new BmsRequest.RevokeAuthorization(UUID.randomUUID(), "fraud")), "foreign and missing are indistinguishable");
+        assertFalse(refused.ok());
+        assertFalse(((BmsResponse.Ack) ask(fr, new BmsRequest.RevokeAuthorization(a.id(), ""))).ok(), "a reason is required");
+        assertTrue(data.immigration().authorizations().get(a.id()).orElseThrow().revokedAt() == 0, "nothing changed");
+        assertTrue(((BmsResponse.Ack) ask(fr, new BmsRequest.RevokeAuthorization(a.id(), "fraud"))).ok());
+        assertTrue(data.immigration().authorizations().get(a.id()).orElseThrow().revokedAt() > 0);
+        assertEquals(1, ((BmsResponse.Authorizations) ask(fr, new BmsRequest.Authorizations("", 2, 0, 10))).page().total(), "now not usable");
+        var profile = (BmsResponse.ProfileDetail) ask(fr, new BmsRequest.Profile(alice));
+        assertEquals(1, profile.authorizations().size(), "France sees only its own authorization of her");
+        assertEquals(FR, profile.authorizations().get(0).issuerCountryId());
+    }
+
+    @Test void possibleOverstaysAreEvidenceAwareAndScoped() {
+        UUID alice = UUID.nameUUIDFromBytes("alice".getBytes());
+        long stayEnded = NOW - 1000;
+        data.ledger().add(ev(Outcome.CLEARED, FR, "alice", NOW - 5000).withDecision(1, "visa_free:country:x:uk", null, stayEnded), BorderLedger.Retention.UNLIMITED, NOW);
+        var alerts = (BmsResponse.Alerts) ask(fr, new BmsRequest.Alerts(0, 10));
+        assertEquals(1, alerts.page().total());
+        assertEquals(0, ((BmsResponse.Alerts) ask(de, new BmsRequest.Alerts(0, 10))).page().total(), "Germany cannot see France's record");
+        assertEquals(1, ((BmsResponse.Overview) ask(fr, new BmsRequest.Overview())).possibleOverstays());
+        assertEquals(1, ((BmsResponse.ProfileDetail) ask(fr, new BmsRequest.Profile(alice))).alerts().size());
+        // a later cleared event (any authority) is evidence of movement: no alert, and the stay that has not ended raises none either
+        data.ledger().add(ev(Outcome.CLEARED, DE, "alice", NOW - 10), BorderLedger.Retention.UNLIMITED, NOW);
+        assertEquals(0, ((BmsResponse.Alerts) ask(fr, new BmsRequest.Alerts(0, 10))).page().total());
+        // refusals and interruptions are not evidence of leaving
+        data.ledger().add(ev(Outcome.CLEARED, FR, "bob", NOW - 5000).withDecision(1, "x", null, NOW - 1), BorderLedger.Retention.UNLIMITED, NOW);
+        data.ledger().add(ev(Outcome.REFUSED, FR, "bob", NOW - 4000), BorderLedger.Retention.UNLIMITED, NOW);
+        assertEquals(1, ((BmsResponse.Alerts) ask(fr, new BmsRequest.Alerts(0, 10))).page().total());
+        data.ledger().add(ev(Outcome.CLEARED, FR, "carol", NOW - 5000).withDecision(1, "x", null, NOW + 50_000), BorderLedger.Retention.UNLIMITED, NOW);
+        assertEquals(1, ((BmsResponse.Alerts) ask(fr, new BmsRequest.Alerts(0, 10))).page().total(), "a stay still running is not an overstay");
+    }
+
     @Test void notificationChoicesAreStoredPerAdministrator() {
         ask(fr, new BmsRequest.SetNotifications(Set.of(BmsState.NotifyKind.REFUSAL, BmsState.NotifyKind.GATE_STATE)));
         assertEquals(Set.of(BmsState.NotifyKind.REFUSAL, BmsState.NotifyKind.GATE_STATE), data.bms().notificationsOf(fr.id()));

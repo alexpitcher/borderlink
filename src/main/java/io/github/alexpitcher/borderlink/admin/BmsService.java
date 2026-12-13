@@ -10,6 +10,8 @@ import io.github.alexpitcher.borderlink.core.border.Outcome;
 import io.github.alexpitcher.borderlink.core.border.Page;
 import io.github.alexpitcher.borderlink.core.border.Scope;
 import io.github.alexpitcher.borderlink.core.dashboard.DashboardSnapshot.EquipmentInfo;
+import io.github.alexpitcher.borderlink.core.immigration.Authorization;
+import io.github.alexpitcher.borderlink.core.immigration.StayWatch;
 import io.github.alexpitcher.borderlink.core.model.Country;
 import io.github.alexpitcher.borderlink.core.model.PassportRecord;
 import io.github.alexpitcher.borderlink.core.model.PassportStatus;
@@ -61,6 +63,9 @@ public final class BmsService {
         if (req instanceof BmsRequest.Checkpoints) return gates(data, actor, scope, env);
         if (req instanceof BmsRequest.SetOps r) return setOps(data, actor, r, env);
         if (req instanceof BmsRequest.Reset r) return reset(data, actor, r, env);
+        if (req instanceof BmsRequest.Authorizations r) return authorizations(data, scope, r, env);
+        if (req instanceof BmsRequest.RevokeAuthorization r) return revokeAuthorization(data, actor, r, env);
+        if (req instanceof BmsRequest.Alerts r) return alerts(data, scope, r, env);
         if (req instanceof BmsRequest.Audit r) return audit(data, actor, r);
         if (req instanceof BmsRequest.Export r) return export(data, actor, scope, r, env);
         if (req instanceof BmsRequest.GetNotifications) return new BmsResponse.Notifications(data.bms().notificationsOf(actor.id()));
@@ -89,7 +94,8 @@ public final class BmsService {
         }
         Map<String, String> countries = new HashMap<>();
         for (Country c : data.definitions().countries().values()) if (scope.allowsCountry(c.id())) countries.put(c.id(), c.displayName());
-        return new BmsResponse.Overview(new BmsResponse.Viewer(actor.authorized(), actor.countries()), env.nowMillis(), stats, valid, notValid, gates, closed, maint, countries);
+        return new BmsResponse.Overview(new BmsResponse.Viewer(actor.authorized(), actor.countries()), env.nowMillis(), stats, valid, notValid, gates, closed, maint,
+                StayWatch.find(data.ledger().all(), scope, env.nowMillis(), null).size(), countries);
     }
 
     /** A gate that is a border crossing run by an authority the viewer may see, or null. */
@@ -162,12 +168,17 @@ public final class BmsService {
             docs.add(row(p, env));
             if (name.isEmpty()) name = p.holderName();
         }
-        if (docs.isEmpty() && recent.isEmpty()) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_person");
+        List<BmsResponse.AuthRow> auths = data.immigration().authorizations().forHolder(player).stream().filter(a -> scope.allowsCountry(a.issuerCountryId()))
+                .map(a -> authRow(a, env)).sorted(Comparator.comparingLong(BmsResponse.AuthRow::validUntil).reversed()).limit(20).toList();
+        List<BmsResponse.AlertRow> alerts = StayWatch.find(data.ledger().all(), scope, env.nowMillis(), player).stream().map(BmsService::alertRow).toList();
+        if (docs.isEmpty() && recent.isEmpty() && auths.isEmpty()) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_person");
         List<String> ids = new ArrayList<>();
+        for (var a : auths) { ids.add(a.issuerCountryId()); ids.add(a.nationalityId()); }
+        for (var a : alerts) ids.add(a.countryId());
         for (BorderEvent e : recent) { ids.add(e.authorityCountryId()); ids.add(e.fromCountryId()); ids.add(e.toCountryId()); }
         for (var d : docs) ids.add(d.countryId());
         return new BmsResponse.ProfileDetail(player, name, counts[Outcome.CLEARED.ordinal()], counts[Outcome.REFUSED.ordinal()],
-                counts[Outcome.INTERRUPTED.ordinal()], counts[Outcome.ABANDONED.ordinal()], docs, recent, countryNames(data, ids));
+                counts[Outcome.INTERRUPTED.ordinal()], counts[Outcome.ABANDONED.ordinal()], docs, recent, auths, alerts, countryNames(data, ids));
     }
 
     private static BmsResponse.PassportRow row(PassportRecord p, Env env) {
@@ -201,6 +212,54 @@ public final class BmsService {
         if (!data.passports().revoke(p.id(), env.gameTick(), note)) return BmsResponse.Ack.fail("borderlink.bms.err.not_valid");
         audit(data, actor, env, "revoked passport " + p.serial() + " of " + p.holderName() + (note.isEmpty() ? "" : " (" + note + ")"), p.countryId());
         return BmsResponse.Ack.ok("borderlink.bms.ok.revoked", p.serial());
+    }
+
+    // ------------------------------------------------------------------ travel authorizations and stays
+
+    private static BmsResponse.AuthRow authRow(Authorization a, Env env) {
+        return new BmsResponse.AuthRow(a.id(), a.kind(), a.issuerCountryId(), a.nationalityId(), a.holderId(), a.holderName(), a.statusAt(env.nowMillis()),
+                a.used(), a.entries(), a.validFrom(), a.validUntil(), a.stayDays(), a.revokedBy(), a.revokedReason());
+    }
+
+    private static BmsResponse.AlertRow alertRow(StayWatch w) {
+        return new BmsResponse.AlertRow(w.playerId(), w.playerName(), w.countryId(), w.enteredAtMillis(), w.stayUntilMillis(), w.basis());
+    }
+
+    /** Authorizations issued by a country the viewer may see; other countries' records are never listed. */
+    private static BmsResponse authorizations(BorderLinkData data, Scope scope, BmsRequest.Authorizations r, Env env) {
+        String needle = text(r.text());
+        List<Authorization> all = new ArrayList<>();
+        for (Authorization a : data.immigration().authorizations().all()) {
+            if (!scope.allowsCountry(a.issuerCountryId())) continue;
+            boolean usable = a.usableAt(env.nowMillis());
+            if (r.status() == 1 && !usable) continue;
+            if (r.status() == 2 && usable) continue;
+            if (!needle.isEmpty() && !a.holderName().toLowerCase(Locale.ROOT).contains(needle) && !a.id().toString().startsWith(needle)
+                    && !a.holderId().toString().startsWith(needle)) continue;
+            all.add(a);
+        }
+        all.sort(Comparator.comparingLong(Authorization::issuedAt).reversed().thenComparing(a -> a.id().toString()));
+        var page = window(all, r.offset(), r.limit());
+        List<BmsResponse.AuthRow> rows = page.rows().stream().map(a -> authRow(a, env)).toList();
+        List<String> ids = new ArrayList<>();
+        for (var a : rows) { ids.add(a.issuerCountryId()); ids.add(a.nationalityId()); }
+        return new BmsResponse.Authorizations(new Page<>(rows, page.total(), page.offset()), countryNames(data, ids));
+    }
+
+    private static BmsResponse revokeAuthorization(BorderLinkData data, TerritoryService.Actor actor, BmsRequest.RevokeAuthorization r, Env env) {
+        var res = ImmigrationService.revoke(data, actor, r.id(), clip(r.note(), MAX_NOTE), env.nowMillis());
+        if (res.ok()) return BmsResponse.Ack.ok("borderlink.bms.ok.auth_revoked");
+        return BmsResponse.Ack.fail(switch (res.key()) {
+            case "reason_needed" -> "borderlink.bms.err.reason_needed";
+            case "already_revoked" -> "borderlink.bms.err.not_valid";
+            default -> "borderlink.bms.err.unknown_authorization";   // missing and not-yours are indistinguishable
+        });
+    }
+
+    private static BmsResponse alerts(BorderLinkData data, Scope scope, BmsRequest.Alerts r, Env env) {
+        List<BmsResponse.AlertRow> all = StayWatch.find(data.ledger().all(), scope, env.nowMillis(), null).stream().map(BmsService::alertRow).toList();
+        var page = window(all, r.offset(), r.limit());
+        return new BmsResponse.Alerts(page, countryNames(data, page.rows().stream().map(BmsResponse.AlertRow::countryId).toList()));
     }
 
     // ------------------------------------------------------------------ checkpoints

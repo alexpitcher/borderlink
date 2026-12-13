@@ -127,6 +127,23 @@ final class PeoplePane extends Pane {
             ly += 11;
         }
         ly += 4;
+        if (!detail.alerts().isEmpty() && ly <= y + dh - 40) {
+            var a = detail.alerts().get(0);
+            g.drawWordWrap(font, Component.translatable("borderlink.bms.profile.overstay", Fmt.shortTime(a.stayUntilMillis()), Fmt.country(detail.countries(), a.countryId())), dx + 8, ly, dw - 16, Palette.WARN);
+            ly += 11 * Math.max(1, font.split(Component.translatable("borderlink.bms.profile.overstay", Fmt.shortTime(a.stayUntilMillis()), Fmt.country(detail.countries(), a.countryId())), dw - 16).size()) + 4;
+        }
+        if (!detail.authorizations().isEmpty() && ly <= y + dh - 40) {
+            g.drawString(font, Component.translatable("borderlink.bms.profile.authorizations"), dx + 8, ly, Palette.TEXT, false);
+            ly += 11;
+            for (var a : detail.authorizations()) {
+                if (ly > y + dh - 50) break;
+                g.drawString(font, Fmt.clip(font, Component.translatable("borderlink.imm.kind." + a.kind().key()).append(" · " + Fmt.country(detail.countries(), a.issuerCountryId())), dw - 90), dx + 8, ly, Palette.TEXT, false);
+                Component st = Fmt.authStatus(a.status());
+                g.drawString(font, st, dx + dw - 8 - font.width(st), ly, Fmt.authColour(a.status()), false);
+                ly += 11;
+            }
+            ly += 4;
+        }
         g.drawString(font, Component.translatable("borderlink.bms.profile.recent"), dx + 8, ly, Palette.TEXT, false);
         ly += 11;
         for (BorderEvent e : detail.recent()) {

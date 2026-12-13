@@ -254,21 +254,29 @@ final class RegisterPane extends Pane {
         g.drawString(font, Fmt.clip(font, Component.literal(Fmt.orDash(e.playerName())), dw - 46), dx + 40, dy + 8, Palette.TEXT, false);
         g.drawString(font, Fmt.clip(font, Fmt.outcome(e.outcome()).copy().append(" · ").append(Fmt.clearance(e)), dw - 46), dx + 40, dy + 20, Fmt.colour(e.outcome()), false);
         int ly = dy + 38;
+        rowLimit = dy + dh - 11;
         ly = row(g, dx, ly, dw, "borderlink.bms.detail.time", Fmt.time(e.epochMillisUtc()));
         if (!e.reason().isEmpty()) ly = row(g, dx, ly, dw, "borderlink.bms.detail.reason", Fmt.reason(e));
         ly = row(g, dx, ly, dw, "borderlink.bms.detail.checkpoint", Component.literal(Fmt.orDash(e.checkpointName())));
         ly = row(g, dx, ly, dw, "borderlink.bms.detail.authority", Component.literal(Fmt.country(names, e.authorityCountryId())));
         ly = row(g, dx, ly, dw, "borderlink.bms.detail.journey", Component.literal(Fmt.country(names, e.fromCountryId()) + " → " + Fmt.country(names, e.toCountryId())));
         ly = row(g, dx, ly, dw, "borderlink.bms.detail.passport", Component.literal(Fmt.orDash(e.passportSerial()) + (e.passportCountryId().isEmpty() ? "" : " · " + Fmt.country(names, e.passportCountryId()))));
+        if (e.outcome() == io.github.alexpitcher.borderlink.core.border.Outcome.CLEARED && !e.basis().isEmpty()) ly = row(g, dx, ly, dw, "borderlink.bms.detail.basis", Fmt.basis(e.basis()));
+        if (e.policyRevision() > 0) ly = row(g, dx, ly, dw, "borderlink.bms.detail.policy", Component.translatable("borderlink.bms.detail.policy_rev", e.policyRevision()));
+        if (e.authorizationId() != null) ly = row(g, dx, ly, dw, "borderlink.bms.detail.authorization", Component.literal(e.authorizationId().toString().substring(0, 8)));
+        if (e.stayUntilMillis() > 0) ly = row(g, dx, ly, dw, "borderlink.bms.detail.stay_until", Fmt.time(e.stayUntilMillis()));
         if (!e.journeyId().isEmpty()) ly = row(g, dx, ly, dw, "borderlink.bms.detail.journey_id", Component.literal(e.journeyId()));
         ly = row(g, dx, ly, dw, "borderlink.bms.detail.event_id", Component.literal(e.id().toString().substring(0, 8)));
         if (e.txId() != null) ly = row(g, dx, ly, dw, "borderlink.bms.detail.tx_id", Component.literal(e.txId().toString().substring(0, 8)));
         if (e.equipmentId() != null) ly = row(g, dx, ly, dw, "borderlink.bms.detail.equipment", Component.literal(e.equipmentId().toString().substring(0, 8)));
-        if (e.legacy()) g.drawWordWrap(font, Component.translatable("borderlink.bms.detail.legacy"), dx + 6, ly + 2, dw - 12, Palette.WARN);
+        if (e.legacy() && ly <= rowLimit - 10) g.drawWordWrap(font, Component.translatable("borderlink.bms.detail.legacy"), dx + 6, ly + 2, dw - 12, Palette.WARN);
     }
+
+    private int rowLimit = Integer.MAX_VALUE;
 
     private int row(GuiGraphics g, int dx, int ly, int dw, String labelKey, Component value) {
         var font = s.font();
+        if (ly > rowLimit) return ly;   // a short window: never draw past the panel, the rest is in the CSV export
         int lw = Math.min(82, dw * 2 / 5);
         g.drawString(font, Fmt.clip(font, Component.translatable(labelKey), lw - 4), dx + 6, ly, Palette.TEXT_DIM, false);
         g.drawString(font, Fmt.clip(font, value, dw - lw - 12), dx + 6 + lw, ly, Palette.TEXT, false);
