@@ -1061,6 +1061,7 @@
   "borderlink.overhead.emergency": "Urgence",
   "borderlink.overhead.unlinked": "Non relié",
   "borderlink.overhead.ambiguous": "Non relié",
+  "borderlink.overhead.no_entry": "Interdit",
   "block.borderlink.floor_arrow": "Marquage au sol : flèche",
   "block.borderlink.floor_double_arrow": "Marquage au sol : double flèche",
   "block.borderlink.floor_chevrons": "Marquage au sol : chevrons",

@@ -384,7 +384,7 @@ public final class EquipmentShowcase {
     /** BL_SCENES=prefix keeps only the warm-up and the scenes whose name starts with it (a quick evidence run). */
     private static void filterScenes() {
         String only = System.getenv("BL_SCENES");
-        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim") || only.equals("bank") || only.equals("chamber") || only.equals("lux") || only.equals("doors")) return;   // those build their own scene lists
+        if (only == null || only.isEmpty() || only.equals("anim") || only.equals("bank") || only.equals("cat") || only.equals("chamber") || only.equals("doors") || only.equals("lux") || only.equals("noentry")) return;   // those build their own scene lists
         SCENES.removeIf(sc -> !sc.name().startsWith("e00_") && !sc.name().startsWith(only) && !sc.name().startsWith("o1_reset"));
     }
 
@@ -432,6 +432,19 @@ public final class EquipmentShowcase {
             sc("c4_fp_scanner", () -> {}, eye, tgt, 1000);
             sc("c5_tap", () -> tapLane(Minecraft.getInstance().getSingleplayerServer(), 2), eye, tgt, 400);
             for (int i = 6; i <= 24; i++) sc("c" + String.format("%02d", i) + "_scan", () -> {}, eye, tgt, 450);
+            return;
+        }
+        if ("noentry".equals(System.getenv("BL_SCENES"))) {
+            // an overhead display hung over the exit end of lane 0 but facing the other way (placed like the entrance one): it reads "no entry"; the entrance one keeps the lane's real state
+            sc("n0_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(70, 16)), p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
+            sc("n1_setup", () -> {
+                var srv = Minecraft.getInstance().getSingleplayerServer();
+                setupBank(srv, 0);
+                srv.overworld().setBlockAndUpdate(new BlockPos(LX + 3, Y + 4, 43), Blocks.CHECKPOINT_DISPLAY.get().defaultBlockState().setValue(BlockCheckpointDisplay.FACING, Direction.WEST));
+            }, p(19.0, -58.0, 43.5), p(13.5, -56.2, 43.5), 3000);
+            sc("n2_exit_side_5m", () -> {}, p(18.5, -58.38, 43.5), p(13.5, -56.2, 43.5), 1500);
+            sc("n3_exit_side_3m", () -> {}, p(16.5, -58.38, 43.5), p(13.5, -56.2, 43.5), 1500);
+            sc("n4_entrance_side_3m", () -> {}, p(7.5, -58.38, 43.5), p(11.5, -56.2, 43.5), 1500);
             return;
         }
         if ("bank".equals(System.getenv("BL_SCENES"))) {

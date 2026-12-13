@@ -23,7 +23,7 @@ public final class OverheadFace {
         return switch (s) {
             case AVAILABLE -> new Tile(0xFF108040, 0xFFFFFFFF);
             case IN_USE, FAULT -> new Tile(0xFFF2B01E, 0xFF1B1B1B);
-            case CLOSED, EMERGENCY -> new Tile(0xFFC82828, 0xFFFFFFFF);
+            case CLOSED, EMERGENCY, NO_ENTRY -> new Tile(0xFFC82828, 0xFFFFFFFF);
             case UNLINKED, AMBIGUOUS -> new Tile(0xFF55606B, 0xFFFFFFFF);
         };
     }

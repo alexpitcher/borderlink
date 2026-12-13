@@ -34,7 +34,7 @@ public final class OverheadLink {
         }
     }
 
-    public enum Kind { LINKED, UNLINKED, AMBIGUOUS }
+    public enum Kind { LINKED, UNLINKED, AMBIGUOUS, REAR }
 
     public record Result(Kind kind, String id, String reason) {
         public OverheadState state(OverheadState whenLinked) {
@@ -42,14 +42,16 @@ public final class OverheadLink {
                 case LINKED -> whenLinked;
                 case UNLINKED -> OverheadState.UNLINKED;
                 case AMBIGUOUS -> OverheadState.AMBIGUOUS;
+                case REAR -> OverheadState.NO_ENTRY;
             };
         }
     }
 
     /**
      * @param viewDx,viewDz the horizontal direction the display's screen faces; it must face the lane's approach, i.e. opposite to
-     *                      the direction of travel. A display facing any other way is {@link Kind#AMBIGUOUS}: it cannot be read by the
-     *                      people it is for, and guessing would show a green arrow to the wrong side.
+     *                      the direction of travel. A display whose screen faces the exit side (along the direction of travel) is {@link Kind#REAR}:
+     *                      it says "no entry" to anyone walking the lane backwards, whatever the lane's state. A display facing across the lane is
+     *                      {@link Kind#AMBIGUOUS}: it cannot be read by the people it is for, and guessing would show a green arrow to the wrong side.
      */
     public static Result resolve(int x, int y, int z, int viewDx, int viewDz, List<Candidate> candidates) {
         List<Candidate> hits = new ArrayList<>();
@@ -57,6 +59,7 @@ public final class OverheadLink {
         if (hits.isEmpty()) return new Result(Kind.UNLINKED, "", "no lane below");
         if (hits.size() > 1) return new Result(Kind.AMBIGUOUS, "", hits.size() + " lanes below");
         Candidate only = hits.get(0);
+        if (viewDx == only.dx && viewDz == only.dz) return new Result(Kind.REAR, only.id, "faces the exit side: no entry");
         if (viewDx != -only.dx || viewDz != -only.dz) return new Result(Kind.AMBIGUOUS, "", "faces the wrong way for this lane");
         return new Result(Kind.LINKED, only.id, "");
     }

@@ -1061,6 +1061,7 @@
   "borderlink.overhead.emergency": "Notfall",
   "borderlink.overhead.unlinked": "Kein Link",
   "borderlink.overhead.ambiguous": "Kein Link",
+  "borderlink.overhead.no_entry": "Verboten",
   "block.borderlink.floor_arrow": "Bodenmarkierung: Pfeil",
   "block.borderlink.floor_double_arrow": "Bodenmarkierung: Doppelpfeil",
   "block.borderlink.floor_chevrons": "Bodenmarkierung: Winkel",

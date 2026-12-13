@@ -97,7 +97,7 @@ public class CheckpointEquipmentGameTests {
         LaneRig lane = new LaneRig(h, Direction.SOUTH, 2, BOR_TO_AUR);
         BlockPos wrong = place(h, lane, displayPos(lane), Direction.NORTH); // screen faces away from the approach
         refresh(h, wrong);
-        if (display(h, wrong).state() != OverheadState.AMBIGUOUS) h.fail("wrong-way display must not bind, got " + display(h, wrong).state());
+        if (display(h, wrong).state() != OverheadState.NO_ENTRY) h.fail("a display facing the exit side says no entry, got " + display(h, wrong).state());
         // one block beside the lane: not above it, so unlinked rather than adopting the neighbour
         BlockPos beside = lane.rel(-1, -1).above(4);
         place(h, lane, beside, Direction.SOUTH);
