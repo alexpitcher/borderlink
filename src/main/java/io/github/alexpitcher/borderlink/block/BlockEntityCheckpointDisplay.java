@@ -50,6 +50,12 @@ public final class BlockEntityCheckpointDisplay extends BlockEntity {
     /** Installer-facing note for an unlinked/ambiguous display (server side only; not synchronised). */
     public String linkReason() { return linkReason; }
 
+    /** The panel is wider than its block (4 units each side): keep it rendered while only that part is on screen. */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(0.5, 0.1, 0.5);
+    }
+
     public static void serverTick(Level level, BlockPos pos, BlockState bs, BlockEntityCheckpointDisplay be) {
         if (level.getGameTime() % REFRESH_TICKS != Math.floorMod(pos.asLong(), REFRESH_TICKS)) return; // spread displays over the ticks
         be.refresh(level, pos, bs.getValue(BlockCheckpointDisplay.FACING));

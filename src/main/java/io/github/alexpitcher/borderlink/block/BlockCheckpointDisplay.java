@@ -34,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
 public final class BlockCheckpointDisplay extends BaseEntityBlock {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-    private static final VoxelShape SHAPE = Block.box(0, 8, 7.2, 16, 16, 9.15);
+    private static final VoxelShape SHAPE = Block.box(0, 5.4, 7.2, 16, 16, 9.15);
 
     public BlockCheckpointDisplay(Properties properties) {
         super(properties);
@@ -55,9 +55,9 @@ public final class BlockCheckpointDisplay extends BaseEntityBlock {
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         // The outline is rotated with the facing (the shape is authored for NORTH).
         return switch (state.getValue(FACING)) {
-            case SOUTH -> Block.box(0, 8, 6.85, 16, 16, 8.8);
-            case EAST -> Block.box(6.85, 8, 0, 8.8, 16, 16);
-            case WEST -> Block.box(7.2, 8, 0, 9.15, 16, 16);
+            case SOUTH -> Block.box(0, 5.4, 6.85, 16, 16, 8.8);
+            case EAST -> Block.box(6.85, 5.4, 0, 8.8, 16, 16);
+            case WEST -> Block.box(7.2, 5.4, 0, 9.15, 16, 16);
             default -> SHAPE;
         };
     }

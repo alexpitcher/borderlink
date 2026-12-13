@@ -74,8 +74,8 @@ public final class RenderPassportKiosk implements BlockEntityRenderer<BlockEntit
 
         String header = look != null ? look.name() : TerminalText.INSTANCE.translate(langs.get(0), "borderlink.display.kiosk_title", List.of());
         // the whole name, shrunk to fit beside the flag; only a name too long even at half size is cut
-        float hs = Math.max(0.5F, Math.min(0.9F, headerTextW / Math.max(1, font.width(header))));
-        draw(pose, buffers, font.plainSubstrByWidth(header, (int) (headerTextW / hs)), 3, 1.7F + (0.9F - hs) * 4F, hs, 0xFFE6EEF2);
+        float hs = Math.max(0.5F, Math.min(0.9F, headerTextW / Math.max(1, font.width(DisplayPlane.seq(header)))));
+        draw(pose, buffers, DisplayPlane.fit(font, header, (int) (headerTextW / hs)), 3, 1.7F + (0.9F - hs) * 4F, hs, 0xFFE6EEF2);
 
         // instruction, one block per language, first language emphasised, shrunk uniformly until it all fits
         String key = look != null ? "borderlink.display.kiosk_ready" : "borderlink.display.kiosk_unassigned";
@@ -92,7 +92,7 @@ public final class RenderPassportKiosk implements BlockEntityRenderer<BlockEntit
             float total = 0;
             for (int i = 0; i < texts.size(); i++) {
                 float f = scale * (i == 0 ? 1F : 0.82F);
-                for (FormattedCharSequence q : font.split(Component.literal(texts.get(i)), Math.max(8, (int) (width / f)))) {
+                for (FormattedCharSequence q : font.split(DisplayPlane.signage(texts.get(i)), Math.max(8, (int) (width / f)))) {
                     if (n < sc.length) { sc[n++] = f * (i == 0 ? 1 : -1); l.add(q); total += 9 * f; }
                 }
                 total += 3 * scale;
@@ -113,7 +113,7 @@ public final class RenderPassportKiosk implements BlockEntityRenderer<BlockEntit
     }
 
     private void draw(PoseStack pose, MultiBufferSource buffers, String text, float x, float y, float scale, int color) {
-        draw(pose, buffers, FormattedCharSequence.forward(text, Style.EMPTY), x, y, scale, color);
+        draw(pose, buffers, DisplayPlane.seq(text), x, y, scale, color);
     }
 
     private void draw(PoseStack pose, MultiBufferSource buffers, FormattedCharSequence seq, float x, float y, float scale, int color) {

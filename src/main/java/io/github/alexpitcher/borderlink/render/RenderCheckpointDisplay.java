@@ -73,29 +73,29 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
         // flat dark panel; the status colour is carried by the symbol and a short accent bar, never by a wash over the whole face
         VertexConsumer px = buffers.getBuffer(RenderType.text(RenderGateReader.PIXEL));
         DisplayPlane.rect(px, m, 0, 0, W, H, 0.0F, 0xFF080B0F, light0);
-        DisplayPlane.rect(px, m, 0, 0, 2.2F, H, 0.1F, 0xFF000000 | rgb, light0);
+        DisplayPlane.rect(px, m, 0, 0, 3F, H, 0.1F, 0xFF000000 | rgb, light0);
 
         // symbol block (left): bold geometric status symbols (arrow, cross, hourglass, warning, slash), never colour alone
-        float size = 27, ix = 9, iy = (H - size) / 2F;
+        float size = H * 0.56F, ix = H * 0.2F, iy = (H - size) / 2F;
         symbol(px, m, state, ix, iy, size, 0xFF000000 | rgb, light0);
 
         // words: the lane's first language large, a second one small beneath it; further languages take turns on the second line
         String key = "borderlink.overhead." + state.name().toLowerCase(java.util.Locale.ROOT);
-        float tx = ix + size + 8, tw = W - tx - 5;
+        float tx = ix + size + H * 0.17F, tw = W - tx - H * 0.14F;
         // one large word at a time: the lane's languages take their turn in the configured order (a row of dots shows which)
         int n = Math.max(1, langs.size());
         int cur = n == 1 ? 0 : (int) ((System.currentTimeMillis() / 3500L) % n);
         String shown = word(langs.get(cur), key);
-        float sc1 = Math.min(21F / CAP, tw / Math.max(1F, width(shown)));
-        drawText(pose, buffers, shown, tx, (H - sc1 * LINE) / 2F - (n > 1 ? 2.5F : 0F), sc1, 0xFFFFFFFF);
+        float sc1 = Math.min(H * 0.46F / CAP, tw / Math.max(1F, width(shown)));
+        drawText(pose, buffers, shown, tx, (H - sc1 * LINE) / 2F - (n > 1 ? H * 0.06F : 0F), sc1, 0xFFFFFFFF);
         if (n > 1) for (int i = 0; i < Math.min(n, 4); i++) {
-            DisplayPlane.rect(px, m, tx + i * 6F, H - 7F, tx + i * 6F + 3.5F, H - 4.5F, 0.4F, i == cur ? 0xFFE6EDF2 : 0xFF3A4650, light0);
+            DisplayPlane.rect(px, m, tx + i * 8F, H - 11F, tx + i * 8F + 5F, H - 7.5F, 0.4F, i == cur ? 0xFFE6EDF2 : 0xFF3A4650, light0);
         }
 
         // national branding is deliberately small and last: a flag chip and a hairline in the national colour
         if (look != null) {
-            DisplayPlane.flag(px, m, look.flag(), W - 16F, H - 10.5F, 10F, 6.7F, 0.35F, light0);
-            DisplayPlane.rect(px, m, 2.2F, H - 1F, W, H, 0.3F, 0xFF000000 | look.colour(), light0);
+            DisplayPlane.flag(px, m, look.flag(), W - 22F, H - 14.5F, 15F, 10F, 0.35F, light0);
+            DisplayPlane.rect(px, m, 3F, H - 1.5F, W, H, 0.3F, 0xFF000000 | look.colour(), light0);
         }
         pose.popPose();
     }

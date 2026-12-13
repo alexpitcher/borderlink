@@ -4,7 +4,7 @@ from .model import Model
 from .sheet import Sheet, screw
 
 # Screen geometry shared with the renderer (client/OverheadGeometry.java; checked by AssetValidationTest)
-GLASS = {"x0": 0.6, "x1": 15.4, "y0": 8.7, "y1": 14.5, "z": 9.05}
+GLASS = {"x0": -3.4, "x1": 19.4, "y0": 6.1, "y1": 14.5, "z": 9.05}   # 22.8 x 8.4 (2.7:1): 1.5x the earlier width, extends 4 units beyond the block on both sides
 
 
 def paint(seed=61):
@@ -41,17 +41,17 @@ def model():
     m.options["note"] = "Overhead checkpoint display; the display content is drawn by RenderCheckpointDisplay onto head/glass."
     # slim landscape flat-panel sign: a shallow graphite shell (screen on the SOUTH face, like the reader), a narrow bezel and two
     # discreet ceiling brackets. Visible face 14.8 x 5.8 (about 2.6:1), housing 2 deep.
-    m.box("head/shell", (0.0, 8.2, 7.2), (16.0, 15.0, 9.0), "graphite", {"up": "graphite"})
+    m.box("head/shell", (-4.0, 5.6, 7.2), (20.0, 15.0, 9.0), "graphite", {"up": "graphite"})
     g = GLASS
     m.box("head/glass", (g["x0"], g["y0"], 8.95), (g["x1"], g["y1"], g["z"]), "glass",
           {"south": "glass", "north": None, "east": None, "west": None, "up": None, "down": None})
-    m.box("head/bezel_bottom", (0.0, 8.2, 9.0), (16.0, 8.7, 9.15), "graphite")
-    m.box("head/bezel_top", (0.0, 14.5, 9.0), (16.0, 15.0, 9.15), "graphite")
-    m.box("head/bezel_left", (0.0, 8.7, 9.0), (0.6, 14.5, 9.15), "graphite")
-    m.box("head/bezel_right", (15.4, 8.7, 9.0), (16.0, 14.5, 9.15), "graphite")
-    m.box("head/underlip", (0.4, 8.0, 7.4), (15.6, 8.2, 8.8), "steel")      # brushed underside strip: the only metal accent
-    m.box("hang/bracket_l", (2.6, 15.0, 7.6), (4.6, 16.0, 8.6), "steel")
-    m.box("hang/bracket_r", (11.4, 15.0, 7.6), (13.4, 16.0, 8.6), "steel")
+    m.box("head/bezel_bottom", (-4.0, 5.6, 9.0), (20.0, 6.1, 9.15), "graphite")
+    m.box("head/bezel_top", (-4.0, 14.5, 9.0), (20.0, 15.0, 9.15), "graphite")
+    m.box("head/bezel_left", (-4.0, 6.1, 9.0), (-3.4, 14.5, 9.15), "graphite")
+    m.box("head/bezel_right", (19.4, 6.1, 9.0), (20.0, 14.5, 9.15), "graphite")
+    m.box("head/underlip", (-3.6, 5.4, 7.4), (19.6, 5.6, 8.8), "steel")
+    m.box("hang/bracket_l", (1.6, 15.0, 7.6), (3.6, 16.0, 8.6), "steel")
+    m.box("hang/bracket_r", (12.4, 15.0, 7.6), (14.4, 16.0, 8.6), "steel")
     gui = {"rotation": [20, 205, 0], "translation": [0, -1, 0], "scale": [0.7, 0.7, 0.7]}
     m.options["outputs"] = {
         "checkpoint_display": {"include": ["hang/*", "head/*"],

@@ -66,3 +66,9 @@ Wide-lane (accessible) variant without central piers, queue rails/signage (#9), 
 
 ### Overhead sign, design pass 2
 `checkpoint_display` is a slim landscape flat panel: housing x0–16, y8.2–15, z7.2–9 (authored FACING=NORTH, screen on the south face), glass x0.6–15.4, y8.7–14.5, z9.05 (≈2.6:1; `OverheadGeometry` mirrors it and `AssetValidationTest` checks it), two small ceiling brackets above y15. `RenderCheckpointDisplay` draws a flat dark face, a bold geometric status symbol (arrow / cross / hourglass / warning triangle / diamond / broken dash; never colour alone) and one large upper-case word in the bundled Barlow SemiBold (`font/signage.json`); with several lane languages they take turns in configured order (dot row shows which). National branding is a small flag chip and a hairline only. Public words are short (≤10 characters, tested).
+
+### Final design pass
+- **Overhead sign** is 24 × 9.4 units wide (glass x−3.4–19.4, y6.1–14.5, z9.05, 2.7:1): it extends 4 units past its own block on each side, so signs on neighbouring columns must be at least 2 blocks apart (the block entity widens its render bounds; the selection box stays inside the block). Linking and public state are unchanged.
+- **Reader**: slim brushed-steel column with one dark front panel, a flush dark scan slab with the pad level with its surface, and a thin tablet-like head on a short stem (glass rectangle, tilt and pivot unchanged). **Kiosk**: same family, document slot and printer flush in the front face. Hit boxes and interaction targets are unchanged apart from tighter outlines.
+- **Reader/kiosk/overhead text** uses the bundled signage typeface (`font/signage.json`, Barlow SemiBold) for all localized strings.
+- **Flags**: cloth is a 20×8 (staff) / 12×8 (wall) grid with travelling waves, a gravity sag and per-quad shading from the fold slope; the flagstaff is nearly two blocks tall.

@@ -232,6 +232,33 @@ public final class EquipmentShowcase {
         };
     }
 
+    /** Real states on the neighbouring lanes: emergency (a powered neighbour, as a redstone alarm would do) on the compact lane. A technical FAULT cannot be produced from the showcase (it needs a broken controller), so fault is only shown as a labelled forced presentation.  */
+    private static void setupStates(MinecraftServer s) {
+        ServerLevel level = s.overworld();
+        level.setBlockAndUpdate(new BlockPos(LX, Y - 1, COMPACT_Z + 1), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(new BlockPos(8, Y, COMPACT_Z + 2), Blocks.PASSPORT_KIOSK.get().defaultBlockState().setValue(io.github.alexpitcher.borderlink.block.BlockPassportKiosk.FACING, Direction.EAST));
+    }
+
+    /** The player has no passport: a real refusal at the wide lane. */
+    private static void tapWideWithoutPassport() {
+        MinecraftServer s = Minecraft.getInstance().getSingleplayerServer();
+        s.getPlayerList().getPlayers().get(0).getInventory().clearContent();
+        tapWide(s);
+    }
+
+    private static Runnable kioskLook() {
+        return () -> {
+            Country c = COUNTRIES.get("france");
+            if (c == null) return;
+            var level = Minecraft.getInstance().level;
+            if (level.getBlockEntity(new BlockPos(8, Y, COMPACT_Z + 2)) instanceof io.github.alexpitcher.borderlink.block.BlockEntityPassportKiosk k) {
+                var tag = new net.minecraft.nbt.CompoundTag();
+                tag.put("look", LookNbt.write(Look.of(c)));
+                k.handleUpdateTag(tag);
+            }
+        };
+    }
+
     /** Real administrator closure through the same BMS ledger the dashboard uses. */
     private static void setOps(net.minecraft.world.level.block.entity.BlockEntity unused, boolean closed) {
         MinecraftServer s = Minecraft.getInstance().getSingleplayerServer();
@@ -254,7 +281,7 @@ public final class EquipmentShowcase {
         for (int d : new int[]{3, 6, 10}) sc("r2_closed_" + d + "m", d == 3 ? () -> setOps(null, true) : () -> {}, p(10.5 - d, ey, wz), p(11.5, d == 3 ? -57.7 : -58.2, wz), 1300);
         sc("r2_closed_screen_close", () -> {}, p(8.8, ey, wz + 0.5), p(11.0, -57.0, wz), 1000);
         for (int d : new int[]{3, 6, 10}) sc("r3_open_again_" + d + "m", d == 3 ? () -> setOps(null, false) : () -> {}, p(10.5 - d, ey, wz), p(11.5, d == 3 ? -57.7 : -58.2, wz), 1300);
-        for (int d : new int[]{3, 6, 10}) sc("r4_refusal_in_use_" + d + "m", d == 3 ? () -> tapWide(net.minecraft.client.Minecraft.getInstance().getSingleplayerServer()) : () -> {}, p(10.5 - d, ey, wz), p(11.5, d == 3 ? -57.7 : -58.2, wz), 1500);
+        for (int d : new int[]{3, 6, 10}) sc("r4_refused_no_passport_" + d + "m", d == 3 ? () -> tapWideWithoutPassport() : () -> {}, p(10.5 - d, ey, wz), p(11.5, d == 3 ? -57.7 : -58.2, wz), 1500);
         sc("e01_station_overview", () -> {}, p(1.5, -55.5, wz + 8), p(11, -59.2, wz - 4), 1500);
         sc("e02_wide_gate_player_scale_front", () -> {}, p(6.5, -58.4, wz), p(10.5, -59.0, wz), 1200);
         sc("e03_wide_gate_oblique", () -> {}, p(7.5, -57.8, wz + 4.5), p(10.5, -59.0, wz), 1200);
@@ -285,6 +312,19 @@ public final class EquipmentShowcase {
         sc("e60_flags_freestanding_row", () -> {}, p(19.5, -57.6, 38), p(23, -58.4, 46), 1500);
         sc("e61_flag_fr", () -> {}, p(23.0, -58.3, 36.2), p(23.5, -58.6, 40), 1200);
         sc("e62_flag_wall_row", () -> {}, p(24.5, -58.0, 46), p(29.5, -58.0, 49), 1500);
+        // neighbouring lanes at eye height, real states: compact = emergency (powered), wide = idle/refusal
+        double mz = COMPACT_Z - 0.5;
+        for (int d : new int[]{3, 6, 10}) sc("n1_three_lanes_" + d + "m", d == 3 ? () -> setupStates(Minecraft.getInstance().getSingleplayerServer()) : () -> {}, p(10.5 - d, ey, mz), p(11.5, -58.0, mz), d == 3 ? 3500 : 1500);
+        sc("n2_three_lanes_6m_next_language", () -> {}, p(4.5, ey, mz), p(11.5, -58.0, mz), 3700);
+        scc("n3_kiosk_close", kioskLook(), p(5.4, -58.5, COMPACT_Z + 2.5), p(8.5, -58.9, COMPACT_Z + 2.5), 1500);
+        sc("n4_reader_front_close", () -> {}, p(8.4, -58.5, 31.5), p(10.5, -58.7, 31.5), 1200);
+        sc("n5_emergency_sign_close", () -> {}, p(8.6, -58.6, mz), p(11.5, -57.2, mz), 1200);
+        scc("n6_FORCED_fault_sign_close", overhead("FAULT"), p(8.6, -58.6, wz), p(11.5, -57.2, wz), 1200);
+        scc("n7_FORCED_unlinked_sign_close", overhead("UNLINKED"), p(8.6, -58.6, wz), p(11.5, -57.2, wz), 1200);
+        // multilingual overhead sign: a country look is FORCED onto the client display (presentation only), then the next language in its configured order
+        scc("n8_FORCED_multilang_luxembourg_a", brand("luxembourg"), p(4.5, ey, wz), p(11.5, -58.0, wz), 1500);
+        sc("n8_FORCED_multilang_luxembourg_b", () -> {}, p(4.5, ey, wz), p(11.5, -58.0, wz), 3700);
+        sc("n8_FORCED_multilang_luxembourg_c", () -> {}, p(4.5, ey, wz), p(11.5, -58.0, wz), 3700);
         sc("e70_night_overview", () -> BorderLinkConfig.overrideTimingsForTests(timings(2400, 10)), p(1.5, -55.5, wz + 8), p(11, -59.2, wz - 4), 2500);
     }
 

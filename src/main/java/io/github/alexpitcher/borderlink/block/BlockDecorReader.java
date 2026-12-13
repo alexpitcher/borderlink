@@ -29,7 +29,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class BlockDecorReader extends Block {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(2, 0, 3, 14, 15, 14.7), Block.box(1, 15, 2, 15, 24, 10.5));
+    private static final VoxelShape SHAPE = Shapes.or(Block.box(3, 0, 3, 13, 15, 14.7), Block.box(1.5, 15, 5, 14.5, 24, 10.2));
 
     public BlockDecorReader(Properties properties) {
         super(properties);

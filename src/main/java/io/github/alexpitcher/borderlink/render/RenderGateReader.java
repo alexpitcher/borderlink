@@ -110,8 +110,8 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
             rect(px, m, 0, H - 1.6F, W, H, 0.3F, 0xFF000000 | look.colour(), LightTexture.FULL_BRIGHT);        // national colour edge
             headerW = W - 6 - fw - 2;
         }
-        float hs = Math.max(0.5F, Math.min(0.75F, headerW / Math.max(1, font.width(header))));       // whole route name if it fits at >= half size
-        drawFitted(pose, buffers, font.plainSubstrByWidth(header, (int) (headerW / hs)), 3, 1.6F + (0.75F - hs) * 4F, headerW, hs, 0xFFC8D2D8, 1.0F);
+        float hs = Math.max(0.5F, Math.min(0.75F, headerW / Math.max(1, font.width(DisplayPlane.seq(header)))));       // whole route name if it fits at >= half size
+        drawFitted(pose, buffers, DisplayPlane.fit(font, header, (int) (headerW / hs)), 3, 1.6F + (0.75F - hs) * 4F, headerW, hs, 0xFFC8D2D8, 1.0F);
 
         // body text
         float tx = 3 + iconSize + 4, tw = W - tx - 3, ty = 13.5F, th = H - ty - 2;
@@ -195,7 +195,7 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
             float sc = scale * (b == 0 ? 1F : 0.82F);
             for (String para : blocks.get(b)) {
                 for (String word : para.split(" ")) {
-                    if (font.width(word) * sc > width) return false;
+                    if (font.width(DisplayPlane.seq(word)) * sc > width) return false;
                 }
             }
         }
@@ -213,7 +213,7 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
             List<String> paras = blocks.get(b);
             for (int p = 0; p < paras.size(); p++) {
                 int c = (p == 0 && paras.size() > 1) ? (b == 0 ? 0xFFFF8E86 : 0xFFC9908A) : color;
-                for (FormattedCharSequence seq : font.split(Component.literal(paras.get(p)), Math.max(8, (int) (width / sc)))) {
+                for (FormattedCharSequence seq : font.split(DisplayPlane.signage(paras.get(p)), Math.max(8, (int) (width / sc)))) {
                     out.add(new Line(seq, sc, c, gap));
                     gap = 0;
                 }
@@ -229,7 +229,7 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
     }
 
     private void drawFitted(PoseStack pose, MultiBufferSource buffers, String text, float x, float y, float maxW, float scale, int color, float z) {
-        drawFitted(pose, buffers, FormattedCharSequence.forward(text, net.minecraft.network.chat.Style.EMPTY), x, y, maxW, scale, color, z);
+        drawFitted(pose, buffers, DisplayPlane.seq(text), x, y, maxW, scale, color, z);
     }
 
     private void drawFitted(PoseStack pose, MultiBufferSource buffers, FormattedCharSequence seq, float x, float y, float maxW, float scale, int color, float z) {

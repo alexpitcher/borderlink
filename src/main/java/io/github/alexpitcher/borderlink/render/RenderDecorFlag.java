@@ -66,40 +66,55 @@ public final class RenderDecorFlag implements BlockEntityRenderer<BlockEntityDec
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(texture(flag)));
-        double time = (Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0) + partialTick;
-        int slices = wall ? 10 : 16;
-        for (int i = 0; i < slices; i++) {
-            float a = (float) i / slices, b = (float) (i + 1) / slices;
-            float za = wall ? pleat(a, time, z) : wave(a, time, z), zb = wall ? pleat(b, time, z) : wave(b, time, z);
-            // cloth shading from the fold slope, so the surface reads as fabric rather than a plank
-            int sh = Math.round(255 * Math.max(0.74F, Math.min(1F, 1F - (zb - za) * 0.9F)));
-            float xa = x0 + (x1 - x0) * a, xb = x0 + (x1 - x0) * b;
-            // front (read from the south, +z): hoist on the left. The two faces sit 0.06 px apart so they never z-fight.
-            za += 0.03F; zb += 0.03F;
-            vert(vc, m, n, xa, y1, za, a, 0, light, overlay, 0, 0, 1, sh);
-            vert(vc, m, n, xa, y0, za, a, 1, light, overlay, 0, 0, 1, sh);
-            vert(vc, m, n, xb, y0, zb, b, 1, light, overlay, 0, 0, 1, sh);
-            vert(vc, m, n, xb, y1, zb, b, 0, light, overlay, 0, 0, 1, sh);
-            // back: the mirror image, as on real cloth (a wall flag has its back against the wall)
-            if (!wall) {
-                za -= 0.06F; zb -= 0.06F;
-                vert(vc, m, n, xb, y1, zb, 1 - b, 0, light, overlay, 0, 0, -1, sh);
-                vert(vc, m, n, xb, y0, zb, 1 - b, 1, light, overlay, 0, 0, -1, sh);
-                vert(vc, m, n, xa, y0, za, 1 - a, 1, light, overlay, 0, 0, -1, sh);
-                vert(vc, m, n, xa, y1, za, 1 - a, 0, light, overlay, 0, 0, -1, sh);
+        double time = (Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0) + partialTick + Math.floorMod(be.getBlockPos().hashCode(), 97) * 0.7;
+        // The cloth is a small grid whose depth follows a drape: a flag on a staff streams from the hoist with travelling waves that grow
+        // towards the fly and a slight sag; a wall flag hangs from its rod in soft vertical pleats that deepen towards the hem.
+        // Each quad is shaded from its own slope, so the folds read as folds in any light.
+        int cols = wall ? 12 : 20, rows = wall ? 8 : 8;
+        for (int i = 0; i < cols; i++) {
+            for (int j = 0; j < rows; j++) {
+                float ua = (float) i / cols, ub = (float) (i + 1) / cols, va = (float) j / rows, vb = (float) (j + 1) / rows;
+                float[] p00 = cloth(wall, ua, va, x0, x1, y0, y1, z, time), p10 = cloth(wall, ub, va, x0, x1, y0, y1, z, time);
+                float[] p11 = cloth(wall, ub, vb, x0, x1, y0, y1, z, time), p01 = cloth(wall, ua, vb, x0, x1, y0, y1, z, time);
+                // normal from the two diagonals (+z faces the viewer)
+                float ax = p11[0] - p00[0], ay = p11[1] - p00[1], az = p11[2] - p00[2], bx = p01[0] - p10[0], by = p01[1] - p10[1], bz = p01[2] - p10[2];
+                float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+                float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+                if (len > 0) { nx /= len; ny /= len; nz /= len; }
+                if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+                float lit = Math.max(0F, nx * 0.35F + ny * -0.45F + nz * 0.82F);          // key light from upper right, in front
+                int sh = Math.round(255 * Math.max(0.62F, Math.min(1F, 0.55F + 0.5F * lit)));
+                // front, hoist on the left; the back sits 0.06 px behind so the faces never z-fight
+                vert(vc, m, n, p00[0], p00[1], p00[2] + 0.03F, ua, va, light, overlay, 0, 0, 1, sh);
+                vert(vc, m, n, p01[0], p01[1], p01[2] + 0.03F, ua, vb, light, overlay, 0, 0, 1, sh);
+                vert(vc, m, n, p11[0], p11[1], p11[2] + 0.03F, ub, vb, light, overlay, 0, 0, 1, sh);
+                vert(vc, m, n, p10[0], p10[1], p10[2] + 0.03F, ub, va, light, overlay, 0, 0, 1, sh);
+                if (!wall) {   // a wall flag has its back against the wall
+                    vert(vc, m, n, p10[0], p10[1], p10[2] - 0.03F, 1 - ub, va, light, overlay, 0, 0, -1, sh);
+                    vert(vc, m, n, p11[0], p11[1], p11[2] - 0.03F, 1 - ub, vb, light, overlay, 0, 0, -1, sh);
+                    vert(vc, m, n, p01[0], p01[1], p01[2] - 0.03F, 1 - ua, vb, light, overlay, 0, 0, -1, sh);
+                    vert(vc, m, n, p00[0], p00[1], p00[2] - 0.03F, 1 - ua, va, light, overlay, 0, 0, -1, sh);
+                }
             }
         }
         pose.popPose();
     }
 
-    /** Ripple that grows from the hoist (u=0, fixed) to the fly. */
-    private static float wave(float u, double time, float z) {
-        return z + (float) (Math.sin(time * 0.18 - u * 6.0) * 0.55 * u + Math.sin(time * 0.11 - u * 3.1) * 0.25 * u);
-    }
-
-    /** A wall flag hangs from its rod in two soft pleats that sway very slightly. */
-    private static float pleat(float u, double time, float z) {
-        return z + (float) (Math.sin(u * Math.PI * 4 + time * 0.03) * 0.42);
+    /** Position of the cloth point (u along the fly from the hoist/left, v down from the top edge) in model units. */
+    private static float[] cloth(boolean wall, float u, float v, float x0, float x1, float y0, float y1, float z, double time) {
+        float x = x0 + (x1 - x0) * u, y = y1 - (y1 - y0) * v, dz;
+        if (wall) {
+            // pleats: two soft folds across the width, amplitude growing from the rod down to the hem, a trace of sway; the hem lifts a touch at the folds
+            float amp = 0.55F + 0.7F * v;
+            dz = (float) (Math.sin(u * Math.PI * 4 + v * 0.9 + time * 0.025) * amp);
+            y += (float) (Math.sin(u * Math.PI * 4 + time * 0.025) * 0.18 * v);
+        } else {
+            // streaming flag: waves travel from the hoist, growing with distance, with a gentle gravity sag of the fly end
+            float g = u * u;
+            dz = (float) ((Math.sin(time * 0.16 - u * 7.0 + v * 1.2) * 0.9 + Math.sin(time * 0.1 - u * 3.3 - v * 0.6) * 0.45) * (0.1 + g) * 1.7);
+            y -= g * 1.8F * (0.4F + v * 0.6F);
+        }
+        return new float[]{x, y, z + dz};
     }
 
     private static void vert(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float z, float u, float v, int light, int overlay, float nx, float ny, float nz, int sh) {
