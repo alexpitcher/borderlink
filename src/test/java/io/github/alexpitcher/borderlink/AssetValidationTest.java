@@ -149,8 +149,8 @@ class AssetValidationTest {
     @Test
     void screenIconsAndPixelExist() throws Exception {
         var icons = ImageIO.read(new java.io.ByteArrayInputStream(bytes("textures/screen/icons.png")));
-        assertEquals(256, icons.getWidth());
-        assertEquals(256, icons.getHeight());
+        assertEquals(512, icons.getWidth());
+        assertEquals(512, icons.getHeight());
         assertNotNull(ImageIO.read(new java.io.ByteArrayInputStream(bytes("textures/screen/pixel.png"))));
     }
 
