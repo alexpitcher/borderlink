@@ -84,7 +84,31 @@ final class LaneRig {
      * blocks (gravel) in a lane's chamber cell, which puts the lane out of service ("obstructed") and fails an unrelated
      * test. Enforce the precondition explicitly instead of trusting the world, and say so in the log if it ever matters.
      */
+    // ---- diagnostics for the CI-only "gravel in the chamber cell" failures: say when it appears and what is moving around
+    private static final java.util.List<Object[]> WATCHED = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final java.util.Set<BlockPos> REPORTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static boolean watcherInstalled;
+
+    private static synchronized void watch(GameTestHelper h) {
+        WATCHED.add(new Object[]{h.getLevel(), h.absolutePos(new BlockPos(CX - 1, Y, CZ)), h.getLevel().getGameTime()});
+        if (watcherInstalled) return;
+        watcherInstalled = true;
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ServerTickEvent ev) -> {
+            if (ev.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+            for (Object[] w : WATCHED) {
+                var level = (net.minecraft.server.level.ServerLevel) w[0];
+                BlockPos cell = (BlockPos) w[1];
+                if (!level.getBlockState(cell).is(net.minecraft.world.level.block.Blocks.GRAVEL) || !REPORTED.add(cell)) continue;
+                var box = new net.minecraft.world.phys.AABB(cell).inflate(200);
+                var falling = level.getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class, box);
+                io.github.alexpitcher.borderlink.Init.LOGGER.warn("[GameTest-diag] gravel appeared in chamber cell {} at game time {} (rig built at {}); falling blocks in range: {}",
+                        cell.toShortString(), level.getGameTime(), w[2], falling.stream().map(f -> f.blockPosition().toShortString() + "/age" + f.time).toList());
+            }
+        });
+    }
+
     static void clearTestVolume(GameTestHelper h) {
+        watch(h);
         java.util.Map<String, Integer> removed = new java.util.TreeMap<>();
         for (int x = 0; x <= 10; x++) for (int z = 0; z <= 10; z++) for (int y = Y; y <= Y + 5; y++) {
             BlockPos p = new BlockPos(x, y, z);
