@@ -66,7 +66,7 @@ class AssetValidationTest {
         }
         // gate_door: 4 facings x 4 phases; reader: 4 facings x 2 sides x 3 widths; kiosk: 4 facings
         assertEquals(16, json("blockstates/gate_door.json").getAsJsonObject("variants").size());
-        assertEquals(48, json("blockstates/gate_reader.json").getAsJsonObject("variants").size());
+        assertEquals(96, json("blockstates/gate_reader.json").getAsJsonObject("variants").size());
         assertEquals(4, json("blockstates/passport_kiosk.json").getAsJsonObject("variants").size());
     }
 

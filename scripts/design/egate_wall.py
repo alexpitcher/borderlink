@@ -22,6 +22,18 @@ def main():
             v = {"model": "borderlink:block/egate_wall_scan_" + ("east" if left == "true" else "west")}
             if y: v["y"] = y
             variants[f"facing={facing},left={left},part=scan"] = v
+    # shared dividers: one column serving two lanes (see ItemEGateAssembly); entry/mid are symmetric and authored in the wall frame, the scanner divider in the reader frame
+    for facing, y in rot.items():
+        for left in ("true", "false"):
+            for part, mdl in (("div_entry", "egate_wall_div_entry"), ("div_mid", "egate_wall_div_mid")):
+                v = {"model": "borderlink:block/" + mdl}
+                if y: v["y"] = y
+                variants[f"facing={facing},left={left},part={part}"] = v
+    for facing, y in rot_n.items():
+        for left in ("true", "false"):
+            v = {"model": "borderlink:block/egate_wall_div_scan"}
+            if y: v["y"] = y
+            variants[f"facing={facing},left={left},part=div_scan"] = v
     with open(os.path.join(RES, "blockstates", "egate_wall.json"), "w") as f: json.dump({"variants": variants}, f, indent=2); f.write("\n")
 
 
