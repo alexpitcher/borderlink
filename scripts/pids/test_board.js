@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+// Logic and layout tests for resourcepacks/borderlink-pids, run against a mock of JCM's script API (Text/Rect/TextUtil/pids).
+// This proves the script's data handling and that every draw call stays inside the board; it is NOT an in-game test.
+// Usage: node scripts/pids/test_board.js [--dump out.json]
+const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
+const PACK = path.join(__dirname, "..", "..", "resourcepacks", "borderlink-pids", "assets", "borderlink_pids");
+const THEMES = fs.readdirSync(path.join(PACK, "scripts", "themes")).filter(f => f.endsWith(".js"));
+
+function sandbox(calls) {
+  const mk = (kind) => ({ create() { const o = { kind, _: { x: 0, y: 0, w: 0, h: 0, scale: 1, align: "l", colour: 0 } };
+    o.text = s => (o._.text = s, o); o.scale = k => (o._.scale = k, o); o.size = (w, h) => (o._.w = w, o._.h = h, o); o.pos = (x, y) => (o._.x = x, o._.y = y, o);
+    o.color = c => (o._.colour = c, o); for (const n of ["stretchXY", "fontMC", "bold"]) o[n] = () => o;
+    o.rightAlign = () => (o._.align = "r", o); o.centerAlign = () => (o._.align = "c", o);
+    o.draw = () => { calls.push({ kind, ...o._ }); }; return o; } });
+  const ctx = { Text: mk("text"), Rect: mk("rect"), TextUtil: { cycleString: s => String(s).split("|")[0] }, Resources: { id: s => s }, Date,
+    include: id => vm.runInContext(fs.readFileSync(path.join(PACK, id.replace("borderlink_pids:", "")), "utf8"), ctx), console };
+  return vm.createContext(ctx);
+}
+const w = (o) => ({ destination: () => o.dest, arrivalTime: () => o.arr, departureTime: () => o.dep, deviation: () => o.dev, realtime: () => o.rt,
+  terminating: () => !!o.term, departed: () => false, routeName: () => o.rn || "", routeNumber: () => o.num || "", routeColor: () => o.col || 0x1E88E5, platformName: () => o.pl });
+const NOW = Date.UTC(2026, 0, 1, 14, 30, 0), MIN = 60000;
+const mkPids = (W, H, entries) => ({ width: W, height: H, arrivals: () => ({ length: () => entries.length, get: i => w(entries[i]) }) });
+const E = (dest, depMin, devMin, rt, pl, extra) => Object.assign({ dest, arr: NOW + depMin * MIN, dep: NOW + depMin * MIN, dev: devMin * MIN, rt, pl, num: "RE" + pl }, extra || {});
+
+const scenarios = {
+  mixed: [E("Strasbourg", 8, 0, true, "2"), E("Paris", 12, 5, true, "1"), E("Metz", 15, 0, false, "3"), E("Strasbourg", 20, -3, true, "2"), E("Strasbourg", 23, 0, true, "2")],
+  terminatingOnly: [E("Here", 3, 0, true, "1", { term: true })],
+  many: Array.from({ length: 13 }, (_, i) => E("Ziel " + i, 3 + i, 0, true, String(1 + i % 4))),
+  empty: [],
+  longName: [E("Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch", 4, 12, true, "10")],
+};
+const layouts = { wide: [128, 32], portrait: [16, 32], platform: [64, 12], platformSmall: [32, 8] };
+const dump = {};
+
+for (const theme of THEMES) for (const [lname, [W, H]] of Object.entries(layouts)) for (const [sname, entries] of Object.entries(scenarios)) {
+  const calls = [], c = sandbox(calls);
+  vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", theme), "utf8"), c);
+  const realNow = Date.now; Date.now = () => NOW;
+  try { c.render({}, {}, mkPids(W, H, entries)); } finally { Date.now = realNow; }
+  const tag = `${theme}/${lname}/${sname}`;
+  assert(calls.length > 2, tag + ": draws something");
+  for (const d of calls) {
+    const tw = d.kind === "text" ? d.w * d.scale : d.w, th = d.kind === "text" ? 9 * d.scale : d.h;
+    const x0 = d.align === "r" ? d.x - tw : d.align === "c" ? d.x - tw / 2 : d.x;
+    assert(x0 >= -0.01 && x0 + tw <= W + 0.01 && d.y >= -0.01 && d.y + th <= H + 0.01, `${tag}: ${d.kind} "${d.text || ""}" out of bounds (${x0.toFixed(1)},${d.y.toFixed(1)} ${tw.toFixed(1)}x${th.toFixed(1)} on ${W}x${H})`);
+    if (d.kind === "text" && d.text) {   // squeeze: first language, approx 0.5 em advance per char; stretchXY compresses to the box, never below 55%
+      const first = String(d.text).split("|")[0], need = first.length * 0.5 * th;
+      if (sname !== "longName") assert(need <= tw / 0.55 + 0.01, `${tag}: "${first}" needs too much squeeze (${need.toFixed(1)} > ${(tw / 0.55).toFixed(1)})`);
+    }
+  }
+  dump[tag] = { W, H, theme: theme.replace(".js", ""), calls };
+}
+
+// ---- pure logic
+const c0 = sandbox([]); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", "fra.js"), "utf8"), c0);
+const BL = vm.runInContext("BL", c0);
+const mk = (dep, dev, rt, term) => ({ arrival: dep, departure: dep, deviation: dev, realtime: rt, terminating: !!term, departed: false });
+assert.strictEqual(BL.classify(mk(NOW + 5 * MIN, 0, true), NOW).kind, "on_time");
+assert.strictEqual(BL.classify(mk(NOW + 5 * MIN, 59 * 1000, true), NOW).kind, "on_time", "within 60 s is on time");
+assert.strictEqual(BL.classify(mk(NOW + 5 * MIN, 61 * 1000, true), NOW).kind, "delayed");
+assert.strictEqual(BL.classify(mk(NOW + 5 * MIN, -90 * 1000, true), NOW).kind, "early");
+assert.strictEqual(BL.classify(mk(NOW + 5 * MIN, 9 * MIN, false), NOW).kind, "sched", "schedule-only never says on time");
+const d = BL.classify(mk(NOW + 8 * MIN, 3 * MIN, true), NOW);
+assert.strictEqual(d.late, 3); assert.strictEqual(d.sched, NOW + 5 * MIN, "scheduled = expected - deviation"); assert.strictEqual(d.expected, NOW + 8 * MIN);
+assert.strictEqual(BL.classify(mk(NOW - 2 * MIN, 0, true), NOW).minutes, 0, "no negative countdown");
+assert.strictEqual(BL.collect([mk(NOW + MIN, 0, true, true)], NOW).length, 0, "terminating trains are not departures");
+const rows = Array.from({ length: 12 }, (_, i) => i);
+const p0 = BL.page(rows, 5, NOW), p1 = BL.page(rows, 5, NOW + 5000);
+assert.strictEqual(p0.pages, 3); assert.notDeepStrictEqual(p0.rows, p1.rows); assert.deepStrictEqual(BL.page(rows, 5, NOW + 100).rows, p0.rows, "stable within a page interval");
+assert.strictEqual(BL.words("on_time").split("|").length, 2, "FRA: two languages");
+assert.strictEqual(vm.runInContext("BL_THEME.langs.join()", c0), "fr,en");
+assert.strictEqual(BL.statusText({ kind: "delayed", late: 5, expected: NOW + 5 * MIN }).split("|").every(x => x.includes("+5 min")), true, "delay shown in every language");
+assert.strictEqual(BL.withSuffix("plat", " 2"), "Voie 2|Gleis 2".replace("Gleis", "Platform"), "platform number on every language");
+const cj = JSON.parse(fs.readFileSync(path.join(PACK, "joban_custom_resources.json"), "utf8")).pids_images;
+assert.strictEqual(cj.length, THEMES.length); assert.strictEqual(new Set(cj.map(p => p.id)).size, cj.length);
+for (const p of cj) for (const f of p.scriptFiles) assert(fs.existsSync(path.join(PACK, f.replace("borderlink_pids:", ""))), "missing " + f);
+
+const out = process.argv.indexOf("--dump");
+if (out > 0) fs.writeFileSync(process.argv[out + 1], JSON.stringify(dump));
+console.log(`board tests passed: ${Object.keys(dump).length} theme/layout/scenario renders, pure logic checks`);

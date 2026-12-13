@@ -1,0 +1,196 @@
+// BorderLink station boards: one shared renderer for JCM PIDS presets (JCM 2.3.0, MTR 4.0.5).
+// A theme file sets BL_THEME and includes this file. Layout follows the block's own pids.width/pids.height:
+//   wide (>= 2.5:1) concourse board, portrait (taller than wide), otherwise a platform board.
+// Only data JCM hands the script is used (ArrivalWrapper: destination, routeName/Number/Color, platformName, arrivalTime,
+// departureTime, deviation, realtime, terminating). Nothing is invented: no "cancelled", no location, no operator.
+// ES5-style on purpose (Rhino).
+
+var BL = {
+    STR: {
+        title:   { en: "Departures", fr: "Départs", de: "Abfahrt" },
+        time:    { en: "Time", fr: "Heure", de: "Zeit" },
+        route:   { en: "Service", fr: "Service", de: "Linie" },
+        dest:    { en: "Destination", fr: "Destination", de: "Ziel" },
+        status:  { en: "Status", fr: "Statut", de: "Status" },
+        plat:    { en: "Platform", fr: "Voie", de: "Gleis" },
+        on_time: { en: "On time", fr: "À l'heure", de: "Pünktlich" },
+        delayed: { en: "Delayed", fr: "Retard", de: "Verspätet" },
+        early:   { en: "Early", fr: "En avance", de: "Früher" },
+        sched:   { en: "Scheduled", fr: "Prévu", de: "Planmäßig" },
+        none:    { en: "No departures", fr: "Aucun départ", de: "Keine Abfahrten" },
+        due:     { en: "Due", fr: "Imminent", de: "Gleich" },
+        next:    { en: "Next train", fr: "Prochain train", de: "Nächster Zug" },
+        then:    { en: "Then", fr: "Ensuite", de: "Danach" },
+        exp:     { en: "Expected", fr: "Prévu à", de: "Erwartet" },
+        min:     { en: "min", fr: "min", de: "Min" }
+    },
+    // Real-time deviation within +-ON_TIME_MS counts as on time (handoff rule).
+    ON_TIME_MS: 60000,
+    PAGE_MS: 5000
+};
+
+BL.words = function (key) {
+    var langs = BL_THEME.langs, parts = [];
+    for (var i = 0; i < langs.length; i++) parts.push(BL.STR[key][langs[i]] || BL.STR[key].en);
+    return parts.join("|");
+};
+// the same suffix on every language of a bilingual string ("Retard|Delayed" + " +5" -> "Retard +5|Delayed +5")
+BL.withSuffix = function (key, suffix) {
+    var parts = BL.words(key).split("|");
+    for (var i = 0; i < parts.length; i++) parts[i] += suffix;
+    return parts.join("|");
+};
+BL.onColour = function (c) {
+    var r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? 0x131313 : 0xFFFFFF;
+};
+BL.chip = function (ctx, s, xRight, y, w, h, bg) {
+    BL.rect(ctx, xRight - w, y, w, h, bg);
+    BL.text(ctx, s, xRight - w / 2, y + h * 0.1, w * 0.84, h * 0.8, BL.onColour(bg), "c", true);
+};
+BL.pad2 = function (n) { return (n < 10 ? "0" : "") + n; };
+BL.hhmm = function (ms) { var d = new Date(ms); return BL.pad2(d.getHours()) + ":" + BL.pad2(d.getMinutes()); };
+
+// Pure: what an entry means right now. e = {arrival, departure, deviation, realtime, terminating}
+BL.classify = function (e, now) {
+    var dep = e.departure > 0 ? e.departure : e.arrival;          // expected departure (MTR adds the deviation to its times)
+    var sched = dep - (e.realtime ? e.deviation : 0);
+    var minutes = Math.max(0, Math.ceil((dep - now) / 60000));     // never negative
+    var kind, late = 0;
+    if (!e.realtime) kind = "sched";
+    else if (e.deviation > BL.ON_TIME_MS) { kind = "delayed"; late = Math.round(e.deviation / 60000); }
+    else if (e.deviation < -BL.ON_TIME_MS) kind = "early";
+    else kind = "on_time";
+    return { kind: kind, sched: sched, expected: dep, minutes: minutes, late: late };
+};
+
+BL.statusColour = function (kind) {
+    var c = BL_THEME.status;
+    return kind === "on_time" ? c.on_time : kind === "delayed" ? c.delayed : kind === "early" ? c.early : c.sched;
+};
+
+// Pure: departures only (a terminating train is not a boarding departure), already departed ones dropped, paged.
+BL.collect = function (list, now) {
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+        var a = list[i];
+        if (a.terminating || a.departed) continue;
+        out.push({ a: a, c: BL.classify(a, now) });
+    }
+    return out;
+};
+BL.page = function (rows, perPage, now) {
+    var pages = Math.max(1, Math.ceil(rows.length / perPage));
+    var p = Math.floor(now / BL.PAGE_MS) % pages;
+    return { rows: rows.slice(p * perPage, (p + 1) * perPage), page: p, pages: pages };
+};
+
+BL.fromWrapper = function (w) {
+    return { destination: String(w.destination()), arrival: Number(w.arrivalTime()), departure: Number(w.departureTime()),
+             deviation: Number(w.deviation()), realtime: !!w.realtime(), terminating: !!w.terminating(), departed: !!w.departed(),
+             routeName: String(w.routeName()), routeNumber: String(w.routeNumber()), routeColor: Number(w.routeColor()),
+             platformName: String(w.platformName()) };
+};
+
+BL.text = function (ctx, s, x, y, w, h, colour, align, bold) {
+    var k = h / 9;
+    var t = Text.create("bl").text(TextUtil.cycleString(s)).scale(k).size(w / k, 9).stretchXY().fontMC().color(colour).pos(x, y);
+    if (align === "r") t = t.rightAlign(); else if (align === "c") t = t.centerAlign();
+    if (bold) t = t.bold();
+    t.draw(ctx);
+};
+BL.rect = function (ctx, x, y, w, h, colour) { Rect.create("bl").size(w, h).pos(x, y).color(colour).draw(ctx); };
+
+BL.statusText = function (c) {
+    if (c.kind === "delayed") return BL.withSuffix("delayed", " +" + c.late + " min " + BL.hhmm(c.expected));
+    return BL.words(c.kind);
+};
+
+// ---------------------------------------------------------------- layouts (all measurements derive from W and H)
+BL.drawWide = function (ctx, pids, rows, now) {
+    var W = pids.width, H = pids.height, T = BL_THEME, pad = W * 0.02;
+    var headH = H * 0.14, colH = H * 0.09, footH = H * 0.07;
+    var avail = H - headH - colH - footH, per = 5;                   // five readable rows rather than a tiny six
+    var rowH = avail / per, txtH = rowH * 0.56;
+    BL.rect(ctx, 0, 0, W, H, T.bg);
+    BL.text(ctx, BL.words("title"), pad, headH * 0.16, W * 0.5, headH * 0.68, T.text, "l", true);
+    BL.text(ctx, BL.hhmm(now), W - pad, headH * 0.16, W * 0.2, headH * 0.68, T.text, "r", true);
+    BL.rect(ctx, pad, headH, W - pad * 2, Math.max(0.4, H * 0.006), T.accent);
+    var x = { time: pad, route: W * 0.115, dest: W * 0.215, stat: W * 0.60, plat: W * 0.98 };
+    var yc = headH + colH * 0.15, hh = colH * 0.62;
+    BL.text(ctx, BL.words("time"), x.time, yc, W * 0.1, hh, T.muted, "l");
+    BL.text(ctx, BL.words("route"), x.route, yc, W * 0.09, hh, T.muted, "l");
+    BL.text(ctx, BL.words("dest"), x.dest, yc, W * 0.37, hh, T.muted, "l");
+    BL.text(ctx, BL.words("status"), x.stat, yc, W * 0.27, hh, T.muted, "l");
+    BL.text(ctx, BL.words("plat"), x.plat, yc, W * 0.10, hh, T.muted, "r");
+    var pg = BL.page(rows, per, now);
+    if (pg.rows.length === 0) BL.text(ctx, BL.words("none"), pad, headH + colH + rowH * 0.2, W - pad * 2, txtH, T.muted, "l");
+    for (var i = 0; i < pg.rows.length; i++) {
+        var r = pg.rows[i], y = headH + colH + i * rowH, ty = y + (rowH - txtH) / 2;
+        if (i % 2 === 1) BL.rect(ctx, pad, y, W - pad * 2, rowH, T.stripe);
+        BL.text(ctx, BL.hhmm(r.c.sched), x.time, ty, W * 0.1, txtH, T.text, "l", true);
+        BL.rect(ctx, x.route, y + rowH * 0.18, W * 0.085, rowH * 0.64, T.badge(r.a.routeColor));
+        BL.text(ctx, r.a.routeNumber || r.a.routeName, x.route + W * 0.004, ty, W * 0.077, txtH, T.badgeText, "l", true);
+        BL.text(ctx, r.a.destination, x.dest, ty, W * 0.37, txtH, T.text, "l", true);
+        BL.text(ctx, BL.statusText(r.c), x.stat, ty, W * 0.31, txtH, BL.statusColour(r.c.kind), "l");
+        BL.chip(ctx, r.a.platformName, x.plat, y + rowH * 0.14, W * 0.05, rowH * 0.72, T.accent);
+    }
+    if (pg.pages > 1) BL.text(ctx, (pg.page + 1) + "/" + pg.pages, W - pad, H - footH * 0.95, W * 0.1, footH * 0.8, T.muted, "r");
+};
+
+BL.drawPortrait = function (ctx, pids, rows, now) {
+    var W = pids.width, H = pids.height, T = BL_THEME, pad = W * 0.07;
+    BL.rect(ctx, 0, 0, W, H, T.bg);
+    BL.text(ctx, BL.words("title"), pad, H * 0.02, W * 0.58, H * 0.05, T.muted, "l");
+    BL.text(ctx, BL.hhmm(now), W - pad, H * 0.02, W * 0.3, H * 0.05, T.text, "r", true);
+    BL.rect(ctx, pad, H * 0.085, W - pad * 2, Math.max(0.4, H * 0.004), T.accent);
+    if (rows.length === 0) { BL.text(ctx, BL.words("none"), pad, H * 0.2, W - pad * 2, H * 0.05, T.muted, "l"); return; }
+    var n = rows[0];
+    BL.text(ctx, BL.words("next"), pad, H * 0.10, W - pad * 2, H * 0.04, T.muted, "l");
+    BL.text(ctx, n.a.destination, pad, H * 0.145, W - pad * 2, H * 0.085, T.text, "l", true);
+    BL.text(ctx, BL.hhmm(n.c.sched), pad, H * 0.25, W * 0.4, H * 0.07, T.text, "l", true);
+    BL.text(ctx, BL.withSuffix("plat", " " + n.a.platformName), W - pad, H * 0.25, W * 0.5, H * 0.07, T.accent, "r", true);
+    BL.text(ctx, BL.statusText(n.c), pad, H * 0.345, W - pad * 2, H * 0.05, BL.statusColour(n.c.kind), "l");
+    BL.text(ctx, n.c.minutes > 0 ? n.c.minutes + " " + BL.STR.min[BL_THEME.langs[0]] : BL.words("due"), pad, H * 0.41, W - pad * 2, H * 0.1, T.text, "l", true);
+    BL.rect(ctx, pad, H * 0.55, W - pad * 2, Math.max(0.4, H * 0.003), T.muted);
+    BL.text(ctx, BL.words("then"), pad, H * 0.565, W * 0.5, H * 0.035, T.muted, "l");
+    for (var i = 1; i < Math.min(3, rows.length); i++) {
+        var r = rows[i], y = H * (0.61 + (i - 1) * 0.12);
+        BL.text(ctx, BL.hhmm(r.c.sched), pad, y, W * 0.3, H * 0.05, T.text, "l", true);
+        BL.text(ctx, r.a.destination, pad + W * 0.32, y, W * 0.46, H * 0.05, T.text, "l");
+        BL.chip(ctx, r.a.platformName, W - pad, y, W * 0.12, H * 0.05, T.accent);
+        BL.text(ctx, BL.statusText(r.c), pad, y + H * 0.055, W - pad * 2, H * 0.035, BL.statusColour(r.c.kind), "l");
+    }
+};
+
+BL.drawPlatform = function (ctx, pids, rows, now) {
+    var W = pids.width, H = pids.height, T = BL_THEME, pad = W * 0.03;
+    BL.rect(ctx, 0, 0, W, H, T.bg);
+    var per = H >= 14 ? 3 : 2, headH = H * 0.2, rowH = (H - headH) / per, txtH = rowH * 0.5;
+    BL.text(ctx, BL.words("title"), pad, headH * 0.1, W * 0.5, headH * 0.75, T.muted, "l");
+    BL.text(ctx, BL.hhmm(now), W - pad, headH * 0.1, W * 0.25, headH * 0.75, T.text, "r", true);
+    var pg = BL.page(rows, per, now);
+    if (pg.rows.length === 0) BL.text(ctx, BL.words("none"), pad, headH + rowH * 0.25, W - pad * 2, txtH, T.muted, "l");
+    for (var i = 0; i < pg.rows.length; i++) {
+        var r = pg.rows[i], y = headH + i * rowH + (rowH - txtH) / 2;
+        BL.text(ctx, BL.hhmm(r.c.sched), pad, y, W * 0.18, txtH, T.text, "l", true);
+        BL.text(ctx, r.a.destination, W * 0.22, y, W * 0.42, txtH, T.text, "l", true);
+        var eta = r.c.kind === "delayed" ? "+" + r.c.late + " min" : (r.c.minutes > 0 ? r.c.minutes + " " + BL.STR.min[T.langs[0]] : BL.words("due"));
+        BL.text(ctx, eta, W - pad, y, W * 0.3, txtH, BL.statusColour(r.c.kind), "r");
+    }
+};
+
+BL.render = function (ctx, pids, list, now) {
+    var rows = BL.collect(list, now), ratio = pids.width / pids.height;
+    if (ratio >= 2.5 && pids.height >= 20) BL.drawWide(ctx, pids, rows, now);
+    else if (pids.height > pids.width) BL.drawPortrait(ctx, pids, rows, now);
+    else BL.drawPlatform(ctx, pids, rows, now);
+};
+
+function create(ctx, state, pids) {}
+function render(ctx, state, pids) {
+    var list = [], arr = pids.arrivals(), n = arr.length();
+    for (var i = 0; i < n; i++) list.push(BL.fromWrapper(arr.get(i)));
+    BL.render(ctx, pids, list, Date.now());
+}
+function dispose(ctx, state, pids) {}

@@ -43,6 +43,13 @@ jobs:
       - name: Runtime assets match the Blockbench sources
         run: python3 scripts/export_assets.py --check
 
+      # Station-board scripts run against a mock of JCM's script API (logic + layout bounds); not an in-game test.
+      - name: Station board script tests
+        run: |
+          node scripts/pids/test_board.js
+          python3 scripts/pids/build_pack.py
+          git diff --exit-code -- resourcepacks/borderlink-pids
+
       - name: GameTest structure templates are reproducible
         run: |
           python3 scripts/gen_test_structures.py
