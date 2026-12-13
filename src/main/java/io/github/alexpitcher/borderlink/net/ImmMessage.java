@@ -5,11 +5,11 @@ import net.minecraft.network.FriendlyByteBuf;
 
 /**
  * Server to client for the immigration screens. {@code body} is what {@code ImmApi} produced (a view, a preview or an acknowledgement).
- * OPEN_ADMIN / OPEN_KIOSK show the matching screen with the first view; CLOSE means the server ended the session ({@code body.key} says why).
+ * OPEN_ADMIN shows the screen with the first view; CLOSE means the server ended the session ({@code body.key} says why).
  */
 public record ImmMessage(Kind kind, CompoundTag body) {
 
-    public enum Kind { OPEN_ADMIN, OPEN_KIOSK, VIEW, PREVIEW, ACK, CLOSE }
+    public enum Kind { OPEN_ADMIN, VIEW, PREVIEW, ACK, CLOSE }
 
     public void write(FriendlyByteBuf b) {
         b.writeVarInt(kind.ordinal());

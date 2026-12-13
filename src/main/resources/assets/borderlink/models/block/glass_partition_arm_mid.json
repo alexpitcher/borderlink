@@ -1,0 +1,51 @@
+{
+  "textures": {
+    "0": "borderlink:block/queue",
+    "particle": "borderlink:block/queue"
+  },
+  "render_type": "minecraft:translucent",
+  "elements": [
+    {
+      "name": "partition_arm_mid/pane",
+      "from": [
+        7.6,
+        0,
+        0
+      ],
+      "to": [
+        8.4,
+        16,
+        7.1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            3,
+            13,
+            4
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            12,
+            3,
+            13,
+            4
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            12,
+            3,
+            13,
+            4
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

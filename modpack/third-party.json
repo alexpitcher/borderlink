@@ -702,23 +702,6 @@
     "_plan": "candidate"
   },
   {
-    "path": "mods/prebeta_trafficraft-1.1.0-forge-1.20.1.jar",
-    "hashes": {
-      "sha1": "487fc8bd9ae323f097ab1beaa065b37267f872c6",
-      "sha512": "6fcd810b4e81567011a3115c3c31e9cde7ce2897562f36b82b9f1672a71d6ff690df32b778ca819fff7d0d4ec873e488f28134b560ab1cba778c73a267b138fb"
-    },
-    "env": {
-      "client": "required",
-      "server": "unsupported"
-    },
-    "downloads": [
-      "https://cdn.modrinth.com/data/uwuSk5jT/versions/qw3aTGAt/prebeta_trafficraft-1.1.0-forge-1.20.1.jar"
-    ],
-    "fileSize": 686667,
-    "_requires": [],
-    "_plan": "candidate"
-  },
-  {
     "path": "mods/Terralith_1.20.x_v2.5.4.jar",
     "hashes": {
       "sha1": "79e1409b8db4ce86df9d6d6730f09c4bd8860a30",

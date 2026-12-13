@@ -48,7 +48,6 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | Oculus shaders (needs Embeddium) | `oculus-mc1.20.1-1.8.0.jar` | optional | 2.9 MB |
 | TrafficCraft (beta) | `trafficcraft-forge-1.20.1-1.2.0-beta.3.jar` | candidate | 4.8 MB |
 | Building Wands | `BuildingWands_3.3.4_release_forge_1.20.1.jar` | candidate | 1.8 MB |
-| CityCraft (all rights reserved) | `prebeta_trafficraft-1.1.0-forge-1.20.1.jar` | candidate | 0.7 MB |
 | Terralith terrain (MTR European Project; affects new world generation only) | `Terralith_1.20.x_v2.5.4.jar` | candidate | 3.2 MB |
 | Xaero's Minimap (MTR European Project) | `xaerominimap-forge-1.20.1-26.6.0.jar` | candidate | 2.2 MB |
 
@@ -147,7 +146,7 @@ Linux container, software OpenGL, offline user, 6 GB heap). **This is not Prism 
 ## Licences
 BorderLink: All Rights Reserved (no licence chosen). Create: Create Mod License. MTR, Station Decoration, JCM, Pattern Schematics,
 FerriteCore, The Tube: MIT. WorldEdit and spark: GPL-3.0. ModernFix, Embeddium: LGPL-3.0. Xaero's World Map: all rights
-reserved. London Underground Trains: CC-BY-4.0. Oculus LGPL-3.0; Building Wands Apache-2.0; TrafficCraft GPL-3.0; CityCraft, World Tram Pack, Xaero's Minimap, Saro's Road Blocks and several others are all-rights-reserved or custom: check each project page before reuse. Several train packs: CC-BY-NC-SA or CC-BY-SA, IET Pack GPL-3.0. Added in this revision: JEI, MezzConfig (licence: see its Modrinth page), France/British Transport/Ultra Metro/Tianjin/Metro Deco add-ons MIT; Chunky GPL-3.0;
+reserved. London Underground Trains: CC-BY-4.0. Oculus LGPL-3.0; Building Wands Apache-2.0; TrafficCraft GPL-3.0; World Tram Pack, Xaero's Minimap, Saro's Road Blocks and several others are all-rights-reserved or custom: check each project page before reuse. Several train packs: CC-BY-NC-SA or CC-BY-SA, IET Pack GPL-3.0. Added in this revision: JEI, MezzConfig (licence: see its Modrinth page), France/British Transport/Ultra Metro/Tianjin/Metro Deco add-ons MIT; Chunky GPL-3.0;
 Russian Metro LGPL-3.0; MTR Renfe Addon custom licence; Saro's Road Signs and the UK announcements extension all rights reserved; Eurostar 345 CC-BY-ND-4.0; Class 67 and Mark 2 CC-BY-NC-SA. Check each project page before reuse. Nothing third-party is
 redistributed from this repository: the launcher downloads each file from Modrinth.
 

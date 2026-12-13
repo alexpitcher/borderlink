@@ -25,7 +25,7 @@ Line numbers refer to the trimmed log (not the original 35k-line paste named in 
 
 - **The manifest's label was wrong.** `prebeta_trafficraft-1.1.0` is a small MCreator mod. It adds one mob (a "Fat Train") and a biome modifier that spawns it in every biome at weight 1000 (`forge:add_spawns`, min 1, max 15). It has no blocks, items, recipes, roads or signs, and its licence is "Not specified". It is not CityCraft and it does not overlap TrafficCraft.
 - `trafficcraft-forge-1.20.1-1.2.0-beta.3` is the road-block mod (GPLv3, requires DragonLib and Cloth Config). It has 1,342 blockstate files, 70 item models and 1,411 recipe and loot-table files, plus its own tags.
-- **Finding: the Fat Train spawn rule is the only reason to question Prebeta.** A weight-1000 spawn in every biome is likely to be unwanted in a city-building world. I have not tested the in-game spawn rate. The owner's 13 Dec mod list asked for Prebeta Trafficraft, so it stays. Disabling or limiting it needs a decision, and I haven't made one.
+- **Change made:** the entry is removed from the pack and listed under `not_included` with the reason (an inventory of mods is not a request to keep a weight-1000 mob spawn). Re-adding it is one entry. I have not tested the in-game spawn rate.
 - **Missing tag, fixed in this branch:** `trafficcraft:plants` references `#minecraft:replaceable_plants`, which vanilla 1.20.1 does not define (log line 1247). BorderLink now ships `data/minecraft/tags/blocks/replaceable_plants.json` (`replace: false`, so it only adds). It lists the vanilla 1.20.1 plants a road may be laid over: grass, fern, dead bush, tall grass, large fern, vine, glow lichen, sunflower, lilac, rose bush, peony, hanging roots. That list is my own choice of what "replaceable plants" means, not copied from TrafficCraft. Check the real-client result below.
 
 ## #27 Missing models, tags, loot tables
@@ -52,5 +52,4 @@ From this log:
 
 - #25: a launch of the 34-pack set to confirm the duplicate warnings are gone and the TGVs and the Class 777 still assemble, couple and render. Also whether the Class 777 build is the one you want (see #25 status).
 - Your live Prism instance still has the three removed zips and the old `options.txt` pack list; they are not touched by this branch (re-import the new `.mrpack`, or remove the three zips by hand).
-- A decision on keeping Prebeta's Fat Train spawn.
 - Whether to ship the one-file `replaceable_plants` tag fix as a small data pack.

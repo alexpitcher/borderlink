@@ -9,7 +9,7 @@ import java.util.UUID;
 /** Self-service issuance rules, shared by kiosks and admin commands. */
 public final class Issuance {
 
-    public enum Outcome { ISSUED, REPLACED, ALREADY_HOLDS, DISABLED }
+    public enum Outcome { ISSUED, REPLACED, ALREADY_HOLDS, DISABLED, REVOKED }
 
     public record Result(Outcome outcome, PassportRecord passport) {}
 
@@ -22,6 +22,8 @@ public final class Issuance {
     public static Result selfService(PassportRegistry registry, Country country, UUID holderId, String holderName,
                                      long nowTick, UUID newId, boolean replaceLost) {
         if (!country.selfServiceIssuance()) return new Result(Outcome.DISABLED, null);
+        // A revoked passport cannot be got around by asking again: only an administrator reinstates (Issuance.admin).
+        if (Documents.revocationBlocks(registry, holderId, country.id())) return new Result(Outcome.REVOKED, null);
         Optional<PassportRecord> existing = registry.activeFor(holderId, country.id());
         if (existing.isPresent() && !replaceLost) return new Result(Outcome.ALREADY_HOLDS, existing.get());
         if (existing.isPresent()) {

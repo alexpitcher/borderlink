@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Locale;
 
 /** Text helpers for the immigration screens. Real (UTC) times are always labelled; nothing is converted to the game clock. */
-final class Fmt {
+public final class Fmt {
 
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneOffset.UTC);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC);
@@ -50,7 +50,7 @@ final class Fmt {
      * One line of {@link PolicySummary}. Rule lines gain a bracketed note for the stay (visa-free) and transit allowance when they are set; offer lines
      * spell out the validity, stay and entries. Everything is translated here, so a language only has to supply messages, never sentence fragments built in code.
      */
-    static Component line(PolicySummary.Line l) {
+    public static Component line(PolicySummary.Line l) {
         String k = l.key();
         List<String> a = l.args();
         if (k.endsWith(".row_group") || k.endsWith(".row_country") || k.endsWith(".fallback")) {

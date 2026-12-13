@@ -62,6 +62,7 @@ public final class RenderDecorFlag implements BlockEntityRenderer<BlockEntityDec
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));   // authored for FACING=SOUTH
         pose.translate(-0.5, 0, -0.5);
+        if (!wall) pose.translate(0, be.getBlockState().getValue(BlockDecorFlag.HEIGHT) - 1, 0);   // the cloth rides the top of the stack
         pose.scale(1F / 16, 1F / 16, 1F / 16);
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
