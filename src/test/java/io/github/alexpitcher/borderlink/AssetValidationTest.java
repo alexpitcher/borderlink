@@ -171,7 +171,7 @@ class AssetValidationTest {
                 n++;
             }
         }
-        assertEquals(5, n, "expected gate, reader, kiosk, admin table and BMS sources");
+        assertEquals(9, n, "expected gate, gate variants, reader, kiosk, admin table, BMS, queue, floor and overhead sources");
     }
 
     /** The renderer draws on the glass the model actually has: keep ReaderGeometry and gate_reader.json in step. */
@@ -195,6 +195,32 @@ class AssetValidationTest {
         assertEquals(ReaderGeometry.PIVOT_X, rot.getAsJsonArray("origin").get(0).getAsDouble(), eps);
         assertEquals(ReaderGeometry.PIVOT_Y, rot.getAsJsonArray("origin").get(1).getAsDouble(), eps);
         assertEquals(ReaderGeometry.PIVOT_Z, rot.getAsJsonArray("origin").get(2).getAsDouble(), eps);
+    }
+
+    /** The overhead renderer draws on the glass of checkpoint_display.json, and the reader's deck overlay sits on its pad. */
+    @Test
+    void overheadAndDeckGeometryMatchTheModels() throws Exception {
+        double eps = 1e-3;
+        JsonObject glass = null;
+        for (JsonElement el : json("models/block/checkpoint_display.json").getAsJsonArray("elements")) {
+            if (el.getAsJsonObject().get("name").getAsString().equals("head/glass")) glass = el.getAsJsonObject();
+        }
+        assertNotNull(glass, "head/glass element");
+        assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_X0, glass.getAsJsonArray("from").get(0).getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_Y0, glass.getAsJsonArray("from").get(1).getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_X1, glass.getAsJsonArray("to").get(0).getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_Y1, glass.getAsJsonArray("to").get(1).getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_Z, glass.getAsJsonArray("to").get(2).getAsDouble(), eps);
+        JsonObject pad = null;
+        for (JsonElement el : json("models/block/gate_reader.json").getAsJsonArray("elements")) {
+            if (el.getAsJsonObject().get("name").getAsString().equals("deck/pad")) pad = el.getAsJsonObject();
+        }
+        assertNotNull(pad, "deck/pad element");
+        assertEquals(ReaderGeometry.DECK_X0, pad.getAsJsonArray("from").get(0).getAsDouble(), eps);
+        assertEquals(ReaderGeometry.DECK_X1, pad.getAsJsonArray("to").get(0).getAsDouble(), eps);
+        assertEquals(ReaderGeometry.DECK_Z0, pad.getAsJsonArray("from").get(2).getAsDouble(), eps);
+        assertEquals(ReaderGeometry.DECK_Z1, pad.getAsJsonArray("to").get(2).getAsDouble(), eps);
+        assertEquals(ReaderGeometry.DECK_Y, pad.getAsJsonArray("to").get(1).getAsDouble(), 0.06, "overlay must sit on the pad top");
     }
 
     /** The kiosk renderer draws on the screen the model actually has: keep KioskGeometry and passport_kiosk.json in step. */

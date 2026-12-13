@@ -71,6 +71,15 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
                 ReaderGeometry.LAMP_X1 - ReaderGeometry.PIVOT_X, ReaderGeometry.LAMP_Y0 - ReaderGeometry.PIVOT_Y, 0, view.lamp(), 0xFF);
         pose.popPose();
 
+        pose.popPose();
+        drawDeck(be, facing, pose, buffers);
+        pose.pushPose();
+        pose.translate(0.5, 0, 0.5);
+        pose.mulPose(Axis.YP.rotationDegrees(-((facing.toYRot() + 180) % 360)));
+        pose.translate(-0.5, 0, -0.5);
+        pose.translate(ReaderGeometry.PIVOT_X / 16, ReaderGeometry.PIVOT_Y / 16, ReaderGeometry.PIVOT_Z / 16);
+        pose.mulPose(Axis.XP.rotationDegrees(ReaderGeometry.TILT));
+
         // the display plane: origin at the glass's top-left corner, units = font pixels, y down, z towards the viewer
         pose.translate((ReaderGeometry.GLASS_X0 - ReaderGeometry.PIVOT_X) / 16, (ReaderGeometry.GLASS_Y1 - ReaderGeometry.PIVOT_Y) / 16,
                 (ReaderGeometry.GLASS_Z - ReaderGeometry.PIVOT_Z) / 16 + 0.0006F);
@@ -108,6 +117,50 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
         float tx = 3 + iconSize + 4, tw = W - tx - 3, ty = 13.5F, th = H - ty - 2;
         drawBody(pose, buffers, view, langs, be, tx, ty, tw, th);
         pose.popPose();
+    }
+
+    /**
+     * The scan deck's light, from the same synced state as the screen: pulsing cyan when ready, an amber sweep while checking,
+     * steady green/red for the outcome, flashing red in an emergency, dim red when closed. Fixed status colours only.
+     */
+    private void drawDeck(BlockEntityGateReader be, Direction facing, PoseStack pose, MultiBufferSource buffers) {
+        ReaderDisplay.Deck deck = ReaderDisplay.deck(be.displayKey(), be.displayPhase());
+        double t = System.currentTimeMillis() / 1000.0;
+        float a = switch (deck.mode()) {
+            case IDLE_PULSE -> (float) (0.35 + 0.25 * Math.sin(t * 2.4));
+            case SWEEP, STEADY -> 0.75F;
+            case FLASH -> Math.sin(t * 8) > 0 ? 0.9F : 0.15F;
+            case DIM -> 0.22F;
+        };
+        pose.pushPose();
+        pose.translate(0.5, 0, 0.5);
+        pose.mulPose(Axis.YP.rotationDegrees(-((facing.toYRot() + 180) % 360)));
+        pose.translate(-0.5, 0, -0.5);
+        pose.scale(1F / 16, 1F / 16, 1F / 16);
+        Matrix4f m = pose.last().pose();
+        VertexConsumer vc = buffers.getBuffer(RenderType.text(PIXEL));
+        float y = ReaderGeometry.DECK_Y + 0.02F;
+        float x0 = ReaderGeometry.DECK_X0, x1 = ReaderGeometry.DECK_X1, z0 = ReaderGeometry.DECK_Z0, z1 = ReaderGeometry.DECK_Z1;
+        int rgb = deck.rgb() & 0xFFFFFF;
+        if (deck.mode() == ReaderDisplay.DeckMode.SWEEP) {                    // a bright band travelling across the pad
+            float p = (float) ((t * 1.6) % 1.0), w = (z1 - z0) * 0.22F;
+            float bz = z0 + p * (z1 - z0 - w);
+            flat(vc, m, x0, z0, x1, z1, y, (rgb) | (0x30 << 24));
+            flat(vc, m, x0, bz, x1, bz + w, y + 0.01F, rgb | (0xE0 << 24));
+        } else {
+            flat(vc, m, x0, z0, x1, z1, y, rgb | ((int) (a * 255) << 24));
+        }
+        pose.popPose();
+    }
+
+    /** A horizontal quad facing up at height y in model units (corner order chosen so the face is front-facing from above). */
+    private static void flat(VertexConsumer vc, Matrix4f m, float x0, float z0, float x1, float z1, float y, int argb) {
+        int a = argb >>> 24, r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
+        int l = LightTexture.FULL_BRIGHT;
+        vc.vertex(m, x0, y, z0).color(r, g, b, a).uv(0, 0).uv2(l).endVertex();
+        vc.vertex(m, x0, y, z1).color(r, g, b, a).uv(0, 1).uv2(l).endVertex();
+        vc.vertex(m, x1, y, z1).color(r, g, b, a).uv(1, 1).uv2(l).endVertex();
+        vc.vertex(m, x1, y, z0).color(r, g, b, a).uv(1, 0).uv2(l).endVertex();
     }
 
     private void drawBody(PoseStack pose, MultiBufferSource buffers, ReaderDisplay.View view, List<String> langs, BlockEntityGateReader be,
