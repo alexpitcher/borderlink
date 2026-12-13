@@ -428,6 +428,14 @@ public final class DashboardShowcase {
         act("close", () -> press("borderlink.dash.close"));
         until("closed", 100, () -> mc().screen == null);
         act("hide gui", () -> mc().options.hideGui = true);
+        int previousFov = mc().options.fov().get();
+        act("inspect deck after reload", () -> {
+            mc().options.fov().set(42);
+            onServer(() -> teleport(new double[]{100.5, -58.26, -6.39}, new double[]{100.5, -59.27, -5.60}));
+        });
+        pause(80);
+        shot("50_table_after_reload");
+        act("restore field of view", () -> mc().options.fov().set(previousFov));
         act("camera at the French reader", () -> onServer(() -> teleport(new double[]{LANE_X[1] - 1.8, -58.2, Z_LANE + 2.6}, new double[]{LANE_X[1] + 0.5, -58.6, Z_LANE + 1.5})));
         pause(80);
         shot("51_after_restart_french_reader");
