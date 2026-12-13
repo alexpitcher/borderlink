@@ -7,6 +7,7 @@ import io.github.alexpitcher.borderlink.Init;
 import io.github.alexpitcher.borderlink.block.BlockEntityGateReader;
 import io.github.alexpitcher.borderlink.block.BlockGateReader;
 import io.github.alexpitcher.borderlink.client.ReaderDisplay;
+import io.github.alexpitcher.borderlink.client.PassportDownAnimation;
 import io.github.alexpitcher.borderlink.client.ReaderGeometry;
 import io.github.alexpitcher.borderlink.client.ScreenLayout;
 import io.github.alexpitcher.borderlink.client.TerminalText;
@@ -77,7 +78,7 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
         pose.popPose();
 
         pose.popPose();
-        drawDeck(be, facing, pose, buffers);
+        drawDeck(be, facing, be.passportDownAge(partialTick), pose, buffers);
         drawPassportDown(be, facing, partialTick, pose, buffers, light);
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
@@ -158,10 +159,6 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
         pose.popPose();
     }
 
-    /**
-     * The scan deck's light, from the same synced state as the screen: pulsing cyan when ready, an amber sweep while checking,
-     * steady green/red for the outcome, flashing red in an emergency, dim red when closed. Fixed status colours only.
-     */
     /** The passport put down on the pad: lowered flat, rests while it is read, lifted and slid back (see PassportDownAnimation). */
     private void drawPassportDown(BlockEntityGateReader be, Direction facing, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         float age = be.passportDownAge(partialTick);
@@ -183,8 +180,8 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
         pose.popPose();
     }
 
-    private void drawDeck(BlockEntityGateReader be, Direction facing, PoseStack pose, MultiBufferSource buffers) {
-        ReaderDisplay.Deck deck = ReaderDisplay.deck(be.displayKey(), be.displayPhase());
+    private void drawDeck(BlockEntityGateReader be, Direction facing, float age, PoseStack pose, MultiBufferSource buffers) {
+        ReaderDisplay.Deck deck = ReaderDisplay.deck(be.displayKey(), be.displayPhase(), age);
         double t = System.currentTimeMillis() / 1000.0;
         float a = switch (deck.mode()) {
             case IDLE_PULSE -> (float) (0.35 + 0.25 * Math.sin(t * 2.4));
@@ -203,7 +200,8 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
         float x0 = ReaderGeometry.DECK_X0, x1 = ReaderGeometry.DECK_X1, z0 = ReaderGeometry.DECK_Z0, z1 = ReaderGeometry.DECK_Z1;
         int rgb = deck.rgb() & 0xFFFFFF;
         if (deck.mode() == ReaderDisplay.DeckMode.SWEEP) {                    // a bright band travelling across the pad
-            float p = (float) ((t * 1.6) % 1.0), w = (z1 - z0) * 0.22F;
+            float p = (age - PassportDownAnimation.DESCEND) / PassportDownAnimation.REST;
+            float w = (z1 - z0) * 0.22F;
             float bz = z0 + p * (z1 - z0 - w);
             flat(vc, m, x0, z0, x1, z1, y, (rgb) | (0x30 << 24));
             flat(vc, m, x0, bz, x1, bz + w, y + 0.01F, rgb | (0xE0 << 24));

@@ -1,11 +1,23 @@
 package io.github.alexpitcher.borderlink;
 
 import io.github.alexpitcher.borderlink.client.PassportDownAnimation;
+import io.github.alexpitcher.borderlink.client.ReaderDisplay;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class PassportDownAnimationTest {
+    @Test
+    void sweepRequiresBothVerificationAndThisReadersRestingPassport() {
+        String checking = "borderlink.status.checking";
+        var sweep = ReaderDisplay.DeckMode.SWEEP;
+        assertEquals(sweep, ReaderDisplay.deck(checking, "PROCESSING", 7F).mode());
+        assertNotEquals(sweep, ReaderDisplay.deck(checking, "PROCESSING", -1F).mode());
+        assertNotEquals(sweep, ReaderDisplay.deck(checking, "PROCESSING", 6.9F).mode());
+        assertNotEquals(sweep, ReaderDisplay.deck(checking, "PROCESSING", 25F).mode());
+        assertNotEquals(sweep, ReaderDisplay.deck(checking, "EMERGENCY", 12F).mode());
+        assertNotEquals(sweep, ReaderDisplay.deck("borderlink.denial.expired", "OPENING_RETURN", 12F).mode());
+    }
 
     @Test
     void itDescendsRestsOnThePadAndIsLiftedAway() {

@@ -14,7 +14,9 @@ import fnmatch
 import glob
 import json
 import os
+import struct
 import sys
+import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "assets-src", "blockbench")
@@ -75,6 +77,45 @@ def texture_bytes(doc):
     return base64.b64decode(src[len(prefix):])
 
 
+def rgba_png(size, pixels):
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    header = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
+    rows = b"".join(b"\0" + bytes(c for pixel in row for c in pixel) for row in pixels)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+
+
+def reader_materials(doc):
+    # Pixel regions from scripts/author/reader.py. LabPBR: XY/AO/height and smoothness/F0/porosity/emission.
+    if doc["resolution"] != {"width": 128, "height": 128}:
+        raise ValueError("Update reader material regions for the new atlas size")
+    normal = [[(128, 128, 255, 255)] * 128 for _ in range(128)]
+    spec = [[(58, 10, 0, 255)] * 128 for _ in range(128)]  # graphite
+    for x0, y0, x1, y1, smooth, f0 in (
+        (0, 0, 40, 40, 120, 230),   # brushed cabinet
+        (0, 40, 64, 92, 105, 230),  # service panel
+        (72, 0, 96, 16, 24, 8),     # rubber
+        (96, 0, 120, 10, 220, 10),  # camera
+        (64, 88, 88, 98, 180, 10),
+        (64, 40, 128, 86, 202, 10),  # scanner
+        (0, 92, 64, 128, 154, 10),   # screen
+    ):
+        for y in range(y0, y1):
+            grain = (y * 17 + y * y * 3) % 11 - 5 if f0 == 230 else 0
+            for x in range(x0, x1):
+                spec[y][x] = (smooth + grain, f0, 0, 255)
+                normal[y][x] = (128, 128 + grain, 255, 255)
+    for x in range(8, 56):
+        normal[66][x] = (128, 128, 204, 250)  # recessed service seam
+        normal[65][x] = (128, 144, 255, 255)
+        normal[67][x] = (128, 112, 255, 255)
+    folder = os.path.join(ROOT, "resourcepacks", "borderlink-reader-lab", "assets", "borderlink", "textures", "block")
+    return {os.path.join(folder, "reader_" + suffix + ".png"): rgba_png(128, pixels)
+            for suffix, pixels in (("n", normal), ("s", spec))}
+
+
 def main():
     check = "--check" in sys.argv
     problems, written = [], 0
@@ -83,6 +124,8 @@ def main():
             doc = json.load(f)
         tex = doc["borderlink"]["texture"]
         targets = {os.path.join(OUT, "textures", "block", tex + ".png"): texture_bytes(doc)}
+        if tex == "reader":
+            targets.update(reader_materials(doc))
         for out_name, opts in doc["borderlink"]["outputs"].items():
             data = render(doc, opts)
             if not json.loads(data)["elements"]:

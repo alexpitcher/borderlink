@@ -27,7 +27,7 @@ public final class ReaderDisplay {
 
     public record Deck(int rgb, DeckMode mode) {}
 
-    public static Deck deck(String statusKey, String phase) {
+    public static Deck deck(String statusKey, String phase, float passportAge) {
         View v = classify(statusKey, phase);
         String name = statusKey.startsWith("borderlink.status.") ? statusKey.substring("borderlink.status.".length()) : statusKey;
         if (v.denial()) return new Deck(RED, DeckMode.STEADY);
@@ -35,7 +35,10 @@ public final class ReaderDisplay {
         if (GatePhase.EMERGENCY.name().equals(phase) || name.equals("emergency")) return new Deck(RED, DeckMode.FLASH);
         return switch (name) {
             case "ready", "present_passport" -> new Deck(CYAN, DeckMode.IDLE_PULSE);
-            case "checking" -> new Deck(AMBER, DeckMode.SWEEP);
+            case "checking" -> GatePhase.PROCESSING.name().equals(phase)
+                    && passportAge >= PassportDownAnimation.DESCEND
+                    && passportAge < PassportDownAnimation.DESCEND + PassportDownAnimation.REST
+                    ? new Deck(0xB6E6FF, DeckMode.SWEEP) : new Deck(AMBER, DeckMode.STEADY);
             case "please_enter", "approved", "crossed" -> new Deck(GREEN, DeckMode.STEADY);
             case "closing", "timed_out", "one_at_a_time", "busy", "return_to_entrance", "please_exit_entrance", "interrupted" -> new Deck(AMBER, DeckMode.STEADY);
             default -> new Deck(CYAN, DeckMode.IDLE_PULSE);
