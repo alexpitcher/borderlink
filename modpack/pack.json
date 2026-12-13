@@ -293,13 +293,6 @@
       "note": "CityCraft (all rights reserved)"
     },
     {
-      "slug": "terralith",
-      "version": "2.5.4",
-      "kind": "mod",
-      "plan": "candidate",
-      "note": "Terralith terrain (MTR European Project; affects new world generation only)"
-    },
-    {
       "slug": "xaeros-minimap",
       "version": "forge-1.20.1-26.6.0",
       "kind": "mod",
@@ -527,6 +520,7 @@
     }
   ],
   "not_included": {
+    "Terralith (opt-in)": "tested A/B in the real client on the shipped pack (issue #24): with Terralith 2.5.4 installed a new Superflat world generates natural Terralith terrain (hills, lakes, trees; docs/evidence/modpack-superflat-with-terralith.png); with it removed the same steps give a flat world (docs/evidence/modpack-superflat-without-terralith.png). Terralith is therefore opt-in: drop the jar into the instance's mods folder only for terrain-generated worlds, and not for building/test worlds. Removing it from an existing save that was generated with it needs a backup first",
     "British Transit Addon (BTA)": "static audit of every release (alpha.9 to 1.0.0-beta.3): 1417 of 1586 inventory items (89%) and 1401 of 1559 blockstates reference block models that are not in the jar (about 4800 missing models), plus rotations without an origin and blockstate properties the registered blocks do not have; the in-game inventory shows them as missing-model cubes. Not repairable from the pack side; re-add when upstream ships the models",
     "CityMod": "tested: on its own it overflows the block texture atlas (32768x16384, over the 16384 limit) in this pack and crashes the client at startup; the plan also asks for one coherent road palette",
     "Nemo's Transit Expansion": "its own page says it is not compatible with MTR 4 (it references MTR 3 classes and crashes MTR 4.0.5 at startup, reproduced); World Tram Pack 2.0.0 for MTR 4 lists it as incompatible, so the two are consistent without it",

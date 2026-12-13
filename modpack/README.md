@@ -10,8 +10,7 @@ arm64 Java 17. Then run `modpack/install-extras.sh` once (see Contents) to add t
 (the plan's mode; Schematicannon works there). Skipping the script still gives a working pack; it only omits those 6 mods.
 
 ## Contents
-BorderLink jar: built from this branch (main plus the control-block and gate model fixes and the gate-setup shortcut). It does **not** include the passenger
-booklet/terminal work (issue #8). Total third-party download is about **2.1 GB** (the `.mrpack` itself is ~1 MB), so the first
+BorderLink jar: built from the issue #8 branch (main plus the passenger booklet and self-service terminal, PR #31). Total third-party download is about **2.1 GB** (the `.mrpack` itself is ~1 MB), so the first
 import takes a while and the instance needs ~2.5 GB of disk.
 
 ### Mods (installed by the `.mrpack`)
@@ -141,7 +140,7 @@ Linux container, software OpenGL, offline user, 6 GB heap). **This is not Prism 
 - Create's Flywheel fell back to its vanilla renderer in the container because software Mesa lacks the GLSL it needs; macOS may do the same. Unverified on a Mac.
 - Not tested: Prism import, `install-extras.sh` on macOS (it ran and verified hashes on Linux only), any Mac or Apple Silicon run, trains running on a built
   line, each fleet pack's trains and doors, performance and TPS (the full set is heavy: memory use on 8 GB Macs is a real risk), shaders (Oculus loads but
-  no shader pack was tried), Terralith terrain in a *new* world, audio.
+  no shader pack was tried), audio. Terralith is no longer in the pack: it overrides Superflat world generation (A/B-tested, see `not_included`).
 - World Tram Pack 2.0.0 is an alpha and 465 MB; JR East E131, Class 323, GWR 387 packs are tagged for other Minecraft versions on Modrinth but are MTR resource packs that
   loaded here without error.
 
