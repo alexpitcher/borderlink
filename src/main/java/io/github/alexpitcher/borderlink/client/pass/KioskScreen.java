@@ -29,7 +29,23 @@ public final class KioskScreen extends Screen {
 
     private enum Section { PASSPORT, VISAS, AUTHS, JOURNEY, REQUIREMENTS }
 
-    private record Hot(int x, int y, int w, int h, Runnable action) {}
+    private record Hot(int x, int y, int w, int h, Runnable action, String id) {
+        Hot(int x, int y, int w, int h, Runnable action) { this(x, y, w, h, action, ""); }
+    }
+
+    /** For the dev showcase and tests: press the control with this id (a translation key, or {@code dest:<country>}) as last drawn. */
+    public boolean press(String id) {
+        for (Hot h : hot) if (h.id.equals(id)) { h.action.run(); return true; }
+        return false;
+    }
+
+    private static String idOf(Component c) { return c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : ""; }
+
+    public String phaseName() { return phase.name(); }
+
+    public String resultKey() { return resultText.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : ""; }
+
+    public boolean resultOk() { return resultOk; }
 
     /** An action waiting for the passenger's confirmation. */
     private record Pending(String op, CompoundTag args, Component title, Component detail) {}
@@ -212,7 +228,7 @@ public final class KioskScreen extends Screen {
             Component label = Component.translatable("borderlink.pass.nav." + s.name().toLowerCase(Locale.ROOT));
             int ink = sel ? PassUi.ink(accent()) : TEXT;
             for (var line : PassUi.wrap(font, label, NAV_W - 24)) { g.drawString(font, line, 12, y + 8 - (font.width(label) > NAV_W - 24 ? 4 : 0), ink, false); break; }
-            if (phase == Phase.BROWSE) { Section ss = s; hot.add(new Hot(6, y, NAV_W - 12, 24, () -> open(ss))); }
+            if (phase == Phase.BROWSE) { Section ss = s; hot.add(new Hot(6, y, NAV_W - 12, 24, () -> open(ss), "borderlink.pass.nav." + ss.name().toLowerCase(Locale.ROOT))); }
             y += 28;
         }
     }
@@ -223,7 +239,7 @@ public final class KioskScreen extends Screen {
         PassUi.panel(g, x, y, w, h, fill, active ? PassUi.mix(accent(), 0xFF000000, 0.4f) : EDGE);
         int ink = active ? PassUi.ink(fill) : 0xFF5E7283;
         g.drawString(font, PassUi.clip(font, label, w - 6), x + (w - Math.min(w - 6, font.width(label))) / 2, y + (h - 8) / 2 + 1, ink, false);
-        if (active) hot.add(new Hot(x, y, w, h, action));
+        if (active) hot.add(new Hot(x, y, w, h, action, idOf(label)));
     }
 
     private void chip(GuiGraphics g, int x, int y, Component label, int colour) {
@@ -396,7 +412,7 @@ public final class KioskScreen extends Screen {
             PassUi.panel(g, x, yy, lw, 16, sel ? accent() : over ? 0xFF22394A : PANEL, sel ? PassUi.mix(accent(), 0xFFFFFFFF, 0.3f) : EDGE);
             g.drawString(font, PassUi.clip(font, Component.literal(d.getString("name")), lw - 8), x + 5, yy + 4, sel ? PassUi.ink(accent()) : TEXT, false);
             String id = d.getString("id");
-            hot.add(new Hot(x, yy, lw, 16, () -> requestEligibility(id)));
+            hot.add(new Hot(x, yy, lw, 16, () -> requestEligibility(id), "dest:" + id));
         }
         int rx = x + lw + 8, rw = w - lw - 8;
         scissor(g, rx, y, rw, h);

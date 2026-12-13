@@ -31,7 +31,21 @@ public final class PassportScreen extends Screen {
 
     private enum Tab { IDENTITY, VISAS, TRAVEL, STATS, SETTINGS }
 
-    private record Hot(int x, int y, int w, int h, Runnable action, String tip) {}
+    private record Hot(int x, int y, int w, int h, Runnable action, String tip, String id) {
+        Hot(int x, int y, int w, int h, Runnable action, String tip) { this(x, y, w, h, action, tip, ""); }
+    }
+
+    /** For the dev showcase and tests: press the control with this id as last drawn ({@code tab:<name>}, {@code stamp:<n>}, a translation key). */
+    public boolean press(String id) {
+        for (Hot h : hot) if (h.id.equals(id)) { h.action.run(); return true; }
+        return false;
+    }
+
+    private static String idOf(Component c) { return c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : ""; }
+
+    public boolean hasReceipt() { return receipt != null; }
+
+    public String tabName() { return tab.name(); }
 
     private CompoundTag view;
     private CompoundTag receipt;
@@ -215,7 +229,7 @@ public final class PassportScreen extends Screen {
             // the label runs sideways: one glyph per row would be unreadable, so tabs carry a small icon-like letter and a tooltip
             String letter = label.getString().substring(0, 1).toUpperCase(Locale.ROOT);
             g.drawString(font, letter, x + (w - font.width(letter)) / 2 + (sel ? 0 : 0), y + 14, sel ? INK : PassUi.ink(fill), false);
-            hot.add(new Hot(x, y, w, h, () -> { tab = t; receipt = null; }, label.getString()));
+            hot.add(new Hot(x, y, w, h, () -> { tab = t; receipt = null; }, label.getString(), "tab:" + t.name().toLowerCase(Locale.ROOT)));
             if (mx >= x && mx < x + w && my >= y && my < y + h) tip = label.getString();
             y += h + 4;
         }
@@ -259,7 +273,7 @@ public final class PassportScreen extends Screen {
         PassUi.panel(g, x, y, w, h, fill, PassUi.mix(cover(), 0xFF000000, 0.4f));
         int ink = active ? PassUi.ink(fill) : INK_DIM;
         g.drawString(font, PassUi.clip(font, label, w - 6), x + (w - Math.min(w - 6, font.width(label))) / 2, y + (h - 8) / 2 + 1, ink, false);
-        if (active) hot.add(new Hot(x, y, w, h, action, null));
+        if (active) hot.add(new Hot(x, y, w, h, action, null, idOf(label)));
         return label;
     }
 
@@ -396,7 +410,7 @@ public final class PassportScreen extends Screen {
             boolean sel = filter == f;
             PassUi.panel(g, x, PAGE_Y + 34, w, 12, sel ? cover() : 0xFFFBF6E7, sel ? PassUi.mix(cover(), 0xFF000000, 0.4f) : PAPER_EDGE);
             g.drawString(font, label, x + 5, PAGE_Y + 36, sel ? PassUi.ink(cover()) : INK, false);
-            hot.add(new Hot(x, PAGE_Y + 34, w, 12, () -> requestTravel(0, ff), null));
+            hot.add(new Hot(x, PAGE_Y + 34, w, 12, () -> requestTravel(0, ff), null, "filter:" + names[ff]));
         }
         ListTag rows = t.getList("rows", Tag.TAG_COMPOUND);
         if (rows.isEmpty()) {
@@ -414,7 +428,7 @@ public final class PassportScreen extends Screen {
             wrappedSmall(g, s.getLong("at") < 0 ? Component.translatable("borderlink.pass.time_unknown") : PassUi.utc(s.getLong("at")), tx, y + 20, tw, INK_DIM);
             wrappedSmall(g, Component.translatable("borderlink.pass.tap_receipt"), tx, y + 38, tw, INK_DIM);
             UUID id = s.getUUID("id");
-            hot.add(new Hot(px + 6, y, PW - 12, 50, () -> { CompoundTag a = args(); a.putUUID("event", id); PassClient.send("receipt", a); }, null));
+            hot.add(new Hot(px + 6, y, PW - 12, 50, () -> { CompoundTag a = args(); a.putUUID("event", id); PassClient.send("receipt", a); }, null, "stamp:" + i));
         }
         int total = t.getInt("total"), off = t.getInt("offset");
         int page = off / 6 + 1, pages = Math.max(1, (total + 5) / 6);
@@ -544,7 +558,7 @@ public final class PassportScreen extends Screen {
         clipped(g, Component.literal(serial), px + 14, y + 13, PW - 80, INK_DIM);
         Component st = PassUi.statusText(status);
         chip(g, px + PW - 14 - font.width(st) - 8, y + 5, st, PassUi.statusColour(status));
-        if (open != null) hot.add(new Hot(px + 8, y, PW - 16, 23, open, null));
+        if (open != null) hot.add(new Hot(px + 8, y, PW - 16, 23, open, null, "doc:" + serial));
     }
 
     // ---- shared

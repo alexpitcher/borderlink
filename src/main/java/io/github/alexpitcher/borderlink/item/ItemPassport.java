@@ -43,7 +43,7 @@ public final class ItemPassport extends Item {
     }
 
     /** Cosmetic only (cover colour, national code, flag) so a held passport looks like its country without asking the server. */
-    public static final String KEY_COVER = "Cover", KEY_CODE = "Code", KEY_PATTERN = "Pattern", KEY_FLAG = "Flag";
+    public static final String KEY_COVER = "Cover", KEY_CODE = "Code", KEY_PATTERN = "Pattern", KEY_FLAG = "Flag", KEY_LANG = "Lang";
 
     /** The item for a record of {@code country} (null if the country has since been removed: the item is then plain). */
     public static ItemStack create(io.github.alexpitcher.borderlink.core.model.PassportRecord r, io.github.alexpitcher.borderlink.core.model.Country country) {
@@ -54,6 +54,7 @@ public final class ItemPassport extends Item {
             tag.putString(KEY_CODE, country.code());
             tag.putString(KEY_PATTERN, country.flag().pattern().name());
             tag.putIntArray(KEY_FLAG, country.flag().colours().stream().mapToInt(Integer::intValue).toArray());
+            tag.putString(KEY_LANG, country.languages().isEmpty() ? "en" : country.languages().get(0));
         }
         return stack;
     }
@@ -76,6 +77,11 @@ public final class ItemPassport extends Item {
             io.github.alexpitcher.borderlink.admin.PassengerSessions.openBook(sp, stack);
         }
         return net.minecraft.world.InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(io.github.alexpitcher.borderlink.client.render.PassportItemExtensions.INSTANCE);
     }
 
     @Override

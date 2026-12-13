@@ -55,6 +55,8 @@ def export_model(doc, opts):
             if face.get("texture") is None:
                 continue
             faces[f] = {"uv": [num(c * scale) for c in face["uv"]], "texture": "#0"}
+            if face.get("tint") is not None:
+                faces[f]["tintindex"] = face["tint"]
         e["faces"] = faces
         elements.append(e)
     out["elements"] = elements

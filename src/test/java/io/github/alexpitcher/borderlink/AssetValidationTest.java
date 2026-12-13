@@ -107,7 +107,7 @@ class AssetValidationTest {
     @Test
     void everyModelIsWellFormed() throws Exception {
         List<String> models = new ArrayList<>(RENDERER_MODELS);
-        models.addAll(List.of("gate_door", "gate_door_display", "gate_reader", "passport_kiosk", "country_admin", "bms"));
+        models.addAll(List.of("gate_door", "gate_door_display", "gate_reader", "passport_kiosk", "country_admin", "bms", "passport"));
         for (String model : models) {
             JsonObject m = json("models/block/" + model + ".json");
             JsonObject textures = m.getAsJsonObject("textures");
@@ -171,7 +171,7 @@ class AssetValidationTest {
                 n++;
             }
         }
-        assertEquals(5, n, "expected gate, reader, kiosk, admin table and BMS sources");
+        assertEquals(6, n, "expected gate, reader, kiosk, admin table, BMS and passport sources");
     }
 
     /** The renderer draws on the glass the model actually has: keep ReaderGeometry and gate_reader.json in step. */

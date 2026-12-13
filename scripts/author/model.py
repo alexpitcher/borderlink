@@ -27,11 +27,12 @@ class Model:
         self.groups = {}
         self.options = {}
 
-    def box(self, name, frm, to, region="steel", faces=None, fit=(), rot=None, group=None):
+    def box(self, name, frm, to, region="steel", faces=None, fit=(), rot=None, group=None, tint=None):
         """Add a cuboid.
 
         ``region`` is the default material region for all faces; ``faces`` maps a face name to another region.
         Faces named in ``fit`` stretch their region over the whole face; the rest crop it (keeps texel density).
+        ``tint`` = a Minecraft tint index applied to every emitted face (the item's colour handler supplies the colour).
         ``rot`` = (axis, angle, origin) with angle in multiples of 22.5 up to 45, as Minecraft requires.
         """
         faces = faces or {}
@@ -43,7 +44,7 @@ class Model:
             spec[f] = (r, f in fit or r not in MATERIALS)
         if rot is not None and rot[1] not in (-45, -22.5, 0, 22.5, 45):
             raise ValueError("Minecraft element rotation must be -45..45 in 22.5 steps")
-        self.elements.append({"name": name, "from": list(frm), "to": list(to), "faces": spec, "rot": rot, "group": group})
+        self.elements.append({"name": name, "from": list(frm), "to": list(to), "faces": spec, "rot": rot, "group": group, "tint": tint})
         return self
 
     # ---- uv ---------------------------------------------------------------------------------------------
@@ -68,6 +69,8 @@ class Model:
                 if f in el["faces"]:
                     u = [round(c * self.sheet.tpu, 3) for c in self.uv(el, f)]
                     faces[f] = {"uv": u, "texture": 0}
+                    if el.get("tint") is not None:
+                        faces[f]["tint"] = el["tint"]
                 else:
                     faces[f] = {"uv": [0, 0, 0, 0], "texture": None}
             e = {
