@@ -78,9 +78,12 @@ public class EGateAssemblyGameTests {
         if (wall == null) h.fail("the assembly must contain wall pieces");
         var state = level.getBlockState(wall);
         var player = h.makeMockSurvivalPlayer();
+        var around = new net.minecraft.world.phys.AABB(base).inflate(4);
+        // items dropped by neighbouring tests must not be counted: clear the area first, count only the area of this assembly
+        level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around).forEach(net.minecraft.world.entity.Entity::discard);
         state.getBlock().playerWillDestroy(level, wall, state, player);
         for (BlockPos p : ItemEGateAssembly.footprint(base, Direction.EAST, 1)) if (!level.getBlockState(p).isAir()) h.fail("the whole assembly must be gone: " + p + " " + level.getBlockState(p));
-        long drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(base).inflate(8)).stream().filter(e -> e.getItem().is(io.github.alexpitcher.borderlink.Items.EGATE_STANDARD.get())).count();
+        long drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around).stream().filter(e -> e.getItem().is(io.github.alexpitcher.borderlink.Items.EGATE_STANDARD.get())).count();
         if (drops != 1) h.fail("exactly one assembly item is returned, got " + drops);
         h.succeed();
     }

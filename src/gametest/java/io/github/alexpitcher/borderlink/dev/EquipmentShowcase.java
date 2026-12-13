@@ -384,12 +384,23 @@ public final class EquipmentShowcase {
     /** BL_SCENES=prefix keeps only the warm-up and the scenes whose name starts with it (a quick evidence run). */
     private static void filterScenes() {
         String only = System.getenv("BL_SCENES");
-        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim") || only.equals("bank") || only.equals("chamber")) return;   // those build their own scene lists
+        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim") || only.equals("bank") || only.equals("chamber") || only.equals("doors")) return;   // those build their own scene lists
         SCENES.removeIf(sc -> !sc.name().startsWith("e00_") && !sc.name().startsWith(only) && !sc.name().startsWith("o1_reset"));
     }
 
     private static void scenes() {
         double wz = WIDE_Z - 0.5;
+        if ("doors".equals(System.getenv("BL_SCENES"))) {
+            // the real player walks lane 2 (Germany): approach, entry opens, chamber, entry closes, scan, exit opens. Camera = the player's own eyes, looking along the lane.
+            double ey = -58.38;
+            sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(70, 16)), p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
+            sc("d0_setup", () -> setupBank(Minecraft.getInstance().getSingleplayerServer(), 0), p(6.5, ey, 49.5), p(14, -58.9, 49.5), 2500);
+            double[] xs = {7.5, 8.5, 9.3, 9.9, 10.5, 11.0, 11.5, 12.2};
+            for (int i = 0; i < xs.length; i++) { final double x = xs[i]; sc("d" + (i + 1) + "_walk", () -> {}, p(x, ey, 49.5), p(14, -58.9, 49.5), 700); }
+            sc("d9_tap", () -> tapLane(Minecraft.getInstance().getSingleplayerServer(), 2), p(12.2, ey, 49.5), p(14, -58.9, 49.5), 500);
+            for (int i = 10; i <= 24; i++) sc("d" + i + "_wait", () -> {}, p(12.2, ey, 49.5), p(14, -58.9, 49.5), 350);
+            return;
+        }
         if ("chamber".equals(System.getenv("BL_SCENES"))) {
             // the real player stands inside lane 2's chamber (checkpoint showcase:to_germany accepts the Borealis passport the showcase issues; east travel; chamber cells x=11,12 at z=49; the scanner is in the +z wall piece (12,50) before the exit door at x=13)
             double ey = -58.38;
