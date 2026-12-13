@@ -136,9 +136,12 @@ public final class EquipmentShowcase {
         lane(level, WIDE_Z, 3, 2, "borderlink_example:borealis_to_aurelia");
         lane(level, COMPACT_Z, 1, 1, "borderlink_example:borealis_to_aurelia");
         lane(level, PREMIUM_Z, 2, 1, "borderlink_example:borealis_to_aurelia");
+        // two more single lanes at the tightest real pitch (door cell + reader cell = 2 columns): signs two columns apart clear each other
+        lane(level, PREMIUM_Z - 2, 1, 1, "borderlink_example:borealis_to_aurelia");
+        lane(level, PREMIUM_Z - 4, 1, 1, "borderlink_example:borealis_to_aurelia");
         // station roof: a plain concrete soffit over the three lanes (the overhead signs hang from it) on columns at both ends
         var roof = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
-        for (int x = 7; x <= 15; x++) for (int z = PREMIUM_Z - 3; z <= WIDE_Z + 6; z++) level.setBlockAndUpdate(new BlockPos(x, Y + 5, z), roof);
+        for (int x = 7; x <= 15; x++) for (int z = PREMIUM_Z - 6; z <= WIDE_Z + 6; z++) level.setBlockAndUpdate(new BlockPos(x, Y + 5, z), roof);
         for (int z : new int[]{11, 18, 26, 36}) for (int x : new int[]{7, 15}) for (int y = Y; y <= Y + 4; y++)
             level.setBlockAndUpdate(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.QUARTZ_PILLAR.defaultBlockState());
         // queue corridor in front of the wide lane: posts every 2 blocks with belts, glass partition along the reader side
@@ -196,7 +199,17 @@ public final class EquipmentShowcase {
         return () -> {
             Country c = COUNTRIES.get(preset);
             if (c == null) return;
-            Look look = Look.of(c);
+            brandLook(Look.of(c));
+        };
+    }
+
+    /** FORCED presentation of an arbitrary look (languages/colours) on the wide lane. */
+    private static Runnable brandCustom(String name, String code, java.util.List<String> languages) {
+        return () -> brandLook(new Look(name, code, 0x2A6FDB, languages, COUNTRIES.get("france").flag()));
+    }
+
+    private static void brandLook(Look look) {
+        {
             var level = Minecraft.getInstance().level;
             if (level.getBlockEntity(new BlockPos(LX, Y, WIDE_Z + 1)) instanceof BlockEntityGateReader r) {
                 var tag = r.getUpdateTag();
@@ -212,7 +225,7 @@ public final class EquipmentShowcase {
             for (int x : new int[]{LX, LX + 3}) for (int l = 0; l < 2; l++) {
                 if (level.getBlockEntity(new BlockPos(x, Y, WIDE_Z - l)) instanceof BlockEntityGateDoor dr) dr.handleUpdateTag(accentTag(look.colour()));
             }
-        };
+        }
     }
 
     private static net.minecraft.nbt.CompoundTag accentTag(int rgb) {
@@ -244,6 +257,27 @@ public final class EquipmentShowcase {
         MinecraftServer s = Minecraft.getInstance().getSingleplayerServer();
         s.getPlayerList().getPlayers().get(0).getInventory().clearContent();
         tapWide(s);
+    }
+
+    /** Real states on the three tight lanes: the premium lane (z=PREMIUM_Z) emergency via a powered neighbour, the z-2 lane closed by the BMS, z-4 idle. */
+    private static void setupTight(MinecraftServer s) {
+        s.overworld().setBlockAndUpdate(new BlockPos(LX, Y - 1, PREMIUM_Z + 1), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());
+    }
+
+    /** Four signs on a free slab, one per direction of travel, plus a stone block in the east sign's overhanging wing (obstruction case). Unlinked: geometry only. */
+    private static void setupFacings(MinecraftServer s) {
+        ServerLevel level = s.overworld();
+        var slab = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
+        for (int x = 31; x <= 46; x++) for (int z = 34; z <= 48; z++) level.setBlockAndUpdate(new BlockPos(x, Y + 5, z), slab);
+        int y = Y + 4;
+        var sign = Blocks.CHECKPOINT_DISPLAY.get().defaultBlockState();
+        level.setBlockAndUpdate(new BlockPos(33, y, 36), sign.setValue(BlockCheckpointDisplay.FACING, Direction.NORTH)); // screen faces +z
+        level.setBlockAndUpdate(new BlockPos(33, y, 46), sign.setValue(BlockCheckpointDisplay.FACING, Direction.SOUTH)); // screen faces -z
+        level.setBlockAndUpdate(new BlockPos(45, y, 41), sign.setValue(BlockCheckpointDisplay.FACING, Direction.EAST));  // screen faces -x
+        level.setBlockAndUpdate(new BlockPos(36, y, 41), sign.setValue(BlockCheckpointDisplay.FACING, Direction.WEST));  // screen faces +x
+        // obstruction: a sign whose overhanging wing runs into a solid block at the same height
+        level.setBlockAndUpdate(new BlockPos(40, y, 36), sign.setValue(BlockCheckpointDisplay.FACING, Direction.NORTH));
+        level.setBlockAndUpdate(new BlockPos(41, y, 36), net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState());
     }
 
     private static Runnable kioskLook() { return kioskLook("france"); }
@@ -279,9 +313,11 @@ public final class EquipmentShowcase {
     }
 
     /** Real administrator closure through the same BMS ledger the dashboard uses. */
-    private static void setOps(net.minecraft.world.level.block.entity.BlockEntity unused, boolean closed) {
+    private static void setOps(net.minecraft.world.level.block.entity.BlockEntity unused, boolean closed) { setOpsAt(WIDE_Z, closed); }
+
+    private static void setOpsAt(int laneZ, boolean closed) {
         MinecraftServer s = Minecraft.getInstance().getSingleplayerServer();
-        if (s.overworld().getBlockEntity(new BlockPos(LX, Y, WIDE_Z + 1)) instanceof BlockEntityGateReader be) {
+        if (s.overworld().getBlockEntity(new BlockPos(LX, Y, laneZ + 1)) instanceof BlockEntityGateReader be) {
             BorderLinkData.get(s).bms().setOps(be.equipmentId(), closed ? io.github.alexpitcher.borderlink.core.border.BmsState.Ops.CLOSED
                     : io.github.alexpitcher.borderlink.core.border.BmsState.Ops.NORMAL, "showcase", System.currentTimeMillis());
         }
@@ -314,6 +350,8 @@ public final class EquipmentShowcase {
         sc("e12_wide_opening_mid", () -> {}, p(6.5, -58.4, wz), p(10.5, -59.0, wz), 700);
         sc("e13_wide_opening_late", () -> {}, p(6.5, -58.4, wz), p(10.5, -59.0, wz), 700);
         sc("e14_wide_open_oblique", () -> {}, p(7.5, -57.8, wz + 4.5), p(10.5, -59.0, wz), 2200);
+        // real "Wait" (the lane is processing a passenger), front view
+        sc("o0_real_wait_front_3m", () -> tapWide(Minecraft.getInstance().getSingleplayerServer()), p(7.5, ey, wz), p(11.5, -56.0, wz), 700);
         scc("e15_overhead_in_use", overhead("IN_USE"), p(6.5, -56.8, wz), p(11.5, -56.0, wz), 1200);
         scc("e16_overhead_closed", overhead("CLOSED"), p(6.5, -56.8, wz), p(11.5, -56.0, wz), 1200);
         scc("e17_overhead_fault", overhead("FAULT"), p(6.5, -56.8, wz), p(11.5, -56.0, wz), 1200);
@@ -331,6 +369,44 @@ public final class EquipmentShowcase {
         sc("e60_flags_freestanding_row", () -> {}, p(19.5, -57.6, 38), p(23, -58.4, 46), 1500);
         sc("e61_flag_fr", () -> {}, p(23.0, -58.3, 36.2), p(23.5, -58.6, 40), 1200);
         sc("e62_flag_wall_row", () -> {}, p(24.5, -58.0, 46), p(29.5, -58.0, 49), 1500);
+        // ---- overhead sign (concept A) evidence -----------------------------------------------------------------------------
+        // idle/real front and oblique at 3 / 6 / 10 blocks (the sign is two blocks wide, centred on x=11.5; oblique = 2.5 blocks to the side)
+        sc("o9_close_front_1m", () -> {}, p(9.6, -57.1, wz), p(11.5, -56.0, wz), 500);
+        sc("o1_reset", () -> BorderLinkConfig.overrideTimingsForTests(timings(2400, 10)), p(2.5, ey, wz), p(11.5, -56.0, wz), 3000);
+        for (int d : new int[]{3, 6, 10}) {
+            sc("o1_front_" + d + "m_real_available", () -> {}, p(10.5 - d, ey, wz), p(11.5, -56.0, wz), 1100);
+            sc("o2_oblique_" + d + "m_real_available", () -> {}, p(10.5 - d, ey, wz + 2.5 + d * 0.3), p(11.5, -56.0, wz), 1100);
+        }
+        // language setups on the wide lane's sign (look FORCED on the client; the state is the real one)
+        scc("o3_FORCED_fr_en_3m_look", brand("france"), p(7.5, ey, wz), p(11.5, -56.0, wz), 1100);
+        scc("o3_FORCED_de_en_3m", brand("germany"), p(7.5, ey, wz), p(11.5, -56.0, wz), 1100);
+        scc("o3_FORCED_en_only_3m", brandCustom("Aurelia", "GB", java.util.List.of("en")), p(7.5, ey, wz), p(11.5, -56.0, wz), 1100);
+        scc("o3_FORCED_fr_en_10m", brand("france"), p(0.5, ey, wz), p(11.5, -56.0, wz), 1100);
+        scc("o3_FORCED_de_en_10m", brand("germany"), p(0.5, ey, wz), p(11.5, -56.0, wz), 1100);
+        scc("o3_FORCED_en_only_10m", brandCustom("Aurelia", "GB", java.util.List.of("en")), p(0.5, ey, wz), p(11.5, -56.0, wz), 1100);
+        scc("o4_FORCED_3lang_a_3m", brand("luxembourg"), p(7.5, ey, wz), p(11.5, -56.0, wz), 1500);
+        sc("o4_FORCED_3lang_b_3m", () -> {}, p(7.5, ey, wz), p(11.5, -56.0, wz), 3700);
+        sc("o4_FORCED_3lang_c_3m", () -> {}, p(7.5, ey, wz), p(11.5, -56.0, wz), 3700);
+        // every public state (OPEN real above, WAIT real in o0; the rest FORCED on the client display, in a FR/EN look)
+        scc("o5_FORCED_wait", overhead("IN_USE"), p(7.5, ey, wz), p(11.5, -56.0, wz), 700);
+        scc("o5_FORCED_closed", overhead("CLOSED"), p(7.5, ey, wz), p(11.5, -56.0, wz), 700);
+        scc("o5_FORCED_emergency", overhead("EMERGENCY"), p(7.5, ey, wz), p(11.5, -56.0, wz), 700);
+        scc("o5_FORCED_fault", overhead("FAULT"), p(7.5, ey, wz), p(11.5, -56.0, wz), 700);
+        scc("o5_FORCED_unlinked", overhead("UNLINKED"), p(7.5, ey, wz), p(11.5, -56.0, wz), 700);
+        scc("o5_FORCED_ambiguous", overhead("AMBIGUOUS"), p(7.5, ey, wz), p(11.5, -56.0, wz), 700);
+        // three REAL lanes at the tightest pitch (two columns; signs 2 units apart): emergency / closed / idle, real states
+        sc("o6_real_tight_lanes_setup", () -> { setOpsAt(PREMIUM_Z - 2, true); setupTight(Minecraft.getInstance().getSingleplayerServer()); }, p(4.5, ey, PREMIUM_Z - 1), p(11.5, -56.0, PREMIUM_Z - 1), 3500);
+        sc("o6_real_tight_lanes_front_5m", () -> {}, p(5.5, ey, PREMIUM_Z - 1), p(11.5, -56.0, PREMIUM_Z - 1), 800);
+        sc("o6_real_tight_lanes_oblique", () -> {}, p(4.5, ey, PREMIUM_Z + 3.5), p(11.5, -56.0, PREMIUM_Z - 3), 800);
+        sc("o6_real_tight_lanes_from_below", () -> {}, p(9.5, -58.3, PREMIUM_Z - 1), p(11.5, -55.2, PREMIUM_Z - 1), 800);
+        // all four facings + an obstruction beside a sign (a block at the sign's height in the overhanging wing)
+        sc("o7_facings_setup", () -> setupFacings(Minecraft.getInstance().getSingleplayerServer()), p(33.5, ey, 40.0), p(33.5, -56.4, 36.5), 1800);
+        sc("o7_facing_north_travel", () -> {}, p(33.5, ey, 40.0), p(33.5, -56.4, 36.5), 700);
+        sc("o7_facing_south_travel", () -> {}, p(33.5, ey, 42.0), p(33.5, -56.4, 46.5), 700);
+        sc("o7_facing_east_travel", () -> {}, p(41.5, ey, 41.5), p(45.5, -56.4, 41.5), 700);
+        sc("o7_facing_west_travel", () -> {}, p(39.5, ey, 41.5), p(36.5, -56.4, 41.5), 700);
+        sc("o8_obstruction_wing", () -> {}, p(40.5, ey, 39.5), p(40.5, -56.4, 36.5), 700);
+        sc("o8_obstruction_wing_oblique", () -> {}, p(38.0, -57.4, 39.5), p(41.2, -56.4, 36.5), 700);
         // neighbouring lanes at eye height, real states: compact = emergency (powered), wide = idle/refusal
         double mz = COMPACT_Z - 0.5;
         for (int d : new int[]{3, 6, 10}) sc("n1_three_lanes_" + d + "m", d == 3 ? () -> setupStates(Minecraft.getInstance().getSingleplayerServer()) : () -> {}, p(10.5 - d, ey, mz), p(11.5, -58.0, mz), d == 3 ? 3500 : 1500);
@@ -362,6 +438,9 @@ public final class EquipmentShowcase {
         sc("n8_FORCED_multilang_luxembourg_b", () -> {}, p(4.5, ey, wz), p(11.5, -58.0, wz), 3700);
         sc("n8_FORCED_multilang_luxembourg_c", () -> {}, p(4.5, ey, wz), p(11.5, -58.0, wz), 3700);
         sc("e70_night_overview", () -> BorderLinkConfig.overrideTimingsForTests(timings(2400, 10)), p(1.5, -55.5, wz + 8), p(11, -59.2, wz - 4), 2500);
+        scc("o9_night_front_3m_FORCED_fr_en", brand("france"), p(7.5, ey, wz), p(11.5, -56.0, wz), 1200);
+        sc("o9_night_front_10m_real", () -> {}, p(0.5, ey, wz), p(11.5, -56.0, wz), 800);
+        sc("o9_night_tight_lanes_real", () -> {}, p(5.5, ey, PREMIUM_Z - 1), p(11.5, -56.0, PREMIUM_Z - 1), 800);
     }
 
     // ------------------------------------------------------------------ runner (same shape as ScreenshotHarness)

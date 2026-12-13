@@ -890,7 +890,7 @@
   "borderlink.decor.tooltip": "Decoration only: not a checkpoint, never records or clears anyone.",
   "borderlink.decor.not_functional": "This reader is decorative and does nothing.",
   "borderlink.overhead.available": "Open",
-  "borderlink.overhead.in_use": "In use",
+  "borderlink.overhead.in_use": "Wait",
   "borderlink.overhead.closed": "Closed",
   "borderlink.overhead.fault": "Fault",
   "borderlink.overhead.emergency": "Emergency",
@@ -915,5 +915,6 @@
   "block.borderlink.flag_wall": "Wall Flag Bracket (decorative national flag)",
   "borderlink.display.denial.generic": "Not cleared",
   "borderlink.denial.generic": "Not cleared.",
-  "borderlink.display.kiosk_action": "Get your passport"
+  "borderlink.display.kiosk_action": "Get your passport",
+  "borderlink.hint.display_too_close": "The overhead sign is two blocks wide: leave one empty column between neighbouring signs (place them two blocks apart)."
 }

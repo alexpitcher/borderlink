@@ -134,4 +134,22 @@ class EquipmentShapesTest {
             assertFalse(contains(s, point(2.5, 10, 4, d)), "corner beside the cabinet is open " + d);
         }
     }
+
+    @Test
+    void overheadShapeFollowsFacingStaysInItsBlockAndHasRods() {
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            VoxelShape s = EquipmentShapes.overhead(d);
+            AABB b = s.bounds();
+            assertTrue(b.minX >= 0 && b.maxX <= 1 && b.minZ >= 0 && b.maxZ <= 1, "inside its own block " + d);
+            assertTrue(b.minY * 16 >= 2.19 && b.maxY == 1.0, "underside 2.2 units up, rods reach the ceiling " + d);
+            assertTrue(contains(s, point(8, 8, 8.2, d)), "body centre " + d);
+            assertTrue(contains(s, point(4, 15, 8.1, d)) && contains(s, point(12, 15, 8.1, d)), "both rods " + d);
+            assertFalse(contains(s, point(8, 15, 8.1, d)), "no solid between the rods " + d);
+        }
+        // the screen side faces the approach: thin in depth, 16 wide laterally (north: wide in x)
+        AABB n = EquipmentShapes.overhead(Direction.NORTH).bounds(), e = EquipmentShapes.overhead(Direction.EAST).bounds();
+        assertEquals(1.0, n.maxX - n.minX, 1e-9);
+        assertEquals(1.0, e.maxZ - e.minZ, 1e-9);
+        assertTrue(n.maxZ - n.minZ < 0.2 && e.maxX - e.minX < 0.2);
+    }
 }

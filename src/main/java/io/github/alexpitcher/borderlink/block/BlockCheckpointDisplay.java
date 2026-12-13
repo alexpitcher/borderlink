@@ -34,7 +34,6 @@ import org.jetbrains.annotations.Nullable;
 public final class BlockCheckpointDisplay extends BaseEntityBlock {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-    private static final VoxelShape SHAPE = Block.box(0, 3.4, 7.2, 16, 16, 9.15);
 
     public BlockCheckpointDisplay(Properties properties) {
         super(properties);
@@ -48,18 +47,25 @@ public final class BlockCheckpointDisplay extends BaseEntityBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection());
+        Direction facing = ctx.getHorizontalDirection();
+        BlockPos pos = ctx.getClickedPos();
+        // the panel is two blocks wide: refuse a spot where it would overlap the panel of a sign one column away (two columns apart is fine)
+        for (int side = -1; side <= 1; side += 2) {
+            BlockPos other = pos.relative(facing.getClockWise(), side);
+            BlockState o = ctx.getLevel().getBlockState(other);
+            if (o.getBlock() instanceof BlockCheckpointDisplay && io.github.alexpitcher.borderlink.core.gate.OverheadLink.panelsOverlap(
+                    pos.getX(), pos.getY(), pos.getZ(), facing.getStepX(), facing.getStepZ(),
+                    other.getX(), other.getY(), other.getZ(), o.getValue(FACING).getStepX(), o.getValue(FACING).getStepZ())) {
+                if (ctx.getPlayer() != null) ctx.getPlayer().displayClientMessage(net.minecraft.network.chat.Component.translatable("borderlink.hint.display_too_close"), true);
+                return null;
+            }
+        }
+        return defaultBlockState().setValue(FACING, facing);
     }
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        // The outline is rotated with the facing (the shape is authored for NORTH).
-        return switch (state.getValue(FACING)) {
-            case SOUTH -> Block.box(0, 3.4, 6.85, 16, 16, 8.8);
-            case EAST -> Block.box(6.85, 3.4, 0, 8.8, 16, 16);
-            case WEST -> Block.box(7.2, 3.4, 0, 9.15, 16, 16);
-            default -> SHAPE;
-        };
+        return EquipmentShapes.overhead(state.getValue(FACING)); // authored for NORTH, turned like the model
     }
 
     @Override

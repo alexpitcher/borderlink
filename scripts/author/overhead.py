@@ -4,7 +4,7 @@ from .model import Model
 from .sheet import Sheet, screw
 
 # Screen geometry shared with the renderer (client/OverheadGeometry.java; checked by AssetValidationTest)
-GLASS = {"x0": -7.4, "x1": 23.4, "y0": 4.1, "y1": 14.5, "z": 9.05}   # 22.8 x 8.4 (2.7:1): 1.5x the earlier width, extends 4 units beyond the block on both sides
+GLASS = {"x0": -6.4, "x1": 22.4, "y0": 3.0, "y1": 12.8, "z": 9.05}   # 28.8 x 9.8 inside a 30 x 11 shell: two blocks less a 1-unit gap each side, so signs at a two-block pitch never touch
 
 
 def paint(seed=61):
@@ -39,21 +39,21 @@ def model():
     s = paint()
     m = Model("overhead", s)
     m.options["note"] = "Overhead checkpoint display; the display content is drawn by RenderCheckpointDisplay onto head/glass."
-    # slim landscape flat-panel sign: a shallow graphite shell (screen on the SOUTH face, like the reader), a narrow bezel and two
-    # discreet ceiling brackets. Visible face 14.8 x 5.8 (about 2.6:1), housing 2 deep.
-    m.box("head/shell", (-8.0, 3.6, 7.2), (24.0, 15.0, 9.0), "graphite", {"up": "graphite"})
+    # Concept A (owner-selected): a flat graphite body 30 x 11 x 1.7 (two blocks wide less a 1-unit gap each side), a narrow steel bezel,
+    # an aluminium top rail and two thin stainless rods up to the ceiling (a half-block-ish drop inside the anchor block; the body's
+    # underside is 2.2 units above the block floor so a 2-block-high lane clearance is kept).
+    m.box("head/shell", (-7.0, 2.4, 7.3), (23.0, 13.4, 9.0), "graphite", {"up": "graphite"})
     g = GLASS
     m.box("head/glass", (g["x0"], g["y0"], 8.95), (g["x1"], g["y1"], g["z"]), "glass",
           {"south": "glass", "north": None, "east": None, "west": None, "up": None, "down": None})
-    m.box("head/bezel_bottom", (-8.0, 3.6, 9.0), (24.0, 4.1, 9.15), "graphite")
-    m.box("head/bezel_top", (-8.0, 14.5, 9.0), (24.0, 15.0, 9.15), "graphite")
-    m.box("head/bezel_left", (-8.0, 4.1, 9.0), (-7.4, 14.5, 9.15), "graphite")
-    m.box("head/bezel_right", (23.4, 4.1, 9.0), (24.0, 14.5, 9.15), "graphite")
-    m.box("head/underlip", (-7.6, 3.4, 7.4), (23.6, 3.6, 8.8), "steel")
-    m.box("hang/bracket_l", (1.6, 15.0, 7.6), (3.6, 16.0, 8.6), "steel")
-    m.box("hang/bracket_ll", (-5.4, 15.0, 7.6), (-3.4, 16.0, 8.6), "steel")
-    m.box("hang/bracket_rr", (19.4, 15.0, 7.6), (21.4, 16.0, 8.6), "steel")
-    m.box("hang/bracket_r", (12.4, 15.0, 7.6), (14.4, 16.0, 8.6), "steel")
+    m.box("head/bezel_bottom", (-7.0, 2.4, 9.0), (23.0, 3.0, 9.15), "steel")
+    m.box("head/bezel_top", (-7.0, 12.8, 9.0), (23.0, 13.4, 9.15), "steel")
+    m.box("head/bezel_left", (-7.0, 3.0, 9.0), (-6.4, 12.8, 9.15), "steel")
+    m.box("head/bezel_right", (22.4, 3.0, 9.0), (23.0, 12.8, 9.15), "steel")
+    m.box("head/underlip", (-6.8, 2.2, 7.5), (22.8, 2.4, 8.8), "steel")
+    m.box("hang/rail", (-7.0, 13.4, 7.7), (23.0, 14.0, 8.6), "steel")
+    m.box("hang/rod_l", (3.6, 14.0, 7.9), (4.4, 16.0, 8.4), "steel")
+    m.box("hang/rod_r", (11.6, 14.0, 7.9), (12.4, 16.0, 8.4), "steel")
     gui = {"rotation": [20, 205, 0], "translation": [0, -1, 0], "scale": [0.7, 0.7, 0.7]}
     m.options["outputs"] = {
         "checkpoint_display": {"include": ["hang/*", "head/*"],

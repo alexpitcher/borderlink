@@ -1,6 +1,6 @@
 # Overhead lane sign — design reset: three concepts (no production code yet)
 
-**Status:** concepts only, awaiting owner feedback. Nothing here changes the shipped sign, state/link/privacy semantics, or any Java code.
+**Status:** concept **A was selected by the owner and implemented** (see `docs/architecture/visual-runtime-contract.md`, "Overhead sign, concept A", and evidence `docs/evidence/issue-9/overhead-sign/`). The text below is the concept round kept for the record.
 
 ## Honest limits
 - The ChatGPT Spaces linked in the review (art direction, spec, C13 signage, PIDS visual language) are **not accessible from this environment** (chatgpt.com is blocked). I used the concrete brief quoted in the review instead: modern European railway signage, restrained navy/white, purposeful pictograms, local-language-first bilingual hierarchy (two lines where they fit), French LCD #14263C/white/#7BCFFC, German #19334F/white/#B32632, British charcoal/amber, C13 navy #173A63 / off-white #F5F7FA. Gate semantics (green/amber/red) are kept for state only.

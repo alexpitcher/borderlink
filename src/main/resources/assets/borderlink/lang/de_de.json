@@ -890,7 +890,7 @@
   "borderlink.decor.tooltip": "Nur Dekoration: keine Kontrollstelle, erfasst oder genehmigt niemanden.",
   "borderlink.decor.not_functional": "Dieses Lesegerät ist nur Dekoration und tut nichts.",
   "borderlink.overhead.available": "Offen",
-  "borderlink.overhead.in_use": "Besetzt",
+  "borderlink.overhead.in_use": "Warten",
   "borderlink.overhead.closed": "Gesperrt",
   "borderlink.overhead.fault": "Störung",
   "borderlink.overhead.emergency": "Notfall",
@@ -915,5 +915,6 @@
   "block.borderlink.flag_wall": "Wandfahnenhalter (dekorative Nationalflagge)",
   "borderlink.display.denial.generic": "Nicht freigegeben",
   "borderlink.denial.generic": "Nicht freigegeben.",
-  "borderlink.display.kiosk_action": "Pass abholen"
+  "borderlink.display.kiosk_action": "Pass abholen",
+  "borderlink.hint.display_too_close": "Das Schild ist zwei Blöcke breit: lasse zwischen benachbarten Schildern eine Spalte frei (zwei Blöcke Abstand)."
 }

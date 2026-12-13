@@ -32,6 +32,19 @@ public final class EquipmentShapes {
         return Shapes.box(x0 / 16, y0 / 16, z0 / 16, x1 / 16, y1 / 16, z1 / 16); // 1/16-block units, like Block.box (no registry needed)
     }
 
+    /**
+     * Overhead sign: the part inside its own block (the body is 30 wide, so half a block of it hangs over each neighbouring column and
+     * is purely visual, like a banner: Minecraft can only target the block a ray passes through) plus the rods up to the ceiling.
+     */
+    private static final VoxelShape OVERHEAD_NORTH = Shapes.or(
+            box(0, 2.2, 7.3, 16, 14, 9.15),
+            box(3.6, 14, 7.9, 4.4, 16, 8.4),
+            box(11.6, 14, 7.9, 12.4, 16, 8.4));
+
+    private static final Map<Direction, VoxelShape> OVERHEAD = turnAll(OVERHEAD_NORTH);
+
+    public static VoxelShape overhead(Direction facing) { return OVERHEAD.get(facing); }
+
     private static final Map<Direction, VoxelShape> READER = turnAll(READER_NORTH);
     private static final Map<Direction, VoxelShape> KIOSK = turnAll(KIOSK_NORTH);
 
