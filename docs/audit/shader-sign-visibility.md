@@ -31,7 +31,7 @@ The flag animation check is by eye on four frames per run, plus a pixel-differen
 
 ### What was NOT tested (so cannot be ruled out)
 - **The maintainer's stack:** Complementary Reimagined **HDR fork** plus HDR Mod, which makes the GL context report 3.2.0 (see `hdr-shader-matrix-29.md`), on a real NVIDIA GPU. The most likely missing ingredient.
-- **Door opening and closing.** The door was never driven through a transition: the scene's reader has no lane (`out of service: no gate door beside the reader facing the lane direction`), so the leaves only ever stood closed. "Leaves disappear rather than animating open" is therefore untested.
+- **Door opening and closing.** Not captured. In the first scene the reader had no lane, so the leaves only ever stood closed. A second attempt built a real lane with the e-gate assembly item and bound it to the example checkpoint (`gate info`: `lane=ok`, phase IDLE), and with shaders off a tap did get as far as the screens reading "Entry permitted" and the LED turning green, but the frames did not show the leaves moving, and later repeats of the scripted run did not place the lane again (placement by simulated right-click was unreliable under Xvfb). No door-transition evidence is committed. "Leaves disappear rather than animating open" is therefore untested.
 - Vanilla signs and MTR signs (the vanilla sign placed in the scene was not in a captured frame), distance and angle sweeps, chunk-border and relog cases, resource reload.
 - Any other shaderpack, and macOS.
 
