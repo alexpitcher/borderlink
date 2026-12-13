@@ -56,7 +56,26 @@ public final class DashboardSessions {
     public static void open(ServerPlayer player, BlockPos pos) { open(player, pos, java.util.Optional.empty()); }
 
     /** Right-click on a gate reader by an administrator: the dashboard opens with that gate's setup screen on top. */
-    public static void openForGate(ServerPlayer player, BlockPos readerPos) { open(player, readerPos, java.util.Optional.of(readerPos)); }
+    public static boolean openForGate(ServerPlayer player, BlockPos readerPos) {
+        if (!mayConfigureGate(player, readerPos)) return false;
+        open(player, readerPos, java.util.Optional.of(readerPos));
+        return true;
+    }
+
+    /** Only someone who administers the country the gate stands in (or an operator) may be offered its setup; the server still re-checks every Apply. */
+    public static boolean mayConfigureGate(ServerPlayer player, BlockPos readerPos) {
+        var actor = Authorization.actor(player);
+        if (!actor.any()) return false;
+        if (actor.authorized()) return true;
+        BorderLinkData data = BorderLinkData.get(player.getServer());
+        String dim = EquipmentSync.dimensionOf(player.serverLevel());
+        return data.territory().equipment().all().stream()
+                .filter(e -> e.type().equals(BuiltinEquipmentTypes.GATE) && e.dimension().equals(dim)
+                        && e.x() == readerPos.getX() && e.y() == readerPos.getY() && e.z() == readerPos.getZ())
+                .findFirst()
+                .map(e -> BuiltinEquipmentTypes.locationOf(data.territory().map(), e).map(actor::canAdminister).orElse(false))
+                .orElse(false);
+    }
 
     private static void open(ServerPlayer player, BlockPos pos, Optional<BlockPos> focus) {
         if (!Authorization.actor(player).any()) {

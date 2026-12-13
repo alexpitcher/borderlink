@@ -108,8 +108,8 @@ public final class BlockGateReader extends BaseEntityBlock {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level.getBlockEntity(pos) instanceof BlockEntityGateReader be && player instanceof ServerPlayer sp) {
             // An administrator right-clicking a gate that nobody has set up yet gets its setup screen, not just a chat hint.
-            if (be.checkpointId().isEmpty() && player.getItemInHand(hand).isEmpty() && Authorization.actor(sp).any() && be.equipmentId() != null) {
-                io.github.alexpitcher.borderlink.admin.DashboardSessions.openForGate(sp, pos);
+            if (be.checkpointId().isEmpty() && player.getItemInHand(hand).isEmpty() && be.equipmentId() != null
+                    && io.github.alexpitcher.borderlink.admin.DashboardSessions.openForGate(sp, pos)) {
                 return InteractionResult.CONSUME;
             }
             be.tap(sp);

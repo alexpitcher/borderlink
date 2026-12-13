@@ -111,7 +111,7 @@ public final class BorderLinkCommand {
                     if (!(c.getSource().getLevel().getBlockEntity(pos) instanceof BlockEntityGateReader)) return fail(c, "No gate reader there");
                     net.minecraft.server.level.ServerPlayer sp = c.getSource().getPlayer();
                     if (sp == null) return fail(c, "Run this as a player");
-                    io.github.alexpitcher.borderlink.admin.DashboardSessions.openForGate(sp, pos);
+                    if (!io.github.alexpitcher.borderlink.admin.DashboardSessions.openForGate(sp, pos)) return fail(c, "You do not administer the country this gate stands in");
                     return 1;
                 })))
                 .then(Commands.literal("reset").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {
