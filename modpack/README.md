@@ -143,6 +143,12 @@ Linux container, software OpenGL, offline user, 6 GB heap). **This is not Prism 
 - World Tram Pack 2.0.0 is an alpha and 465 MB; JR East E131, Class 323, GWR 387 packs are tagged for other Minecraft versions on Modrinth but are MTR resource packs that
   loaded here without error.
 
+## Experimental HDR client profile (optional, not in the `.mrpack`)
+HDR output on Windows needs three more client-only jars (HDR Mod 2.5.2, Cubes Without Borders 5.0.0, Architectury API 9.2.14), `earlyWindowControl = false` in `config/fml.toml`, and an HDR-patched shaderpack. The jars
+are pinned by Modrinth version and SHA-512 in [`profiles/hdr-experimental.json`](profiles/hdr-experimental.json); `python3 -I modpack/profiles/hdr_profile.py --check "<instance>/minecraft"` verifies an instance offline.
+The shaderpack (Complementary Reimagined HDR fork) is **not** bundled: its licence forbids redistribution, so its source commit and archive hash are in the profile for a manual install. Measured findings, the Flywheel
+fallback, and the checks that still need a person looking at the screen are in [`docs/audit/hdr-shader-matrix-29.md`](../docs/audit/hdr-shader-matrix-29.md). Not part of the default pack; nothing here runs on a server.
+
 ## Licences
 BorderLink: All Rights Reserved (no licence chosen). Create: Create Mod License. MTR, Station Decoration, JCM, Pattern Schematics,
 FerriteCore, The Tube: MIT. WorldEdit and spark: GPL-3.0. ModernFix, Embeddium: LGPL-3.0. Xaero's World Map: all rights
