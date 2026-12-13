@@ -47,10 +47,10 @@ def paint(seed=41):
     s.region("ind_off", 13, 12, 3, 3)
     s.region("glass", 0, 5, 4, 5.5)
     s.region("panel", 4, 5, 5, 5)
-    s.region("pad", 9, 5, 4, 2.2)
+    s.region("pad", 9, 5, 2.2, 4)
     s.region("screen", 0, 10.5, 6, 4)
     s.region("lens", 6, 10.5, 3, 1.3)
-    s.region("vent", 9, 7.4, 4, 2)
+    s.region("vent", 11.5, 5, 4, 2)
     s.fill_noise("steel", (176, 181, 188), jitter=2, streak=4)
     s.gradient("steel", 5, -7)
     s.fill_noise("graphite", (40, 43, 48), jitter=2, streak=1)
@@ -88,17 +88,22 @@ def paint(seed=41):
     d.line([x0 + 3 * k, y0 + (y1 - y0) // 2, x1 - 1 - 3 * k, y0 + (y1 - y0) // 2], fill=(92, 96, 102, 255))
     d.line([x0 + 3 * k, y0 + (y1 - y0) // 2 + 1, x1 - 1 - 3 * k, y0 + (y1 - y0) // 2 + 1], fill=(206, 211, 217, 255))
     # scan pad (flush glass slab with contactless waves)
+    # (the pad lies along the lane, so it is painted landscape and turned a quarter: the waves point along the wall)
     x0, y0, x1, y1 = s.box("pad")
-    s.fill_noise("pad", (28, 31, 36), jitter=1)
-    d.rectangle([x0, y0, x1 - 1, y1 - 1], outline=(70, 76, 84, 255))
-    d.rectangle([x0 + 2, y0 + 2, x1 - 3, y1 - 3], outline=(38, 96, 112, 255))
-    cx, cy = x0 + (x1 - x0) // 4, (y0 + y1) // 2
+    from PIL import Image, ImageDraw
+    L = Image.new("RGBA", (y1 - y0, x1 - x0), (28, 31, 36, 255))
+    ld = ImageDraw.Draw(L)
+    lw, lh = L.size
+    ld.rectangle([0, 0, lw - 1, lh - 1], outline=(70, 76, 84, 255))
+    ld.rectangle([2, 2, lw - 3, lh - 3], outline=(38, 96, 112, 255))
+    cx, cy = lw // 4, lh // 2
     for r, a in ((7, 255), (13, 210), (19, 160)):
-        d.arc([cx - r, cy - r, cx + r, cy + r], -50, 50, fill=(70, 190, 215, a), width=2)
-    d.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=(70, 190, 215, 255))
-    px0, py0 = cx + (x1 - x0) // 3, cy - 12
-    d.rectangle([px0, py0, px0 + 15, py0 + 22], outline=(190, 200, 208, 255), width=2)
-    d.ellipse([px0 + 3, py0 + 4, px0 + 12, py0 + 13], outline=(190, 200, 208, 255))
+        ld.arc([cx - r, cy - r, cx + r, cy + r], -50, 50, fill=(70, 190, 215, a), width=2)
+    ld.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=(70, 190, 215, 255))
+    px0, py0 = cx + lw // 3, cy - 12
+    ld.rectangle([px0, py0, px0 + 15, py0 + 22], outline=(190, 200, 208, 255), width=2)
+    ld.ellipse([px0 + 3, py0 + 4, px0 + 12, py0 + 13], outline=(190, 200, 208, 255))
+    s.img.paste(L.rotate(90, expand=True), (x0, y0))
     # touchscreen glass: near-black blue with a faint reflection (the live content is drawn by the client renderer)
     x0, y0, x1, y1 = s.box("screen")
     for y in range(y0, y1):
@@ -216,38 +221,50 @@ def model():
         wall(part, True)
 
     # =============================================================================================== touchscreen console (FACING=NORTH, lane at x=0)
-    DX = -1.9                                   # ReaderGeometry.BOOTH_DX: display, deck and lamp sit on the lane-facing edge
-    R = ("x", -22.5, (8 + DX, 15, 9))
+    # The scanner lies ALONG the side wall, set into the housing on the lane-facing side (the reference sketch): the long axis of the deck and
+    # of the thin touchscreen runs with the lane, the deck is flat on the housing's top at the lane edge and the screen rises behind it, tilted
+    # towards the passenger. The display/deck geometry is exactly ReaderGeometry's (authored in the "S" frame of the old reader, screen facing +z)
+    # and the renderer applies the same S -> cell transform (RenderGateReader.boothFrame), so text, deck light and passport animation line up.
+    FACE_L = {"south": "west", "north": "east", "east": "south", "west": "north", "up": "up", "down": "down"}
+    FACE_R = {"south": "east", "north": "west", "east": "north", "west": "south", "up": "up", "down": "down"}
+
+    def s2c(x, y, z, mirror):
+        return (z + 0.9, y, 16 - x) if mirror else (15.1 - z, y, x)
 
     def console(prefix, mirror):
-        """The exit-end housing with the scanner on its lane-facing edge: a tall back pier (same steel/cap as the door piers), a lower body under the
-        scan deck, and the thin touchscreen carried on a short neck. Everything is flush with the lane edge x=0 (mirrored for the other side)."""
-        def b(name, x0, x1, y0, y1, z0, z1, region="steel", faces=None, rot=None):
+        fm = FACE_R if mirror else FACE_L
+
+        def b(name, x0, x1, y0, y1, z0, z1, region="steel", faces=None):      # cell coordinates, lane-left frame (x mirrored for the right)
             a, c = _mirror(mirror, x0, x1)
-            m.box(f"{prefix}/{name}", (a, y0, z0), (c, y1, z1), region, faces, rot=rot)
+            m.box(f"{prefix}/{name}", (a, y0, z0), (c, y1, z1), region, faces)
+
+        def s(name, f, to, region="steel", faces=None, tilt=False):          # S-frame coordinates (ReaderGeometry numbers)
+            p1, p2 = s2c(*f, mirror), s2c(*to, mirror)
+            lo = tuple(min(u, v) for u, v in zip(p1, p2))
+            hi = tuple(max(u, v) for u, v in zip(p1, p2))
+            fces = {fm[k]: v for k, v in (faces or {}).items()} if faces else None
+            rot = ("z", 22.5 if mirror else -22.5, s2c(8, 15, 9, mirror)) if tilt else None
+            m.box(f"{prefix}/{name}", lo, hi, region, fces, rot=rot)
 
         lf = dict(hide)
         lf["east" if mirror else "west"] = "led"
         a, c = _mirror(mirror, -0.03, 0)
         m.box(f"{prefix}/led_line", (a, 2.3, 0), (c, 2.9, 16), "led", lf)
-        b("plinth", 0, WALL_T, 0, PLINTH_H, 0, 16, "graphite")                         # the wall's own plinth runs on through the console
-        b("skirt", WALL_T, 11.0, 0, 2.2, 4.8, 14.6, "graphite")
-        b("back_pier", 0, 12.2, PLINTH_H, CAP_Y0, 0.8, 4.8, "steel", {"south": "panel", "north": "panel"})
-        b("back_cap", 0, 12.4, CAP_Y0, CAP_Y1, 0.6, 5.0, "graphite")
-        b("body", WALL_T, 10.6, 2.2, 14.2, 4.8, 13.2, "steel", {"south": "panel"})
-        b("body_lane", 0, WALL_T, PLINTH_H, 14.2, 4.8, 13.2, "steel")
-        b("deck/slab", 3.2 + DX, 12.8 + DX, 14.2, 15.0, 3.2, 14.6, "graphite")
-        # pad and glass keep the ReaderGeometry numbers (shifted by BOOTH_DX): renderer overlays and the passport animation sit on exactly these
-        b("deck/pad", 4 + DX, 12 + DX, 15, 15.15, 9.8, 14.1, "graphite", {"up": "pad"})
-        b("head/neck", 6.6 + DX, 9.4 + DX, 14.2, 16.2, 4.8, 8.4, "steel")
-        b("head/shell", 1.9 + DX, 14.1 + DX, 15.6, 24.0, 8.35, 9.0, "graphite", rot=R)
-        b("head/bezel_bottom", 1.9 + DX, 14.1 + DX, 15.6, 16.3, 9, 9.2, "graphite", rot=R)
-        b("head/bezel_top", 1.9 + DX, 14.1 + DX, 22.8, 24.0, 9, 9.4, "graphite", rot=R)
-        b("head/bezel_left", 1.9 + DX, 2.3 + DX, 16.3, 22.8, 9, 9.2, "graphite", rot=R)
-        b("head/bezel_right", 13.7 + DX, 14.1 + DX, 16.3, 22.8, 9, 9.2, "graphite", rot=R)
-        b("head/glass", 2.3 + DX, 13.7 + DX, 16.3, 22.8, 9, 9.1, "screen", {**hide, "south": "screen"}, rot=R)
-        b("head/lens_housing", 6.9 + DX, 9.1 + DX, 23.1, 23.9, 9.4, 9.8, "graphite", {"south": "lens", "up": "steel"}, rot=R)
-        b("head/status_window", 11.0 + DX, 13.2 + DX, 23.45, 23.95, 9.4, 9.7, "graphite", rot=R)
+        b("plinth", 0, WALL_T, 0, PLINTH_H, 0, 16, "graphite")                         # the wall's own plinth runs on through the housing
+        b("base", WALL_T, 7.0, 0, 2.2, 3.2, 12.8, "graphite")
+        b("body", 0, 7.0, PLINTH_H, 14.2, 3.2, 12.8, "steel", {"east" if mirror else "west": "panel"})   # lane-facing surface: brushed panel with its single seam
+        s("deck/slab", (3.2, 14.2, 8.2), (12.8, 15.0, 14.6), "graphite")
+        # pad and glass keep the ReaderGeometry numbers; renderer overlays and the passport animation sit on exactly these
+        s("deck/pad", (4, 15, 9.8), (12, 15.15, 14.1), "graphite", {"up": "pad"})
+        s("head/neck", (6.8, 14.2, 7.0), (9.2, 16.0, 8.4), "steel")
+        s("head/shell", (1.9, 15.6, 8.35), (14.1, 24.0, 9.0), "graphite", tilt=True)
+        s("head/bezel_bottom", (1.9, 15.6, 9), (14.1, 16.3, 9.2), "graphite", tilt=True)
+        s("head/bezel_top", (1.9, 22.8, 9), (14.1, 24.0, 9.4), "graphite", tilt=True)
+        s("head/bezel_left", (1.9, 16.3, 9), (2.3, 22.8, 9.2), "graphite", tilt=True)
+        s("head/bezel_right", (13.7, 16.3, 9), (14.1, 22.8, 9.2), "graphite", tilt=True)
+        s("head/glass", (2.3, 16.3, 9), (13.7, 22.8, 9.1), "screen", {"south": "screen", "north": None, "east": None, "west": None, "up": None, "down": None}, tilt=True)
+        s("head/lens_housing", (6.9, 23.1, 9.4), (9.1, 23.9, 9.8), "graphite", {"south": "lens", "up": "steel"}, tilt=True)
+        s("head/status_window", (11.0, 23.45, 9.4), (13.2, 23.95, 9.7), "graphite", tilt=True)
 
     console("console_l", False)
     console("console_r", True)

@@ -78,10 +78,13 @@ a human visual review are untested. Frames: `docs/evidence/egate-booth/` (re-sho
 
 ## Scanner on the housing and slim status LEDs (owner feedback on #54)
 
-- **Scanner**: the console is now the exit-end housing: a tall back pier (same steel/graphite cap as the door piers), the scan deck and the thin touchscreen
-  sit on the lane-facing edge (flush at x=0 of the console cell, mirrored for the other side). The renderer shifts display, deck, lamp and the passport
-  animation by `ReaderGeometry.BOOTH_DX` (-1.9/16) for the booth variant only; all other geometry constants, the display content and the passport animation
-  are unchanged. Collision: `EquipmentShapes.readerBooth`. The free-standing reader is unchanged.
+- **Scanner** (second attempt, now following the owner's reference sketch): the scanner is **inside the booth, lying along the side wall** on the
+  lane-facing edge of the exit-end housing: the deck is flat on the housing top at the lane edge and the thin touchscreen rises behind it, tilted towards
+  the passenger, both with their long axis running with the lane. Nothing stands out to the side any more (the housing is 7 px deep, the wall plinth runs
+  through it). The display/deck geometry is still exactly `ReaderGeometry`'s (authored in the old reader's frame); the booth model and
+  `RenderGateReader.boothFrame` apply the same frame-to-cell transform (x = 15.1 - z, z = x; mirrored for the other side), so text, the deck light and
+  the passport animation line up. Collision: `EquipmentShapes.readerBooth`. The free-standing reader is unchanged. My first attempt (previous commit)
+  only shifted the old pedestal 1.9 px and was not what was asked.
 - **Status LEDs** (booth piers only; the modular gates keep their original indicators): the cross/tick lens models are gone; each pier has a dark slot on its
   front and back with a flush emissive strip and a faint halo drawn by the renderer from `GateLed`: green = open/authorised, amber = moving, busy or
   waiting, amber with a gentle pulse while the passport is being checked, red = closed, refused, out of service or emergency. The controller pushes a small

@@ -20,12 +20,6 @@ public final class ReaderGeometry {
     /** Status lamp on the camera bar. */
     public static final float LAMP_X0 = 11.1F, LAMP_X1 = 13.1F, LAMP_Y0 = 23.5F, LAMP_Y1 = 23.9F, LAMP_Z = 9.72F;
 
-    /**
-     * The booth console shifts the whole display, deck and lamp laterally by this much towards the lane (1/16, authored for the lane on the
-     * west side; the other side mirrors it), so the screen and the scan deck sit flush on the lane-facing edge of the housing.
-     */
-    public static final float BOOTH_DX = -1.9F;
-
     public static final float WIDTH_PX = (GLASS_X1 - GLASS_X0) * PX;
     public static final float HEIGHT_PX = (GLASS_Y1 - GLASS_Y0) * PX;
 

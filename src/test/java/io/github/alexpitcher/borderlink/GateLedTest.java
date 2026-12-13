@@ -3,7 +3,6 @@ package io.github.alexpitcher.borderlink;
 import io.github.alexpitcher.borderlink.block.DoorPhase;
 import io.github.alexpitcher.borderlink.block.EquipmentShapes;
 import io.github.alexpitcher.borderlink.block.GateLed;
-import io.github.alexpitcher.borderlink.client.ReaderGeometry;
 import net.minecraft.core.Direction;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +59,5 @@ class GateLedTest {
             var s = EquipmentShapes.readerBooth(d, true).bounds();
             assertTrue(s.minX >= 0 && s.maxX <= 1 && s.minZ >= 0 && s.maxZ <= 1, "inside its own block " + d);
         }
-        // the shifted display and deck still sit inside the shape
-        assertTrue(ReaderGeometry.BOOTH_DX < 0 && ReaderGeometry.GLASS_X0 + ReaderGeometry.BOOTH_DX >= 0, "the display stays inside the block");
     }
 }
