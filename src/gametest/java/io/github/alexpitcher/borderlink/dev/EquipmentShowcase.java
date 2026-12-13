@@ -384,12 +384,24 @@ public final class EquipmentShowcase {
     /** BL_SCENES=prefix keeps only the warm-up and the scenes whose name starts with it (a quick evidence run). */
     private static void filterScenes() {
         String only = System.getenv("BL_SCENES");
-        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim") || only.equals("bank") || only.equals("chamber")) return;   // those build their own scene lists
+        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim") || only.equals("bank") || only.equals("chamber") || only.equals("lux")) return;   // those build their own scene lists
         SCENES.removeIf(sc -> !sc.name().startsWith("e00_") && !sc.name().startsWith(only) && !sc.name().startsWith("o1_reset"));
     }
 
     private static void scenes() {
         double wz = WIDE_Z - 0.5;
+        if ("lux".equals(System.getenv("BL_SCENES"))) {
+            // Luxembourg across every surface that draws a flag (pole, reader screen, kiosk, overhead sign); the pole flags row is the real territory-driven build
+            double[] rEye = p(8.6, -58.3, 31.5), rTo = p(10.5, -58.6, 31.5), kEye = p(6.9, -58.3, COMPACT_Z + 2.5), kTo = p(8.5, -58.5, COMPACT_Z + 2.5);
+            sc("l0_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(70, 16)), p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
+            sc("l1_pole_row", () -> {}, p(19.5, -57.6, 38), p(23, -58.4, 46), 1500);
+            sc("l2_pole_lux_close", () -> {}, p(20.5, -57.6, 57.0), p(23, -57.4, 58.0), 1500);
+            sc("l3_pole_lux_close_side", () -> {}, p(21.0, -57.4, 60.0), p(23, -57.4, 58.4), 1500);
+            scc("l4_reader_lux", brand("luxembourg"), rEye, rTo, 1500);
+            scc("l5_kiosk_lux", kioskLook("luxembourg"), kEye, kTo, 1500);
+            scc("l6_overhead_lux", brand("luxembourg"), p(7.5, -58.38, WIDE_Z - 0.5), p(11.5, -56.0, WIDE_Z - 0.5), 1500);
+            return;
+        }
         if ("chamber".equals(System.getenv("BL_SCENES"))) {
             // the real player stands inside lane 2's chamber (checkpoint showcase:to_germany accepts the Borealis passport the showcase issues; east travel; chamber cells x=11,12 at z=49; the scanner is in the +z wall piece (12,50) before the exit door at x=13)
             double ey = -58.38;
