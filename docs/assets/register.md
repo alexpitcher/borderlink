@@ -1,29 +1,29 @@
 # Asset register and provenance
 
 Models, textures and sounds are **original and authored in this repository**; nothing is copied from CROWDSAFE, MTR, VeriBorder or any other
-mod, model pack or texture pack. The only external artwork is two CC0 pictogram sources (below), committed unmodified with their licences. Reference mods were studied for conventions only (see `docs/research/`, `reference-audit.md`).
-No external fonts, sounds or images are bundled; on-screen text uses Minecraft's built-in font.
+mod, model pack or texture pack. The core mod uses two documented CC0 pictogram sources and the Barlow font. Optional packs have separate provenance requirements (see [public release audit](public-release-audit.md)). Reference mods were studied for conventions only (see `docs/research/`, `reference-audit.md`).
+Barlow SemiBold is bundled under SIL OFL 1.1; other original assets are intended to follow the repository MIT licence.
 
 | Asset | Path | Source of truth | Reproduce / verify | Licence |
 |---|---|---|---|---|
-| Gate housings, glass leaves, lit indicators (models + 256² sheet) | `assets/borderlink/models/block/gate_*.json`, `textures/block/gate.png` | `assets-src/blockbench/gate.bbmodel` | `python3 scripts/export_assets.py --check` | Not chosen (maintainer decision) |
+| Gate housings, glass leaves, lit indicators (models + 256² sheet) | `assets/borderlink/models/block/gate_*.json`, `textures/block/gate.png` | `assets-src/blockbench/gate.bbmodel` | `python3 scripts/export_assets.py --check` | MIT (original assets) |
 | Passport reader pedestal (model + 128² sheet) | `models/block/gate_reader.json`, `textures/block/reader.png` | `assets-src/blockbench/reader.bbmodel` | same | same |
 | Passport kiosk (model + 128² sheet) | `models/block/passport_kiosk.json`, `textures/block/kiosk.png` | `assets-src/blockbench/kiosk.bbmodel` | same | same |
 | Country Administration table: console with a lit territory-map deck (model + 128² sheet; replaces the earlier placeholder cube textures) | `models/block/country_admin.json`, `textures/block/admin_table.png` | `assets-src/blockbench/admin_table.bbmodel` (authored by `scripts/author/admin_table.py`) | same | same |
 | Border Management System workstation: terminal cabinet with desk, keyboard and a monitor showing a language-neutral dashboard (model + 128² sheet) | `models/block/bms.json`, `textures/block/bms.png` | `assets-src/blockbench/bms.bbmodel` (authored by `scripts/author/bms.py`) | same | same |
 | Screen icons (15 glyphs, 128 px cells, linear-sampled via `icons.png.mcmeta`) and 1-px white quad | `textures/screen/icons.png`, `pixel.png` | `scripts/author/icons.py` rendering the **CC0 pictograms** in `assets-src/symbols/` (railway symbol pack v1.0 from the International Railway Expansion workstream; Pinhead glyphs for the scan prompt and wheelchair) | `python3 scripts/author_assets.py` (needs Pillow + cairosvg; overwrites, bootstrap only) | CC0-1.0 (third-party, see `assets-src/symbols/*/LICENSE.txt`) |
 | Pinhead icons (6 SVGs, unmodified) | `assets-src/symbols/pinhead/` | https://github.com/dschep/pinhead @ `34d102f08aa11dbfe7cda288c94b2d77e16d427a` (the OpenTrailMap icons in that repo are MIT and are not used) | files are byte-identical to the repo | CC0-1.0 |
-| Gate variants: compact, premium, wide accessible pair (+ bi-fold leaves, indicator lenses) | `models/block/gate_compact*.json`, `gate_premium*.json`, `gate_wide*.json`, `textures/block/gate_variants.png` | `assets-src/blockbench/gate_variants.bbmodel` (`scripts/author/gate_variants.py`) | export check | Not chosen |
-| Queue post and glass partition (centre + arm models, 128² sheet) | `models/block/queue_*.json`, `partition_*.json`, `textures/block/queue.png` | `assets-src/blockbench/queue.bbmodel` | export check | Not chosen |
-| Floor markings (9 decals, 512² sheet; accessible bay uses the Pinhead wheelchair glyph) | `models/block/floor_*.json`, `textures/block/floor.png` | `assets-src/blockbench/floor.bbmodel` | export check | Not chosen |
-| Overhead checkpoint display housing (screen drawn live) | `models/block/checkpoint_display.json`, `textures/block/overhead.png` | `assets-src/blockbench/overhead.bbmodel` | export check | Not chosen |
-| Flagstaff and wall bracket (cloth drawn live from `Flag`) | `models/block/flag_pole.json`, `flag_wall.json`, `textures/block/flag.png` | `assets-src/blockbench/flag.bbmodel` | export check | Not chosen |
+| Gate variants: compact, premium, wide accessible pair (+ bi-fold leaves, indicator lenses) | `models/block/gate_compact*.json`, `gate_premium*.json`, `gate_wide*.json`, `textures/block/gate_variants.png` | `assets-src/blockbench/gate_variants.bbmodel` (`scripts/author/gate_variants.py`) | export check | MIT (original assets) |
+| Queue post and glass partition (centre + arm models, 128² sheet) | `models/block/queue_*.json`, `partition_*.json`, `textures/block/queue.png` | `assets-src/blockbench/queue.bbmodel` | export check | MIT (original assets) |
+| Floor markings (9 decals, 512² sheet; accessible bay uses the Pinhead wheelchair glyph) | `models/block/floor_*.json`, `textures/block/floor.png` | `assets-src/blockbench/floor.bbmodel` | export check | MIT (original assets) |
+| Overhead checkpoint display housing (screen drawn live) | `models/block/checkpoint_display.json`, `textures/block/overhead.png` | `assets-src/blockbench/overhead.bbmodel` | export check | MIT (original assets) |
+| Flagstaff and wall bracket (cloth drawn live from `Flag`) | `models/block/flag_pole.json`, `flag_wall.json`, `textures/block/flag.png` | `assets-src/blockbench/flag.bbmodel` | export check | MIT (original assets) |
 | Signage typeface for the overhead display: Barlow SemiBold, unmodified | `assets/borderlink/font/barlow_semibold.ttf`, `font/signage.json` | `assets-src/fonts/Barlow-SemiBold.ttf` (+ `OFL-Barlow.txt`, `README.md` with source URL and SHA-256) from the Google Fonts repository, © The Barlow Project Authors | file is byte-identical to the source copy | SIL OFL 1.1 (third-party) |
 | Passport item icon (placeholder, issue #8 owns the booklet) | `textures/item/passport.png` | `scripts/gen_textures.py` | `python3 scripts/gen_textures.py` | same |
 | Blockstates, item models | `blockstates/*.json`, `models/item/*.json` | hand-written JSON | `AssetValidationTest` | same |
 | Language files en/fr/de (incl. concise `borderlink.display.*` strings) | `assets/borderlink/lang` | written by the author; **French and German need native-speaker review** | `LangCompletenessTest` | same |
 | GameTest structure | `src/gametest/resources/.../empty.nbt` | `scripts/gen_test_structures.py` | CI regenerates and diffs | test-only, not shipped |
-| Sounds: scan_ack (110 ms), approved (380 ms), refused (410 ms), door_motor (550 ms), welcome (1.3 s) | `assets/borderlink/sounds/*.ogg`, `sounds.json` | `scripts/author/sounds.py`: synthesised from sine/bell/filtered-noise maths with a fixed seed; no samples, nothing recorded or copied | `python3 scripts/author/sounds.py` then compare (needs numpy, ffmpeg/libvorbis) | Not chosen |
+| Sounds: scan_ack (110 ms), approved (380 ms), refused (410 ms), door_motor (550 ms), welcome (1.3 s) | `assets/borderlink/sounds/*.ogg`, `sounds.json` | `scripts/author/sounds.py`: synthesised from sine/bell/filtered-noise maths with a fixed seed; no samples, nothing recorded or copied | `python3 scripts/author/sounds.py` then compare (needs numpy, ffmpeg/libvorbis) | MIT (original assets) |
 
 Textures are painted procedurally (seeded noise for brushed steel / graphite / rubber, hand-placed pixels for panels, screws,
 vents, lens, scanner pad, indicator glyphs, glass reflection and frosted band) by `scripts/author/*.py` and embedded in the
