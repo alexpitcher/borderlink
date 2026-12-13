@@ -1,7 +1,7 @@
 [BmsShowcase] phase 1 starts with 183 steps
 [BmsShowcase] territory: true 
 [BmsShowcase] configureGate arrival ok=true departure ok=true
-[BmsShowcase] bindings: borderlink:gate/d51ca17d224f4a8a9221c1028b22b838 | borderlink:gate/2f36df463bfb4d06b3601767fbca98a8
+[BmsShowcase] bindings: borderlink:gate/cadd41dcce384d9fafa52f13aa61b505 | borderlink:gate/005b23a0641f45dab7baefce1e161ac1
 [BmsShowcase] player enters Aurelia after tap: phase=ADMITTING status=borderlink.status.please_enter problem=
 [BmsShowcase] player enters Aurelia zone=CHAMBER pos=(101.5, -60.0, -29.5) chamber=Box[minX=101.0, minY=-60.5, minZ=-30.0, maxX=103.0, maxY=-57.0, maxZ=-29.0] state=phase=SECURING status=borderlink.status.closing problem=
 [BmsShowcase] player enters Aurelia exit state: phase=EXIT_OPEN status=borderlink.status.approved problem=
@@ -33,7 +33,7 @@
 [BmsShowcase] Saved screenshot as 12_close_confirmation.png
 [BmsShowcase] Saved screenshot as 13_checkpoint_closed.png
 [BmsShowcase] PASS: the server now holds a CLOSED override for a real gate
-[BmsShowcase] closed equipment d51ca17d-224f-4a8a-9221-c1028b22b838 is the lane at x=100
+[BmsShowcase] closed equipment cadd41dc-ce38-4d9f-afa5-2f13aa61b505 is the lane at x=100
 [BmsShowcase] closed gate state: phase=OUT_OF_SERVICE status=borderlink.status.closed_by_admin problem=
 [BmsShowcase] PASS: the closed gate did not admit anyone and shows 'closed by administrator'
 [BmsShowcase] PASS: the override is gone after reopening
