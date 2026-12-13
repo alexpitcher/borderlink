@@ -32,6 +32,8 @@ final class BookletScreen extends Screen {
         this.s = snapshot;
     }
 
+    void showPage(int p) { page = Math.max(0, Math.min(2, p)); scroll = 0; }
+
     private int left() { return (width - W) / 2; }
 
     private int top() { return (height - H) / 2; }
@@ -109,7 +111,7 @@ final class BookletScreen extends Screen {
             g.drawString(font, Component.translatable("borderlink.booklet.auth." + v.status()), x + 48, ry + 11, col, false);
             g.drawString(font, day(v.validFrom()) + " > " + day(v.validUntil()) + "  " + entries, x + 48 + font.width(Component.translatable("borderlink.booklet.auth." + v.status())) + 8, ry + 11, MUTED, false);
         }
-        if (max > 0) g.drawString(font, (scroll + 1) + "/" + (max + 1), x + W - 40, y + H - 40, MUTED, false);
+        if (max > 0) g.drawString(font, (scroll + 1) + "/" + (max + 1), x + W - 44, y + 36, MUTED, false);
     }
 
     private void travel(GuiGraphics g, int x, int y) {
@@ -128,7 +130,7 @@ final class BookletScreen extends Screen {
             String when = sm.epochMillis() == BorderEvent.UNKNOWN_TIME ? Component.translatable("borderlink.booklet.date_unknown").getString() : STAMP.format(Instant.ofEpochMilli(sm.epochMillis()));
             g.drawString(font, sm.checkpoint() + "  " + when, x + 50, ry + 10, MUTED, false);
         }
-        if (max > 0) g.drawString(font, (scroll + 1) + "/" + (max + 1), x + W - 40, y + H - 40, MUTED, false);
+        if (max > 0) g.drawString(font, (scroll + 1) + "/" + (max + 1), x + W - 44, y + 36, MUTED, false);
     }
 
     @Override

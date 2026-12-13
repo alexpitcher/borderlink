@@ -327,8 +327,28 @@ public final class EquipmentShowcase {
 
     private static void scc(String name, Runnable client, double[] eye, double[] target, int ms) { SCENES.add(new Scene(name, () -> {}, client, eye, target, ms)); }
 
+    /** DEV DATA, not from a server: a sample booklet so the screen can be photographed (the real one is built by the server for the holder only). */
+    private static io.github.alexpitcher.borderlink.core.booklet.Booklet.Snapshot sampleBooklet() {
+        var fr = new io.github.alexpitcher.borderlink.core.model.Look("France", "FR", 0x1F3A7A, java.util.List.of("fr", "en"),
+                new io.github.alexpitcher.borderlink.core.model.Flag(io.github.alexpitcher.borderlink.core.model.Flag.Pattern.VERTICAL, java.util.List.of(0x0055A4, 0xFFFFFF, 0xEF4135)));
+        var gb = new io.github.alexpitcher.borderlink.core.model.Look("United Kingdom", "GB", 0x1B2A5C, java.util.List.of("en"),
+                new io.github.alexpitcher.borderlink.core.model.Flag(io.github.alexpitcher.borderlink.core.model.Flag.Pattern.UNION, java.util.List.of(0x012169, 0xFFFFFF, 0xC8102E)));
+        long now = System.currentTimeMillis();
+        var id = new io.github.alexpitcher.borderlink.core.booklet.Booklet.Identity("Showcase", fr, "FR-3F9A21", 12, 3662, 140, io.github.alexpitcher.borderlink.core.booklet.Booklet.DocStatus.ACTIVE);
+        var visas = java.util.List.of(new io.github.alexpitcher.borderlink.core.booklet.Booklet.Visa("tourist_visa", gb, "active", now - 86400000L, now + 20 * 86400000L, 30, 2),
+                new io.github.alexpitcher.borderlink.core.booklet.Booklet.Visa("eta", gb, "expired", now - 90 * 86400000L, now - 30 * 86400000L, 0, -1));
+        var stamps = new java.util.ArrayList<io.github.alexpitcher.borderlink.core.booklet.Booklet.Stamp>();
+        for (int i = 0; i < 7; i++) stamps.add(new io.github.alexpitcher.borderlink.core.booklet.Booklet.Stamp(i % 2 == 1, i % 2 == 1 ? gb : fr, i % 2 == 1 ? "Folkestone Terminal" : "Gare du Nord", now - i * 3600_000L));
+        return new io.github.alexpitcher.borderlink.core.booklet.Booklet.Snapshot(id, visas, stamps, new io.github.alexpitcher.borderlink.core.booklet.Booklet.Stats(3, 4, 2));
+    }
+
     private static void scenes() {
         double wz = WIDE_Z - 0.5;
+        if ("booklet".equals(System.getenv("BL_SCENES"))) {
+            sc("e00_warmup", () -> {}, p(2.5, -58.3, WIDE_Z + 6), p(11, -59.0, WIDE_Z), 2500);
+            for (int pg = 0; pg < 3; pg++) { final int q = pg; scc("b" + pg + "_DEVDATA_booklet_page", () -> io.github.alexpitcher.borderlink.client.booklet.BookletClient.open(sampleBooklet(), q), p(2.5, -58.3, WIDE_Z + 6), p(11, -59.0, WIDE_Z), 1500); }
+            return;
+        }
         sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(2400, 10)), p(2.5, -58.3, wz + 6), p(11, -59.0, wz), 2500);
         // approach series at eye height (same FOV/lighting each time): real controller states, nothing forced on the client
         double ey = -58.38;

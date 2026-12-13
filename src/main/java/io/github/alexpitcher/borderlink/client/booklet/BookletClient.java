@@ -8,8 +8,13 @@ public final class BookletClient {
 
     private BookletClient() {}
 
-    public static void open(Booklet.Snapshot snapshot) {
+    public static void open(Booklet.Snapshot snapshot) { open(snapshot, 0); }
+
+    /** @param page 0 identity, 1 visas, 2 travel (the dev showcase uses this to photograph each page) */
+    public static void open(Booklet.Snapshot snapshot, int page) {
         if (snapshot == null) return;
-        Minecraft.getInstance().setScreen(new BookletScreen(snapshot));
+        BookletScreen screen = new BookletScreen(snapshot);
+        screen.showPage(page);
+        Minecraft.getInstance().setScreen(screen);
     }
 }

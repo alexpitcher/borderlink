@@ -1,0 +1,1 @@
+Real dev client (software GL), Forge 1.20.1. The pages show SAMPLE data injected by the dev showcase (DEVDATA), not a server-built booklet: it proves the screen renders and fits, not the server path (that is BookletTest).
