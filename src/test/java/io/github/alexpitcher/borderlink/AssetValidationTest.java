@@ -312,33 +312,70 @@ class AssetValidationTest {
         int[] axis = {0, 0, 1, 1, 2, 2};
         int[] sign = {-1, 1, -1, 1, -1, 1};
         List<String> problems = new ArrayList<>();
-        for (String model : List.of("gate_door", "gate_door_display", "gate_leaf_l", "gate_leaf_r", "gate_indicator_open", "gate_indicator_closed", "gate_indicator_moving", "gate_reader", "passport_kiosk", "bms", "country_admin")) {
+        for (String model : List.of("gate_door", "gate_door_display", "gate_leaf_l", "gate_leaf_r", "gate_indicator_open", "gate_indicator_closed", "gate_indicator_moving", "gate_reader", "passport_kiosk", "bms", "country_admin", "glass_partition_arm", "glass_partition_core")) {
             JsonArray els = json("models/block/" + model + ".json").getAsJsonArray("elements");
             if (model.startsWith("gate_indicator")) { // overlays are drawn on top of the housing
                 JsonArray both = json("models/block/gate_door.json").getAsJsonArray("elements").deepCopy();
                 both.addAll(els);
                 els = both;
             }
-            for (int i = 0; i < els.size(); i++) {
-                for (int k = i + 1; k < els.size(); k++) {
-                    JsonObject a = els.get(i).getAsJsonObject(), b = els.get(k).getAsJsonObject();
-                    if (a.has("rotation") || b.has("rotation")) continue;
-                    for (int d = 0; d < 6; d++) {
-                        if (!a.getAsJsonObject("faces").has(dirs[d]) || !b.getAsJsonObject("faces").has(dirs[d])) continue;
-                        double[] fa = coords(a, "from"), ta = coords(a, "to"), fb = coords(b, "from"), tb = coords(b, "to");
-                        double pa = sign[d] > 0 ? ta[axis[d]] : fa[axis[d]], pb = sign[d] > 0 ? tb[axis[d]] : fb[axis[d]];
-                        if (Math.abs(pa - pb) >= 0.049) continue;
-                        double overlap = 1;
-                        for (int ax = 0; ax < 3; ax++) {
-                            if (ax == axis[d]) continue;
-                            overlap *= Math.max(0, Math.min(ta[ax], tb[ax]) - Math.max(fa[ax], fb[ax]));
-                        }
-                        if (overlap > 0.001) problems.add(model + ": elements " + i + " and " + k + " share a " + dirs[d] + " face");
+            problems.addAll(zFight(model, els));
+        }
+        assertTrue(problems.isEmpty(), "z-fighting faces: " + problems);
+    }
+
+    /** Same-direction faces on one plane that overlap, between any two (unrotated) elements: the flicker described above. */
+    private static List<String> zFight(String label, JsonArray els) {
+        String[] dirs = {"west", "east", "down", "up", "north", "south"};
+        int[] axis = {0, 0, 1, 1, 2, 2};
+        int[] sign = {-1, 1, -1, 1, -1, 1};
+        List<String> problems = new ArrayList<>();
+        for (int i = 0; i < els.size(); i++) {
+            for (int k = i + 1; k < els.size(); k++) {
+                JsonObject a = els.get(i).getAsJsonObject(), b = els.get(k).getAsJsonObject();
+                if (a.has("rotation") || b.has("rotation")) continue;
+                for (int d = 0; d < 6; d++) {
+                    if (!a.getAsJsonObject("faces").has(dirs[d]) || !b.getAsJsonObject("faces").has(dirs[d])) continue;
+                    double[] fa = coords(a, "from"), ta = coords(a, "to"), fb = coords(b, "from"), tb = coords(b, "to");
+                    double pa = sign[d] > 0 ? ta[axis[d]] : fa[axis[d]], pb = sign[d] > 0 ? tb[axis[d]] : fb[axis[d]];
+                    if (Math.abs(pa - pb) >= 0.049) continue;
+                    double overlap = 1;
+                    for (int ax = 0; ax < 3; ax++) {
+                        if (ax == axis[d]) continue;
+                        overlap *= Math.max(0, Math.min(ta[ax], tb[ax]) - Math.max(fa[ax], fb[ax]));
                     }
+                    if (overlap > 0.001) problems.add(label + ": elements " + i + " and " + k + " share a " + dirs[d] + " face");
                 }
             }
         }
-        assertTrue(problems.isEmpty(), "z-fighting faces: " + problems);
+        return problems;
+    }
+
+    /**
+     * A glass partition is 1.5 blocks tall, so stacking one on another used to overlap their upper/lower halves in the same plane
+     * and the glass flickered. With another piece above or below, the block picks the lo / mid / hi variant; a lo + mid + hi stack
+     * (and a lo + hi pair) must have no coplanar overlapping faces, for the post and for the arm.
+     */
+    @Test
+    void stackedGlassPartitionsDoNotZFight() throws Exception {
+        List<String> problems = new ArrayList<>();
+        for (String part : List.of("core", "arm")) {
+            for (String[] stack : new String[][]{{"lo", "hi"}, {"lo", "mid", "hi"}, {"lo", "mid", "mid", "hi"}}) {
+                JsonArray all = new JsonArray();
+                for (int level = 0; level < stack.length; level++) {
+                    for (var el : json("models/block/glass_partition_" + part + "_" + stack[level] + ".json").getAsJsonArray("elements")) {
+                        JsonObject c = el.getAsJsonObject().deepCopy();
+                        for (String key : List.of("from", "to")) {
+                            JsonArray arr = c.getAsJsonArray(key);
+                            arr.set(1, new com.google.gson.JsonPrimitive(arr.get(1).getAsDouble() + 16.0 * level));
+                        }
+                        all.add(c);
+                    }
+                }
+                problems.addAll(zFight(part + " " + String.join("+", stack), all));
+            }
+        }
+        assertTrue(problems.isEmpty(), "stacked partitions z-fight: " + problems);
     }
 
     private static double[] coords(JsonObject el, String key) {
