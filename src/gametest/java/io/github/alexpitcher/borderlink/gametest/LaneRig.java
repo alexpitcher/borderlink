@@ -107,6 +107,25 @@ final class LaneRig {
         });
     }
 
+    /**
+     * Root cause of the CI-only "obstructed by gravel" failures: the test world is natural terrain, so clearing the space for the
+     * structures leaves natural gravel hanging above them; it falls (as FallingBlockEntity swarms, seen in CI logs) into the lanes
+     * some seconds into the run, whenever the timing of block updates allows. Close the volume with an invisible ceiling that the
+     * gravel lands on, and discard anything already falling inside. The lane's own blocks are all far below the ceiling.
+     */
+    private static void shieldFromFallingBlocks(GameTestHelper h) {
+        int ceiling = Y + 6;
+        for (int x = -10; x <= 20; x++) for (int z = -10; z <= 20; z++) {
+            BlockPos p = new BlockPos(x, ceiling, z);
+            if (h.getBlockState(p).isAir()) h.setBlock(p, net.minecraft.world.level.block.Blocks.BARRIER);
+        }
+        var lo = h.absolutePos(new BlockPos(-10, 0, -10));
+        var hi = h.absolutePos(new BlockPos(20, ceiling, 20));
+        var box = new net.minecraft.world.phys.AABB(Math.min(lo.getX(), hi.getX()), lo.getY(), Math.min(lo.getZ(), hi.getZ()),
+                Math.max(lo.getX(), hi.getX()) + 1, hi.getY(), Math.max(lo.getZ(), hi.getZ()) + 1);
+        for (var f : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class, box)) f.discard();
+    }
+
     static void clearTestVolume(GameTestHelper h) {
         watch(h);
         java.util.Map<String, Integer> removed = new java.util.TreeMap<>();
@@ -118,6 +137,7 @@ final class LaneRig {
                 h.setBlock(p, net.minecraft.world.level.block.Blocks.AIR);
             }
         }
+        shieldFromFallingBlocks(h);
         if (!removed.isEmpty()) {
             io.github.alexpitcher.borderlink.Init.LOGGER.warn("[GameTest] cleared stray blocks from the test volume at {}: {}", h.absolutePos(BlockPos.ZERO).toShortString(), removed);
         }
