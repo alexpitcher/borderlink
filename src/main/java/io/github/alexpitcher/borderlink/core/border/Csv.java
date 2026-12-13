@@ -7,7 +7,7 @@ import java.util.List;
 public final class Csv {
 
     public static final String HEADER = "event_id,tx_id,journey_id,time_utc,clearance,outcome,reason,player_id,player_name,passport_id,"
-            + "passport_serial,passport_country,authority_country,checkpoint_id,checkpoint_name,equipment_id,from_country,to_country,legacy";
+            + "passport_serial,passport_country,authority_country,checkpoint_id,checkpoint_name,equipment_id,from_country,to_country,legacy,policy_revision,basis,authorization_id,stay_until_utc";
 
     private Csv() {}
 
@@ -31,7 +31,11 @@ public final class Csv {
         cell(b, e.equipmentId() == null ? "" : e.equipmentId().toString()); b.append(',');
         cell(b, e.fromCountryId()); b.append(',');
         cell(b, e.toCountryId()); b.append(',');
-        cell(b, Boolean.toString(e.legacy()));
+        cell(b, Boolean.toString(e.legacy())); b.append(',');
+        cell(b, e.policyRevision() == 0 ? "" : Long.toString(e.policyRevision())); b.append(',');
+        cell(b, e.basis()); b.append(',');
+        cell(b, e.authorizationId() == null ? "" : e.authorizationId().toString()); b.append(',');
+        cell(b, e.stayUntilMillis() > 0 ? Instant.ofEpochMilli(e.stayUntilMillis()).toString() : "");
         return b.toString();
     }
 

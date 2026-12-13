@@ -23,13 +23,27 @@ import java.util.UUID;
  * @param equipmentId    the physical gate, or null if unknown
  * @param epochMillisUtc real UTC time of the event, or {@link #UNKNOWN_TIME}
  * @param legacy         true when migrated from the pre-BMS crossing log (so less is known)
+ * @param policyRevision the authority country's immigration policy revision the decision used (0 = none recorded / legacy)
+ * @param basis          machine key of why an entry was admitted ({@code visa_free:group:union}, {@code authorization:eta:...}); empty otherwise
+ * @param authorizationId the authorization a CLEARED entry consumed (null if none)
+ * @param stayUntilMillis the real UTC time the permitted stay ended for a CLEARED entry (0 = no limit or not an entry)
  */
 public record BorderEvent(UUID id, UUID txId, String journeyId, Clearance clearance, Outcome outcome, String reason,
                           UUID playerId, String playerName, UUID passportId, String passportSerial, String passportCountryId,
                           String authorityCountryId, String checkpointId, String checkpointName, UUID equipmentId,
-                          String fromCountryId, String toCountryId, long epochMillisUtc, boolean legacy) {
+                          String fromCountryId, String toCountryId, long epochMillisUtc, boolean legacy,
+                          long policyRevision, String basis, UUID authorizationId, long stayUntilMillis) {
 
     public static final long UNKNOWN_TIME = -1L;
+
+    /** An event without immigration details (everything recorded before the immigration system, and plain departures). */
+    public BorderEvent(UUID id, UUID txId, String journeyId, Clearance clearance, Outcome outcome, String reason,
+                       UUID playerId, String playerName, UUID passportId, String passportSerial, String passportCountryId,
+                       String authorityCountryId, String checkpointId, String checkpointName, UUID equipmentId,
+                       String fromCountryId, String toCountryId, long epochMillisUtc, boolean legacy) {
+        this(id, txId, journeyId, clearance, outcome, reason, playerId, playerName, passportId, passportSerial, passportCountryId,
+                authorityCountryId, checkpointId, checkpointName, equipmentId, fromCountryId, toCountryId, epochMillisUtc, legacy, 0, "", null, 0);
+    }
 
     public BorderEvent {
         Objects.requireNonNull(id, "id");
@@ -47,6 +61,14 @@ public record BorderEvent(UUID id, UUID txId, String journeyId, Clearance cleara
         fromCountryId = nz(fromCountryId);
         toCountryId = nz(toCountryId);
         if (epochMillisUtc < 0 && epochMillisUtc != UNKNOWN_TIME) throw new IllegalArgumentException("epochMillisUtc");
+        if (policyRevision < 0 || stayUntilMillis < 0) throw new IllegalArgumentException("revision/stay must be >= 0");
+        basis = nz(basis);
+    }
+
+    /** This event with the immigration details of the decision it came from. */
+    public BorderEvent withDecision(long revision, String basisKey, UUID authorization, long stayUntil) {
+        return new BorderEvent(id, txId, journeyId, clearance, outcome, reason, playerId, playerName, passportId, passportSerial, passportCountryId,
+                authorityCountryId, checkpointId, checkpointName, equipmentId, fromCountryId, toCountryId, epochMillisUtc, legacy, revision, basisKey, authorization, stayUntil);
     }
 
     private static String nz(String s) { return s == null ? "" : s; }

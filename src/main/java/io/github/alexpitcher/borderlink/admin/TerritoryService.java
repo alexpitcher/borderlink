@@ -167,6 +167,7 @@ public final class TerritoryService {
         data.setDefinitions(defs);
         int regions = data.territory().map().removeCountry(countryId).size();
         data.territory().admins().removeCountry(countryId);
+        data.immigration().removeCountry(countryId, nowMillisUtc);
         data.territory().equipment().touch();
         data.setDirty();
         audit(data, actor, nowMillisUtc, "removed country " + c.displayName() + " (" + countryId + ") and " + regions + " region(s)", countryId);

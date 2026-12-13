@@ -2,6 +2,7 @@ package io.github.alexpitcher.borderlink.persist;
 
 import io.github.alexpitcher.borderlink.core.border.BmsState;
 import io.github.alexpitcher.borderlink.core.border.BorderEvent;
+import io.github.alexpitcher.borderlink.core.immigration.ImmigrationRegistry;
 import io.github.alexpitcher.borderlink.core.border.BorderLedger;
 import io.github.alexpitcher.borderlink.core.border.Outcome;
 import io.github.alexpitcher.borderlink.core.model.Clearance;
@@ -57,7 +58,7 @@ import java.util.List;
  */
 public final class DataNbt {
 
-    public static final int SCHEMA = 3;
+    public static final int SCHEMA = 4;
     public static final int GATE_SCHEMA = 1;
 
     private DataNbt() {}
@@ -68,7 +69,7 @@ public final class DataNbt {
 
     /** Result of reading the world data, including anything that had to be skipped. */
     public record Loaded(PassportRegistry passports, CrossingLog crossings, Definitions definitions, TerritoryState territory,
-                         BorderLedger ledger, BmsState bms, List<String> problems, int fromSchema) {}
+                         BorderLedger ledger, BmsState bms, ImmigrationRegistry immigration, List<String> problems, int fromSchema) {}
 
     // ------------------------------------------------------------------ world data
 
@@ -82,6 +83,11 @@ public final class DataNbt {
 
     public static CompoundTag write(PassportRegistry passports, CrossingLog crossings, Definitions definitions, TerritoryState territory,
                                     BorderLedger ledger, BmsState bms) {
+        return write(passports, crossings, definitions, territory, ledger, bms, new ImmigrationRegistry());
+    }
+
+    public static CompoundTag write(PassportRegistry passports, CrossingLog crossings, Definitions definitions, TerritoryState territory,
+                                    BorderLedger ledger, BmsState bms, ImmigrationRegistry immigration) {
         CompoundTag root = new CompoundTag();
         root.putInt("schema", SCHEMA);
         root.put("countries", writeCountries(definitions));
@@ -97,6 +103,7 @@ public final class DataNbt {
         for (BorderEvent e : ledger.all()) ev.add(writeEvent(e));
         root.put("ledger", ev);
         root.put("bms", writeBms(bms));
+        root.put("immigration", ImmigrationNbt.write(immigration));
         return root;
     }
 
@@ -142,11 +149,17 @@ public final class DataNbt {
             ledger = BorderLedger.of(importLegacy(cs, ps, defs));   // schema < 3: see importLegacy
         }
         BmsState bms = readBms(root.getCompound("bms"), problems);
+        ImmigrationRegistry immigration = ImmigrationNbt.read(root.getCompound("immigration"), problems);
+        // No reconciliation replay of CLEARED events into authorizations here. The ledger and the immigration registry are saved
+        // in the same compound, and BorderRecorder.commitCleared consumes in the same in-memory step as the ledger entry, so
+        // they cannot disagree. Replaying every retained CLEARED event on load was wrong: Authorization remembers only its last
+        // KEEP_TX transaction ids, so for an unlimited authorization with more entries than that in the ledger the evicted ids
+        // looked new and were counted again on every load.
         if (schema >= 3) {
             final BorderLedger led = ledger;
             cs = cs.stream().filter(c -> led.hasTransaction(c.txId())).toList();
         }
-        return new Loaded(PassportRegistry.of(ps), CrossingLog.of(cs), defs, territory, ledger, bms, problems, schema);
+        return new Loaded(PassportRegistry.of(ps), CrossingLog.of(cs), defs, territory, ledger, bms, immigration, problems, schema);
     }
 
     /** Upgrade chain. Add a case per schema bump; each step must be pure and idempotent. */
@@ -205,6 +218,10 @@ public final class DataNbt {
         t.putString("to", e.toCountryId());
         t.putLong("time", e.epochMillisUtc());
         t.putBoolean("legacy", e.legacy());
+        if (e.policyRevision() != 0) t.putLong("policy_revision", e.policyRevision());
+        if (!e.basis().isEmpty()) t.putString("basis", e.basis());
+        if (e.authorizationId() != null) t.put("authorization", NbtUtils.createUUID(e.authorizationId()));
+        if (e.stayUntilMillis() != 0) t.putLong("stay_until", e.stayUntilMillis());
         return t;
     }
 
@@ -215,7 +232,9 @@ public final class DataNbt {
                 t.contains("passport") ? NbtUtils.loadUUID(t.get("passport")) : null, t.getString("serial"), t.getString("passport_country"),
                 t.getString("authority"), t.getString("checkpoint"), t.getString("checkpoint_name"),
                 t.contains("equipment") ? NbtUtils.loadUUID(t.get("equipment")) : null, t.getString("from"), t.getString("to"),
-                t.contains("time") ? t.getLong("time") : BorderEvent.UNKNOWN_TIME, t.getBoolean("legacy"));
+                t.contains("time") ? t.getLong("time") : BorderEvent.UNKNOWN_TIME, t.getBoolean("legacy"),
+                t.getLong("policy_revision"), t.getString("basis"), t.contains("authorization") ? NbtUtils.loadUUID(t.get("authorization")) : null,
+                t.getLong("stay_until"));
     }
 
     static CompoundTag writeBms(BmsState b) {
@@ -230,6 +249,14 @@ public final class DataNbt {
             ov.add(o);
         }
         t.put("overrides", ov);
+        ListTag hb = new ListTag();
+        for (var en : b.handBound().entrySet()) {
+            CompoundTag o = new CompoundTag();
+            o.put("equipment", NbtUtils.createUUID(en.getKey()));
+            o.putString("checkpoint", en.getValue());
+            hb.add(o);
+        }
+        t.put("hand_bound", hb);
         ListTag ns = new ListTag();
         for (var en : b.allNotifications().entrySet()) {
             CompoundTag n = new CompoundTag();
@@ -252,6 +279,13 @@ public final class DataNbt {
                 b.restoreOverride(NbtUtils.loadUUID(require(o, "equipment")),
                         new BmsState.Override(BmsState.Ops.valueOf(requireString(o, "state")), o.getString("by"), o.getLong("since")));
             } catch (RuntimeException e) { problems.add("gate override #" + i + " skipped: " + e.getMessage()); }
+        }
+        ListTag hb = t.getList("hand_bound", Tag.TAG_COMPOUND);
+        for (int i = 0; i < hb.size(); i++) {
+            try {
+                CompoundTag o = hb.getCompound(i);
+                b.restoreHandBound(NbtUtils.loadUUID(require(o, "equipment")), requireString(o, "checkpoint"));
+            } catch (RuntimeException e) { problems.add("hand-bound gate #" + i + " skipped: " + e.getMessage()); }
         }
         ListTag ns = t.getList("notifications", Tag.TAG_COMPOUND);
         for (int i = 0; i < ns.size(); i++) {

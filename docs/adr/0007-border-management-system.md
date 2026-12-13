@@ -84,8 +84,12 @@ own skin service (no BorderLink network call). All text is localised en/fr/de.
 - **Revoke** returns the same failure for a nonexistent passport and one the actor may not administer.
 
 ## Known limitations / rejected alternatives
-- Only gates that the territory registry classifies as crossings appear in checkpoint monitoring. A reader hand-bound to a
-  datapack checkpoint without an equipment classification still records events but is not listed.
+- Gates that the territory registry classifies as crossings appear in checkpoint monitoring, and so do readers hand-bound to a
+  datapack checkpoint: the reader reports its binding every tick (`BmsState.handBound`, persisted), and a hand-bound checkpoint takes
+  precedence over the territory classification (added with the immigration work, ADR 0008).
+- CSV export reads one server-side snapshot per administrator (newest first, at most 5000 rows, scope-bound, dropped when the last
+  page is sent, the session closes or the scope changes), so rows arriving while a download is under way never duplicate or skip a
+  row; a request for a later page without a snapshot is refused as expired and the screen says so.
 - Real two-player and dedicated-server behaviour was **not** exercised (see `docs/evidence/bms/README.md`). Country-scoped
   access is covered by service-level unit tests and the pure `Scope` tests, not by a second client.
 - fr/de strings are machine-assisted and need a native-speaker review.

@@ -49,5 +49,13 @@ public sealed interface BmsRequest {
 
     record SetNotifications(Set<BmsState.NotifyKind> kinds) implements BmsRequest {}
 
+    /** @param status 0 all, 1 usable now, 2 not usable (expired, exhausted, revoked, not yet valid) */
+    record Authorizations(String text, int status, int offset, int limit) implements BmsRequest {}
+
+    record RevokeAuthorization(java.util.UUID id, String note) implements BmsRequest {}
+
+    /** Possible overstays within the viewer's scope. */
+    record Alerts(int offset, int limit) implements BmsRequest {}
+
     record Close() implements BmsRequest {}
 }

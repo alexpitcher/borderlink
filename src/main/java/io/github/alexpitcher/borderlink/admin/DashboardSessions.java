@@ -70,6 +70,14 @@ public final class DashboardSessions {
 
     public static boolean isOpen(UUID player) { return SESSIONS.containsKey(player); }
 
+    /** Where a player's dashboard was opened (the immigration screens, which are part of the dashboard, are tied to the same block). */
+    public record Located(ResourceKey<Level> dimension, BlockPos pos) {}
+
+    public static Optional<Located> positionOf(UUID player) {
+        Session s = SESSIONS.get(player);
+        return s == null ? Optional.empty() : Optional.of(new Located(s.dimension(), s.pos()));
+    }
+
     public static void handle(ServerPlayer player, Request request) {
         if (request instanceof Request.Close) { close(player.getUUID()); return; }
         Session s = SESSIONS.get(player.getUUID());

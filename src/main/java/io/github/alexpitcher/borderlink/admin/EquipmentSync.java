@@ -27,6 +27,7 @@ public final class EquipmentSync {
         BorderLinkData data = BorderLinkData.get(level.getServer());
         data.territory().equipment().at(dimensionOf(level), pos.getX(), pos.getY(), pos.getZ()).ifPresent(e -> {
             data.territory().equipment().unregister(e.id());
+            data.bms().forget(e.id());
             var defs = AutoCheckpoints.remove(data.definitions(), e.id());
             if (defs != data.definitions()) data.setDefinitions(defs);
         });
@@ -35,6 +36,7 @@ public final class EquipmentSync {
     /** Drop one machine from the registry and the checkpoint generated for it. */
     public static void forget(BorderLinkData data, java.util.UUID id) {
         data.territory().equipment().unregister(id);
+        data.bms().forget(id);
         var defs = AutoCheckpoints.remove(data.definitions(), id);
         if (defs != data.definitions()) data.setDefinitions(defs);
     }
