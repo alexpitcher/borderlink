@@ -386,6 +386,9 @@ public final class EquipmentShowcase {
         sc("w3_wide_oblique", () -> {}, p(6.0, -57.6, wz + 4.0), p(11.5, -57.0, wz - 1), 1200);
         sc("w4_wide_and_single_lanes", () -> {}, p(4.0, -56.8, 26.0), p(11.5, -57.0, 25.5), 1200);
         sc("w5_single_lane_front", () -> {}, p(6.5, ey, COMPACT_Z - 0.5), p(11.5, -56.0, COMPACT_Z - 0.5), 1200);
+        scc("w7_FORCED_flag_france_5m", brand("france"), p(6.5, ey, wz), p(11.5, -56.0, wz), 1200);
+        scc("w8_FORCED_flag_uk_3m", brand("united_kingdom"), p(8.5, ey, wz), p(11.5, -56.0, wz), 1200);
+        scc("w9_FORCED_flag_germany_closed_3m", brand("germany"), p(8.5, ey, wz), p(11.5, -56.0, wz), 1200);
         sc("w6_underside_looking_up", () -> {}, p(10.5, -59.0, wz + 3.5), p(11.5, -56.3, wz), 1200);
         for (int d : new int[]{3, 6, 10}) {
             sc("o1_front_" + d + "m_real_available", () -> {}, p(10.5 - d, ey, wz), p(11.5, -56.0, wz), 1100);

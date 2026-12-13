@@ -72,6 +72,14 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
         // label: the lane's first language large; the second (or, with three or more, each further one in turn) beneath it, smaller.
         // Both sizes are fixed for the sign so "Open" and "Emergency" are set alike.
         float lx = OverheadFace.labelX(H), lw = OverheadFace.labelWidth(W, H);
+        // the governing country's flag at the right-hand end (3:2, as tall as the tile): who this lane is for. Only on a linked lane with a
+        // look and only where it fits; the label gives up the width it takes.
+        float fh = ts * 0.78F, fw = fh * 1.5F;
+        if (look != null && state != OverheadState.UNLINKED && state != OverheadState.AMBIGUOUS && W >= 200F) {
+            float fx = W - OverheadFace.TILE_MARGIN - fw, fy = (H - fh) / 2F;
+            DisplayPlane.flag(px, m, look.flag(), fx, fy, fw, fh, 0.2F, full);
+            lw -= fw + OverheadFace.TILE_MARGIN * 0.9F;
+        }
         List<String> primaryWords = OverheadFace.words(k -> word(langs.get(0), k));
         List<String> secondaryWords = new ArrayList<>();
         for (int i = 1; i < langs.size(); i++) { final String code = langs.get(i); secondaryWords.addAll(OverheadFace.words(k -> word(code, k))); }

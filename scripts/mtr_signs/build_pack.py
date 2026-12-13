@@ -16,73 +16,53 @@ def canvas():
     im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); return im, ImageDraw.Draw(im)
 
 
-def passport():
-    im, d = canvas()
-    d.rounded_rectangle([30, 10, 98, 118], radius=8, fill=WHITE)
-    d.rounded_rectangle([36, 16, 92, 112], radius=5, outline=NAVY, width=3)
-    d.ellipse([46, 38, 82, 74], outline=NAVY, width=4)
-    d.line([46, 56, 82, 56], fill=NAVY, width=3); d.line([64, 38, 64, 74], fill=NAVY, width=3)
-    d.rectangle([46, 86, 82, 94], fill=NAVY)
-    return im
+SS = 4   # supersampling: every flag is drawn at 4x and reduced, so edges are clean and strokes are even
 
 
-def egate():
-    im, d = canvas()
-    d.rectangle([14, 20, 34, 112], fill=WHITE); d.rectangle([94, 20, 114, 112], fill=WHITE)      # the two door housings
-    d.rectangle([34, 62, 94, 70], fill=WHITE)                                                    # the closed bar
-    d.polygon([(64, 12), (44, 40), (84, 40)], fill=WHITE)                                         # arrow through the gate
-    d.rectangle([58, 38, 70, 56], fill=WHITE)
-    return im
+def _star(d, cx, cy, r, fill):
+    pts = []
+    for i in range(10):
+        a = math.radians(-90 + i * 36); rr = r if i % 2 == 0 else r * 0.382
+        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+    d.polygon(pts, fill=fill)
 
 
-def arrow(angle):
-    im, d = canvas()
-    pts = [(64, 12), (112, 66), (82, 66), (82, 116), (46, 116), (46, 66), (16, 66)]
-    c = (64, 64); a = math.radians(angle)
-    rot = [(c[0] + (x - c[0]) * math.cos(a) - (y - c[1]) * math.sin(a), c[1] + (x - c[0]) * math.sin(a) + (y - c[1]) * math.cos(a)) for x, y in pts]
-    d.polygon(rot, fill=WHITE); return im
-
-
-def flag(kind, d, x0, y0, w, h):
-    d.rectangle([x0 - 2, y0 - 2, x0 + w + 2, y0 + h + 2], fill=WHITE)
+def make_flag(kind, w, h):
+    """A flag of w x h pixels with a clean 2 px off-white frame; every shape is clipped to the flag's own rectangle."""
+    W, H = w * SS, h * SS
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     if kind == "fr":
-        for i, c in enumerate([BLUE, WHITE, RED]): d.rectangle([x0 + w * i // 3, y0, x0 + w * (i + 1) // 3 - 1, y0 + h], fill=c)
-        d.rectangle([x0, y0, x0 + w, y0 + h], outline=(120, 130, 140, 255))
+        for i, c in enumerate([(0, 85, 164, 255), (255, 255, 255, 255), (239, 65, 53, 255)]):
+            d.rectangle([W * i // 3, 0, W * (i + 1) // 3, H], fill=c)
     elif kind == "eu":
-        d.rectangle([x0, y0, x0 + w, y0 + h], fill=BLUE)
-        cx, cy, r = x0 + w / 2, y0 + h / 2, h * 0.34
+        d.rectangle([0, 0, W, H], fill=(0, 51, 153, 255))
+        r = H / 3.0
         for i in range(12):
-            a = math.radians(i * 30)
-            d.ellipse([cx + r * math.sin(a) - 2.2, cy - r * math.cos(a) - 2.2, cx + r * math.sin(a) + 2.2, cy - r * math.cos(a) + 2.2], fill=GOLD)
+            a = math.radians(i * 30); _star(d, W / 2 + r * math.sin(a), H / 2 - r * math.cos(a), H * 0.075, (255, 204, 0, 255))
     elif kind == "uk":
-        d.rectangle([x0, y0, x0 + w, y0 + h], fill=(1, 33, 105, 255))
-        d.line([x0, y0, x0 + w, y0 + h], fill=WHITE, width=int(h * .22)); d.line([x0, y0 + h, x0 + w, y0], fill=WHITE, width=int(h * .22))
-        d.line([x0, y0, x0 + w, y0 + h], fill=RED, width=int(h * .08)); d.line([x0, y0 + h, x0 + w, y0], fill=RED, width=int(h * .08))
-        d.rectangle([x0, y0 + h * .36, x0 + w, y0 + h * .64], fill=WHITE); d.rectangle([x0 + w * .4, y0, x0 + w * .6, y0 + h], fill=WHITE)
-        d.rectangle([x0, y0 + h * .42, x0 + w, y0 + h * .58], fill=RED); d.rectangle([x0 + w * .44, y0, x0 + w * .56, y0 + h], fill=RED)
+        blue, white, red = (1, 33, 105, 255), (255, 255, 255, 255), (200, 16, 46, 255)
+        d.rectangle([0, 0, W, H], fill=blue)
+        def diag(width, color, shift=0):
+            for (x0, y0, x1, y1) in ((0, 0, W, H), (0, H, W, 0)):
+                dx, dy = x1 - x0, y1 - y0; L = math.hypot(dx, dy); nx, ny = -dy / L * width / 2, dx / L * width / 2
+                d.polygon([(x0 + nx, y0 + ny), (x0 - nx, y0 - ny), (x1 - nx, y1 - ny), (x1 + nx, y1 + ny)], fill=color)
+        diag(H * 0.2, white); diag(H * 0.07, red)
+        d.rectangle([0, H * 0.35, W, H * 0.65], fill=white); d.rectangle([W * 0.5 - H * 0.15, 0, W * 0.5 + H * 0.15, H], fill=white)
+        d.rectangle([0, H * 0.42, W, H * 0.58], fill=red); d.rectangle([W * 0.5 - H * 0.08, 0, W * 0.5 + H * 0.08, H], fill=red)
+    mask = Image.new("L", (W, H), 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, W - 1, H - 1], radius=3 * SS, fill=255)
+    out = Image.new("RGBA", (W + 4 * SS, H + 4 * SS), (0, 0, 0, 0)); od = ImageDraw.Draw(out)
+    od.rounded_rectangle([0, 0, W + 4 * SS - 1, H + 4 * SS - 1], radius=5 * SS, fill=(245, 247, 250, 255))
+    out.paste(im, (2 * SS, 2 * SS), mask)
+    return out.resize((w + 4, h + 4), Image.LANCZOS)
 
 
 def one_flag(kind):
-    im, d = canvas(); flag(kind, d, 12, 30, 104, 68); return im
+    im, _ = canvas(); f = make_flag(kind, 108, 72); im.alpha_composite(f, ((S - f.width) // 2, (S - f.height) // 2)); return im
 
 
 def two_flags(a, b):
-    im, d = canvas(); flag(a, d, 6, 22, 66, 44); flag(b, d, 56, 62, 66, 44); return im
-
-
-def globe():
-    im, d = canvas()
-    d.ellipse([14, 14, 114, 114], outline=WHITE, width=7)
-    d.ellipse([44, 14, 84, 114], outline=WHITE, width=5)
-    d.line([14, 64, 114, 64], fill=WHITE, width=5); d.line([24, 38, 104, 38], fill=WHITE, width=4); d.line([24, 90, 104, 90], fill=WHITE, width=4)
-    return im
-
-
-def plane(up):
-    im, d = canvas()
-    d.polygon([(64, 8), (74, 50), (118, 78), (118, 90), (74, 76), (70, 104), (86, 116), (86, 122), (64, 116), (42, 122), (42, 116), (58, 104), (54, 76), (10, 90), (10, 78), (54, 50)], fill=WHITE)
-    return im if up else im.transpose(Image.FLIP_TOP_BOTTOM)
-
+    im, _ = canvas()
+    im.alpha_composite(make_flag(a, 78, 52), (4, 14)); im.alpha_composite(make_flag(b, 78, 52), (42, 62)); return im
 
 SYM = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "assets-src", "symbols", "source-svg")
 OFFWHITE = "#F5F7FA"
@@ -96,11 +76,15 @@ def sym(name, size=128):
 
 
 def globe():
-    im, d = canvas()
-    d.ellipse([14, 14, 114, 114], outline=WHITE, width=7)
-    d.ellipse([44, 14, 84, 114], outline=WHITE, width=5)
-    d.line([14, 64, 114, 64], fill=WHITE, width=5); d.line([24, 38, 104, 38], fill=WHITE, width=4); d.line([24, 90, 104, 90], fill=WHITE, width=4)
-    return im
+    """Same stroke weight (9 px of 128) and round caps as the symbol pack, drawn at 4x."""
+    k = 4; im = Image.new("RGBA", (S * k, S * k), (0, 0, 0, 0)); d = ImageDraw.Draw(im); c = (245, 247, 250, 255); w = 9 * k
+    cx = cy = 64 * k; r = 46 * k
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=c, width=w)
+    d.ellipse([cx - r * 0.45, cy - r, cx + r * 0.45, cy + r], outline=c, width=w)
+    d.line([cx - r + w * 0.4, cy, cx + r - w * 0.4, cy], fill=c, width=w)
+    for dy in (-0.5, 0.5):
+        yy = cy + dy * r; half = (r * r - (dy * r) ** 2) ** 0.5; d.line([cx - half + w * 0.4, yy, cx + half - w * 0.4, yy], fill=c, width=w)
+    return im.resize((S, S), Image.LANCZOS)
 
 
 def with_arrow(base, arrow_name):
@@ -109,7 +93,7 @@ def with_arrow(base, arrow_name):
 
 
 BASES = {
-    "passport": lambda: sym("passport"), "scan": lambda: sym("passport_scan"), "gate": lambda: sym("gate"), "exit": lambda: sym("exit"),
+    "passport": lambda: sym("passport"), "scan": lambda: sym("passport_scan"), "gate": lambda: sym("gate"), "exit": lambda: sym("exit"), "train": lambda: sym("train"),
     "platform": lambda: sym("platform"), "departures": lambda: sym("departures"), "arrivals": lambda: sym("arrivals"),
     "uk": lambda: one_flag("uk"), "fr": lambda: one_flag("fr"), "eu": lambda: one_flag("eu"), "fr_eu": lambda: two_flags("fr", "eu"), "globe": globe,
 }
@@ -133,6 +117,15 @@ SIGNS = [
     ("exit", "exit", "Sortie", "Exit", "Ausgang", True),
     ("platform_access", "platform", "Accès aux quais", "Platform access", "Zugang zu den Gleisen", True),
     ("scan_passport", "scan", "Présentez votre passeport", "Scan passport", "Reisepass scannen", False),
+    # welcome / decoration signs
+    ("welcome_uk", "uk", "Bienvenue au Royaume-Uni", "Welcome to the United Kingdom", "Willkommen im Vereinigten Königreich", False),
+    ("welcome_uk_border", "uk", "Bienvenue à la frontière britannique", "Welcome to the UK border", "Willkommen an der britischen Grenze", False),
+    ("welcome_france", "fr", "Bienvenue en France", "Welcome to France", "Willkommen in Frankreich", False),
+    ("welcome_french_border", "fr", "Bienvenue à la frontière française", "Welcome to the French border", "Willkommen an der französischen Grenze", False),
+    ("french_border", "fr", "Frontière française", "French border", "Französische Grenze", False),
+    ("welcome_eu", "eu", "Bienvenue dans l'Union européenne", "Welcome to the European Union", "Willkommen in der Europäischen Union", False),
+    ("have_passport_ready", "passport", "Préparez votre passeport", "Have your passport ready", "Halten Sie Ihren Reisepass bereit", False),
+    ("safe_journey", "train", "Bon voyage", "Have a safe journey", "Gute Reise", False),
 ]
 # territory orders: French territory French first, UK territory English first (French second), German territory German first
 ORDERS = {"fr": lambda fr, en, de: f"{fr}|{en}", "uk": lambda fr, en, de: f"{en}|{fr}", "de": lambda fr, en, de: f"{de}|{en}"}

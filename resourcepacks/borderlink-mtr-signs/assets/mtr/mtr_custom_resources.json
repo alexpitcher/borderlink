@@ -2159,6 +2159,438 @@
       "flipTexture": true,
       "flipCustomText": true,
       "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_uk_fr",
+      "textureResource": "borderlink_signs:textures/sign/welcome_uk.png",
+      "customText": "sign.borderlink.welcome_uk_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_uk_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_uk.png",
+      "customText": "sign.borderlink.welcome_uk_fr",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_uk_uk",
+      "textureResource": "borderlink_signs:textures/sign/welcome_uk.png",
+      "customText": "sign.borderlink.welcome_uk_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_uk_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_uk.png",
+      "customText": "sign.borderlink.welcome_uk_uk",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_uk_de",
+      "textureResource": "borderlink_signs:textures/sign/welcome_uk.png",
+      "customText": "sign.borderlink.welcome_uk_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_uk_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_uk.png",
+      "customText": "sign.borderlink.welcome_uk_de",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_uk_border_fr",
+      "textureResource": "borderlink_signs:textures/sign/welcome_uk_border.png",
+      "customText": "sign.borderlink.welcome_uk_border_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_uk_border_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_uk_border.png",
+      "customText": "sign.borderlink.welcome_uk_border_fr",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_uk_border_uk",
+      "textureResource": "borderlink_signs:textures/sign/welcome_uk_border.png",
+      "customText": "sign.borderlink.welcome_uk_border_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_uk_border_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_uk_border.png",
+      "customText": "sign.borderlink.welcome_uk_border_uk",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_uk_border_de",
+      "textureResource": "borderlink_signs:textures/sign/welcome_uk_border.png",
+      "customText": "sign.borderlink.welcome_uk_border_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_uk_border_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_uk_border.png",
+      "customText": "sign.borderlink.welcome_uk_border_de",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_france_fr",
+      "textureResource": "borderlink_signs:textures/sign/welcome_france.png",
+      "customText": "sign.borderlink.welcome_france_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_france_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_france.png",
+      "customText": "sign.borderlink.welcome_france_fr",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_france_uk",
+      "textureResource": "borderlink_signs:textures/sign/welcome_france.png",
+      "customText": "sign.borderlink.welcome_france_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_france_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_france.png",
+      "customText": "sign.borderlink.welcome_france_uk",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_france_de",
+      "textureResource": "borderlink_signs:textures/sign/welcome_france.png",
+      "customText": "sign.borderlink.welcome_france_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_france_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_france.png",
+      "customText": "sign.borderlink.welcome_france_de",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_french_border_fr",
+      "textureResource": "borderlink_signs:textures/sign/welcome_french_border.png",
+      "customText": "sign.borderlink.welcome_french_border_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_french_border_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_french_border.png",
+      "customText": "sign.borderlink.welcome_french_border_fr",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_french_border_uk",
+      "textureResource": "borderlink_signs:textures/sign/welcome_french_border.png",
+      "customText": "sign.borderlink.welcome_french_border_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_french_border_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_french_border.png",
+      "customText": "sign.borderlink.welcome_french_border_uk",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_french_border_de",
+      "textureResource": "borderlink_signs:textures/sign/welcome_french_border.png",
+      "customText": "sign.borderlink.welcome_french_border_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_french_border_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_french_border.png",
+      "customText": "sign.borderlink.welcome_french_border_de",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_french_border_fr",
+      "textureResource": "borderlink_signs:textures/sign/french_border.png",
+      "customText": "sign.borderlink.french_border_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_french_border_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/french_border.png",
+      "customText": "sign.borderlink.french_border_fr",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_french_border_uk",
+      "textureResource": "borderlink_signs:textures/sign/french_border.png",
+      "customText": "sign.borderlink.french_border_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_french_border_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/french_border.png",
+      "customText": "sign.borderlink.french_border_uk",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_french_border_de",
+      "textureResource": "borderlink_signs:textures/sign/french_border.png",
+      "customText": "sign.borderlink.french_border_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_french_border_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/french_border.png",
+      "customText": "sign.borderlink.french_border_de",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_eu_fr",
+      "textureResource": "borderlink_signs:textures/sign/welcome_eu.png",
+      "customText": "sign.borderlink.welcome_eu_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_eu_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_eu.png",
+      "customText": "sign.borderlink.welcome_eu_fr",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_eu_uk",
+      "textureResource": "borderlink_signs:textures/sign/welcome_eu.png",
+      "customText": "sign.borderlink.welcome_eu_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_eu_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_eu.png",
+      "customText": "sign.borderlink.welcome_eu_uk",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_eu_de",
+      "textureResource": "borderlink_signs:textures/sign/welcome_eu.png",
+      "customText": "sign.borderlink.welcome_eu_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_eu_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_eu.png",
+      "customText": "sign.borderlink.welcome_eu_de",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_have_passport_ready_fr",
+      "textureResource": "borderlink_signs:textures/sign/have_passport_ready.png",
+      "customText": "sign.borderlink.have_passport_ready_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_have_passport_ready_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/have_passport_ready.png",
+      "customText": "sign.borderlink.have_passport_ready_fr",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_have_passport_ready_uk",
+      "textureResource": "borderlink_signs:textures/sign/have_passport_ready.png",
+      "customText": "sign.borderlink.have_passport_ready_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_have_passport_ready_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/have_passport_ready.png",
+      "customText": "sign.borderlink.have_passport_ready_uk",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_have_passport_ready_de",
+      "textureResource": "borderlink_signs:textures/sign/have_passport_ready.png",
+      "customText": "sign.borderlink.have_passport_ready_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_have_passport_ready_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/have_passport_ready.png",
+      "customText": "sign.borderlink.have_passport_ready_de",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_safe_journey_fr",
+      "textureResource": "borderlink_signs:textures/sign/safe_journey.png",
+      "customText": "sign.borderlink.safe_journey_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_safe_journey_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/safe_journey.png",
+      "customText": "sign.borderlink.safe_journey_fr",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_safe_journey_uk",
+      "textureResource": "borderlink_signs:textures/sign/safe_journey.png",
+      "customText": "sign.borderlink.safe_journey_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_safe_journey_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/safe_journey.png",
+      "customText": "sign.borderlink.safe_journey_uk",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_safe_journey_de",
+      "textureResource": "borderlink_signs:textures/sign/safe_journey.png",
+      "customText": "sign.borderlink.safe_journey_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_safe_journey_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/safe_journey.png",
+      "customText": "sign.borderlink.safe_journey_de",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
     }
   ]
 }
