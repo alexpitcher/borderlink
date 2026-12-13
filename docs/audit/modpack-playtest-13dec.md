@@ -6,15 +6,20 @@ Line numbers refer to the trimmed log (not the original 35k-line paste named in 
 ## #25 Duplicate MTR vehicle IDs
 
 - The log has 117 distinct duplicated ids (log lines 882–998): 112 `tgv_*` and 5 `class_777_*` (`class_777_coach_1_ac`, `_1_dc`, `_2`, `_3`, `_4`).
-- **The 112 `tgv_*` ids are defined inside the pinned `mtrfranceaddon-forge-2.0.1+1.20.1.jar`.** I searched every pinned jar for all 117 ids, and only that jar contains them (112 of 117). The log shows the instance also loads user resource packs `DEWON-TGV_Duplex_PBKA_2.0.zip`, `DEWON-TGV_M-1.2-MTR4.zip` and `MTR_srteuropean_continental_base_4.0_260327.zip`. The most likely cause is that those packs redefine ids the France addon already ships. I could not check this, because the zips are not in this container.
-- **The 5 `class_777_*` ids are in no pinned jar.** They come from the user's `Class 777.zip` and `[MTR 4] Metro 777.zip` (both listed in the log), which most likely define the same ids. This is also unconfirmed, because I don't have the zips.
-- None of the duplicated packs is part of our `.mrpack`. They were added by hand to the owner's instance, so the pack manifest can't fix them.
-- **Status: cause attributed, not fixed.**
-  - To fix the 112, remove one of the two TGV sources, either the DEWON packs or the France addon's built-in TGVs.
-  - To fix the 5, remove one of the two 777 zips.
-  - Which to keep is the owner's call, because the two sources may differ visually. I need the zips to say which is which, so I haven't touched anything.
-  - Separately, the pinned `MTR-forge` jar itself defines the id `minecart` twice. That is upstream and harmless.
-- `mtrsteamloco:rails/Tram Tracks.bbmodel` ("Invalid path in datapack … ignoring", log line 881) comes from `Modular Tram Tracks.zip`, the user's pack. A space in a model filename is rejected by the Minecraft resource-location rules. The effect is that this one model is ignored. Whether the tram tracks still work is untested.
+- **Attribution (measured on the owner's Windows instance, 13 Dec).** Every `vehicles[].id` in every `assets/mtr/mtr_custom_resources.json` across the 37 resource packs and all mod jars (1,703 ids) was collected. 118 ids appear more than once:
+  - 89 ids: `DEWON-TGV_Duplex_PBKA_2.0.zip` and `mtrfranceaddon-forge-2.0.1+1.20.1.jar`
+  - 23 ids: `DEWON-TGV_M-1.2-MTR4.zip` and `mtrfranceaddon-forge-2.0.1+1.20.1.jar` (89 + 23 = the 112 `tgv_*` ids)
+  - 5 ids: `Class 777.zip` and `[MTR 4] Metro 777.zip`
+  - 1 id: `minecart`, defined twice inside `MTR-forge-4.0.5` itself (upstream, harmless; not in the log's 117)
+- **The France addon bundles the same TGVs as the DEWON packs.** For all 112 shared ids the definitions have the same id, name, colour, dimensions and model files. They differ only in file layout (the addon puts them under `tgv_duplex/` and `tgv_m/`, the packs at the `mtr/` root) and in `bveSoundBaseResource` (`tgv` in the addon, `tgv_duplex` / `tgv_m` in the packs). One Duplex livery references a differently named texture. The addon is self-contained: all 1,312 model, texture, properties and position references of those 112 definitions resolve to files inside the addon jar. The two DEWON packs define no id the addon lacks.
+- **The two 777 zips are different builds of the same train.** Same 5 ids, same 15 file paths, identical definitions, but 14 of the 15 files differ in content (models, textures, properties, `pack.mcmeta`). `Class 777.zip` declares `pack_format` 15, `[MTR 4] Metro 777.zip` declares 22. With both enabled, MTR can take a definition from one and its files from the other.
+- **Correction to the first audit pass:** these packs *are* in our `.mrpack` and `pack.json` (they were not "added by hand"), so the manifest can and does fix them.
+- **Status: fixed in the manifest and the `.mrpack` on branch `claude/pack-dedupe-25`.**
+  - Removed `DEWON-TGV_Duplex_PBKA_2.0.zip` and `DEWON-TGV_M-1.2-MTR4.zip` (redundant with the France addon: 112 ids).
+  - Removed `[MTR 4] Metro 777.zip`, kept `Class 777.zip` (5 ids). The reason is only that it declares the `pack_format` Minecraft 1.20.1 expects. **That is not a judgement of which looks better; it is a one-entry swap if you prefer the Metro build.**
+  - **Before / after, same scan with the three zips excluded:** 118 duplicated ids → 1 (the upstream `minecart`). Distinct ids stay at 1,703 before and after, so no vehicle id is lost by the removal. The log's 117 warnings should go to 0; the `minecart` warning is not among them.
+  - **Not verified in game:** no launch of the 34-pack set; whether the sound base difference is audible; whether the France addon's TGVs look identical to the DEWON ones.
+- `mtrsteamloco:rails/Tram Tracks.bbmodel` ("Invalid path in datapack … ignoring", log line 881) is the file `assets/mtrsteamloco/rails/Tram Tracks.bbmodel` (518 KB) inside `Modular Tram Tracks.zip`. A space in a resource path is rejected by Minecraft. No `.json` or `.mcmeta` in that zip references it (only `pack.mcmeta`, by pack name), so it looks like an orphan and the warning is probably harmless. Not confirmed in game, and fixing it means editing a third-party pack, which this project does not do.
 
 ## #26 TrafficCraft vs "CityCraft"
 
@@ -45,6 +50,7 @@ From this log:
 
 ## What is still needed from the owner
 
-- The `DEWON-TGV_*` and `*777*` zips (or just a list of the ids each defines), so each duplicate can be attributed with evidence.
+- #25: a launch of the 34-pack set to confirm the duplicate warnings are gone and the TGVs and the Class 777 still assemble, couple and render. Also whether the Class 777 build is the one you want (see #25 status).
+- Your live Prism instance still has the three removed zips and the old `options.txt` pack list; they are not touched by this branch (re-import the new `.mrpack`, or remove the three zips by hand).
 - A decision on keeping Prebeta's Fat Train spawn.
 - Whether to ship the one-file `replaceable_plants` tag fix as a small data pack.

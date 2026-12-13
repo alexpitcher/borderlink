@@ -912,40 +912,6 @@
     "_plan": "candidate"
   },
   {
-    "path": "resourcepacks/DEWON-TGV_Duplex_PBKA_2.0.zip",
-    "hashes": {
-      "sha1": "d1049fa43a7ed0d762cdf66c47d32ecc1e6b510c",
-      "sha512": "cb56d2d8d7ee1a8f42aa93b2291f62d48b13cf907a3ae902b3c1544209e7564c7974b6ced858adff98a9eeb9531e84b254724fa48dba5a251f9c05a357ccbf1d"
-    },
-    "env": {
-      "client": "required",
-      "server": "unsupported"
-    },
-    "downloads": [
-      "https://cdn.modrinth.com/data/3EoX9WnT/versions/jDkqeOjF/DEWON-TGV_Duplex_PBKA_2.0.zip"
-    ],
-    "fileSize": 8326599,
-    "_requires": [],
-    "_plan": "candidate"
-  },
-  {
-    "path": "resourcepacks/DEWON-TGV_M-1.2-MTR4.zip",
-    "hashes": {
-      "sha1": "82495c26631f79e3ececf49eb834267f66f24bca",
-      "sha512": "5fa1bf9bcfd42cc11836902b4ac9e5677dd222471242d407716a06588201fa91990ad4bcba5123d349ab3df45a582b77ad9cb16c7e14b39038a783fe0dc654d3"
-    },
-    "env": {
-      "client": "required",
-      "server": "unsupported"
-    },
-    "downloads": [
-      "https://cdn.modrinth.com/data/2g9uylbd/versions/mGoCJQUc/DEWON-TGV_M-1.2-MTR4.zip"
-    ],
-    "fileSize": 3014416,
-    "_requires": [],
-    "_plan": "candidate"
-  },
-  {
     "path": "resourcepacks/e5_shinkansen_exterior_test.zip",
     "hashes": {
       "sha1": "1ac79c4b3371c48229559eb058cb8aa826acfb0f",
@@ -1044,23 +1010,6 @@
       "https://cdn.modrinth.com/data/NKQBDWM7/versions/Dcysdwur/Class%20777.zip"
     ],
     "fileSize": 342620,
-    "_requires": [],
-    "_plan": "candidate"
-  },
-  {
-    "path": "resourcepacks/[MTR 4] Metro 777.zip",
-    "hashes": {
-      "sha1": "94db090d290686b62429205c0763e0c7797dbc8e",
-      "sha512": "b1849f4d56b809f92ee6f6a7963e3481fefce03f9fd18cec2b8963b74f0dbcd99ea97c89b738123aedca724ec772d95a49f2730c40f6656d85b1fc6f5185a5af"
-    },
-    "env": {
-      "client": "required",
-      "server": "unsupported"
-    },
-    "downloads": [
-      "https://cdn.modrinth.com/data/YrdecFet/versions/oZs17isJ/%5BMTR%204%5D%20Metro%20777.zip"
-    ],
-    "fileSize": 368589,
     "_requires": [],
     "_plan": "candidate"
   },

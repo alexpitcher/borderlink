@@ -383,22 +383,6 @@
     },
     {
       "index": "all-the-trains-mtr/1uAzHm6V",
-      "path": "resourcepacks/DEWON-TGV_Duplex_PBKA_2.0.zip",
-      "kind": "resourcepack",
-      "plan": "candidate",
-      "note": "DEWON-TGV_Duplex_PBKA_2.0: TGV Duplex",
-      "pack_format": 15
-    },
-    {
-      "index": "all-the-trains-mtr/1uAzHm6V",
-      "path": "resourcepacks/DEWON-TGV_M-1.2-MTR4.zip",
-      "kind": "resourcepack",
-      "plan": "candidate",
-      "note": "DEWON-TGV_M-1.2-MTR4: TGV M",
-      "pack_format": 15
-    },
-    {
-      "index": "all-the-trains-mtr/1uAzHm6V",
       "path": "resourcepacks/e5_shinkansen_exterior_test.zip",
       "kind": "resourcepack",
       "plan": "candidate",
@@ -444,14 +428,6 @@
       "plan": "candidate",
       "note": "Class 777: Class 777",
       "pack_format": 15
-    },
-    {
-      "index": "all-the-trains-mtr/1uAzHm6V",
-      "path": "resourcepacks/[MTR 4] Metro 777.zip",
-      "kind": "resourcepack",
-      "plan": "candidate",
-      "note": "[MTR 4] Metro 777: Metro 777",
-      "pack_format": 22
     },
     {
       "index": "all-the-trains-mtr/1uAzHm6V",
