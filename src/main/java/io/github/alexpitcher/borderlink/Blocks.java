@@ -40,6 +40,7 @@ public final class Blocks {
     public static final RegistryObject<Block> GLASS_PARTITION = REGISTER.register("glass_partition", () -> new io.github.alexpitcher.borderlink.block.BlockConnecting(metal(), 1.6, 1, 24, true));
     public static final RegistryObject<Block> CHECKPOINT_DISPLAY = REGISTER.register("checkpoint_display", () -> new io.github.alexpitcher.borderlink.block.BlockCheckpointDisplay(metal()));
     public static final RegistryObject<Block> FLAG_POLE = REGISTER.register("flag_pole", () -> new io.github.alexpitcher.borderlink.block.BlockDecorFlag(metal(), false));
+    public static final RegistryObject<Block> FLAG_SEGMENT = REGISTER.register("flag_segment", () -> new io.github.alexpitcher.borderlink.block.BlockFlagSegment(metal().noLootTable()));
     public static final RegistryObject<Block> FLAG_WALL = REGISTER.register("flag_wall", () -> new io.github.alexpitcher.borderlink.block.BlockDecorFlag(metal(), true));
     public static final RegistryObject<Block> DECOR_READER = REGISTER.register("decor_gate_reader", () -> new io.github.alexpitcher.borderlink.block.BlockDecorReader(metal()));
     /** Floor decal kinds, in creative-tab order; each is its own block with its own model and item. */

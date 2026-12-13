@@ -248,6 +248,34 @@ class AssetValidationTest {
         }
     }
 
+    /** A tall flagstaff is a stack of blocks: every facing x height of the base, and every facing x top/mid of a segment, must resolve to a model. */
+    @Test
+    void flagstaffStackBlockstatesCoverEveryState() throws Exception {
+        JsonObject pole = json("blockstates/flag_pole.json").getAsJsonObject("variants");
+        for (String f : new String[]{"north", "south", "east", "west"}) {
+            for (int h = 1; h <= io.github.alexpitcher.borderlink.block.FlagStack.MAX_HEIGHT; h++) {
+                String key = "facing=" + f + ",height=" + h;
+                assertTrue(pole.has(key), "flag_pole blockstate lacks " + key);
+                assertEquals(h == 1 ? "borderlink:block/flag_pole" : "borderlink:block/flag_pole_base", pole.getAsJsonObject(key).get("model").getAsString());
+            }
+            JsonObject seg = json("blockstates/flag_segment.json").getAsJsonObject("variants");
+            assertEquals("borderlink:block/flag_pole_top", seg.getAsJsonObject("facing=" + f + ",top=true").get("model").getAsString());
+            assertEquals("borderlink:block/flag_pole_mid", seg.getAsJsonObject("facing=" + f + ",top=false").get("model").getAsString());
+        }
+        for (String m : new String[]{"flag_pole_base", "flag_pole_mid", "flag_pole_top"}) assertTrue(json("models/block/" + m + ".json").has("elements"), m);
+    }
+
+    /** The stack's pieces must join: the top piece carries the same finial and rod height as the single-block pole, so the cloth geometry holds. */
+    @Test
+    void flagstaffTopPieceMatchesTheSingleBlockPoleAboveItsShaft() throws Exception {
+        JsonObject single = null, top = null;
+        for (JsonElement el : json("models/block/flag_pole.json").getAsJsonArray("elements")) if (el.getAsJsonObject().get("name").getAsString().equals("pole/rod_top")) single = el.getAsJsonObject();
+        for (JsonElement el : json("models/block/flag_pole_top.json").getAsJsonArray("elements")) if (el.getAsJsonObject().get("name").getAsString().equals("seg_top/rod_top")) top = el.getAsJsonObject();
+        assertNotNull(single); assertNotNull(top);
+        assertEquals(single.get("from"), top.get("from"));
+        assertEquals(single.get("to"), top.get("to"));
+    }
+
     /** The flag renderer hangs the cloth where the models' rods are: the pole's flying rod spans the cloth width, the wall flag sits under its rod. */
     @Test
     void flagClothGeometryMatchesTheModels() throws Exception {

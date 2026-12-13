@@ -36,6 +36,14 @@ def model():
     m.box("pole/finial", (7.0, 30.0, 7.0), (9.0, 31.2, 9.0), "gold")
     m.box("pole/rod_top", (8.6, 28.0, 7.7), (32.0, 28.8, 8.3), "steel")
     m.box("pole/rod_foot", (8.6, 13.2, 7.7), (9.6, 13.8, 8.3), "steel")
+    # taller flagstaff (right-click height, issue #30): the same pole as a stack of blocks. The base keeps its cleat and shaft; a middle
+    # piece is a plain shaft; the top piece carries the finial, the flying rod and (drawn live) the cloth. Hidden joints emit no faces.
+    m.box("seg_base/shaft_up", (7.4, 14.0, 7.4), (8.6, 16.0, 8.6), "steel", {"up": None})
+    m.box("seg_mid/shaft", (7.4, 0.0, 7.4), (8.6, 16.0, 8.6), "steel", {"up": None, "down": None})
+    m.box("seg_top/shaft", (7.4, 0.0, 7.4), (8.6, 30.0, 8.6), "steel", {"down": None})
+    m.box("seg_top/finial", (7.0, 30.0, 7.0), (9.0, 31.2, 9.0), "gold")
+    m.box("seg_top/rod_top", (8.6, 28.0, 7.7), (32.0, 28.8, 8.3), "steel")
+    m.box("seg_top/rod_foot", (8.6, 13.2, 7.7), (9.6, 13.8, 8.3), "steel")
     # wall bracket: a plate on the wall (south side), two stand-offs and a hanging rod with end caps
     m.box("wall/plate", (1.0, 11.8, 0.0), (15.0, 13.6, 1.0), "graphite")
     m.box("wall/arm_l", (2.0, 12.2, 1.0), (3.0, 13.2, 2.8), "steel")
@@ -46,5 +54,5 @@ def model():
     gui = {"rotation": [20, 205, 0], "translation": [0, -1, 0], "scale": [0.7, 0.7, 0.7]}
     disp = {"gui": gui, "ground": {"scale": [0.5, 0.5, 0.5]}, "fixed": {"rotation": [0, 180, 0], "scale": [0.7, 0.7, 0.7]},
             "thirdperson_righthand": {"scale": [0.4, 0.4, 0.4]}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.4, 0.4, 0.4]}}
-    m.options["outputs"] = {"flag_pole": {"include": ["pole/*"], "display": disp}, "flag_wall": {"include": ["wall/*"], "display": disp}}
+    m.options["outputs"] = {"flag_pole": {"include": ["pole/*"], "display": disp}, "flag_pole_base": {"include": ["pole/base", "pole/collar", "pole/shaft_low", "pole/cleat", "seg_base/*"], "display": disp}, "flag_pole_mid": {"include": ["seg_mid/*"], "display": disp}, "flag_pole_top": {"include": ["seg_top/*"], "display": disp}, "flag_wall": {"include": ["wall/*"], "display": disp}}
     return m

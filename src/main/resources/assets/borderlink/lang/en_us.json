@@ -924,5 +924,11 @@
   "borderlink.hint.scan_inside": "Walk into the gate first, then present your passport to the reader inside.",
   "borderlink.hint.wait_for_gate": "Please wait: the entrance is closing behind you.",
   "borderlink.hint.open_sides": "This gate has %s open side cell(s) beside its chamber. Run /borderlink gate sidepanels <reader position> to close them with glass panels.",
-  "borderlink.hint.sides_sealed": "Closed the gate's sides with %s glass panel(s)."
+  "borderlink.hint.sides_sealed": "Closed the gate's sides with %s glass panel(s).",
+  "borderlink.flag.height": "Height %s of %s",
+  "borderlink.flag.max": "The flagstaff is at its full height (%s blocks)",
+  "borderlink.flag.min": "The flagstaff is at its minimum height",
+  "borderlink.flag.blocked": "Something is in the way above the flagstaff",
+  "borderlink.flag.limit": "The flagstaff cannot go above the world's build limit",
+  "block.borderlink.flag_segment": "Flagstaff segment"
 }

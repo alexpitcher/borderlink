@@ -924,5 +924,11 @@
   "borderlink.hint.scan_inside": "Geh zuerst in das Tor und zeige dann drinnen deinen Reisepass am Leser vor.",
   "borderlink.hint.wait_for_gate": "Bitte warten: der Eingang schließt sich hinter dir.",
   "borderlink.hint.open_sides": "Dieses Tor hat %s offene Seitenzelle(n) neben der Kammer. Mit /borderlink gate sidepanels <Leserposition> schließt du sie mit Glaswänden.",
-  "borderlink.hint.sides_sealed": "Die Seiten des Tors wurden mit %s Glaswand/-wänden geschlossen."
+  "borderlink.hint.sides_sealed": "Die Seiten des Tors wurden mit %s Glaswand/-wänden geschlossen.",
+  "borderlink.flag.height": "Höhe %s von %s",
+  "borderlink.flag.max": "Der Fahnenmast hat seine volle Höhe erreicht (%s Blöcke)",
+  "borderlink.flag.min": "Der Fahnenmast hat seine Mindesthöhe",
+  "borderlink.flag.blocked": "Über dem Fahnenmast ist etwas im Weg",
+  "borderlink.flag.limit": "Der Fahnenmast kann die Baugrenze nicht überschreiten",
+  "block.borderlink.flag_segment": "Fahnenmast-Segment"
 }
