@@ -272,4 +272,17 @@ final class LaneRig {
     long crossingsOf(ServerPlayer p) {
         return data.crossings().forHolder(p.getUUID(), 1000).size();
     }
+
+    /**
+     * What a passenger does at the self-service kiosk, through the same server path the screen uses: right-click opens a kiosk session
+     * (no longer an immediate issue), then each button is one request. The player is stood next to the kiosk first (sessions end when
+     * the passenger walks away).
+     */
+    static void kioskOp(GameTestHelper h, ServerPlayer p, BlockPos kioskRel, String countryId, String op, net.minecraft.nbt.CompoundTag args) {
+        BlockPos abs = h.absolutePos(kioskRel);
+        p.setPos(abs.getX() + 0.5, abs.getY(), abs.getZ() + 1.5);
+        if (!io.github.alexpitcher.borderlink.admin.PassengerSessions.isOpen(p.getUUID()))
+            io.github.alexpitcher.borderlink.admin.PassengerSessions.openKiosk(p, abs, countryId);
+        io.github.alexpitcher.borderlink.admin.PassengerSessions.handle(p, op, args);
+    }
 }

@@ -55,12 +55,15 @@ public final class FlagStack {
 
     /** One step taller ({@code grow}) or shorter, with a hint on the action bar. The server is the only place this runs. */
     public static void resize(Level level, BlockPos base, Player player, boolean grow) {
+        if (!isBase(level.getBlockState(base))) return;
+        recount(level, base);   // never trust the cached HEIGHT: a stale or half-pasted base must not decide which block is removed
         BlockState b = level.getBlockState(base);
-        if (!isBase(b)) return;
         int h = b.getValue(BlockDecorFlag.HEIGHT);
         if (!grow) {
             if (h <= 1) { hint(player, "borderlink.flag.min"); return; }
-            level.setBlock(base.above(h - 1), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);   // onRemove re-counts
+            BlockPos top = base.above(h - 1);
+            if (!isSegment(level.getBlockState(top))) { hint(player, "borderlink.flag.min"); return; }   // only ever remove a piece of this flagstaff
+            level.setBlock(top, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);   // onRemove re-counts
             recount(level, base);
             hint(player, "borderlink.flag.height", level.getBlockState(base).getValue(BlockDecorFlag.HEIGHT), MAX_HEIGHT);
             return;

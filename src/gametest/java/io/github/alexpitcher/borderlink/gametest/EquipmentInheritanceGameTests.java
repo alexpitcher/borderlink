@@ -74,7 +74,7 @@ public class EquipmentInheritanceGameTests {
                 .thenExecute(() -> {   // identical equipment in another country looks different: the kiosk issues THIS country's passport
                     var k = (BlockEntityPassportKiosk) h.getBlockEntity(kioskRel);
                     if (!k.effectiveCountryId(h.getLevel()).equals(home)) h.fail("kiosk country " + k.effectiveCountryId(h.getLevel()));
-                    h.useBlock(kioskRel, player);
+                    LaneRig.kioskOp(h, player, kioskRel, home, "k_apply", new net.minecraft.nbt.CompoundTag());
                     if (lane.data.passports().activeFor(player.getUUID(), home).isEmpty()) h.fail("the kiosk must issue the passport of the country it stands in");
                 })
                 // the country changes its configuration: German first, English second, a different flag. Equipment follows, nobody touches it.
