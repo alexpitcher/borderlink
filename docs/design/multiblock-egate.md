@@ -31,8 +31,14 @@ placement validation, safe removal; keep the individual blocks for custom layout
    design is chosen.
 3. **Structure template / blueprint.** Rejected: not rotatable/validated like blocks, doesn't remove cleanly.
 
-## Recommendation
-Option 1 is built (one click, reuses everything, glass partitions stay the existing separate block). Option 2 (one unified model) is the way to get the
-"one manufactured product" look; it should be prototyped next as a separate step: a controller block with a block entity renderer drawing a single
-booth model, with the existing door/reader blocks kept as logic carriers. Single blocks remain available for custom layouts. The remove command only
-removes doors, reader and the walls the lane owns, never what stands in the chamber.
+## Prototype built (this PR)
+`ItemEGateAssembly` now places a purpose-built chamber side wall, `egate_wall` (`BlockEGateWall`), instead of glass partitions. It is MTR's technique:
+ordinary blocks whose state (`facing`, `left`, `part` = entry/mid/exit) selects the model, so one lane reads as one unit:
+- the wall stands on the lane-side edge of its cell, flush with the outer face of the door housings, so graphite base, cyan status line, recessed glass
+  and steel edging run continuously from the entry housing to the exit housing (no 8 px gap, no connecting arms);
+- the entry/exit pieces carry steel posts with a graphite cap that match the housing;
+- collision: a 4 px x 24 px slab at the lane edge (1.5 blocks high, so lane sealing still counts it as closed); the passage is the door cell;
+- breaking any piece removes the whole assembly and returns one item (survival); `/borderlink gate remove` does the same.
+The independent glass partition, queue posts and every other block are untouched. Art source: `scripts/design/egate_wall.py`.
+Still option 1+: a **single large baked model** (one block entity renderer for the whole booth, door/reader as invisible logic carriers) is NOT built:
+the per-cell wall removes the gaps but the housings, reader and wall are still separate models.

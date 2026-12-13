@@ -886,6 +886,7 @@
   "block.borderlink.queue_post": "Queue Barrier Post",
   "item.borderlink.egate_assembly": "E-Gate Assembly (complete lane)",
   "item.borderlink.egate_assembly_accessible": "E-Gate Assembly, accessible (2 wide)",
+  "block.borderlink.egate_wall": "E-Gate Side Wall",
   "block.borderlink.glass_partition": "Glass Partition",
   "block.borderlink.decor_gate_reader": "Decorative Gate Reader",
   "block.borderlink.checkpoint_display": "Overhead Checkpoint Display",

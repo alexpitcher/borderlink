@@ -66,4 +66,37 @@ public class EGateAssemblyGameTests {
         if (ItemEGateAssembly.problem(level, base, Direction.EAST, 1) == null) h.fail("a missing floor blocks placement");
         h.succeed();
     }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void breakingAnyWallPieceRemovesTheWholeAssemblyAndDropsOneItem(GameTestHelper h) {
+        BlockPos centre = clear(h, new BlockPos(8, LaneRig.Y, 8));
+        var level = h.getLevel();
+        BlockPos base = h.absolutePos(centre);
+        BlockPos reader = ItemEGateAssembly.place(level, base, Direction.EAST, 1);
+        BlockPos wall = null;
+        for (BlockPos p : ItemEGateAssembly.footprint(base, Direction.EAST, 1)) if (level.getBlockState(p).getBlock() == Blocks.EGATE_WALL.get()) { wall = p; break; }
+        if (wall == null) h.fail("the assembly must contain wall pieces");
+        var state = level.getBlockState(wall);
+        var player = h.makeMockSurvivalPlayer();
+        state.getBlock().playerWillDestroy(level, wall, state, player);
+        for (BlockPos p : ItemEGateAssembly.footprint(base, Direction.EAST, 1)) if (!level.getBlockState(p).isAir()) h.fail("the whole assembly must be gone: " + p + " " + level.getBlockState(p));
+        long drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(base).inflate(8)).stream().filter(e -> e.getItem().is(io.github.alexpitcher.borderlink.Items.EGATE_STANDARD.get())).count();
+        if (drops != 1) h.fail("exactly one assembly item is returned, got " + drops);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void wallPiecesStandAtTheLaneEdgeAtFenceHeight(GameTestHelper h) {
+        for (Direction f : Direction.Plane.HORIZONTAL) for (boolean left : new boolean[]{true, false}) {
+            var st = Blocks.EGATE_WALL.get().defaultBlockState().setValue(io.github.alexpitcher.borderlink.block.BlockEGateWall.FACING, f).setValue(io.github.alexpitcher.borderlink.block.BlockEGateWall.LEFT, left);
+            Direction inner = io.github.alexpitcher.borderlink.block.BlockEGateWall.inner(st);
+            if (inner.getAxis() == f.getAxis()) h.fail("the inner face is lateral to the direction of travel");
+            if (left && inner != f.getClockWise()) h.fail("a left wall faces the lane clockwise of travel");
+            var shape = io.github.alexpitcher.borderlink.block.BlockEGateWall.shape(inner);
+            if (shape.max(net.minecraft.core.Direction.Axis.Y) < 1.5) h.fail("fence height");
+            double thick = inner.getAxis() == Direction.Axis.X ? shape.max(Direction.Axis.X) - shape.min(Direction.Axis.X) : shape.max(Direction.Axis.Z) - shape.min(Direction.Axis.Z);
+            if (thick > 0.26) h.fail("the wall is a slim slab, not a block: " + thick);
+        }
+        h.succeed();
+    }
 }

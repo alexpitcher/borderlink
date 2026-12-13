@@ -886,6 +886,7 @@
   "block.borderlink.queue_post": "Poteau de file d’attente",
   "item.borderlink.egate_assembly": "Sas e-gate complet",
   "item.borderlink.egate_assembly_accessible": "Sas e-gate complet, accessible (2 de large)",
+  "block.borderlink.egate_wall": "Paroi latérale de sas e-gate",
   "block.borderlink.glass_partition": "Cloison vitrée",
   "block.borderlink.decor_gate_reader": "Lecteur de portique décoratif",
   "block.borderlink.checkpoint_display": "Afficheur de contrôle suspendu",

@@ -886,6 +886,7 @@
   "block.borderlink.queue_post": "Absperrpfosten",
   "item.borderlink.egate_assembly": "E-Gate-Komplettanlage",
   "item.borderlink.egate_assembly_accessible": "E-Gate-Komplettanlage, barrierefrei (2 breit)",
+  "block.borderlink.egate_wall": "E-Gate-Seitenwand",
   "block.borderlink.glass_partition": "Glastrennwand",
   "block.borderlink.decor_gate_reader": "Dekoratives Schleusenlesegerät",
   "block.borderlink.checkpoint_display": "Hängende Kontrollanzeige",

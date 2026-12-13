@@ -1,6 +1,7 @@
 package io.github.alexpitcher.borderlink.item;
 
 import io.github.alexpitcher.borderlink.Blocks;
+import io.github.alexpitcher.borderlink.block.BlockEGateWall;
 import io.github.alexpitcher.borderlink.block.BlockGateDoor;
 import io.github.alexpitcher.borderlink.block.BlockGateDoorWide;
 import io.github.alexpitcher.borderlink.block.BlockGateReader;
@@ -88,7 +89,17 @@ public class ItemEGateAssembly extends Item {
         BlockPos reader = cell(base, facing, 1, -1);
         level.setBlock(reader, Blocks.GATE_READER.get().defaultBlockState().setValue(BlockGateReader.FACING, facing)
                 .setValue(BlockGateReader.DOORS_LEFT, true).setValue(BlockGateReader.WIDTH, width), 3);
-        if (level.getBlockEntity(reader) instanceof BlockEntityGateReader be) be.sealSides();
+        // the integrated side walls: one piece per cell on both sides, entry piece first, exit piece last (the reader takes the exit cell of its own side)
+        for (int a = -2; a <= 1; a++) for (int l : new int[]{-1, width}) {
+            BlockPos p = cell(base, facing, a, l);
+            if (p.equals(reader)) continue;
+            boolean left = l == width;                       // l grows to the player's left, so the wall at l = width is on the lane's left
+            int last = left ? 1 : 0;
+            var part = a == -2 ? BlockEGateWall.Part.ENTRY : a == last ? BlockEGateWall.Part.EXIT : BlockEGateWall.Part.MID;
+            level.setBlock(p, Blocks.EGATE_WALL.get().defaultBlockState().setValue(BlockEGateWall.FACING, facing)
+                    .setValue(BlockEGateWall.LEFT, left).setValue(BlockEGateWall.PART, part), 3);
+        }
+        if (level.getBlockEntity(reader) instanceof BlockEntityGateReader be) be.sealSides();   // refreshes the lane (and fills nothing: the walls are in place)
         return reader;
     }
 
@@ -104,7 +115,7 @@ public class ItemEGateAssembly extends Item {
         var lane = be.lane();
         List<BlockPos> all = new ArrayList<>(lane.entryDoors());   // never the chamber cells: whatever stands there is not ours
         all.addAll(lane.exitDoors());
-        for (BlockPos p : LaneSides.cells(lane, reader)) if (level.getBlockState(p).getBlock() == Blocks.GLASS_PARTITION.get()) all.add(p);
+        for (BlockPos p : LaneSides.cells(lane, reader)) if (level.getBlockState(p).getBlock() instanceof BlockEGateWall) all.add(p);
         all.add(reader);
         int n = 0;
         for (BlockPos p : all) if (!level.getBlockState(p).isAir()) { level.removeBlock(p, false); n++; }
