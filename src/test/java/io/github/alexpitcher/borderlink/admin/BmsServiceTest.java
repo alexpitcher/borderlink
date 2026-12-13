@@ -81,7 +81,7 @@ class BmsServiceTest {
         // a country filter cannot widen the scope
         assertEquals(0, ((BmsResponse.Events) ask(fr, new BmsRequest.Events(EventQuery.all(0, 50).withCountry(DE)))).page().rows().stream().filter(e -> e.authorityCountryId().equals(DE)).count());
         var visitors = (BmsResponse.Visitors) ask(fr, new BmsRequest.Visitors(EventQuery.all(0, 50)));
-        assertEquals(2, visitors.page().total());
+        assertEquals(1, visitors.page().total(), "only a successful clearance makes someone a visitor; b was refused");
         var overview = (BmsResponse.Overview) ask(fr, new BmsRequest.Overview());
         assertEquals(2, overview.stats().total());
         assertEquals(Set.of(FR), overview.countries().keySet(), "only the viewer's own countries are named");
@@ -141,6 +141,8 @@ class BmsServiceTest {
         assertEquals(1, ((BmsResponse.Passports) ask(server, new BmsRequest.Passports("ali", 1, 0, 10))).page().total());
         var refused = (BmsResponse.Ack) ask(de, new BmsRequest.Revoke(p.id(), "x"));
         assertFalse(refused.ok());
+        var missing = (BmsResponse.Ack) ask(de, new BmsRequest.Revoke(UUID.randomUUID(), "x"));
+        assertEquals(missing, refused, "a foreign passport and a passport that does not exist get the identical answer");
         assertEquals(PassportStatus.ACTIVE, data.passports().get(p.id()).orElseThrow().status());
         var ok = (BmsResponse.Ack) ask(fr, new BmsRequest.Revoke(p.id(), "lost"));
         assertTrue(ok.ok(), ok.key());

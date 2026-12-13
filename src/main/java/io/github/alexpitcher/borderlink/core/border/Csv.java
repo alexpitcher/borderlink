@@ -17,7 +17,7 @@ public final class Csv {
         cell(b, e.txId() == null ? "" : e.txId().toString()); b.append(',');
         cell(b, e.journeyId()); b.append(',');
         cell(b, e.hasTime() ? Instant.ofEpochMilli(e.epochMillisUtc()).toString() : ""); b.append(',');
-        cell(b, e.clearance().name()); b.append(',');
+        cell(b, e.directionKnown() ? e.clearance().name() : ""); b.append(',');
         cell(b, e.outcome().name()); b.append(',');
         cell(b, e.reason()); b.append(',');
         cell(b, e.playerId().toString()); b.append(',');

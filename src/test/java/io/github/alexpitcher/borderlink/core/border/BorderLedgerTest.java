@@ -76,15 +76,61 @@ class BorderLedgerTest {
         assertEquals(20, l.query(Scope.ALL, EventQuery.all(100, 50)).rows().size());
     }
 
-    @Test void visitorRegisterIsTheLastRecordedEventPerPerson() {
+    @Test void visitorStatusIsTheLastSuccessfulClearanceNotTheLastAttempt() {
         var l = new BorderLedger();
-        l.add(ev("bob", Outcome.CLEARED, "fr", NOW - 3 * DAY), KEEP, NOW);
         l.add(ev("alice", Outcome.CLEARED, "fr", NOW - 2 * DAY), KEEP, NOW);
-        l.add(ev("alice", Outcome.REFUSED, "fr", NOW - DAY), KEEP, NOW);
+        l.add(ev("alice", Outcome.REFUSED, "fr", NOW - DAY), KEEP, NOW);       // a later refusal does not undo the recorded entry
+        l.add(ev("bob", Outcome.INTERRUPTED, "fr", NOW - DAY), KEEP, NOW);     // never successfully cleared: not a visitor
         var v = l.visitors(Scope.ALL, EventQuery.all(0, 50));
-        assertEquals(2, v.total());
+        assertEquals(1, v.total());
         assertEquals("alice", v.rows().get(0).playerName());
-        assertEquals(Outcome.REFUSED, v.rows().get(0).outcome());
+        assertEquals(Outcome.CLEARED, v.rows().get(0).outcome());
+        assertEquals(Clearance.ENTRY, v.rows().get(0).clearance());
+    }
+
+    @Test void aDepartureReplacesTheEarlierEntryPerAuthority() {
+        var l = new BorderLedger();
+        l.add(ev("alice", Outcome.CLEARED, "fr", NOW - 3 * DAY, Clearance.ENTRY, "in"), KEEP, NOW);
+        l.add(ev("alice", Outcome.CLEARED, "fr", NOW - DAY, Clearance.DEPARTURE, "out"), KEEP, NOW);
+        var v = l.visitors(Scope.ALL, EventQuery.all(0, 50));
+        assertEquals(1, v.total());
+        assertEquals(Clearance.DEPARTURE, v.rows().get(0).clearance());
+    }
+
+    @Test void eachJurisdictionKeepsItsOwnVisitorStatusAndScopeLimitsWhatIsSeen() {
+        var l = new BorderLedger();
+        l.add(ev("alice", Outcome.CLEARED, "fr", NOW - 3 * DAY, Clearance.ENTRY, "in"), KEEP, NOW);
+        l.add(ev("alice", Outcome.CLEARED, "de", NOW - DAY, Clearance.ENTRY, "de-in"), KEEP, NOW);
+        assertEquals(2, l.visitors(Scope.ALL, EventQuery.all(0, 50)).total(), "one status per (authority, person)");
+        var fr = l.visitors(Scope.of(false, java.util.Set.of("fr")), EventQuery.all(0, 50));
+        assertEquals(1, fr.total());
+        assertEquals("fr", fr.rows().get(0).authorityCountryId());
+        var both = l.visitors(Scope.of(false, java.util.Set.of("fr", "de")), EventQuery.all(0, 50));
+        assertEquals(2, both.total(), "an administrator of two countries sees both, not a collapsed one");
+    }
+
+    @Test void filtersApplyAfterTheStatusIsDerivedSoAnOlderEventNeverLooksCurrent() {
+        var l = new BorderLedger();
+        l.add(ev("alice", Outcome.CLEARED, "fr", NOW - 20 * DAY, Clearance.ENTRY, "in"), KEEP, NOW);
+        l.add(ev("alice", Outcome.CLEARED, "fr", NOW - DAY, Clearance.DEPARTURE, "out"), KEEP, NOW);
+        // a window that only contains the old entry must not resurrect it as alice's current status
+        var old = l.visitors(Scope.ALL, EventQuery.all(0, 50).withTime(NOW - 30 * DAY, NOW - 10 * DAY));
+        assertEquals(0, old.total());
+        var recent = l.visitors(Scope.ALL, EventQuery.all(0, 50).withTime(NOW - 2 * DAY, NOW));
+        assertEquals(1, recent.total());
+        assertEquals(Clearance.DEPARTURE, recent.rows().get(0).clearance());
+    }
+
+    @Test void eventsWithUnknownProvenanceAreGlobalOnlyAndNeverCountedAsEntryOrDeparture() {
+        var l = new BorderLedger();
+        UUID pid = UUID.randomUUID();
+        l.add(new BorderEvent(UUID.randomUUID(), UUID.randomUUID(), "", Clearance.ENTRY, Outcome.CLEARED, "", pid, "old", null, "", "", "", "cp", "", null, "a", "b", BorderEvent.UNKNOWN_TIME, true), KEEP, NOW);
+        assertFalse(l.query(Scope.of(false, java.util.Set.of("fr")), EventQuery.all(0, 50)).rows().iterator().hasNext(), "no country administrator sees it");
+        assertEquals(1, l.query(Scope.ALL, EventQuery.all(0, 50)).total());
+        assertEquals(0, l.query(Scope.ALL, EventQuery.all(0, 50).withClearance(Clearance.ENTRY)).total(), "no direction is claimed");
+        assertEquals(0, l.visitors(Scope.ALL, EventQuery.all(0, 50)).total());
+        assertEquals(0, l.stats(Scope.ALL, NOW, 14).periods().get(2).entries());
+        assertFalse(io.github.alexpitcher.borderlink.core.border.Csv.row(l.all().get(0)).contains(",ENTRY,"), "the export does not invent a direction");
     }
 
     @Test void statisticsCountRollingPeriodsAndDaysAndKeepUndatedApart() {

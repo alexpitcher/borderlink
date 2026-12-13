@@ -72,7 +72,8 @@ class DataNbtBorderEventsTest {
         assertEquals(Clearance.ENTRY, first.clearance());
         var orphan = l.ledger().all().get(1);
         assertEquals("", orphan.playerName());
-        assertEquals("x:fr", orphan.authorityCountryId(), "unknown checkpoint: the destination is the best recorded fact");
+        assertEquals("", orphan.authorityCountryId(), "unknown checkpoint: the authority is not guessed (global administrators only)");
+        assertFalse(orphan.directionKnown());
         assertEquals(2, l.crossings().size(), "the old log is untouched");
         // importing again from the same old data gives the same events (idempotent)
         assertEquals(l.ledger().all(), DataNbt.read(v2).ledger().all());
@@ -89,5 +90,41 @@ class DataNbtBorderEventsTest {
         var l = DataNbt.read(t);
         assertEquals(1, l.ledger().size());
         assertEquals(1, l.problems().size());
+    }
+
+    @Test void aCheckpointReassignedToAnotherJourneyDoesNotGiveOldCrossingsToANewAuthority() {
+        var passports = new PassportRegistry();
+        var log = new CrossingLog();
+        UUID holder = UUID.randomUUID();
+        // the crossing was recorded at x:cp when it ran x:de -> x:fr; today x:cp runs x:fr -> x:de (authority x:de)
+        log.add(new CrossingRecord(UUID.randomUUID(), UUID.randomUUID(), holder, "x:cp", "x:de", "x:fr", 7L), Retention.UNLIMITED);
+        var changed = defs().withCheckpoint(new Checkpoint("x:cp", "Gare", "x:fr", "x:de"));
+        CompoundTag v2 = DataNbt.write(passports, log, changed);
+        v2.putInt("schema", 2);
+        v2.remove("ledger");
+        var e = DataNbt.read(v2).ledger().all().get(0);
+        assertEquals("", e.authorityCountryId(), "the new authority must not inherit history it never ran");
+        assertFalse(e.directionKnown());
+        assertEquals("x:de", e.fromCountryId(), "the journey itself was recorded and is kept");
+        assertEquals("x:fr", e.toCountryId());
+    }
+
+    @Test void aCrossingMissingFromTheLedgerIsRestoredOnLoadAndTheLedgerIsNeverBehind() {
+        var passports = new PassportRegistry();
+        var log = new CrossingLog();
+        UUID tx = UUID.randomUUID();
+        log.add(new CrossingRecord(tx, UUID.randomUUID(), UUID.randomUUID(), "x:cp", "x:de", "x:fr", 7L), Retention.UNLIMITED);
+        // schema 3 with a ledger that lacks the crossing (a crash between the two stores, or an older build)
+        CompoundTag saved = DataNbt.write(passports, log, defs(), new TerritoryState(), new BorderLedger(), new BmsState());
+        var loaded = DataNbt.read(saved);
+        assertEquals(1, loaded.ledger().size());
+        assertTrue(loaded.ledger().hasTransaction(tx));
+        assertEquals(Outcome.CLEARED, loaded.ledger().all().get(0).outcome());
+        assertFalse(loaded.problems().isEmpty(), "the repair is reported, not silent");
+        // and an interrupted attempt recovery would write for the same transaction is ignored
+        var interrupted = new BorderEvent(UUID.randomUUID(), tx, "", Clearance.ENTRY, Outcome.INTERRUPTED, "server_restart", UUID.randomUUID(), "x", null, "", "", "x:fr", "x:cp", "", null, "x:de", "x:fr", 5L, false);
+        assertFalse(loaded.ledger().add(interrupted, BorderLedger.Retention.UNLIMITED, 5L));
+        // loading again changes nothing
+        assertEquals(loaded.ledger().all(), DataNbt.read(DataNbt.write(loaded.passports(), loaded.crossings(), defs(), new TerritoryState(), loaded.ledger(), new BmsState())).ledger().all());
     }
 }

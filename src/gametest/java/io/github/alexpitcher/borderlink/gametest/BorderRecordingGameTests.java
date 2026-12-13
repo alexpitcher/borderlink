@@ -163,4 +163,75 @@ public class BorderRecordingGameTests {
                 })
                 .thenSucceed();
     }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void remoteClosureOfAnOccupiedLaneKeepsThePassportAcrossAReload(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        ServerPlayer p = lane.player();
+        java.util.UUID passport = lane.give(p, "borealis");
+        h.startSequence()
+                .thenExecute(() -> lane.tap(p))
+                .thenWaitUntil(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("entry should open"); })
+                .thenExecute(() -> lane.moveTo(p, -1, 0))
+                .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.OPEN) h.fail("exit should open"); })
+                .thenExecute(() -> lane.data.bms().setOps(lane.reader().equipmentId(), BmsState.Ops.CLOSED, "tester", System.currentTimeMillis()))
+                .thenWaitUntil(() -> { if (eventsOf(lane, p).stream().noneMatch(e -> e.outcome() == Outcome.INTERRUPTED)) h.fail("closure should record INTERRUPTED, " + lane.dbg()); })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    var ev = eventsOf(lane, p);
+                    if (ev.size() != 1) h.fail("exactly one terminal event expected: " + ev);
+                    BorderEvent e = ev.get(0);
+                    if (!passport.equals(e.passportId())) h.fail("the passport captured at acceptance must be on the event, was " + e.passportId());
+                    if (!"borderlink_example:aurelia".equals(e.authorityCountryId()) && e.authorityCountryId().isEmpty()) h.fail("authority lost: " + e);
+                    if (!e.checkpointId().equals(BOR_TO_AUR) || !lane.reader().equipmentId().equals(e.equipmentId())) h.fail("gate identity wrong: " + e);
+                    if (lane.crossingsOf(p) != 0) h.fail("a closure is never a crossing");
+                })
+                .thenExecute(() -> reload(h, lane))   // a save/load afterwards must not add or change anything
+                .thenIdle(10)
+                .thenExecute(() -> { if (eventsOf(lane, p).size() != 1) h.fail("still exactly one event after reload: " + eventsOf(lane, p)); })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void reloadingAnOccupiedLaneRecoversWithTheOriginalPassportAndGate(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        ServerPlayer p = lane.player();
+        java.util.UUID passport = lane.give(p, "borealis");
+        h.startSequence()
+                .thenExecute(() -> lane.tap(p))
+                .thenWaitUntil(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("entry should open"); })
+                .thenExecute(() -> lane.moveTo(p, -1, 0))
+                .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.OPEN) h.fail("exit should open"); })
+                .thenExecute(() -> reload(h, lane))
+                .thenWaitUntil(() -> { if (eventsOf(lane, p).isEmpty()) h.fail("recovery should record the interrupted attempt"); })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    var ev = eventsOf(lane, p);
+                    if (ev.size() != 1 || ev.get(0).outcome() != Outcome.INTERRUPTED) h.fail("exactly one INTERRUPTED expected: " + ev);
+                    BorderEvent e = ev.get(0);
+                    if (!passport.equals(e.passportId())) h.fail("passport lost across reload: " + e);
+                    if (!"borderlink_example:aurelia".equals(e.authorityCountryId())) h.fail("authority lost: " + e);
+                    if (e.equipmentId() == null || !e.equipmentId().equals(lane.reader().equipmentId())) h.fail("gate identity lost: " + e);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void closingAndTappingInTheSameTickDoesNotAdmit(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        h.startSequence()
+                .thenWaitUntil(() -> { if (lane.reader().equipmentId() == null) h.fail("equipment not registered yet"); })
+                .thenExecute(() -> {
+                    lane.data.bms().setOps(lane.reader().equipmentId(), BmsState.Ops.CLOSED, "tester", System.currentTimeMillis());
+                    lane.tap(p);   // no tick between the closure and the tap
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    if (lane.entry() == DoorPhase.OPEN) h.fail("a gate closed this tick must not admit, " + lane.dbg());
+                    if (lane.crossingsOf(p) != 0) h.fail("no crossing may exist");
+                })
+                .thenSucceed();
+    }
 }

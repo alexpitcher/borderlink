@@ -195,8 +195,8 @@ public final class BmsService {
 
     private static BmsResponse revoke(BorderLinkData data, TerritoryService.Actor actor, BmsRequest.Revoke r, Env env) {
         PassportRecord p = data.passports().get(r.passport()).orElse(null);
-        if (p == null) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_passport");
-        if (!actor.canAdminister(p.countryId())) return BmsResponse.Ack.fail("borderlink.bms.err.unauthorized");   // also when it exists: do not confirm foreign passports
+        // A passport that does not exist and one the actor may not administer get the identical answer: foreign passports are not confirmed.
+        if (p == null || !actor.canAdminister(p.countryId())) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_passport");
         String note = clip(r.note(), MAX_NOTE);
         if (!data.passports().revoke(p.id(), env.gameTick(), note)) return BmsResponse.Ack.fail("borderlink.bms.err.not_valid");
         audit(data, actor, env, "revoked passport " + p.serial() + " of " + p.holderName() + (note.isEmpty() ? "" : " (" + note + ")"), p.countryId());

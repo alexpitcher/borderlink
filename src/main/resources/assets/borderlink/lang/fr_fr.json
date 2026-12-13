@@ -371,7 +371,7 @@
   "borderlink.bms.detail.tx_id": "Transaction",
   "borderlink.bms.detail.equipment": "Équipement",
   "borderlink.bms.detail.legacy": "Importé d'un ancien enregistrement : l'heure et certains détails n'ont jamais été enregistrés.",
-  "borderlink.bms.visitor.note": "Dernier statut enregistré, pas une position en direct.",
+  "borderlink.bms.visitor.note": "Dernière entrée ou sortie validée par autorité. Pas une position en direct ; l'historique ancien peut être incomplet (anciens enregistrements, rétention).",
   "borderlink.bms.visitor.cleared.entry": "Autorisé à entrer via %s",
   "borderlink.bms.visitor.cleared.departure": "Autorisé à partir via %s",
   "borderlink.bms.visitor.refused.entry": "Entrée refusée à %s",
@@ -481,5 +481,6 @@
   "block.borderlink.border_management": "Terminal de gestion des frontières",
   "borderlink.display.closed_by_admin": "Poste fermé",
   "borderlink.display.maintenance": "Maintenance",
-  "borderlink.bms.travellers": "%s voyageurs"
+  "borderlink.bms.travellers": "%s voyageurs",
+  "borderlink.bms.clearance.unknown": "Inconnu"
 }

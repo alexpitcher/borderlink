@@ -371,7 +371,7 @@
   "borderlink.bms.detail.tx_id": "Vorgang",
   "borderlink.bms.detail.equipment": "Gerät",
   "borderlink.bms.detail.legacy": "Aus älterem Eintrag übernommen: Zeit und einige Angaben wurden nie erfasst.",
-  "borderlink.bms.visitor.note": "Zuletzt erfasster Status, kein Live-Standort.",
+  "borderlink.bms.visitor.note": "Letzte freigegebene Einreise oder Ausreise je Behörde. Kein Live-Standort; ältere Daten können unvollständig sein (Altdaten, Aufbewahrung).",
   "borderlink.bms.visitor.cleared.entry": "Einreise freigegeben über %s",
   "borderlink.bms.visitor.cleared.departure": "Ausreise freigegeben über %s",
   "borderlink.bms.visitor.refused.entry": "Einreise abgelehnt bei %s",
@@ -481,5 +481,6 @@
   "block.borderlink.border_management": "Grenzverwaltungsterminal",
   "borderlink.display.closed_by_admin": "Übergang geschlossen",
   "borderlink.display.maintenance": "Wartung",
-  "borderlink.bms.travellers": "%s Reisende"
+  "borderlink.bms.travellers": "%s Reisende",
+  "borderlink.bms.clearance.unknown": "Unbekannt"
 }

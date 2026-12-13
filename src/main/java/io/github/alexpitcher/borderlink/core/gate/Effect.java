@@ -25,10 +25,12 @@ public sealed interface Effect {
      * The transaction finished without a crossing (or, for COMPLETED, after one). {@code detail} is a stable machine key that
      * refines the outcome: the denial reason for REFUSED, empty otherwise.
      */
-    record TransactionEnded(UUID txId, UUID playerId, TxOutcome outcome, String detail) implements Effect {
+    record TransactionEnded(UUID txId, UUID playerId, UUID passportId, TxOutcome outcome, String detail) implements Effect {
         public TransactionEnded { detail = detail == null ? "" : detail; }
 
-        public TransactionEnded(UUID txId, UUID playerId, TxOutcome outcome) { this(txId, playerId, outcome, ""); }
+        public TransactionEnded(UUID txId, UUID playerId, TxOutcome outcome) { this(txId, playerId, null, outcome, ""); }
+
+        public TransactionEnded(UUID txId, UUID playerId, TxOutcome outcome, String detail) { this(txId, playerId, null, outcome, detail); }
     }
 
     /**

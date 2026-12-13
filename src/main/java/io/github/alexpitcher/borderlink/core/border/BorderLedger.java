@@ -136,17 +136,24 @@ public final class BorderLedger {
     }
 
     /**
-     * The visitor register: the <em>last recorded</em> event of each person (newest first). This is what the border authority last
-     * did about them, not where they are now: BorderLink does not track location.
+     * The visitor register: for each (authority, person) the <em>last observed successful</em> clearance, entry or departure, newest
+     * first. It is what that authority last did about the person, not where they are: BorderLink does not track location, and a
+     * later refusal or interrupted attempt does not change the status (it stays visible in the refusal / interrupted registers).
+     * The status is derived from the scope-visible history first; search, country and date filters are applied to the derived
+     * status afterwards, so a filter can hide a visitor but never make an older event look current. Records imported without a
+     * known direction are not classified, and records pruned by retention are simply absent.
      */
     public Page<BorderEvent> visitors(Scope scope, EventQuery q) {
-        Map<UUID, BorderEvent> last = new LinkedHashMap<>();
+        Map<String, BorderEvent> last = new LinkedHashMap<>();
         for (Iterator<BorderEvent> it = events.descendingIterator(); it.hasNext(); ) {
             BorderEvent e = it.next();
-            if (!scope.allows(e) || !q.matches(e)) continue;
-            last.putIfAbsent(e.playerId(), e);
+            if (e.outcome() != Outcome.CLEARED || !e.directionKnown() || !scope.allows(e)) continue;
+            last.putIfAbsent(e.authorityCountryId() + "|" + e.playerId(), e);
         }
-        List<BorderEvent> all = new ArrayList<>(last.values());
+        EventQuery filter = q.withOutcomes(Set.of());
+        List<BorderEvent> all = new ArrayList<>();
+        for (BorderEvent e : last.values()) if (filter.matches(e)) all.add(e);
+        all.sort(java.util.Comparator.comparingLong((BorderEvent e) -> e.hasTime() ? e.epochMillisUtc() : Long.MIN_VALUE).reversed());
         int from = Math.min(q.offset(), all.size());
         return new Page<>(all.subList(from, Math.min(all.size(), from + q.limit())), all.size(), q.offset());
     }
@@ -169,7 +176,7 @@ public final class BorderLedger {
             for (int i = 0; i < windows.length; i++) {
                 if (age < windows[i] * DAY) {
                     counts[i][e.outcome().ordinal()]++;
-                    if (e.outcome() == Outcome.CLEARED) kinds[i][e.clearance() == Clearance.ENTRY ? 0 : 1]++;
+                    if (e.outcome() == Outcome.CLEARED && e.directionKnown()) kinds[i][e.clearance() == Clearance.ENTRY ? 0 : 1]++;
                     people.get(i).add(e.playerId());
                 }
             }

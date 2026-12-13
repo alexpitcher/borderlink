@@ -51,6 +51,13 @@ public record BorderEvent(UUID id, UUID txId, String journeyId, Clearance cleara
 
     private static String nz(String s) { return s == null ? "" : s; }
 
+    /**
+     * False for events whose governing authority (and so whether this was an entry or a departure clearance) is not known:
+     * records imported from before the ledger, whose checkpoint has since changed. They are visible to global administrators only
+     * and are never counted as an entry or a departure.
+     */
+    public boolean directionKnown() { return !authorityCountryId.isEmpty(); }
+
     public boolean hasTime() { return epochMillisUtc != UNKNOWN_TIME; }
 
     /** Visible to someone who administers these countries: the record belongs to the authority that ran the checkpoint. */

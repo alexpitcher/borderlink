@@ -62,6 +62,24 @@ recorded status, not a live location**), travellers (skin portrait, documents, r
 revocation), checkpoint monitoring and control, audit log, and notification settings. Skins are resolved client-side by Minecraft's
 own skin service (no BorderLink network call). All text is localised en/fr/de.
 
+## Correctness rules added after independent review
+
+- **Durable completion.** A completed crossing is committed to the ledger and the compatibility crossing log together
+  (`BorderRecorder.commitCleared`, ledger first) and saved with one flush before any notification. On load, a crossing-log
+  row whose transaction is absent from the ledger is restored as a CLEARED event (time unknown) and reported; the ledger is
+  idempotent by transaction id, so recovery can never append INTERRUPTED for a transaction that already cleared.
+- **Context captured at acceptance.** Passport id, equipment id, checkpoint and authority are captured when a tap is accepted,
+  persisted with the gate (`tx_meta`) and carried on `TransactionEnded`. Closure, reset or fault of an occupied lane, and
+  recovery after a reload, write one terminal event from that context. A gate with a different equipment id (a copied block)
+  or with no context writes nothing rather than attributing history to its current configuration.
+- **Closure at request time.** Operating overrides are enforced inside `tap`, so a closure issued in the same tick refuses the tap.
+- **Visitor register.** Status is the last *cleared* entry or departure per (authority, player); refusals and interruptions do not
+  replace it. Date/name/search filters apply after the status is derived. It is not a live location and legacy/retention gaps
+  can make history incomplete.
+- **Unknown provenance.** Legacy rows whose checkpoint no longer matches the recorded journey get an empty authority: visible
+  to global administrators only, never counted as entry/departure, direction shown as "Unknown".
+- **Revoke** returns the same failure for a nonexistent passport and one the actor may not administer.
+
 ## Known limitations / rejected alternatives
 - Only gates that the territory registry classifies as crossings appear in checkpoint monitoring. A reader hand-bound to a
   datapack checkpoint without an equipment classification still records events but is not listed.

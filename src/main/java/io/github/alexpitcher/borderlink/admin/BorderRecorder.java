@@ -30,14 +30,15 @@ public final class BorderRecorder {
      * interrupted by a restart is still recorded against the checkpoint and person it was really about.
      */
     public record Meta(String checkpointId, String checkpointName, String fromCountryId, String toCountryId, String authorityCountryId,
-                       Clearance clearance, String playerName, String passportSerial, String passportCountryId) {}
+                       Clearance clearance, String playerName, String passportSerial, String passportCountryId, UUID passportId, UUID equipmentId) {}
 
-    public static Optional<Meta> metaFor(BorderLinkData data, String checkpointId, UUID passportId, String playerName) {
+    /** What a transaction was about, captured when it was accepted. {@code equipmentId} is the gate that accepted it. */
+    public static Optional<Meta> metaFor(BorderLinkData data, UUID equipmentId, String checkpointId, UUID passportId, String playerName) {
         Checkpoint cp = data.definitions().checkpoint(checkpointId).orElse(null);
         if (cp == null) return Optional.empty();
         var p = passportId == null ? Optional.<io.github.alexpitcher.borderlink.core.model.PassportRecord>empty() : data.passports().get(passportId);
         return Optional.of(new Meta(cp.id(), cp.displayName(), cp.fromCountryId(), cp.toCountryId(), cp.authorityCountryId(), cp.clearance(),
-                playerName, p.map(r -> r.serial()).orElse(""), p.map(r -> r.countryId()).orElse("")));
+                playerName, p.map(r -> r.serial()).orElse(""), p.map(r -> r.countryId()).orElse(""), passportId, equipmentId));
     }
 
     public static BorderEvent build(Meta m, UUID txId, UUID playerId, UUID passportId, UUID equipmentId, Outcome outcome, String reason, long nowMillis) {
@@ -45,6 +46,19 @@ public final class BorderRecorder {
         return new BorderEvent(UUID.randomUUID(), txId, journey, m.clearance(), outcome, reason, playerId, m.playerName(), passportId,
                 m.passportSerial(), m.passportCountryId(), m.authorityCountryId(), m.checkpointId(), m.checkpointName(), equipmentId,
                 m.fromCountryId(), m.toCountryId(), nowMillis, false);
+    }
+
+    /**
+     * A completed crossing, committed to both stores before anything is saved: the authoritative ledger first, then the
+     * compatibility log. The caller flushes once afterwards, so a crash leaves either both or neither on disk, and a later
+     * interrupted/recovered attempt for the same transaction is ignored by the ledger's transaction-id check.
+     * @return true if the crossing was new
+     */
+    public static boolean commitCleared(BorderLinkData data, io.github.alexpitcher.borderlink.core.model.CrossingRecord crossing,
+                                        io.github.alexpitcher.borderlink.core.registry.Retention crossingRetention, BorderEvent cleared) {
+        boolean fresh = data.ledger().add(cleared, retention(), cleared.epochMillisUtc());
+        data.crossings().add(crossing, crossingRetention);
+        return fresh;
     }
 
     public static BorderLedger.Retention retention() {

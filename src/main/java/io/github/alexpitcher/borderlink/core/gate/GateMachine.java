@@ -438,7 +438,7 @@ public final class GateMachine {
     private void endTx(TxOutcome outcome, String detail) {
         if (txActive) {
             txActive = false;
-            effects.add(new Effect.TransactionEnded(txId, playerId, outcome, detail));
+            effects.add(new Effect.TransactionEnded(txId, playerId, passportId, outcome, detail));   // the passport is captured here: clearTx() forgets it right after
         }
     }
 

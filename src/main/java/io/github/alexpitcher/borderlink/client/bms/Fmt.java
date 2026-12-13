@@ -37,7 +37,7 @@ final class Fmt {
 
     static Component outcome(Outcome o) { return Component.translatable("borderlink.bms.outcome." + o.name().toLowerCase(java.util.Locale.ROOT)); }
 
-    static Component clearance(BorderEvent e) { return Component.translatable("borderlink.bms.clearance." + e.clearance().name().toLowerCase(java.util.Locale.ROOT)); }
+    static Component clearance(BorderEvent e) { return Component.translatable("borderlink.bms.clearance." + (e.directionKnown() ? e.clearance().name().toLowerCase(java.util.Locale.ROOT) : "unknown")); }
 
     /** The reason of a refused/interrupted/abandoned event, translated; empty for a cleared one. */
     static Component reason(BorderEvent e) {

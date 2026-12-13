@@ -55,7 +55,7 @@ public record EventQuery(Set<Outcome> outcomes, Clearance clearance, long fromMi
 
     public boolean matches(BorderEvent e) {
         if (!outcomes.isEmpty() && !outcomes.contains(e.outcome())) return false;
-        if (clearance != null && e.clearance() != clearance) return false;
+        if (clearance != null && (!e.directionKnown() || e.clearance() != clearance)) return false;
         if (fromMillis != NO_BOUND && (!e.hasTime() || e.epochMillisUtc() < fromMillis)) return false;
         if (toMillis != NO_BOUND && (!e.hasTime() || e.epochMillisUtc() > toMillis)) return false;
         if (!country.isEmpty() && !(e.authorityCountryId().equals(country) || e.fromCountryId().equals(country)

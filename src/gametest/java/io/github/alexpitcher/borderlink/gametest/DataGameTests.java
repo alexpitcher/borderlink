@@ -48,7 +48,9 @@ public class DataGameTests {
         CompoundTag saved = DataNbt.write(passports, log, defs);
         var back = DataNbt.read(saved);
 
-        expect(h, back.problems().isEmpty(), "no problems expected: " + back.problems());
+        // the log row has no ledger twin here (an inconsistent store): the only report allowed is the repair note
+        expect(h, back.problems().size() == 1 && back.problems().get(0).contains("restored from the crossing log"), "unexpected problems: " + back.problems());
+        expect(h, back.ledger().hasTransaction(tx), "the crossing must be restored into the ledger");
         expect(h, back.definitions().countries().equals(defs.countries()), "countries differ");
         expect(h, back.definitions().checkpoints().equals(defs.checkpoints()), "checkpoints differ");
         expect(h, back.passports().get(rec.id()).orElseThrow().status() == PassportStatus.REVOKED, "revoked status must survive");

@@ -371,7 +371,7 @@
   "borderlink.bms.detail.tx_id": "Transaction",
   "borderlink.bms.detail.equipment": "Equipment",
   "borderlink.bms.detail.legacy": "Imported from an older record: time and some details were never recorded.",
-  "borderlink.bms.visitor.note": "Last recorded status, not a live location.",
+  "borderlink.bms.visitor.note": "Last cleared entry or departure per authority. Not a live location; older history may be incomplete (legacy records, retention).",
   "borderlink.bms.visitor.cleared.entry": "Cleared to enter via %s",
   "borderlink.bms.visitor.cleared.departure": "Cleared to leave via %s",
   "borderlink.bms.visitor.refused.entry": "Entry refused at %s",
@@ -481,5 +481,6 @@
   "block.borderlink.border_management": "Border Management Terminal",
   "borderlink.display.closed_by_admin": "Gate closed",
   "borderlink.display.maintenance": "Maintenance",
-  "borderlink.bms.travellers": "%s travellers"
+  "borderlink.bms.travellers": "%s travellers",
+  "borderlink.bms.clearance.unknown": "Unknown"
 }
