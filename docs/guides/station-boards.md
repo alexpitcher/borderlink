@@ -15,7 +15,7 @@ No BorderLink dependency, no new block, no Java, no external API; JCM's and MTR'
 ## What is shown, and the rules (all in `board.js`, tested)
 - Only departures: terminating trains and departed ones are not listed. No data = "No departures", never "cancelled".
 - Scheduled time = expected time minus deviation (MTR adds the deviation to its times; checked in `Siding`'s bytecode, not at runtime).
-- Real-time and |deviation| <= 60 s = On time; late = "Delayed +N min HH:mm"; early = Early; schedule-only (no real-time) = Scheduled (never green).
+- Real-time and |deviation| <= 60 s = On time; late = "the planned time struck through with the expected time beside it (German-monitor style) and "+N min"; early = Early; schedule-only (no real-time) = Scheduled (never green).
 - Countdown never goes negative ("Due"). More services than rows page every 5 s (stable between flips).
 - Colours/locale order follow the handoff table; the British board is monochrome amber (words carry the status). Route badges use the real route colour.
 

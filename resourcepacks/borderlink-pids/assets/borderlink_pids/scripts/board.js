@@ -101,8 +101,20 @@ BL.text = function (ctx, s, x, y, w, h, colour, align, bold) {
 };
 BL.rect = function (ctx, x, y, w, h, colour) { Rect.create("bl").size(w, h).pos(x, y).color(colour).draw(ctx); };
 
+// Time cell. On time / scheduled / early: one time. Delayed (as on German station monitors): the planned time small and struck through,
+// the expected time beneath it in the delay colour. Box width is the text's own width (about 0.5 em per digit) so the strike-through fits it.
+BL.timeCell = function (ctx, r, x, y, rowH, colW, anchor, bold) {
+    var T = BL_THEME, txtH = rowH * 0.56;
+    if (r.c.kind !== "delayed") { BL.text(ctx, BL.hhmm(r.c.sched), x, y + (rowH - txtH) / 2, colW, txtH, T.text, anchor, true); return; }
+    var sh = rowH * 0.36, sw = Math.min(colW, sh * 2.6), eh = rowH * 0.5, top = y + rowH * 0.03;
+    var sx = anchor === "r" ? x - sw : x;
+    BL.text(ctx, BL.hhmm(r.c.sched), x, top, sw, sh, T.muted, anchor, false);
+    BL.rect(ctx, sx, top + sh * 0.52, sw, Math.max(0.25, sh * 0.09), T.muted);
+    BL.text(ctx, BL.hhmm(r.c.expected), x, top + sh + rowH * 0.04, colW, eh, T.status.delayed, anchor, true);
+};
+
 BL.statusText = function (c) {
-    if (c.kind === "delayed") return BL.withSuffix("delayed", " +" + c.late + " min " + BL.hhmm(c.expected));
+    if (c.kind === "delayed") return BL.withSuffix("delayed", " +" + c.late + " min");
     return BL.words(c.kind);
 };
 
@@ -128,7 +140,7 @@ BL.drawWide = function (ctx, pids, rows, now) {
     for (var i = 0; i < pg.rows.length; i++) {
         var r = pg.rows[i], y = headH + colH + i * rowH, ty = y + (rowH - txtH) / 2;
         if (i % 2 === 1) BL.rect(ctx, pad, y, W - pad * 2, rowH, T.stripe);
-        BL.text(ctx, BL.hhmm(r.c.sched), x.time, ty, W * 0.1, txtH, T.text, "l", true);
+        BL.timeCell(ctx, r, x.time, y, rowH, W * 0.1, "l", true);
         BL.rect(ctx, x.route, y + rowH * 0.18, W * 0.085, rowH * 0.64, T.badge(r.a.routeColor));
         BL.text(ctx, r.a.routeNumber || r.a.routeName, x.route + W * 0.004, ty, W * 0.077, txtH, T.badgeText, "l", true);
         BL.text(ctx, r.a.destination, x.dest, ty, W * 0.37, txtH, T.text, "l", true);
@@ -148,7 +160,11 @@ BL.drawPortrait = function (ctx, pids, rows, now) {
     var n = rows[0];
     BL.text(ctx, BL.words("next"), pad, H * 0.10, W - pad * 2, H * 0.04, T.muted, "l");
     BL.text(ctx, n.a.destination, pad, H * 0.145, W - pad * 2, H * 0.085, T.text, "l", true);
-    BL.text(ctx, BL.hhmm(n.c.sched), pad, H * 0.25, W * 0.4, H * 0.07, T.text, "l", true);
+    if (n.c.kind === "delayed") {
+        BL.text(ctx, BL.hhmm(n.c.sched), pad, H * 0.235, W * 0.2, H * 0.03, T.muted, "l");
+        BL.rect(ctx, pad, H * 0.2495, W * 0.2, Math.max(0.25, H * 0.0025), T.muted);
+        BL.text(ctx, BL.hhmm(n.c.expected), pad, H * 0.27, W * 0.4, H * 0.06, T.status.delayed, "l", true);
+    } else BL.text(ctx, BL.hhmm(n.c.sched), pad, H * 0.25, W * 0.4, H * 0.07, T.text, "l", true);
     BL.text(ctx, BL.withSuffix("plat", " " + n.a.platformName), W - pad, H * 0.25, W * 0.5, H * 0.07, T.accent, "r", true);
     BL.text(ctx, BL.statusText(n.c), pad, H * 0.345, W - pad * 2, H * 0.05, BL.statusColour(n.c.kind), "l");
     BL.text(ctx, n.c.minutes > 0 ? n.c.minutes + " " + BL.STR.min[BL_THEME.langs[0]] : BL.words("due"), pad, H * 0.41, W - pad * 2, H * 0.1, T.text, "l", true);

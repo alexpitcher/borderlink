@@ -70,6 +70,12 @@ assert.strictEqual(p0.pages, 3); assert.notDeepStrictEqual(p0.rows, p1.rows); as
 assert.strictEqual(BL.words("on_time").split("|").length, 2, "FRA: two languages");
 assert.strictEqual(vm.runInContext("BL_THEME.langs.join()", c0), "fr,en");
 assert.strictEqual(BL.statusText({ kind: "delayed", late: 5, expected: NOW + 5 * MIN }).split("|").every(x => x.includes("+5 min")), true, "delay shown in every language");
+{ // a delayed row draws the planned time AND the expected time, with a strike-through rect between them
+  const calls = [], cc = sandbox(calls); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", "deu.js"), "utf8"), cc);
+  const rn = Date.now; Date.now = () => NOW; cc.render({}, {}, mkPids(128, 32, [E("Paris", 12, 5, true, "1")])); Date.now = rn;
+  const times = calls.filter(d => d.kind === "text" && /^\d\d:\d\d$/.test(d.text)).map(d => d.text);
+  assert.strictEqual(times.length, 3, "clock + planned + expected"); assert(times.includes(BL.hhmm(NOW + 7 * MIN)) && times.includes(BL.hhmm(NOW + 12 * MIN)));
+}
 assert.strictEqual(BL.withSuffix("plat", " 2"), "Voie 2|Gleis 2".replace("Gleis", "Platform"), "platform number on every language");
 const cj = JSON.parse(fs.readFileSync(path.join(PACK, "joban_custom_resources.json"), "utf8")).pids_images;
 assert.strictEqual(cj.length, THEMES.length); assert.strictEqual(new Set(cj.map(p => p.id)).size, cj.length);
