@@ -12,4 +12,7 @@ public final class FlagGeometry {
     public static final float WALL_X0 = 1.0F, WALL_X1 = 15.0F, WALL_Y0 = 3.2F, WALL_Y1 = 12.6F, WALL_Z = 2.4F;
     /** Neutral cloth for a flag that stands outside every country: plain graphite, never mistaken for a national flag. */
     public static final int UNASSIGNED = 0x4A5057;
+
+    /** Brightness (0-255) of a cloth quad whose slope-lit value is {@code lit}: cloth facing the viewer keeps its exact colour, folds darken to at most 72 %. */
+    public static int shade(float lit) { return Math.round(255 * Math.max(0.72F, Math.min(1F, 0.72F + 0.34F * lit))); }
 }
