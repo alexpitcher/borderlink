@@ -63,6 +63,11 @@ jobs:
           python3 scripts/gen_test_structures.py
           git diff --exit-code -- src/gametest/resources
 
+      # Offline: every pinned file has a valid mrpack env, resource packs are server-unsupported and the core mods in
+      # pack.json's server_required are server-required, so a server built from the pack keeps them (#39).
+      - name: Modpack manifest server/client env
+        run: python3 modpack/build_mrpack.py --check
+
       - name: Upload reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -82,6 +87,11 @@ jobs:
             python3 modpack/build_mrpack.py
             printf '%s\n' "$GITHUB_SHA" > modpack/build-commit.txt
           fi
+
+      # The published .mrpack itself: its index must carry exactly third-party.json's files and envs.
+      - name: Built modpack index matches the manifest
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 modpack/build_mrpack.py --check modpack/BorderLink-*.mrpack
 
       - name: Upload tested main build
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
