@@ -472,6 +472,10 @@ public final class KioskScreen extends Screen {
         }
         ListTag revoked = e.getList("revoked", Tag.TAG_STRING);
         for (int i = 0; i < revoked.size(); i++) y = para(g, Component.translatable("borderlink.pass.k.revoked_note", revoked.getString(i)), x, y, w, BAD);
+        if (e.getBoolean("lanes_withheld")) {
+            y = title(g, Component.translatable("borderlink.pass.k.lanes"), x, y + 4);
+            y = para(g, Component.translatable("borderlink.pass.k.lanes_withheld"), x, y, w, DIM);
+        }
         if (e.contains("lanes")) {
             y = title(g, Component.translatable("borderlink.pass.k.lanes"), x, y + 4);
             ListTag lanes = e.getList("lanes", Tag.TAG_COMPOUND);

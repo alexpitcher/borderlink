@@ -1014,10 +1014,10 @@
   "borderlink.pass.k.revoked_note": "Ihr %s-Pass ist entzogen und unbrauchbar.",
   "borderlink.pass.k.lanes": "Spuren in der Nähe",
   "borderlink.pass.k.lanes_none": "In der Nähe ist keine Spur zu diesem Ziel eingetragen.",
-  "borderlink.pass.k.lane_open": "Offen",
+  "borderlink.pass.k.lane_open": "Als offen gelistet",
   "borderlink.pass.k.lane_closed": "Geschlossen",
   "borderlink.pass.k.lane_detail": "Spur %s · %s Blöcke · x %s z %s",
-  "borderlink.pass.k.lane_note": "Nur ein Hinweis. Die Schleuse prüft Pass und Unterlagen beim Scannen erneut.",
+  "borderlink.pass.k.lane_note": "Die Spuren werden so angezeigt, wie der Betreiber sie eingestellt hat. Eine Spur kann bei Ihrer Ankunft trotzdem nicht verfügbar sein. Die Schleuse prüft Pass und Unterlagen beim Scannen erneut.",
   "borderlink.pass.lane.all": "Alle-Pässe-",
   "borderlink.pass.lane.nationals": "Staatsangehörige-",
   "borderlink.pass.lane.foreigners": "Ausländer-",
@@ -1091,5 +1091,6 @@
   "borderlink.flag.min": "Der Fahnenmast hat seine Mindesthöhe",
   "borderlink.flag.blocked": "Über dem Fahnenmast ist etwas im Weg",
   "borderlink.flag.limit": "Der Fahnenmast kann die Baugrenze nicht überschreiten",
-  "block.borderlink.flag_segment": "Fahnenmast-Segment"
+  "block.borderlink.flag_segment": "Fahnenmast-Segment",
+  "borderlink.pass.k.lanes_withheld": "Es wird keine Spur empfohlen: Ihre Unterlagen würden für diese Reise nicht akzeptiert. Gründe siehe oben."
 }

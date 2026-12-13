@@ -1014,10 +1014,10 @@
   "borderlink.pass.k.revoked_note": "Your %s passport is revoked and cannot be used.",
   "borderlink.pass.k.lanes": "Nearby lanes",
   "borderlink.pass.k.lanes_none": "No gate lane to this destination is registered near here.",
-  "borderlink.pass.k.lane_open": "Open",
+  "borderlink.pass.k.lane_open": "Listed open",
   "borderlink.pass.k.lane_closed": "Closed",
   "borderlink.pass.k.lane_detail": "%s lane · %s blocks · x %s z %s",
-  "borderlink.pass.k.lane_note": "Guidance only. The gate checks your passport and papers again when you scan.",
+  "borderlink.pass.k.lane_note": "Listed lanes are shown as the operator has set them. A lane can still be unavailable when you arrive. The gate checks your passport and papers again when you scan.",
   "borderlink.pass.lane.all": "all-passport",
   "borderlink.pass.lane.nationals": "nationals",
   "borderlink.pass.lane.foreigners": "foreign-passport",
@@ -1091,5 +1091,6 @@
   "borderlink.flag.min": "The flagstaff is at its minimum height",
   "borderlink.flag.blocked": "Something is in the way above the flagstaff",
   "borderlink.flag.limit": "The flagstaff cannot go above the world's build limit",
-  "block.borderlink.flag_segment": "Flagstaff segment"
+  "block.borderlink.flag_segment": "Flagstaff segment",
+  "borderlink.pass.k.lanes_withheld": "No lane is suggested: the papers you hold would not be accepted for this journey. See the reasons above."
 }

@@ -456,26 +456,31 @@ public final class PassengerApi {
             next.add(nextTag(new Next("get_passport", List.of())));
             t.put("next", next);
         }
-        // Lanes: only when the kiosk's position is known (it is: the session passes the block's), for the document that would be used.
+        // Lanes: only when the kiosk's position is known AND one of the traveller's documents would be accepted for this journey. For a
+        // traveller who would be refused (or who holds no document) no lane is suggested at all: pointing them at a gate would be a
+        // recommendation the gate is about to reverse. "Listed open" is the operator's configured state (BMS), not a live check: the
+        // lane's chunk may be unloaded or the gate faulted or obstructed, which only the gate itself knows when the passport is scanned.
         if (c.hasPosition()) {
-            final UUID pick = best != null ? best : chosen;
-            PassportRecord lanePassport = docs.stream().filter(p -> p.id().equals(pick)).findFirst().orElse(docs.isEmpty() ? null : docs.get(0));
-            ListTag lanes = new ListTag();
-            if (lanePassport != null) {
+            final UUID pick = best;
+            PassportRecord lanePassport = pick == null ? null : docs.stream().filter(p -> p.id().equals(pick)).findFirst().orElse(null);
+            if (lanePassport == null) {
+                t.putBoolean("lanes_withheld", true);
+            } else {
+                ListTag lanes = new ListTag();
                 for (LaneGuide.Lane l : LaneGuide.near(d, c.dimension(), c.x(), c.z(), dest.id(), lanePassport.countryId(), LaneGuide.DEFAULT_RADIUS, LaneGuide.MAX_RESULTS)) {
                     CompoundTag e = new CompoundTag();
                     e.putString("checkpoint", l.checkpoint());
                     e.putString("clearance", l.clearance().name());
                     e.putString("authority_name", name(d, l.authority()));
                     e.putString("category", l.category().name());
-                    e.putBoolean("open", l.open());
+                    e.putBoolean("open", l.open());   // configured (BMS NORMAL), not verified live
                     e.putString("state", l.state().name());
                     e.putInt("distance", l.distance());
                     e.putInt("x", l.x()); e.putInt("y", l.y()); e.putInt("z", l.z());
                     lanes.add(e);
                 }
+                t.put("lanes", lanes);
             }
-            t.put("lanes", lanes);
         }
         return new Out(Kind.VIEW, t);
     }

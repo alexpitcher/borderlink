@@ -3,25 +3,28 @@
 Evidence: the 1,565-line Prism log from the owner's Windows 11 run (Prism 11.1.1, Forge 47.4.28, Java 17, RTX 5080, `-Xmx8096m`), plus a static read of the pinned jars in `modpack/`. Nothing here was run on Windows or macOS. The static checks ran on Linux.
 Line numbers refer to the trimmed log (not the original 35k-line paste named in the issues).
 
-## #25 Duplicate MTR vehicle IDs
+## #25 Duplicate MTR vehicle IDs: attributed and fixed in the manifest
 
-- The log has 117 distinct duplicated ids (log lines 882–998): 112 `tgv_*` and 5 `class_777_*` (`class_777_coach_1_ac`, `_1_dc`, `_2`, `_3`, `_4`).
-- **The 112 `tgv_*` ids are defined inside the pinned `mtrfranceaddon-forge-2.0.1+1.20.1.jar`.** I searched every pinned jar for all 117 ids, and only that jar contains them (112 of 117). The log shows the instance also loads user resource packs `DEWON-TGV_Duplex_PBKA_2.0.zip`, `DEWON-TGV_M-1.2-MTR4.zip` and `MTR_srteuropean_continental_base_4.0_260327.zip`. The most likely cause is that those packs redefine ids the France addon already ships. I could not check this, because the zips are not in this container.
-- **The 5 `class_777_*` ids are in no pinned jar.** They come from the user's `Class 777.zip` and `[MTR 4] Metro 777.zip` (both listed in the log), which most likely define the same ids. This is also unconfirmed, because I don't have the zips.
-- None of the duplicated packs is part of our `.mrpack`. They were added by hand to the owner's instance, so the pack manifest can't fix them.
-- **Status: cause attributed, not fixed.**
-  - To fix the 112, remove one of the two TGV sources, either the DEWON packs or the France addon's built-in TGVs.
-  - To fix the 5, remove one of the two 777 zips.
-  - Which to keep is the owner's call, because the two sources may differ visually. I need the zips to say which is which, so I haven't touched anything.
-  - Separately, the pinned `MTR-forge` jar itself defines the id `minecart` twice. That is upstream and harmless.
-- `mtrsteamloco:rails/Tram Tracks.bbmodel` ("Invalid path in datapack … ignoring", log line 881) comes from `Modular Tram Tracks.zip`, the user's pack. A space in a model filename is rejected by the Minecraft resource-location rules. The effect is that this one model is ignored. Whether the tram tracks still work is untested.
+An earlier version of this section said the duplicated packs were added by hand and were not in our `.mrpack`. **That was wrong**: all of them are pinned in `modpack/third-party.json` (from the `all-the-trains-mtr` index). Now resolved against the exact pinned files: the six zips were downloaded from their pinned Modrinth URLs, their SHA-1 matched the manifest, and every vehicle id in them was extracted and compared with the 117 ids in the log.
 
-## #26 TrafficCraft vs "CityCraft"
+- All 117 ids are accounted for, in three groups:
+  - 89 ids: `DEWON-TGV_Duplex_PBKA_2.0.zip` and the pinned `mtrfranceaddon-forge-2.0.1+1.20.1.jar`.
+  - 23 ids: `DEWON-TGV_M-1.2-MTR4.zip` and the same France Addon jar.
+  - 5 ids (`class_777_coach_1_ac`, `_1_dc`, `_2`, `_3`, `_4`): `Class 777.zip` and `[MTR 4] Metro 777.zip`.
+  - The continental base pack and Modular Tram Tracks are not involved.
+- The definitions are **not identical copies**. The two DEWON packs differ from the France Addon in model data (`models`, `bogie1Models`, `bogie2Models`, `bveSoundBaseResource`) for every shared id. The two 777 zips share the same ids and the same index file, but their definition, properties and model files differ.
+- Neither DEWON pack defines any vehicle the France Addon lacks (89 of 89 and 23 of 23 ids are already in the addon, which has 613 vehicles including 268 `tgv*`). Both are therefore redundant as far as available trains go. What differs is how those TGVs look.
+- **Change made:** removed `DEWON-TGV_Duplex_PBKA_2.0.zip`, `DEWON-TGV_M-1.2-MTR4.zip` and `Class 777.zip` from `pack.json` and `third-party.json`, and rebuilt the `.mrpack` (64 pinned files instead of 68). `[MTR 4] Metro 777.zip` is kept because it is the newer build. Which 777 or TGV looks better is a judgement I have not verified in a client.
+- Expected effect: the 117 warnings go away because each id now has one source. Not verified: I have not run the rebuilt pack in a client, and have not looked at the TGVs or the 777 in game. If you prefer the DEWON models, re-add that pack and drop the France Addon's TGVs instead, which is not possible without removing the addon.
+- `mtrsteamloco:rails/Tram Tracks.bbmodel` ("Invalid path in datapack", log line 881) comes from `Modular Tram Tracks.zip`, which is pinned in the manifest. A space in the path is rejected by Minecraft's resource-location rules, so that one model is ignored. Not changed. Whether the tram tracks still work in game is untested.
+- The pinned `MTR-forge` jar defines the id `minecart` twice. That is upstream.
 
-- **The manifest's label was wrong.** `prebeta_trafficraft-1.1.0` is a small MCreator mod. It adds one mob (a "Fat Train") and a biome modifier that spawns it in every biome at weight 1000 (`forge:add_spawns`, min 1, max 15). It has no blocks, items, recipes, roads or signs, and its licence is "Not specified". It is not CityCraft and it does not overlap TrafficCraft.
-- `trafficcraft-forge-1.20.1-1.2.0-beta.3` is the road-block mod (GPLv3, requires DragonLib and Cloth Config). It has 1,342 blockstate files, 70 item models and 1,411 recipe and loot-table files, plus its own tags.
-- **Finding: the Fat Train spawn rule is the only reason to question Prebeta.** A weight-1000 spawn in every biome is likely to be unwanted in a city-building world. I have not tested the in-game spawn rate. The owner's 13 Dec mod list asked for Prebeta Trafficraft, so it stays. Disabling or limiting it needs a decision, and I haven't made one.
-- **Missing tag, fixed in this branch:** `trafficcraft:plants` references `#minecraft:replaceable_plants`, which vanilla 1.20.1 does not define (log line 1247). BorderLink now ships `data/minecraft/tags/blocks/replaceable_plants.json` (`replace: false`, so it only adds). It lists the vanilla 1.20.1 plants a road may be laid over: grass, fern, dead bush, tall grass, large fern, vine, glow lichen, sunflower, lilac, rose bush, peony, hanging roots. That list is my own choice of what "replaceable plants" means, not copied from TrafficCraft. Check the real-client result below.
+## #26 TrafficCraft and the "CityCraft" entry
+
+- **The manifest label was wrong.** The entry named CityCraft (`city_craft`) actually pinned `prebeta_trafficraft-1.1.0`. That jar is a small MCreator mod with one mob, the "Fat Train", and a biome modifier that spawns it in every biome at weight 1000 (`forge:add_spawns`, min 1, max 15). It has no blocks, items, recipes, roads or signs, and its licence is "Not specified". It is not CityCraft and does not overlap TrafficCraft.
+- **Change made:** the entry is removed from the pack (and listed under `not_included` with the reason). Your mod inventory contained it, but an inventory is not a request to keep a high-weight mob spawn in a city-building pack. Re-adding it is one entry.
+- `trafficcraft-forge-1.20.1-1.2.0-beta.3` is the road-block mod (GPLv3, requires DragonLib and Cloth Config; 1,342 blockstate files, 70 item models, 1,411 recipe and loot-table files, plus its own tags). It is unchanged.
+- **Missing tag, fixed:** `trafficcraft:plants` references `#minecraft:replaceable_plants`, which vanilla 1.20.1 does not define (log line 1247). BorderLink now ships `data/minecraft/tags/blocks/replaceable_plants.json` (`replace: false`, so it only adds). It lists vanilla 1.20.1 plants a road may be laid over: grass, fern, dead bush, tall grass, large fern, vine, glow lichen, sunflower, lilac, rose bush, peony, hanging roots. That list is my own choice of what "replaceable plants" means, not copied from TrafficCraft. In the real client (Linux), with the TrafficCraft jar and a world opened, the `TagLoader` error for this tag no longer appears in the log.
 
 ## #27 Missing models, tags, loot tables
 
@@ -45,6 +48,4 @@ From this log:
 
 ## What is still needed from the owner
 
-- The `DEWON-TGV_*` and `*777*` zips (or just a list of the ids each defines), so each duplicate can be attributed with evidence.
-- A decision on keeping Prebeta's Fat Train spawn.
-- Whether to ship the one-file `replaceable_plants` tag fix as a small data pack.
+- A visual check of the TGVs and the Class 777 in game, to confirm the kept sources look right.

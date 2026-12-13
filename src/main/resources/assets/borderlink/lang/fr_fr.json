@@ -1014,10 +1014,10 @@
   "borderlink.pass.k.revoked_note": "Votre passeport %s est révoqué et inutilisable.",
   "borderlink.pass.k.lanes": "Voies proches",
   "borderlink.pass.k.lanes_none": "Aucune voie vers cette destination n'est enregistrée près d'ici.",
-  "borderlink.pass.k.lane_open": "Ouverte",
+  "borderlink.pass.k.lane_open": "Indiqué ouvert",
   "borderlink.pass.k.lane_closed": "Fermée",
   "borderlink.pass.k.lane_detail": "Voie %s · %s blocs · x %s z %s",
-  "borderlink.pass.k.lane_note": "Simple indication. La porte revérifie votre passeport et vos papiers au scan.",
+  "borderlink.pass.k.lane_note": "Les voies sont indiquées telles que l'exploitant les a réglées. Une voie peut être indisponible à votre arrivée. Le portillon revérifie votre passeport et vos documents au scan.",
   "borderlink.pass.lane.all": "tous passeports",
   "borderlink.pass.lane.nationals": "nationaux",
   "borderlink.pass.lane.foreigners": "passeports étrangers",
@@ -1091,5 +1091,6 @@
   "borderlink.flag.min": "Le mât est à sa hauteur minimale",
   "borderlink.flag.blocked": "Quelque chose gêne au-dessus du mât",
   "borderlink.flag.limit": "Le mât ne peut pas dépasser la limite de construction",
-  "block.borderlink.flag_segment": "Élément de mât"
+  "block.borderlink.flag_segment": "Élément de mât",
+  "borderlink.pass.k.lanes_withheld": "Aucune voie n'est suggérée : vos documents ne seraient pas acceptés pour ce trajet. Voir les raisons ci-dessus."
 }

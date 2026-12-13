@@ -98,7 +98,7 @@ public final class PassengerSessions {
         s = s.counted(level.getGameTime());
         SESSIONS.put(player.getUUID(), s);
         if (s.inWindow() > MAX_PER_SECOND) { send(player, PassMessage.Kind.ACK, tooFast()); return; }
-        if (!player.isAlive()) { end(player, "borderlink.pass.err.too_far"); return; }
+        if (!player.isAlive() || player.isSpectator()) { end(player, "borderlink.pass.err.too_far"); return; }   // a spectator is not at the terminal
         BorderLinkData data = BorderLinkData.get(player.getServer());
         List<PassengerApi.Out> out;
         if (s.context() == Context.BOOK) {

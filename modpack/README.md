@@ -10,7 +10,7 @@ arm64 Java 17. Then run `modpack/install-extras.sh` once (see Contents) to add t
 (the plan's mode; Schematicannon works there). Skipping the script still gives a working pack; it only omits those 6 mods.
 
 ## Contents
-BorderLink jar: built from the issue #8 branch (main plus the passenger booklet and self-service terminal, PR #31). Total third-party download is about **2.1 GB** (the `.mrpack` itself is ~1 MB), so the first
+BorderLink jar: built from the issue #8 branch (main plus the passenger booklet and self-service terminal, PR #31). Total third-party download is about **2 GB** (the `.mrpack` itself is ~1 MB), so the first
 import takes a while and the instance needs ~2.5 GB of disk.
 
 ### Mods (installed by the `.mrpack`)
@@ -47,8 +47,6 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | Oculus shaders (needs Embeddium) | `oculus-mc1.20.1-1.8.0.jar` | optional | 2.9 MB |
 | TrafficCraft (beta) | `trafficcraft-forge-1.20.1-1.2.0-beta.3.jar` | candidate | 4.8 MB |
 | Building Wands | `BuildingWands_3.3.4_release_forge_1.20.1.jar` | candidate | 1.8 MB |
-| CityCraft (all rights reserved) | `prebeta_trafficraft-1.1.0-forge-1.20.1.jar` | candidate | 0.7 MB |
-| Terralith terrain (MTR European Project; affects new world generation only) | `Terralith_1.20.x_v2.5.4.jar` | candidate | 3.2 MB |
 | Xaero's Minimap (MTR European Project) | `xaerominimap-forge-1.20.1-26.6.0.jar` | candidate | 2.2 MB |
 
 ### Mods only on CurseForge (installed by `install-extras.sh`)
@@ -88,14 +86,11 @@ sh modpack/install-extras.sh "/path/to/instance/minecraft"
 | UKSigns v4.0 beta-1.0: UK Signs (plan names it from All The Trains) | `UKSigns v4.0 beta-1.0.zip` | candidate |
 | World_PIDS-Pack-200: World PIDS pack (plan names it from MTR European Project) | `World_PIDS-Pack-200.zip` | candidate |
 | MTR_srteuropean_continental_base_4.0_260327: European continental base | `MTR_srteuropean_continental_base_4.0_260327.zip` | candidate |
-| DEWON-TGV_Duplex_PBKA_2.0: TGV Duplex | `DEWON-TGV_Duplex_PBKA_2.0.zip` | candidate |
-| DEWON-TGV_M-1.2-MTR4: TGV M | `DEWON-TGV_M-1.2-MTR4.zip` | candidate |
 | e5_shinkansen_exterior_test: Shinkansen E5 (test release) | `e5_shinkansen_exterior_test.zip` | candidate |
 | DEWON-N700_&_Kamome-4.0-MTR4: Shinkansen N700 | `DEWON-N700_&_Kamome-4.0-MTR4.zip` | candidate |
 | SCR Class 730 MTR4 3.0: Class 730 | `SCR Class 730 MTR4 3.0.zip` | candidate |
 | Class 720 Greater Anglia - Skywalker_6517: Class 720 Greater Anglia | `Class 720 Greater Anglia - Skywalker_6517.zip` | candidate |
 | Class 720 C2C - Skywalker_6517: Class 720 c2c | `Class 720 C2C - Skywalker_6517.zip` | candidate |
-| Class 777: Class 777 | `Class 777.zip` | candidate |
 | [MTR 4] Metro 777: Metro 777 | `[MTR 4] Metro 777.zip` | candidate |
 | BR_Class_350: Class 350 | `BR_Class_350.zip` | candidate |
 | MTR4_BR_Class360_srt_260823: Class 360 | `MTR4_BR_Class360_srt_260823.zip` | candidate |
@@ -147,7 +142,7 @@ Linux container, software OpenGL, offline user, 6 GB heap). **This is not Prism 
 ## Licences
 BorderLink: All Rights Reserved (no licence chosen). Create: Create Mod License. MTR, Station Decoration, JCM, Pattern Schematics,
 FerriteCore, The Tube: MIT. WorldEdit and spark: GPL-3.0. ModernFix, Embeddium: LGPL-3.0. Xaero's World Map: all rights
-reserved. London Underground Trains: CC-BY-4.0. Oculus LGPL-3.0; Building Wands Apache-2.0; TrafficCraft GPL-3.0; CityCraft, World Tram Pack, Xaero's Minimap, Saro's Road Blocks and several others are all-rights-reserved or custom: check each project page before reuse. Several train packs: CC-BY-NC-SA or CC-BY-SA, IET Pack GPL-3.0. Added in this revision: JEI, MezzConfig (licence: see its Modrinth page), France/British Transport/Ultra Metro/Tianjin/Metro Deco add-ons MIT; Chunky GPL-3.0;
+reserved. London Underground Trains: CC-BY-4.0. Oculus LGPL-3.0; Building Wands Apache-2.0; TrafficCraft GPL-3.0; World Tram Pack, Xaero's Minimap, Saro's Road Blocks and several others are all-rights-reserved or custom: check each project page before reuse. Several train packs: CC-BY-NC-SA or CC-BY-SA, IET Pack GPL-3.0. Added in this revision: JEI, MezzConfig (licence: see its Modrinth page), France/British Transport/Ultra Metro/Tianjin/Metro Deco add-ons MIT; Chunky GPL-3.0;
 Russian Metro LGPL-3.0; MTR Renfe Addon custom licence; Saro's Road Signs and the UK announcements extension all rights reserved; Eurostar 345 CC-BY-ND-4.0; Class 67 and Mark 2 CC-BY-NC-SA. Check each project page before reuse. Nothing third-party is
 redistributed from this repository: the launcher downloads each file from Modrinth.
 

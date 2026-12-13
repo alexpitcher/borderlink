@@ -253,4 +253,23 @@ class PassengerApiTest {
         assertTrue(LaneGuide.near(data, "minecraft:overworld", 0, 0, DE, FR, 5, 6).isEmpty(), "out of range");
         assertTrue(LaneGuide.near(data, "minecraft:the_nether", 0, 0, DE, FR, LaneGuide.DEFAULT_RADIUS, 6).isEmpty(), "other dimension");
     }
+
+    @Test void noLaneIsSuggestedUnlessADocumentWouldBeAcceptedAndOpenMeansConfiguredNotLive() {
+        data.setDefinitions(data.definitions().withCheckpoint(new Checkpoint("x:cp", "Gare", FR, DE, DE, java.util.Set.of(FR), false)));
+        var gate = data.territory().equipment().register(null, io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes.GATE, "minecraft:overworld", 10, 64, 0, UUID::randomUUID);
+        data.bms().setHandBound(gate.id(), "x:cp");
+        CompoundTag a = new CompoundTag(); a.putString("destination", DE);
+        // no passport at all: nothing to base a recommendation on
+        var none = PassengerApi.kiosk(ctx(alice, "P", T, FR), "k_eligibility", a).get(0).body();
+        assertTrue(none.getBoolean("lanes_withheld"));
+        assertFalse(none.contains("lanes"), "no lanes without a document");
+        // with a passport: lanes appear only if the preview admitted a document; otherwise they are withheld and the view says so
+        apply(alice, FR, T);
+        var some = PassengerApi.kiosk(ctx(alice, "P", T, FR), "k_eligibility", a).get(0).body();
+        assertEquals(some.contains("best"), some.contains("lanes"), "lanes exactly when a document would be admitted");
+        assertEquals(!some.contains("best"), some.getBoolean("lanes_withheld"));
+        // an operator-closed lane is never presented as open; "open" is only the configured state
+        data.bms().setOps(gate.id(), io.github.alexpitcher.borderlink.core.border.BmsState.Ops.CLOSED, "op", NOW);
+        assertFalse(LaneGuide.near(data, "minecraft:overworld", 0, 0, DE, FR, LaneGuide.DEFAULT_RADIUS, 6).get(0).open());
+    }
 }

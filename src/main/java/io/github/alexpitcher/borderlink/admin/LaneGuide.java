@@ -22,7 +22,7 @@ import java.util.UUID;
  */
 public final class LaneGuide {
 
-    /** @param open false when the BMS has the lane closed or in maintenance ({@code state}); distance is in blocks, horizontal */
+    /** @param open the operator's configured state (BMS NORMAL), NOT a live check: false when closed or in maintenance; a lane that reads open can still be unloaded, faulted or obstructed. Distance is in blocks, horizontal */
     public record Lane(UUID equipment, String checkpoint, String authority, String origin, String destination, Clearance clearance,
                        LaneMode category, boolean open, BmsState.Ops state, int distance, int x, int y, int z) {}
 
