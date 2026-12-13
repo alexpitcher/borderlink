@@ -1,6 +1,6 @@
 # Block texture atlas and client start-up (issue #28)
 
-Measured from the files of the maintainer's real Windows instance and its launch logs of 13 Dec 2026. Nothing was launched, closed, changed or driven: the jars and
+Measured from the files of the maintainer's real Windows instance and its launch logs of 13 Dec 2026. The maintainer's own game was not launched, closed, changed or driven (the one test launch below used throwaway copies, after they closed it): the jars and
 resource packs were opened read-only, and the logs and one live GPU reading were read while the game was running. No server was touched. The default pack is **not
 changed** by this PR (reasons at the end); it adds the measuring tool, the numbers, and a repeatable procedure for the one thing that still needs a launch.
 
@@ -25,7 +25,7 @@ The full output of the run quoted below is [`docs/evidence/atlas-budget-13dec.tx
 shield patterns 512x512, banner patterns 512x512, decorated pot 128x64, shulker boxes 512x256, beds 512x256, particles 512x256, paintings 256x256, mob effects 256x128, and the blocks atlas 16384x16384).
 The beds atlas caught a real mistake in my first port (16 bed sprites fill 256x256 exactly, so the extra missing-texture sprite is what makes the game's atlas 512x256), so the check does bite. The blocks atlas is a weak
 check on its own, because the area alone forces 16384x16384; the other nine are the real test. Three logged atlases are not modelled (chest and armor trims have no `atlases/*.json` in the resource stack, and JEI's is a mod atlas).
-**Predictions for a changed mod set are predictions**: they have not been confirmed by a launch (procedure below).
+**Predictions for a changed mod set are predictions**; the one tested by a launch (London Underground Addon removed) is confirmed below.
 
 ## What fills the atlas
 
@@ -103,15 +103,24 @@ Live GPU reading, shaders and HDR on, game paused: `javaw` held 4,143 MiB of ded
 - France (24.8% of the area) and UMD (20.3%) alone are predicted to change nothing, while London Underground (23.0%) alone does: what matters is which sprites go, not only how much area. Removing France with London Underground, or UMD with Russian Metro, also reaches 16384x8192.
 - A fix at the source, if the mod authors want it: the 23 sprites over 1024 px (names such as `dc`, `image_3`, `download_4`, `steps_dirty`) are far larger than block textures. I did not check what they are used for, so whether they could be smaller or kept out of `textures/block` is for the authors to say.
   I did not modify or redistribute any mod asset.
-- **Not done, on purpose:** changing `pack.json`. The prediction is unconfirmed, the saving in seconds and FPS is unknown, and the content is the owner's.
+- **Not done, on purpose:** changing `pack.json`. The atlas halving is confirmed, but the saving in seconds and FPS is not shown, and the content is the owner's.
 
-## Confirm it (one launch, a throwaway copy, about 10 minutes)
+## Confirmed by launching (13 Dec, 19:03 to 19:10)
 
-1. Close the game. In Prism, right-click the instance, **Copy** it. Work only in the copy; never the real instance or its worlds.
-2. In the copy's `mods` folder delete `MTR-London-Underground-Addon-forge-2.2.4+1.20.1.jar`. (Rollback: delete the copy.)
-3. Launch the copy and create a **new** world. Do not open your real world in it: it would lose the addon's blocks when saved.
-4. In `logs/latest.log` read the `Created: ...blocks.png-atlas` line (predicted `16384x8192x4`) and the `Game took ... seconds to start` line, and compare with 16384x16384 and 42-45 s above.
-5. Optional, same view in both instances: F3 FPS, and `/spark tps` at a busy station. These are the numbers this PR does not have.
+After the maintainer closed the game, two throwaway copies of the instance were made (no saves, windowed) and each launched to the main menu, then stopped and deleted. The only difference was the London Underground Addon jar.
+
+| | Blocks atlas logged | "Game took" | Resource reload | reload to atlas | atlas to end |
+|---|---|---:|---:|---:|---:|
+| Baseline, first launch | `16384x16384x4` | 61.078 s | not recorded | not recorded | not recorded |
+| Without the addon, first launch | **`16384x8192x4`** | 58.654 s | not recorded | not recorded | not recorded |
+| Baseline, second launch | `16384x16384x4` | 46.359 s | 22.0 s | 7.0 s | 15.0 s |
+| Without the addon, second launch | **`16384x8192x4`** | 44.851 s | 23.0 s | 7.6 s | 15.4 s |
+
+- **The prediction held**: removing the London Underground Addon alone halved the atlas to 16384x8192, as the stitcher port said, and the baseline matched the instance's own log.
+- **No clear start-up gain**: 1.5 to 2.4 s on "Game took" is within what two single launches can show, the resource reload was not shorter (22.0 s against 23.0 s), and the atlas stage took the same ~7 s. Do not read a start-up benefit into this. The benefit the evidence supports is GPU memory, by arithmetic (about 0.67 GiB less with mips); it was **not** measured in the game.
+- One extra pair of launches overlapped by mistake (my script read a stale log) and was discarded; a second set that also sampled GPU memory at the main menu was stopped before it finished. Neither is used. So each row above is a single launch, not an average.
+- Only the main menu was reached: frame rate, in-world behaviour, busy-station TPS and the real VRAM figure were **not** measured, and nothing was tried on a Mac or an 8 GB machine.
+- The addon's blocks would be missing in any world that used them, so this is a measurement, not a proposal to ship without it.
 
 ## Not measured
 
