@@ -5,7 +5,7 @@ from .model import Model
 from .sheet import Sheet
 
 # Cloth geometry shared with the renderer (client/FlagGeometry.java; AssetValidationTest checks it against the models)
-POLE = {"cloth_x0": 9.0, "cloth_x1": 33.0, "cloth_y0": 3.0, "cloth_y1": 19.0, "z": 8.0}   # 24 x 16 px = 3:2, flying to the east of the pole
+POLE = {"cloth_x0": 9.5, "cloth_x1": 32.0, "cloth_y0": 3.5, "cloth_y1": 18.5, "z": 8.0}   # 22.5 x 15 px = 3:2, flying to the east of the pole (model elements may not pass x=32)
 WALL = {"cloth_x0": 1.0, "cloth_x1": 15.0, "cloth_y0": 3.2, "cloth_y1": 12.6, "z": 2.4}   # 14 x 9.4 px against the wall (wall on the south side)
 
 
@@ -33,8 +33,8 @@ def model():
     m.box("pole/shaft", (7.2, 2.4, 7.2), (8.8, 15.0, 8.8), "steel")
     m.box("pole/cleat", (8.8, 4.0, 7.6), (9.8, 4.6, 8.4), "graphite")
     m.box("pole/finial", (6.9, 15.0, 6.9), (9.1, 16.0, 9.1), "gold")
-    m.box("pole/rod_top", (8.8, 18.7, 7.6), (33.0, 19.3, 8.4), "steel")
-    m.box("pole/rod_foot", (8.8, 2.7, 7.6), (9.6, 3.3, 8.4), "steel")
+    m.box("pole/rod_top", (8.8, 18.0, 7.6), (32.0, 18.8, 8.4), "steel")
+    m.box("pole/rod_foot", (8.8, 3.0, 7.6), (9.6, 3.6, 8.4), "steel")
     # wall bracket: a plate on the wall (south side), two stand-offs and a hanging rod with end caps
     m.box("wall/plate", (1.0, 11.8, 0.0), (15.0, 13.6, 1.0), "graphite")
     m.box("wall/arm_l", (2.0, 12.2, 1.0), (3.0, 13.2, 2.8), "steel")

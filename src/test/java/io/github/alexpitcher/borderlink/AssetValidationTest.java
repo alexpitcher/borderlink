@@ -223,6 +223,23 @@ class AssetValidationTest {
         assertEquals(ReaderGeometry.DECK_Y, pad.getAsJsonArray("to").get(1).getAsDouble(), 0.06, "overlay must sit on the pad top");
     }
 
+    /** Minecraft refuses to load a model whose elements leave -16..32 (the real client rejected the flag rod at x=33 once). */
+    @Test
+    void everyModelElementIsInsideMinecraftsLimits() throws Exception {
+        try (var files = Files.list(Path.of("src/main/resources/assets/borderlink/models/block"))) {
+            for (Path p : files.filter(f -> f.toString().endsWith(".json")).toList()) {
+                var doc = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+                if (!doc.has("elements")) continue;
+                for (JsonElement el : doc.getAsJsonArray("elements")) {
+                    for (String k : new String[]{"from", "to"}) for (JsonElement v : el.getAsJsonObject().getAsJsonArray(k)) {
+                        double d = v.getAsDouble();
+                        assertTrue(d >= -16 && d <= 32, p.getFileName() + " " + el.getAsJsonObject().get("name") + "." + k + " = " + d + " is outside -16..32");
+                    }
+                }
+            }
+        }
+    }
+
     /** The flag renderer hangs the cloth where the models' rods are: the pole's flying rod spans the cloth width, the wall flag sits under its rod. */
     @Test
     void flagClothGeometryMatchesTheModels() throws Exception {
