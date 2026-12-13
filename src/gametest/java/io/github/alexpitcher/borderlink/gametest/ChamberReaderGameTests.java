@@ -237,8 +237,68 @@ public class ChamberReaderGameTests {
             // the door is to the glass's side (north/south for east travel); the reader is ahead of it along the lane
             if (!glass.connectsAt(doorState, false, Direction.NORTH) || !glass.connectsAt(doorState, false, Direction.SOUTH)) h.fail("glass must meet a door housing at its side");
             if (glass.connectsAt(doorState, false, Direction.EAST) || glass.connectsAt(doorState, false, Direction.WEST)) h.fail("glass never closes onto a door's lane axis");
-            if (!glass.connectsAt(readerState, false, Direction.EAST) || !glass.connectsAt(readerState, false, Direction.WEST)) h.fail("glass must run into the reader");
+            // The reader faces EAST (travel); its screen and scan deck face WEST. A piece ahead of it (east of it) has the reader to its
+            // west and joins the front; a piece behind it (west) has the reader to its east and must stop short of the screen.
+            if (!glass.connectsAt(readerState, false, Direction.WEST)) h.fail("glass ahead of the reader must run into its front");
+            if (glass.connectsAt(readerState, false, Direction.EAST)) h.fail("glass must never run into the reader's screen face");
+            if (glass.connectsAt(readerState, false, Direction.NORTH) || glass.connectsAt(readerState, false, Direction.SOUTH)) h.fail("glass never joins a reader's side");
             if (post.connectsAt(doorState, false, Direction.NORTH) || post.connectsAt(readerState, false, Direction.EAST)) h.fail("queue posts stay decorative");
+        }).thenSucceed();
+    }
+
+    /** The AABB of a cell's collision shape in world space. */
+    private static net.minecraft.world.phys.AABB worldBox(GameTestHelper h, BlockPos rel) {
+        BlockPos abs = h.absolutePos(rel);
+        return h.getLevel().getBlockState(abs).getCollisionShape(h.getLevel(), abs).bounds().move(abs);
+    }
+
+    /**
+     * Reported from play: the auto-built side wall of a chamber-reader gate ran into the middle of the reader's screen and hid it. The
+     * wall now ends one post short of the screen. It must still seal (the gap to the reader is narrower than a player, 0.6) and must
+     * not touch the reader.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void sideWallStopsShortOfTheReadersScreenButStillSeals(GameTestHelper h) {
+        LaneRig lane = LaneRig.chamber(h, Direction.EAST, 1, BOR_TO_AUR);
+        h.startSequence().thenIdle(3).thenExecute(() -> {
+            lane.reader().sealSides();
+            BlockPos behind = lane.rel(0, -1);   // the cell on the screen side of the reader (the chamber side)
+            var st = h.getBlockState(behind);
+            if (!(st.getBlock() instanceof BlockConnecting)) h.fail("the cell beside the screen still gets a glass post: " + st);
+            if (st.getValue(BlockConnecting.EAST)) h.fail("the wall must not run into the reader's screen: " + st);
+            if (!st.getValue(BlockConnecting.WEST)) h.fail("the wall still joins its own run: " + st);
+            var wall = worldBox(h, behind);
+            var reader = worldBox(h, lane.readerRel);
+            double gap = reader.minX - wall.maxX;   // EAST travel: the screen side is the reader's west face
+            if (gap <= 0) h.fail("the wall touches or overlaps the reader (gap " + gap + ")");
+            if (gap >= 0.6) h.fail("a player (0.6 wide) could slip between the wall end and the reader (gap " + gap + ")");
+            if (!LaneSides.open(h.getLevel(), lane.reader().lane(), h.absolutePos(lane.readerRel)).isEmpty()) h.fail("no side cell may stay open");
+        }).thenSucceed();
+    }
+
+    /** A wall built before the rule changed still has the old arm into the screen; sealing again repairs it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void sealingAgainRepairsAnOldWallThatRanIntoTheScreen(GameTestHelper h) {
+        LaneRig lane = LaneRig.chamber(h, Direction.EAST, 1, BOR_TO_AUR);
+        h.startSequence().thenIdle(3).thenExecute(() -> {
+            lane.reader().sealSides();
+            BlockPos behind = lane.rel(0, -1);
+            h.setBlock(behind, h.getBlockState(behind).setValue(BlockConnecting.EAST, true));   // the saved state of an older wall
+            if (!h.getBlockState(behind).getValue(BlockConnecting.EAST)) h.fail("test premise: the stale arm is set");
+            lane.reader().sealSides();
+            if (h.getBlockState(behind).getValue(BlockConnecting.EAST)) h.fail("sealing again must drop the arm into the screen");
+        }).thenSucceed();
+    }
+
+    /** The other layout (reader beside the entry line, chamber ahead of it): the wall still runs into the reader's front, which has no screen. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void sideWallStillJoinsTheFrontOfAnEntryScanReader(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        h.startSequence().thenIdle(3).thenExecute(() -> {
+            lane.reader().sealSides();
+            var ahead = h.getBlockState(lane.rel(-1, -1));   // the cell ahead of the reader
+            if (!(ahead.getBlock() instanceof BlockConnecting)) h.fail("glass ahead of the reader: " + ahead);
+            if (!ahead.getValue(BlockConnecting.WEST)) h.fail("the wall joins the reader's front: " + ahead);
         }).thenSucceed();
     }
 

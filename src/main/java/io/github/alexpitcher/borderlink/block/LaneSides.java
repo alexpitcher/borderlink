@@ -14,7 +14,8 @@ import java.util.Set;
 /**
  * The two side walls of a lane: the cells in the columns just outside the lane, from the entry door line to the exit door line.
  * With glass partitions in all of them a passenger cannot walk around the doors or step out of the chamber; the partitions join
- * each other and the door housings and the reader at their ends ({@link BlockConnecting#connectsAt}).
+ * each other and the door housings at their ends, and the reader's front when the wall lies ahead of it; behind a reader its
+ * screen faces the wall, so there the wall stops one post short ({@link BlockConnecting#connectsAt}).
  *
  * <p>Nothing here is required for a lane to work: an open side is reported (to administrators, and by {@code /borderlink gate
  * info}) and can be closed with {@link #seal}, but it never takes a lane out of service. A lane that was built without side
@@ -91,13 +92,18 @@ public final class LaneSides {
             placed.add(p);
         }
         // Resolve the connections in one pass, now that every neighbour exists (a block placed first would not yet see the next).
-        for (BlockPos p : placed) {
-            BlockState s = level.getBlockState(p);
+        // Partitions that were already there are resolved again too: their saved connections may predate a change to the join rules
+        // (a wall built before it still runs into a reader's screen until something next to it updates).
+        List<BlockPos> resolve = new ArrayList<>(placed);
+        for (BlockPos p : cells(lane, reader)) if (!placed.contains(p) && level.isLoaded(p) && level.getBlockState(p).getBlock() instanceof BlockConnecting) resolve.add(p);
+        for (BlockPos p : resolve) {
+            BlockState before = level.getBlockState(p);
+            BlockState s = before;
             for (Direction d : BlockConnecting.SIDE.keySet()) {
                 BlockPos np = p.relative(d);
                 s = s.updateShape(d, level.getBlockState(np), level, p, np);
             }
-            level.setBlock(p, s, 3);
+            if (s != before || placed.contains(p)) level.setBlock(p, s, 3);
         }
         return placed.size();
     }
