@@ -300,7 +300,7 @@
   "borderlink.bms.period.week": "7 derniers jours",
   "borderlink.bms.period.month": "30 derniers jours",
   "borderlink.bms.attempts": "tentatives",
-  "borderlink.bms.entries_departures": "%s entrées · %s départs · %s voyageurs",
+  "borderlink.bms.entries_departures": "%s entrées · %s départs",
   "borderlink.bms.chart.heading": "Autorisations et refus par jour",
   "borderlink.bms.legend.other": "Interrompu / abandonné",
   "borderlink.bms.facts.gates": "Postes-frontières : %s",
@@ -480,5 +480,6 @@
   "borderlink.status.maintenance": "Maintenance",
   "block.borderlink.border_management": "Terminal de gestion des frontières",
   "borderlink.display.closed_by_admin": "Poste fermé",
-  "borderlink.display.maintenance": "Maintenance"
+  "borderlink.display.maintenance": "Maintenance",
+  "borderlink.bms.travellers": "%s voyageurs"
 }

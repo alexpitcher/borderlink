@@ -22,6 +22,11 @@ final class Fmt {
         return millis < 0 ? Component.translatable("borderlink.bms.unknown_time") : Component.literal(DATE_TIME.format(Instant.ofEpochMilli(millis)) + " UTC");
     }
 
+    private static final DateTimeFormatter COMPACT = DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(ZoneOffset.UTC);
+
+    /** Table form of a UTC time (the year and the zone are in the detail panel). */
+    static String compactTime(long millis) { return millis < 0 ? "—" : COMPACT.format(Instant.ofEpochMilli(millis)); }
+
     static String shortTime(long millis) { return millis < 0 ? "—" : DATE_TIME.format(Instant.ofEpochMilli(millis)); }
 
     static String day(long millis) { return DAY.format(Instant.ofEpochMilli(millis)); }

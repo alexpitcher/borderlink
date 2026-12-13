@@ -54,6 +54,8 @@ public final class BmsScreen extends Screen {
 
     net.minecraft.client.gui.Font font() { return font; }
 
+    private boolean suspended;
+
     void request(BmsRequest r) { BmsClient.send(r); }
 
     BmsResponse.Overview overview() { return overview; }
@@ -73,7 +75,9 @@ public final class BmsScreen extends Screen {
     }
 
     void confirm(Component title, Component message, Runnable yes) {
+        suspended = true;   // the session must survive the dialog: removed() is called when another screen takes over
         minecraft.setScreen(new ConfirmScreen(accepted -> {
+            suspended = false;
             minecraft.setScreen(this);
             if (accepted) yes.run();
         }, title, message));
@@ -157,6 +161,7 @@ public final class BmsScreen extends Screen {
 
     @Override
     public void removed() {
+        if (suspended) return;
         if (!closing) { closing = true; BmsClient.send(new BmsRequest.Close()); }
         BmsClient.finished(this);
     }

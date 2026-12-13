@@ -76,9 +76,11 @@ public final class BmsShowcase {
     private static final List<Timed> STEPS = new ArrayList<>();
     private static int index, tick, joinedAt = -1, passes, fails;
     private static boolean worldRequested, started, finished;
+    private static volatile String cachedState = "";
+    private static volatile int closedLane = ENTRY_X;
     private static final List<ServerPlayer> MOCKS = new ArrayList<>();
-    private static volatile int cachedEvents;
-    private static volatile boolean cachedFlag;
+    
+
 
     private BmsShowcase() {}
 
@@ -87,6 +89,12 @@ public final class BmsShowcase {
     private static void step(String name, int timeout, Step s) { STEPS.add(new Timed(name, s, timeout, new int[]{0})); }
     private static void act(String name, Runnable r) { step(name, 1, () -> { r.run(); return true; }); }
     private static void pause(int n) { int[] c = {0}; step("wait " + n, n + 5, () -> ++c[0] >= n); }
+    /** Poll a condition on the server thread; the answer of the previous poll is what this tick sees (never a stale answer from another step). */
+    private static void serverUntil(String name, int timeout, BooleanSupplier cond) {
+        java.util.concurrent.atomic.AtomicBoolean flag = new java.util.concurrent.atomic.AtomicBoolean();
+        step(name, timeout, () -> { onServer(() -> { try { flag.set(cond.getAsBoolean()); } catch (RuntimeException e) { flag.set(false); } }); return flag.get(); });
+    }
+
     private static void until(String name, int timeout, BooleanSupplier c) { step(name, timeout, c::getAsBoolean); }
 
     private static void check(String what, BooleanSupplier ok) {
@@ -149,7 +157,7 @@ public final class BmsShowcase {
         for (int dx : new int[]{0, 3}) level.setBlockAndUpdate(new BlockPos(x + dx, -60, Z), Blocks.GATE_DOOR.get().defaultBlockState().setValue(BlockGateDoor.FACING, Direction.EAST));
         level.setBlockAndUpdate(new BlockPos(x, -60, Z + 1), Blocks.GATE_READER.get().defaultBlockState()
                 .setValue(BlockGateReader.FACING, Direction.EAST).setValue(BlockGateReader.DOORS_LEFT, true).setValue(BlockGateReader.WIDTH, 1));
-        ((BlockEntityGateReader) level.getBlockEntity(new BlockPos(x, -60, Z + 1))).bind(checkpoint);
+        // not hand-bound: the territory and the admin's gate setting decide the checkpoint (see configureGates)
     }
 
     private static BlockEntityGateReader reader(int x) { return (BlockEntityGateReader) server().overworld().getBlockEntity(new BlockPos(x, -60, Z + 1)); }
@@ -197,13 +205,15 @@ public final class BmsShowcase {
             at(who.get(), x - 2.5);
             reader(x).tap(who.get());
         }));
-        until(label + ": entry opens", 400, () -> { onServer(() -> cachedFlag = reader(x).phase().name().equals("ADMITTING")); return cachedFlag; });
+        serverUntil(label + ": entry opens", 400, () -> reader(x).phase().name().equals("ADMITTING") && server().overworld().getBlockState(new BlockPos(x, -60, Z)).getValue(BlockGateDoor.PHASE) == io.github.alexpitcher.borderlink.block.DoorPhase.OPEN);
         act(label + ": log", () -> onServer(() -> Init.LOGGER.info("[BmsShowcase] {} after tap: {}", label, state(x))));
         act(label + ": walk into the chamber", () -> onServer(() -> at(who.get(), x + 1.5)));
-        until(label + ": exit opens", 400, () -> { onServer(() -> cachedFlag = reader(x).phase().name().equals("EXIT_OPEN")); return cachedFlag; });
+        pause(15);
+        act(label + ": log zone", () -> onServer(() -> { var l = reader(x).lane(); var p = who.get(); Init.LOGGER.info("[BmsShowcase] {} zone={} pos={} chamber={} state={}", label, l.layout().zoneOf(p.getX(), p.getY(), p.getZ()), p.position(), l.layout().chamber(), state(x)); }));
+        serverUntil(label + ": exit opens", 600, () -> reader(x).phase().name().equals("EXIT_OPEN"));
         act(label + ": log2", () -> onServer(() -> Init.LOGGER.info("[BmsShowcase] {} exit state: {}", label, state(x))));
         act(label + ": walk out", () -> onServer(() -> at(who.get(), x + 5.5)));
-        until(label + ": cleared event recorded", 400, () -> { onServer(() -> cachedFlag = count(expect, clearance) > before[0]); return cachedFlag; });
+        serverUntil(label + ": cleared event recorded", 400, () -> count(expect, clearance) > before[0]);
         act(label + ": leave", () -> onServer(() -> at(who.get(), x + 9.5)));
         pause(40);
     }
@@ -214,8 +224,16 @@ public final class BmsShowcase {
             var d = data();
             var example = ExampleData.load().definitions();
             var cps = new HashMap<>(example.checkpoints());
-            cps.put(EXIT, new Checkpoint(EXIT, "Aurelia - Departures", "borderlink_example:aurelia", "borderlink_example:borealis", "borderlink_example:aurelia", Set.of(), false));
             d.setDefinitions(new Definitions(example.countries(), cps));
+            // Territory the way an administrator draws it: Borealis | Aurelia. Both gates stand in Aurelia and are then configured the way the admin does.
+            var map = d.territory().map();
+            var dim = "minecraft:overworld";
+            var out = map.applyBatch(List.of(
+                    new io.github.alexpitcher.borderlink.core.territory.Edit.Add("borderlink_example:borealis", dim, new io.github.alexpitcher.borderlink.core.territory.Rect(-200, -100, 98, 100)),
+                    new io.github.alexpitcher.borderlink.core.territory.Edit.Add("borderlink_example:aurelia", dim, new io.github.alexpitcher.borderlink.core.territory.Rect(99, -100, 400, 100))),
+                    map.revision(), id -> d.definitions().country(id).isPresent());
+            Init.LOGGER.info("[BmsShowcase] territory: {} {}", out.ok(), out.detail());
+            d.setDirty();
             server().overworld().setBlockAndUpdate(TERMINAL, Blocks.BORDER_MANAGEMENT.get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.SOUTH));
             lane(ENTRY_X, ARRIVALS);
             lane(EXIT_X, EXIT);
@@ -223,7 +241,16 @@ public final class BmsShowcase {
             p.getAbilities().flying = true; p.getAbilities().mayfly = true; p.onUpdateAbilities();
             p.connection.teleport(100.5, -59, -3.5, 0f, 10f);
         }));
-        pause(60);
+        pause(40);
+        act("configure the gates as the Aurelian administrator would", () -> onServer(() -> {
+            var actor = io.github.alexpitcher.borderlink.admin.Authorization.actor(player());
+            long now = System.currentTimeMillis();
+            var a = io.github.alexpitcher.borderlink.admin.TerritoryService.configureGate(data(), actor, reader(ENTRY_X).equipmentId(), io.github.alexpitcher.borderlink.core.territory.Direction.ARRIVAL, "borderlink_example:borealis", "", io.github.alexpitcher.borderlink.core.territory.LaneMode.ALL, now);
+            var b = io.github.alexpitcher.borderlink.admin.TerritoryService.configureGate(data(), actor, reader(EXIT_X).equipmentId(), io.github.alexpitcher.borderlink.core.territory.Direction.DEPARTURE, "borderlink_example:borealis", "", io.github.alexpitcher.borderlink.core.territory.LaneMode.ALL, now);
+            Init.LOGGER.info("[BmsShowcase] configureGate arrival ok={} departure ok={}", a.ok(), b.ok());
+        }));
+        serverUntil("both readers adopted their checkpoint from the territory", 400, () -> !reader(ENTRY_X).checkpointId().isEmpty() && !reader(EXIT_X).checkpointId().isEmpty());
+        act("log bindings", () -> onServer(() -> Init.LOGGER.info("[BmsShowcase] bindings: {} | {}", reader(ENTRY_X).checkpointId(), reader(EXIT_X).checkpointId())));
         act("the real player gets a Borealis passport", () -> onServer(() -> { player().getInventory().clearContent(); give(player(), "borealis"); }));
         pause(10);
         cross("player enters Aurelia", BmsShowcase::player, ENTRY_X, Outcome.CLEARED, Clearance.ENTRY);
@@ -238,20 +265,20 @@ public final class BmsShowcase {
             at(MOCKS.get(2), ENTRY_X - 2.5);
             reader(ENTRY_X).tap(MOCKS.get(2));
         }));
-        until("the refusal is recorded", 200, () -> { onServer(() -> cachedFlag = count(Outcome.REFUSED, Clearance.ENTRY) >= 1); return cachedFlag; });
+        serverUntil("the refusal is recorded", 200, () -> count(Outcome.REFUSED, Clearance.ENTRY) >= 1);
         act("a traveller without any passport taps too", () -> onServer(() -> {
             var nobody = mock("Sam_Okafor");
             at(nobody, ENTRY_X - 2.5);
             reader(ENTRY_X).tap(nobody);
         }));
-        until("the second refusal is recorded", 200, () -> { onServer(() -> cachedFlag = count(Outcome.REFUSED, Clearance.ENTRY) >= 2); return cachedFlag; });
+        serverUntil("the second refusal is recorded", 200, () -> count(Outcome.REFUSED, Clearance.ENTRY) >= 2);
         act("someone is admitted but never steps in (abandoned)", () -> onServer(() -> {
             var late = mock("Lena_Fischer");
             give(late, "borealis");
             at(late, ENTRY_X - 2.5);
             reader(ENTRY_X).tap(late);
         }));
-        until("the abandoned attempt is recorded", 900, () -> { onServer(() -> cachedFlag = count(Outcome.ABANDONED, Clearance.ENTRY) >= 1); return cachedFlag; });
+        serverUntil("the abandoned attempt is recorded", 900, () -> count(Outcome.ABANDONED, Clearance.ENTRY) >= 1);
         check("ledger holds 2 entries, 2 departures, 2 refusals, 1 abandoned (all from real gate transactions)", () -> {
             var l = data().ledger().all();
             Init.LOGGER.info("[BmsShowcase] ledger: {}", l.stream().map(e -> e.playerName() + ":" + e.clearance() + ":" + e.outcome() + ":" + e.reason()).toList());
@@ -260,7 +287,7 @@ public final class BmsShowcase {
         });
 
         // ---- use the terminal exactly like a player: right-click opens the session
-        act("use the terminal block", () -> onServer(() -> BmsSessions.open(player(), TERMINAL)));
+        act("walk back to the terminal and use it", () -> onServer(() -> { player().connection.teleport(100.5, -59, -3.5, 0f, 10f); BmsSessions.open(player(), TERMINAL); }));
         until("the BMS opens", 200, () -> bms() != null && mc().screen == bms());
         pause(40);
         shot("01_overview");
@@ -296,14 +323,19 @@ public final class BmsShowcase {
         pause(40);
         shot("13_checkpoint_closed");
         check("the server now holds a CLOSED override for a real gate", () -> data().bms().overrides().values().stream().anyMatch(o -> o.state() == BmsState.Ops.CLOSED));
-        act("a traveller tries the closed gate", () -> onServer(() -> {
+        act("a traveller with a valid passport taps the gate that was closed", () -> onServer(() -> {
+            var closed = data().bms().overrides().keySet().stream().findFirst().orElse(null);
+            closedLane = closed != null && closed.equals(reader(ENTRY_X).equipmentId()) ? ENTRY_X : EXIT_X;
+            Init.LOGGER.info("[BmsShowcase] closed equipment {} is the lane at x={}", closed, closedLane);
             var t = mock("Closed_Gate_Tester");
             give(t, "borealis");
-            at(t, ENTRY_X - 2.5);
-            reader(ENTRY_X).tap(t);
+            at(t, closedLane - 2.5);
+            reader(closedLane).tap(t);
         }));
         pause(80);
-        check("the closed gate did not admit anyone", () -> { reader(ENTRY_X); return !reader(ENTRY_X).phase().name().equals("ADMITTING"); });
+        act("record gate state", () -> onServer(() -> cachedState = state(closedLane)));
+        pause(5);
+        check("the closed gate did not admit anyone and shows 'closed by administrator'", () -> { Init.LOGGER.info("[BmsShowcase] closed gate state: {}", cachedState); return cachedState.contains("closed_by_admin") && !cachedState.contains("ADMITTING"); });
         act("reopen the gate", () -> press("borderlink.bms.gate.reopen"));
         pause(60);
         check("the override is gone after reopening", () -> data().bms().overrides().values().stream().noneMatch(o -> o.state() != BmsState.Ops.NORMAL));

@@ -59,14 +59,14 @@ final class RegisterPane extends Pane {
         table.emptyKey = kind == Kind.VISITORS ? "borderlink.bms.empty.visitors" : "borderlink.bms.empty";
         table.leadWidth = 11;
         table.lead = (g, e, x, y, size) -> Skins.face(g, e.playerId(), e.playerName(), x, y - 1, size);
-        table.cols.add(new Table.Col<>("borderlink.bms.col.player", 1.5f, e -> Component.literal(Fmt.orDash(e.playerName())), e -> Palette.TEXT));
-        table.cols.add(new Table.Col<>("borderlink.bms.col.time", 1.55f, e -> Component.literal(Fmt.shortTime(e.epochMillisUtc())), e -> Palette.TEXT_DIM));
+        table.cols.add(new Table.Col<>("borderlink.bms.col.player", 1.7f, e -> Component.literal(Fmt.orDash(e.playerName())), e -> Palette.TEXT));
+        table.cols.add(new Table.Col<>("borderlink.bms.col.time", 1.95f, e -> Component.literal(Fmt.compactTime(e.epochMillisUtc())), e -> Palette.TEXT_DIM));
         if (kind == Kind.VISITORS) {
             table.cols.add(new Table.Col<>("borderlink.bms.col.status", 2.4f, RegisterPane::visitorStatus, e -> Fmt.colour(e.outcome())));
         } else {
-            table.cols.add(new Table.Col<>("borderlink.bms.col.outcome", 1.1f, e -> Fmt.outcome(e.outcome()), e -> Fmt.colour(e.outcome())));
-            table.cols.add(new Table.Col<>("borderlink.bms.col.checkpoint", 1.6f, e -> Component.literal(Fmt.orDash(e.checkpointName())), e -> Palette.TEXT));
-            if (kind == Kind.REFUSALS || kind == Kind.INTERRUPTED) table.cols.add(new Table.Col<>("borderlink.bms.col.reason", 1.8f, Fmt::reason, e -> Palette.TEXT_DIM));
+            table.cols.add(new Table.Col<>("borderlink.bms.col.outcome", 1.5f, e -> Fmt.outcome(e.outcome()), e -> Fmt.colour(e.outcome())));
+            table.cols.add(new Table.Col<>("borderlink.bms.col.checkpoint", 1.8f, e -> Component.literal(Fmt.orDash(e.checkpointName())), e -> Palette.TEXT));
+            if (kind == Kind.REFUSALS || kind == Kind.INTERRUPTED) table.cols.add(new Table.Col<>("borderlink.bms.col.reason", 2.2f, Fmt::reason, e -> Palette.TEXT_DIM));
             else table.cols.add(new Table.Col<>("borderlink.bms.col.passport", 1.2f, e -> Component.literal(Fmt.orDash(e.passportSerial())), e -> Palette.TEXT_DIM));
         }
     }
@@ -82,7 +82,7 @@ final class RegisterPane extends Pane {
     @Override
     void init(int x, int y, int w, int h) {
         super.init(x, y, w, h);
-        detailW = w >= 430 ? Math.min(210, w * 36 / 100) : 0;
+        detailW = w >= 430 ? Math.min(190, w * 30 / 100) : 0;
         int tw = w - detailW - (detailW > 0 ? 6 : 0);
         int fy = y;
         int fw = Math.max(56, (tw - 3 * 4) / 4);
