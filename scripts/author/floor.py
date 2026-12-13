@@ -48,7 +48,7 @@ def _tile(kind, n=160):
         rect(0.8, 0.8, 15.2, 15.2, BLUE)
         d.rectangle([0.8 * u, 0.8 * u, 15.2 * u - 1, 15.2 * u - 1], outline=WHITE, width=int(0.5 * u))
         from .icons import glyph
-        g = glyph("accessible", int(11.4 * u * 1.0))
+        g = glyph("pinhead:international_wheelchair_symbol", int(11.4 * u * 1.0))
         img.alpha_composite(g, (int(2.3 * u), int(2.3 * u)))
     elif kind == "end_bar":
         rect(1, 1.5, 15, 3.1, WHITE)
