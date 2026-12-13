@@ -22,5 +22,8 @@ public final class BlockEntityTypes {
     public static final RegistryObject<BlockEntityType<io.github.alexpitcher.borderlink.block.BlockEntityCheckpointDisplay>> CHECKPOINT_DISPLAY = REGISTER.register("checkpoint_display",
             () -> BlockEntityType.Builder.of(io.github.alexpitcher.borderlink.block.BlockEntityCheckpointDisplay::new, Blocks.CHECKPOINT_DISPLAY.get()).build(null));
 
+    public static final RegistryObject<BlockEntityType<io.github.alexpitcher.borderlink.block.BlockEntityDecorFlag>> DECOR_FLAG = REGISTER.register("decor_flag",
+            () -> BlockEntityType.Builder.of(io.github.alexpitcher.borderlink.block.BlockEntityDecorFlag::new, Blocks.FLAG_POLE.get(), Blocks.FLAG_WALL.get()).build(null));
+
     private BlockEntityTypes() {}
 }

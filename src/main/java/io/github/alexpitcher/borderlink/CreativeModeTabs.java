@@ -19,6 +19,8 @@ public final class CreativeModeTabs {
                 out.accept(Items.GATE_DOOR_WIDE.get());
                 out.accept(Items.GATE_READER.get());
                 out.accept(Items.CHECKPOINT_DISPLAY.get());
+                out.accept(Items.FLAG_POLE.get());
+                out.accept(Items.FLAG_WALL.get());
                 out.accept(Items.PASSPORT_KIOSK.get());
                 out.accept(Items.COUNTRY_ADMIN.get());
                 out.accept(Items.BORDER_MANAGEMENT.get());

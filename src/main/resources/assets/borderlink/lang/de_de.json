@@ -513,5 +513,7 @@
   "subtitles.borderlink.refused": "Schleuse verweigert",
   "subtitles.borderlink.door_motor": "Schleusentür bewegt sich",
   "subtitles.borderlink.welcome": "Willkommensglocke",
-  "borderlink.welcome": "Willkommen in %s"
+  "borderlink.welcome": "Willkommen in %s",
+  "block.borderlink.flag_pole": "Fahnenmast (dekorative Nationalflagge)",
+  "block.borderlink.flag_wall": "Wandfahnenhalter (dekorative Nationalflagge)"
 }

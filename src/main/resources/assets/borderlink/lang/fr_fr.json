@@ -513,5 +513,7 @@
   "subtitles.borderlink.refused": "Le portique refuse",
   "subtitles.borderlink.door_motor": "La porte du portique bouge",
   "subtitles.borderlink.welcome": "Carillon d’accueil",
-  "borderlink.welcome": "Bienvenue en %s"
+  "borderlink.welcome": "Bienvenue en %s",
+  "block.borderlink.flag_pole": "Mât de drapeau (drapeau national décoratif)",
+  "block.borderlink.flag_wall": "Support mural de drapeau (drapeau national décoratif)"
 }

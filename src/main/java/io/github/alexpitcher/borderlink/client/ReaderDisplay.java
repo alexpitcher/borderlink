@@ -10,9 +10,9 @@ public final class ReaderDisplay {
 
     private ReaderDisplay() {}
 
-    /** Icon cells in {@code textures/screen/icons.png} (4 columns), in the order the authoring script draws them. */
+    /** Icon cells in {@code textures/screen/icons.png} (4x4 cells of the CC0 station pictogram pack, see assets-src/symbols; the names keep their old meaning: CONTACTLESS = scan prompt, CAMERA = identity check, PERSON = lane occupied, EXCLAIM = emergency exit). */
     public static final int CONTACTLESS = 0, ARROW_UP = 1, CHECK = 2, CROSS = 3, WARNING = 4, HOURGLASS = 5, CAMERA = 6,
-            PERSON = 7, ARROW_BACK = 8, BAN = 9, EXCLAIM = 10, PASSPORT = 11;
+            PERSON = 7, ARROW_BACK = 8, BAN = 9, EXCLAIM = 10, PASSPORT = 11, UNAVAILABLE = 12, ARROW_DOWN = 13, ACCESSIBLE = 14;
 
     public static final int CYAN = 0x4FC3DC, GREEN = 0x46EB78, RED = 0xFF5A52, AMBER = 0xFFBE32;
 

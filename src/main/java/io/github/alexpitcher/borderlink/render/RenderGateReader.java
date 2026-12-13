@@ -96,8 +96,8 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
         VertexConsumer ic = buffers.getBuffer(RenderType.text(ICONS));
         float iconSize = 25;
         int cell = view.icon();
-        float u0 = (cell % 4) / 4F, v0 = (cell / 4) / 3F;
-        quad(ic, m, 3, 14.5F, 3 + iconSize, 14.5F + iconSize, 0.5F, u0, v0, u0 + 0.25F, v0 + 1F / 3, accent | 0xFF000000, LightTexture.FULL_BRIGHT);
+        float u0 = (cell % 4) / 4F, v0 = (cell / 4) / 4F;
+        quad(ic, m, 3, 14.5F, 3 + iconSize, 14.5F + iconSize, 0.5F, u0, v0, u0 + 0.25F, v0 + 1F / 4, accent | 0xFF000000, LightTexture.FULL_BRIGHT);
 
         // header: checkpoint display name, or the generic header in the first language
         String header = be.displayTitle().isEmpty()

@@ -47,12 +47,9 @@ def _tile(kind, n=160):
     elif kind == "accessible_bay":
         rect(0.8, 0.8, 15.2, 15.2, BLUE)
         d.rectangle([0.8 * u, 0.8 * u, 15.2 * u - 1, 15.2 * u - 1], outline=WHITE, width=int(0.5 * u))
-        # a seated-figure pictogram: head, torso, seat, wheel and a forward leg (schematic, original)
-        d.ellipse([6.6 * u, 3.2 * u, 8.8 * u, 5.4 * u], fill=WHITE)
-        d.line([7.7 * u, 5.6 * u, 7.7 * u, 9.6 * u], fill=WHITE, width=int(1.1 * u))
-        d.line([7.7 * u, 9.6 * u, 10.8 * u, 9.6 * u], fill=WHITE, width=int(1.1 * u))
-        d.line([10.8 * u, 9.6 * u, 11.8 * u, 12.6 * u], fill=WHITE, width=int(1.1 * u))
-        d.arc([4.6 * u, 7.4 * u, 11.0 * u, 13.8 * u], 40, 330, fill=WHITE, width=int(0.9 * u))
+        from .icons import glyph
+        g = glyph("accessible", int(11.4 * u * 1.0))
+        img.alpha_composite(g, (int(2.3 * u), int(2.3 * u)))
     elif kind == "end_bar":
         rect(1, 1.5, 15, 3.1, WHITE)
         poly([(8, 5.2), (12, 10.5), (9.4, 10.5), (9.4, 14.8), (6.6, 14.8), (6.6, 10.5), (4, 10.5)], WHITE)

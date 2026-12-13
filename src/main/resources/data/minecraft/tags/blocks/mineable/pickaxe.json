@@ -12,6 +12,8 @@
     "borderlink:queue_post",
     "borderlink:glass_partition",
     "borderlink:decor_gate_reader",
-    "borderlink:checkpoint_display"
+    "borderlink:checkpoint_display",
+    "borderlink:flag_pole",
+    "borderlink:flag_wall"
   ]
 }

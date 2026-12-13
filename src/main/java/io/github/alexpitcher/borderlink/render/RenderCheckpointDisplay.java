@@ -42,12 +42,12 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
 
     public static Face face(OverheadState s) {
         return switch (s) {
-            case AVAILABLE -> new Face(ReaderDisplay.ARROW_UP, ReaderDisplay.GREEN, true);
+            case AVAILABLE -> new Face(ReaderDisplay.ARROW_DOWN, ReaderDisplay.GREEN, false);
             case IN_USE -> new Face(ReaderDisplay.PERSON, ReaderDisplay.AMBER, false);
             case CLOSED -> new Face(ReaderDisplay.CROSS, ReaderDisplay.RED, false);
             case EMERGENCY -> new Face(ReaderDisplay.EXCLAIM, ReaderDisplay.RED, false);
             case FAULT -> new Face(ReaderDisplay.BAN, ReaderDisplay.AMBER, false);
-            case UNLINKED, AMBIGUOUS -> new Face(ReaderDisplay.WARNING, 0x9AA5AB, false);
+            case UNLINKED, AMBIGUOUS -> new Face(ReaderDisplay.UNAVAILABLE, 0x9AA5AB, false);
         };
     }
 
@@ -84,12 +84,11 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
             drawText(pose, buffers, code, 3 + fw + 3, 1.6F, 0.75F, 0xFFC8D2D8);
         }
 
-        // symbol: the icon cell, flipped vertically for the "go ahead" arrow so it points down at the lane
+        // symbol: the icon cell
         VertexConsumer ic = buffers.getBuffer(RenderType.text(RenderGateReader.ICONS));
         float size = 40, ix = 4, iy = 18;
         int cell = face.icon();
-        float u0 = (cell % 4) / 4F, u1 = u0 + 0.25F, v0 = (cell / 4) / 3F, v1 = v0 + 1F / 3;
-        if (face.down()) { float t = v0; v0 = v1; v1 = t; }
+        float u0 = (cell % 4) / 4F, u1 = u0 + 0.25F, v0 = (cell / 4) / 4F, v1 = v0 + 1F / 4;
         quad(ic, m, ix, iy, ix + size, iy + size, 0.5F, u0, v0, u1, v1, 0xFF000000 | rgb, light0);
 
         // public word per language: the first language large, the others smaller

@@ -513,5 +513,7 @@
   "subtitles.borderlink.refused": "Gate refuses",
   "subtitles.borderlink.door_motor": "Gate door moves",
   "subtitles.borderlink.welcome": "Arrival welcome chimes",
-  "borderlink.welcome": "Welcome to %s"
+  "borderlink.welcome": "Welcome to %s",
+  "block.borderlink.flag_pole": "Flagstaff (decorative national flag)",
+  "block.borderlink.flag_wall": "Wall Flag Bracket (decorative national flag)"
 }
