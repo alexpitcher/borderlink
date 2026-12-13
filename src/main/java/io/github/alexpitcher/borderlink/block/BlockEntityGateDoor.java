@@ -41,6 +41,23 @@ public final class BlockEntityGateDoor extends BlockEntity {
         if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
 
+    /** True for a door on the lane's EXIT line, pushed by the controller; the booth draws its rear-facing no-entry sign there. Cosmetic, synced, never persisted. */
+    private boolean exit;
+
+    public boolean isExit() { return exit; }
+
+    public void setExit(boolean v) {
+        if (v == exit) return;
+        exit = v;
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    /** The no-entry sign stands above the cell. */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).expandTowards(0, 1, 0);
+    }
+
     public int accent() { return accent; }
 
     public java.util.UUID owner() { return owner; }
@@ -76,6 +93,7 @@ public final class BlockEntityGateDoor extends BlockEntity {
         var t = new net.minecraft.nbt.CompoundTag();
         t.putInt("accent", accent);
         t.putInt("led", led);
+        t.putBoolean("exit", exit);
         return t;
     }
 
@@ -94,6 +112,7 @@ public final class BlockEntityGateDoor extends BlockEntity {
     public void handleUpdateTag(net.minecraft.nbt.CompoundTag tag) {
         accent = tag.contains("accent") ? tag.getInt("accent") : -1;
         led = tag.getInt("led");
+        exit = tag.getBoolean("exit");
     }
 
     /**

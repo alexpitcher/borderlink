@@ -384,12 +384,23 @@ public final class EquipmentShowcase {
     /** BL_SCENES=prefix keeps only the warm-up and the scenes whose name starts with it (a quick evidence run). */
     private static void filterScenes() {
         String only = System.getenv("BL_SCENES");
-        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim") || only.equals("bank") || only.equals("chamber") || only.equals("doors")) return;   // those build their own scene lists
+        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim") || only.equals("bank") || only.equals("chamber") || only.equals("doors") || only.equals("exitsign")) return;   // those build their own scene lists
         SCENES.removeIf(sc -> !sc.name().startsWith("e00_") && !sc.name().startsWith(only) && !sc.name().startsWith("o1_reset"));
     }
 
     private static void scenes() {
         double wz = WIDE_Z - 0.5;
+        if ("exitsign".equals(System.getenv("BL_SCENES"))) {
+            // the passenger who walks the lane backwards: standing beyond the exit door looking back at it (lane 2, east travel, exit door cell x=13), and from the side
+            sc("x0_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(70, 16)), p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
+            sc("x1_setup", () -> setupBank(Minecraft.getInstance().getSingleplayerServer(), 0), p(19.0, -58.38, 49.5), p(14.0, -58.4, 49.5), 2500);
+            sc("x2_behind_exit_4m", () -> {}, p(18.5, -58.38, 49.5), p(14.0, -58.0, 49.5), 800);
+            sc("x3_behind_exit_2m", () -> {}, p(16.2, -58.38, 49.5), p(14.0, -58.0, 49.5), 800);
+            sc("x4_oblique", () -> {}, p(17.0, -57.6, 52.0), p(14.0, -58.3, 49.5), 800);
+            sc("x5_bank_from_behind", () -> {}, p(20.0, -57.2, 54.0), p(14.0, -58.4, 47.0), 800);
+            sc("x6_front_entry_side", () -> {}, p(6.0, -58.38, 49.5), p(10.5, -58.4, 49.5), 800);
+            return;
+        }
         if ("doors".equals(System.getenv("BL_SCENES"))) {
             // the real player walks lane 2 (Germany): approach, entry opens, chamber, entry closes, scan, exit opens. Camera = the player's own eyes, looking along the lane.
             double ey = -58.38;

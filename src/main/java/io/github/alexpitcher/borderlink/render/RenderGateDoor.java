@@ -110,6 +110,7 @@ public final class RenderGateDoor implements BlockEntityRenderer<BlockEntityGate
                     LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
         } else {
             ledStrips(pose, buffers, be.led(), phase);
+            if (be.isExit()) noEntrySign(pose, buffers);
         }
 
         if (be.accent() >= 0) accentStripes(pose, buffers, style, part, be.accent(), light);
@@ -136,6 +137,53 @@ public final class RenderGateDoor implements BlockEntityRenderer<BlockEntityGate
             }
         }
         pose.popPose();
+    }
+
+    /**
+     * The exit line's rear-facing sign, on two slim posts over the pier caps, high enough to clear a player's head (1.875 blocks): a red no-entry disc with a
+     * white bar on a dark plate, facing back towards anyone who walks the lane the wrong way. Models are authored with the traveller arriving from +z, so the
+     * far side of the exit (the side the sign faces) is -z. The entrance-facing overhead display is a separate block and keeps showing the lane's real state.
+     */
+    private static void noEntrySign(PoseStack pose, MultiBufferSource buffers) {
+        VertexConsumer vc = buffers.getBuffer(RenderType.text(RenderGateReader.PIXEL));
+        pose.pushPose();
+        pose.scale(1F / 16, 1F / 16, 1F / 16);
+        Matrix4f m = pose.last().pose();
+        int dark = 0xFF1B2024, steel = 0xFF8C959B, red = 0xFFE0242B, white = 0xFFF4F6F7, full = LightTexture.FULL_BRIGHT;
+        // posts (on the caps, 24..30 px), then the plate (30..37.5 px) 0.7 px thick at the far (-z) face
+        box(vc, m, 1.0F, 24F, 1.0F, 1.8F, 30F, 1.8F, steel, LightTexture.pack(15, 15));
+        box(vc, m, 14.2F, 24F, 1.0F, 15.0F, 30F, 1.8F, steel, LightTexture.pack(15, 15));
+        box(vc, m, 0.5F, 30F, 0.55F, 15.5F, 37.5F, 1.25F, dark, LightTexture.pack(15, 15));
+        float cx = 8F, cy = 33.75F, r = 3.1F, z = 0.53F;
+        int n = 20;
+        for (int i = 0; i < n; i++) {                       // the disc as a fan of thin triangles-as-quads (both windings)
+            double a0 = Math.PI * 2 * i / n, a1 = Math.PI * 2 * (i + 1) / n;
+            float x0 = cx + (float) Math.cos(a0) * r, y0 = cy + (float) Math.sin(a0) * r, x1 = cx + (float) Math.cos(a1) * r, y1 = cy + (float) Math.sin(a1) * r;
+            for (int side = 0; side < 2; side++) {
+                vc.vertex(m, cx, cy, z).color(red).uv(0, 0).uv2(full).endVertex();
+                vc.vertex(m, side == 0 ? x0 : x1, side == 0 ? y0 : y1, z).color(red).uv(0, 0).uv2(full).endVertex();
+                vc.vertex(m, side == 0 ? x1 : x0, side == 0 ? y1 : y0, z).color(red).uv(0, 0).uv2(full).endVertex();
+                vc.vertex(m, cx, cy, z).color(red).uv(0, 0).uv2(full).endVertex();
+            }
+        }
+        float zz = z - 0.02F;
+        for (int side = 0; side < 2; side++) {
+            float xa = side == 0 ? cx - 2.4F : cx + 2.4F, xb = side == 0 ? cx + 2.4F : cx - 2.4F;
+            vc.vertex(m, xa, cy - 0.7F, zz).color(white).uv(0, 0).uv2(full).endVertex();
+            vc.vertex(m, xa, cy + 0.7F, zz).color(white).uv(0, 0).uv2(full).endVertex();
+            vc.vertex(m, xb, cy + 0.7F, zz).color(white).uv(0, 0).uv2(full).endVertex();
+            vc.vertex(m, xb, cy - 0.7F, zz).color(white).uv(0, 0).uv2(full).endVertex();
+        }
+        pose.popPose();
+    }
+
+    /** A flat-coloured box (all six faces, both windings are unnecessary: faces are emitted outward). */
+    private static void box(VertexConsumer vc, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, int argb, int light) {
+        float[][] f = {
+                {x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0}, {x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1},
+                {x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0}, {x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1},
+                {x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0}, {x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1}};
+        for (float[] q : f) for (int k = 0; k < 4; k++) vc.vertex(m, q[k * 3], q[k * 3 + 1], q[k * 3 + 2]).color(argb).uv(0, 0).uv2(light).endVertex();
     }
 
     private static void strip(VertexConsumer vc, Matrix4f m, boolean mirror, float x0, float x1, float y0, float y1, float z, int rgb, int a) {
