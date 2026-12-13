@@ -45,9 +45,10 @@ def model():
     m = Model("overhead", s)
     m.options["note"] = "Overhead checkpoint display; the display content is drawn by RenderCheckpointDisplay onto head/glass."
     # hanger rods and ceiling plate (hang under a ceiling block)
-    m.box("hang/plate", (2.4, 15.2, 5.4), (13.6, 16, 10.0), "steel")
-    m.box("hang/rod_l", (3.4, 13.0, 6.8), (4.8, 15.2, 8.8), "graphite")
-    m.box("hang/rod_r", (11.2, 13.0, 6.8), (12.6, 15.2, 8.8), "graphite")
+    m.box("hang/canopy", (0.0, 15.0, 3.6), (16.0, 16, 11.4), "graphite")   # full-width ceiling rail: reads as fixed to the soffit
+    m.box("hang/plate", (1.6, 14.4, 5.0), (14.4, 15.0, 10.4), "steel")
+    m.box("hang/rod_l", (3.6, 13.0, 6.9), (4.6, 14.4, 7.9), "steel")
+    m.box("hang/rod_r", (11.4, 13.0, 6.9), (12.4, 14.4, 7.9), "steel")
     # housing (screen on the SOUTH face, like the reader: the display faces the lane's approach, opposite to the direction of travel)
     m.box("head/shell", (0.5, 1.0, 4.8), (15.5, 13.0, 10.0), "graphite", {"up": "vent"})
     m.box("head/rear_panel", (1.5, 2.0, 4.65), (14.5, 12.0, 4.8), "steel")

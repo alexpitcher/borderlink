@@ -63,17 +63,19 @@ def model():
     m.options["note"] = "Queue stanchion and glass partition: centre post + one arm per connected side (arms authored for the NORTH side)."
 
     # ---------------------------------------------------------------- belt stanchion
-    m.box("post_core/foot", (4.5, 0, 4.5), (11.5, 1.2, 11.5), "graphite")
-    m.box("post_core/foot_ring", (5.2, 1.2, 5.2), (10.8, 1.9, 10.8), "steel")
-    m.box("post_core/rubber_pad", (4.8, 0, 4.8), (11.2, 0.3, 11.2), "rubber")
-    m.box("post_core/pole", (7, 1.9, 7), (9, 20.2, 9), "steel")
-    m.box("post_core/cassette", (6.2, 15.4, 6.2), (9.8, 19.6, 9.8), "graphite")
-    m.box("post_core/cassette_slot", (6.35, 16.6, 5.95), (9.65, 18.4, 6.2), "graphite", {"north": "label", "south": None, "east": None, "west": None, "up": None, "down": None})
-    m.box("post_core/collar", (6.4, 13.2, 6.4), (9.6, 14.2, 9.6), "steel")
-    m.box("post_core/cap", (6.4, 20.2, 6.4), (9.6, 21.6, 9.6), "graphite", {"up": "cap_top"})
-    m.box("post_arm/belt", (7.55, 15.2, 0), (8.45, 18.8, 6.2), "belt", {"east": "belt", "west": "belt", "up": "belt", "down": "belt", "north": None, "south": None}, fit=("east", "west", "up", "down"))
-    m.box("post_arm/clip", (7.0, 14.8, 0), (9.0, 19.2, 1.2), "graphite")
-    m.box("post_arm/clip_pin", (7.7, 16.4, 1.2), (8.3, 17.6, 1.6), "steel")
+    # retractable-belt stanchion: low flared disc foot, slim pole, small cassette head, thin belt with a clip
+    m.box("post_core/foot", (3.6, 0, 3.6), (12.4, 0.8, 12.4), "graphite")
+    m.box("post_core/rubber_pad", (3.9, 0, 3.9), (12.1, 0.2, 12.1), "rubber")
+    m.box("post_core/foot_ring", (5.4, 0.8, 5.4), (10.6, 1.4, 10.6), "steel")
+    m.box("post_core/foot_neck", (6.4, 1.4, 6.4), (9.6, 2.2, 9.6), "steel")
+    m.box("post_core/pole", (7.35, 2.2, 7.35), (8.65, 19.0, 8.65), "steel")
+    m.box("post_core/collar", (6.9, 12.0, 6.9), (9.1, 12.8, 9.1), "graphite")
+    m.box("post_core/cassette", (6.5, 17.0, 6.5), (9.5, 20.0, 9.5), "graphite")
+    m.box("post_core/cassette_slot", (6.9, 18.1, 6.3), (9.1, 18.9, 6.5), "rubber", {"north": "rubber", "south": None, "east": None, "west": None, "up": None, "down": None})
+    m.box("post_core/cap", (6.9, 20.0, 6.9), (9.1, 20.8, 9.1), "steel", {"up": "cap_top"})
+    m.box("post_arm/belt", (7.75, 17.5, 0), (8.25, 19.4, 6.5), "belt", {"east": "belt", "west": "belt", "up": "belt", "down": "belt", "north": None, "south": None}, fit=("east", "west", "up", "down"))
+    m.box("post_arm/clip", (7.3, 17.2, 0), (8.7, 19.7, 0.9), "steel")
+    m.box("post_arm/clip_pin", (7.8, 18.1, 0.9), (8.2, 18.9, 1.2), "graphite")
 
     # ---------------------------------------------------------------- glass partition
     m.box("partition_core/foot", (5.8, 0, 5.8), (10.2, 1.0, 10.2), "graphite")
