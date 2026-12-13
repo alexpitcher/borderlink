@@ -286,13 +286,6 @@
       "note": "Building Wands"
     },
     {
-      "slug": "terralith",
-      "version": "2.5.4",
-      "kind": "mod",
-      "plan": "candidate",
-      "note": "Terralith terrain (MTR European Project; affects new world generation only)"
-    },
-    {
       "slug": "xaeros-minimap",
       "version": "forge-1.20.1-26.6.0",
       "kind": "mod",
@@ -504,6 +497,7 @@
     "Simple Voice Chat, Sound Physics Remastered": "multiplayer/audio extras; no value in local single-player (Simple Voice Chat is all-rights-reserved)",
     "Create Pattern Schematics' and the rest of the 426 packs in All The Trains MTR 5.1.0": "that modpack is 9.3 GB of resource packs; only items the plan names or lists as research targets were taken",
     "Fabric-only content (All The Trains' Fabric mods, Iris, Lithium, etc.)": "not applicable to Forge 1.20.1",
-    "Prebeta Trafficraft 1.1.0 (was labelled 'CityCraft' in this manifest)": "It is a one-mob MCreator mod (a 'Fat Train' spawning in every biome at weight 1000), not CityCraft and not a road mod; the owner's list was a mod inventory, not a request to keep a high-weight mob spawn. Re-add by version if wanted."
+    "Prebeta Trafficraft 1.1.0 (was labelled 'CityCraft' in this manifest)": "It is a one-mob MCreator mod (a 'Fat Train' spawning in every biome at weight 1000), not CityCraft and not a road mod; the owner's list was a mod inventory, not a request to keep a high-weight mob spawn. Re-add by version if wanted.",
+    "Terralith 2.5.4": "Optional terrain generation only; playtest A/B reproduced broken Superflat with Terralith enabled. Use only in a new compatible world; do not remove from existing Terralith worlds without backup and migration assessment."
   }
 }
