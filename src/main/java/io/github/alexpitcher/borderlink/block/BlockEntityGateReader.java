@@ -176,8 +176,11 @@ public final class BlockEntityGateReader extends BlockEntity {
                 if (other != this && !other.isRemoved() && label.equals(other.laneLabel) && checkpointId.equals(other.checkpointId)) { label = ""; break; }
             }
         }
-        return io.github.alexpitcher.borderlink.core.gate.OverheadInfo.of(defs.checkpoint(checkpointId).orElse(null),
-                id -> defs.country(id).map(Look::of).orElse(null), label);
+        var cp = defs.checkpoint(checkpointId).orElse(null);
+        boolean documentRequired = cp != null && defs.country(cp.authorityCountryId())
+                .map(country -> BorderLinkData.get(sl.getServer()).immigration().effective(country).documentRequired()).orElse(false);
+        return io.github.alexpitcher.borderlink.core.gate.OverheadInfo.of(cp,
+                id -> defs.country(id).map(Look::of).orElse(null), label, documentRequired);
     }
 
     /** What the public overhead indicator shows for this lane right now, from the controller's real, synchronised phase and status. */
