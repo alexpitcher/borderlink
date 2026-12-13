@@ -1,0 +1,1 @@
+Real dev client (software GL, frame rate far below 20 fps so frames are not evenly spaced in ticks). Frames a1-a9 after a real tap with a real passport in hand: the passport is lowered onto the scan pad, rests, is lifted. Not tested: multiplayer visibility, dedicated server, sound (headless).
