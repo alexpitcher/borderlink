@@ -495,6 +495,9 @@ public final class BlockEntityGateReader extends BlockEntity {
         return "its doors are in use by another lane";
     }
 
+    /** Evaluate the lane now (identity, ownership, layout) instead of at the next tick: used right after a prefab was built. */
+    void settleNow() { refreshLane(); }
+
     private void refreshLane() {
         if (!(level instanceof ServerLevel sl)) return;
         registerIdentity(sl);
