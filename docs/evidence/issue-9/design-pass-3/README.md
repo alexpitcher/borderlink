@@ -14,4 +14,4 @@ Real client (`./gradlew runClient -Pequipment`, Xvfb + Mesa software GL, 1280×7
 
 ## Not verified here
 - Audio, dedicated server, two clients, MTR/Create coexistence beyond earlier notes. No manufacturer photographs were viewable from this environment (see the reference note); the layout follows the owner-supplied descriptions of easygate/SITA/IDEMIA (visual instruction, obvious document placement).
-- CJK glyphs in the custom-name scene fall back to unifont only where the vanilla font has them; the screenshot shows Cyrillic rendering and the ellipsis cut (the CJK part is beyond the cut).
+- `after_s2_FORCED_kiosk_cjk_name_zoom` (forced look, name "日本国 Ελλάδα", languages ja/en with no bundled ja file → English text) shows CJK and Greek rendering through the vanilla fallback; the earlier custom-name scene shows Cyrillic and the ellipsis cut.

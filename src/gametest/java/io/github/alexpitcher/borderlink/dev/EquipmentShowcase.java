@@ -262,6 +262,11 @@ public final class EquipmentShowcase {
                 COUNTRIES.get("france").flag()));
     }
 
+    /** FORCED presentation: a short CJK name plus a Greek one (vanilla fallback glyphs), languages with no bundled file. */
+    private static Runnable kioskCjk() {
+        return () -> kioskShow(new Look("日本国 Ελλάδα", "JP", 0xBC002D, java.util.List.of("ja", "en"), COUNTRIES.get("france").flag()));
+    }
+
     private static Runnable kioskUnassigned() { return () -> kioskShow(null); }
 
     private static void kioskShow(Look look) {
@@ -339,6 +344,7 @@ public final class EquipmentShowcase {
         scc("s2_FORCED_kiosk_custom_a", kioskCustom(), kEye, kTo, 1500);
         sc("s2_FORCED_kiosk_custom_b", () -> {}, kEye, kTo, 3700);
         sc("s2_FORCED_kiosk_custom_c", () -> {}, kEye, kTo, 3700);
+        scc("s2_FORCED_kiosk_cjk_name", kioskCjk(), kEye, kTo, 1500);
         scc("s3_FORCED_kiosk_unassigned", kioskUnassigned(), kEye, kTo, 1500);
         scc("s4_FORCED_kiosk_germany", kioskLook("germany"), kEye, kTo, 1500);
         double[] rEye = p(8.6, -58.3, 31.5), rTo = p(10.5, -58.6, 31.5);

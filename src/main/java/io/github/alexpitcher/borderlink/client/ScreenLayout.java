@@ -38,7 +38,9 @@ public final class ScreenLayout {
         float s = Math.min(minScale, maxH / lineHeight);
         int rows = Math.max(1, Math.min(maxLines, (int) Math.floor(maxH / (lineHeight * s) + 1e-4F)));
         List<String> all = wrapBreaking(m, t, maxW / s);
-        if (all.size() <= rows) return new Fit(all, s, false);
+        boolean lost = all.stream().mapToInt(l -> l.replace(" ", "").codePointCount(0, l.replace(" ", "").length())).sum()
+                != t.replace(" ", "").codePointCount(0, t.replace(" ", "").length());
+        if (all.size() <= rows) return new Fit(all, s, lost);
         List<String> out = new ArrayList<>(all.subList(0, rows));
         out.set(rows - 1, ellipsise(m, out.get(rows - 1) + " " + String.join(" ", all.subList(rows, all.size())), maxW / s));
         return new Fit(out, s, true);
@@ -59,18 +61,23 @@ public final class ScreenLayout {
         return lines;
     }
 
-    /** Word wrap that breaks a too-long word by characters instead of failing. */
+    /** Word wrap that breaks a too-long word by code points (never inside a surrogate pair); a glyph wider than the whole line is dropped. */
     static List<String> wrapBreaking(Measure m, String text, float width) {
         List<String> lines = new ArrayList<>();
         StringBuilder cur = new StringBuilder();
         for (String w : text.split("\\s+")) {
             if (w.isEmpty()) continue;
-            while (m.width(w) > width) {                       // break the word at the longest prefix that fits (at least one char)
-                int n = 1;
-                while (n < w.length() && m.width(w.substring(0, n + 1)) <= width) n++;
+            while (m.width(w) > width) {
+                int n = 0, end = 0;                                    // longest code-point prefix that fits
+                while (end < w.length()) {
+                    int next = w.offsetByCodePoints(end, 1);
+                    if (m.width(w.substring(0, next)) > width) break;
+                    end = next; n++;
+                }
                 if (cur.length() > 0) { lines.add(cur.toString()); cur = new StringBuilder(); }
-                lines.add(w.substring(0, n));
-                w = w.substring(n);
+                if (n == 0) { w = w.substring(w.offsetByCodePoints(0, 1)); continue; } // one glyph alone is wider than the box: drop it
+                lines.add(w.substring(0, end));
+                w = w.substring(end);
             }
             if (w.isEmpty()) continue;
             String cand = cur.length() == 0 ? w : cur + " " + w;
@@ -81,12 +88,12 @@ public final class ScreenLayout {
         return lines;
     }
 
-    /** {@code text} cut so that it plus an ellipsis fits in {@code width}. */
+    /** {@code text} cut (on a code-point boundary) so that it plus an ellipsis fits in {@code width}; empty if even the ellipsis does not fit. */
     static String ellipsise(Measure m, String text, float width) {
         if (m.width(text) <= width) return text;
         if (m.width(ELLIPSIS) > width) return "";
         int n = text.length();
-        while (n > 0 && m.width(text.substring(0, n).stripTrailing() + ELLIPSIS) > width) n--;
+        while (n > 0 && m.width(text.substring(0, n).stripTrailing() + ELLIPSIS) > width) n = text.offsetByCodePoints(n, -1);
         return text.substring(0, n).stripTrailing() + ELLIPSIS;
     }
 

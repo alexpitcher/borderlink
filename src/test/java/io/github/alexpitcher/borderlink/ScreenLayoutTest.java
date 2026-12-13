@@ -70,6 +70,34 @@ class ScreenLayoutTest {
     }
 
     @Test
+    void breaksAndCutsOnCodePointsNeverInsideASurrogatePair() {
+        String astral = "\uD83D\uDE00".repeat(20) + " \uD840\uDC0B\uD840\uDC0B\uD840\uDC0B"; // emoji and CJK ext-B (two UTF-16 units each)
+        for (float w : new float[] {3, 6, 11, 13, 25, 40}) {
+            ScreenLayout.Fit f = ScreenLayout.fit(FIXED, astral, w, 20, 9, 1.0F, 0.6F, 2);
+            assertInside(f, FIXED, w, 20, 9, 2, "astral w=" + w);
+            for (String l : f.lines()) for (int i = 0; i < l.length(); i++) {
+                assertFalse(Character.isLowSurrogate(l.charAt(i)) && (i == 0 || !Character.isHighSurrogate(l.charAt(i - 1))), "split pair in '" + l + "'");
+                assertFalse(Character.isHighSurrogate(l.charAt(i)) && (i + 1 == l.length() || !Character.isLowSurrogate(l.charAt(i + 1))), "split pair in '" + l + "'");
+            }
+        }
+        // a single glyph wider than the whole box is dropped rather than drawn outside it
+        ScreenLayout.Fit narrow = ScreenLayout.fit(FIXED, "日本語", 4, 20, 9, 1.0F, 0.6F, 2);
+        assertTrue(narrow.lines().stream().allMatch(l -> FIXED.width(l) * narrow.scale() <= 4 + 1e-3F), narrow.lines().toString());
+    }
+
+    @Test
+    void shortCjkNameFitsAndIsNotCut() throws Exception {
+        Font f = barlow();
+        FontRenderContext ctx = new FontRenderContext(null, RenderingHints.VALUE_TEXT_ANTIALIAS_ON, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+        // Barlow has no CJK: measure it as full-width squares, as the vanilla fallback glyphs are (approximation)
+        ScreenLayout.Measure m = s -> s.codePoints().mapToObj(cp -> f.canDisplay(cp) ? (float) f.getStringBounds(new String(Character.toChars(cp)), ctx).getWidth() : 11F)
+                .reduce(0F, Float::sum);
+        ScreenLayout.Fit fit = ScreenLayout.fit(m, "日本国", 60, 30, 9, 1.4F, 0.6F, 3);
+        assertFalse(fit.cut());
+        assertEquals("日本国", String.join(" ", fit.lines()));
+    }
+
+    @Test
     void emptyOrZeroBoxYieldsNothingToDraw() {
         assertTrue(ScreenLayout.fit(FIXED, "", 40, 20, 9, 1, 0.5F, 3).lines().isEmpty());
         assertTrue(ScreenLayout.fit(FIXED, "text", 0, 20, 9, 1, 0.5F, 3).lines().isEmpty());
