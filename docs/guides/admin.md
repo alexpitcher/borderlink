@@ -16,6 +16,7 @@ Permissions are checked on the server for every change; a client that sends a fo
 2. Select a country, drag on the map to **draw a zone** for it. Drag a zone's edge or corner to **resize**, drag its middle to **move**, *Remove zone* to delete. Overlaps between countries are refused with a reason.
 3. Nothing is saved until you press **Save**. **Cancel** discards. If someone else changed the same thing while you were editing, the **Conflicts** button turns red and lists each clash: *Keep mine* or *Use theirs*. Save is blocked until every clash is resolved.
 4. Place gates and kiosks anywhere inside a country. Kiosks belong to the country they stand in and issue **that country's** passport. A gate completely inside one country needs a direction: open **Equipment**, pick the gate, and choose *arrivals into / departures from* this country and the country travellers come from or go to. The gate then inherits its look, languages and border authority.
+   **Shortcut:** an administrator who right-clicks a gate's reader with an empty hand (while the gate is not set up yet) gets that gate's setup screen directly; `/borderlink gate setup <pos>` opens it for any gate. The gate still has to stand inside a country zone, and at least two countries must exist.
 5. A gate that has not been directed stays safely disabled and shows the display of the country it stands in. Copying a gate (`/clone`, structure paste) gives the copy its own identity and the same disabled state — it never operates under the original's settings.
 
 ## Map layers

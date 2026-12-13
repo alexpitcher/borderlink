@@ -226,6 +226,18 @@ public final class DashboardScreen extends Screen {
         if (!model.conflicts().isEmpty()) minecraft.setScreen(new ConflictScreen(this, model, this::refreshButtons));
     }
 
+    /** Opened from a gate reader: show that gate on the map and go straight to its setup screen. */
+    void focusGate(net.minecraft.core.BlockPos pos) {
+        for (EquipmentInfo e : model.snapshot().equipment()) {
+            if (e.type().endsWith(":gate") && e.x() == pos.getX() && e.y() == pos.getY() && e.z() == pos.getZ()) {
+                model.setDimension(e.dimension());
+                map.centreOn(e.x() + 0.5, e.z() + 0.5);
+                onEquipmentClicked(e);
+                return;
+            }
+        }
+    }
+
     private void onEquipmentClicked(EquipmentInfo e) {
         if (!e.type().endsWith(":gate") || model.busy()) return;
         minecraft.setScreen(new GateScreen(this, model, e));

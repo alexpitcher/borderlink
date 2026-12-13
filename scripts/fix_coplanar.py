@@ -71,7 +71,10 @@ def groups(doc):
 def main():
     check = "--check" in sys.argv
     bad = 0
+    only = [a for a in sys.argv[1:] if not a.startswith("--")]    # optional: bbmodel file names to restrict to (e.g. reader.bbmodel)
     for path in sorted(glob.glob(os.path.join(ROOT, "assets-src", "blockbench", "*.bbmodel"))):
+        if only and os.path.basename(path) not in only:
+            continue
         doc = json.load(open(path))
         changed = 0
         for out, els in groups(doc):

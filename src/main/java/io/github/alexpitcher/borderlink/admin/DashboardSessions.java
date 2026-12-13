@@ -53,14 +53,19 @@ public final class DashboardSessions {
     private DashboardSessions() {}
 
     /** Right-click on the administration block. Non-admins are told, and nothing is opened. */
-    public static void open(ServerPlayer player, BlockPos pos) {
+    public static void open(ServerPlayer player, BlockPos pos) { open(player, pos, java.util.Optional.empty()); }
+
+    /** Right-click on a gate reader by an administrator: the dashboard opens with that gate's setup screen on top. */
+    public static void openForGate(ServerPlayer player, BlockPos readerPos) { open(player, readerPos, java.util.Optional.of(readerPos)); }
+
+    private static void open(ServerPlayer player, BlockPos pos, Optional<BlockPos> focus) {
         if (!Authorization.actor(player).any()) {
             player.displayClientMessage(Component.translatable("borderlink.dash.restricted"), true);
             return;
         }
         ServerLevel level = player.serverLevel();
         SESSIONS.put(player.getUUID(), new Session(level.dimension(), pos, level.getGameTime(), 0));
-        BorderLinkNet.send(player, new DashboardMessage(DashboardMessage.Kind.OPEN, Optional.of(snapshotFor(player)), Optional.empty()));
+        BorderLinkNet.send(player, new DashboardMessage(DashboardMessage.Kind.OPEN, Optional.of(snapshotFor(player)), Optional.empty(), focus));
     }
 
     /** Called when the player closes the screen or leaves. */
@@ -95,7 +100,7 @@ public final class DashboardSessions {
             end(player, "borderlink.dash.err.too_far");
             return;
         }
-        if (!level.isLoaded(s.pos()) || !level.getBlockState(s.pos()).is(Blocks.COUNTRY_ADMIN.get())) {
+        if (!level.isLoaded(s.pos()) || !(level.getBlockState(s.pos()).is(Blocks.COUNTRY_ADMIN.get()) || level.getBlockState(s.pos()).is(Blocks.GATE_READER.get()))) {
             end(player, "borderlink.dash.err.block_gone");
             return;
         }

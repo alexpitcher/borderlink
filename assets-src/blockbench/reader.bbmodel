@@ -523,7 +523,7 @@
    "allow_mirror_modeling": true,
    "from": [
     6.8,
-    14.2,
+    14.15,
     6.6
    ],
    "to": [
