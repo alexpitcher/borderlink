@@ -10,6 +10,7 @@ import io.github.alexpitcher.borderlink.client.OverheadGeometry;
 import io.github.alexpitcher.borderlink.client.ReaderDisplay;
 import io.github.alexpitcher.borderlink.client.TerminalText;
 import io.github.alexpitcher.borderlink.config.BorderLinkConfig;
+import io.github.alexpitcher.borderlink.core.gate.OverheadInfo;
 import io.github.alexpitcher.borderlink.core.gate.OverheadState;
 import io.github.alexpitcher.borderlink.core.model.Look;
 import net.minecraft.client.gui.Font;
@@ -61,38 +62,90 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
         Matrix4f m = pose.last().pose();
 
         int full = LightTexture.FULL_BRIGHT;
+        // Quads and text use different buffers; asking for the font's buffer ends the quad buffer, so every quad is written first and the text after.
+        List<Txt> texts = new ArrayList<>();
         OverheadFace.Tile tile = OverheadFace.tile(state);
         // one flat navy panel, one square status tile with a bold pictogram, a bilingual label: no flags, stripes or hairlines
         VertexConsumer px = buffers.getBuffer(RenderType.text(RenderGateReader.PIXEL));
         DisplayPlane.rect(px, m, 0, 0, W, H, 0.0F, OverheadFace.panel(look != null ? look.code() : null), full);
         float ts = OverheadFace.tileSize(H), tx0 = OverheadFace.TILE_MARGIN, ty0 = OverheadFace.TILE_MARGIN;
         DisplayPlane.rect(px, m, tx0, ty0, tx0 + ts, ty0 + ts, 0.1F, tile.tile(), full);
-        symbol(px, m, state, tx0 + ts * 0.17F, ty0 + ts * 0.17F, ts * 0.66F, tile, full);
 
         // label: the lane's first language large; the second (or, with three or more, each further one in turn) beneath it, smaller.
         // Both sizes are fixed for the sign so "Open" and "Emergency" are set alike.
-        float lx = OverheadFace.labelX(H), lw = OverheadFace.labelWidth(W, H);
-        // the governing country's flag at the right-hand end (3:2, as tall as the tile): who this lane is for. Only on a linked lane with a
-        // look and only where it fits; the label gives up the width it takes.
-        float fh = ts * 0.78F, fw = fh * 1.5F;
-        if (look != null && state != OverheadState.UNLINKED && state != OverheadState.AMBIGUOUS && W >= 200F) {
-            float fx = W - OverheadFace.TILE_MARGIN - fw, fy = (H - fh) / 2F;
-            DisplayPlane.flag(px, m, look.flag(), fx, fy, fw, fh, 0.2F, full);
-            lw -= fw + OverheadFace.TILE_MARGIN * 0.9F;
-        }
-        List<String> primaryWords = OverheadFace.words(k -> word(langs.get(0), k));
-        List<String> secondaryWords = new ArrayList<>();
-        for (int i = 1; i < langs.size(); i++) { final String code = langs.get(i); secondaryWords.addAll(OverheadFace.words(k -> word(code, k))); }
-        OverheadFace.Sizes sz = OverheadFace.sizes(this::width, primaryWords, secondaryWords, lw, H);
+        OverheadInfo info = be.info();
+        boolean showsCategory = (state == OverheadState.AVAILABLE || state == OverheadState.IN_USE) && info.category() != OverheadInfo.Category.NONE && span >= 2;
+        boolean hasLane = !info.lane().isEmpty() && span >= 2 && state != OverheadState.UNLINKED && state != OverheadState.AMBIGUOUS;
+        List<String> titles = new ArrayList<>();
+        if (showsCategory) for (String code : langs) titles.add(categoryTitle(code, info));
+        OverheadFace.Plan plan = OverheadFace.plan(W, H, showsCategory, true, hasLane, this::width, titles);
         String key = "borderlink.overhead." + state.name().toLowerCase(java.util.Locale.ROOT);
+        if (plan.category()) {
+            // the status keeps its pictogram (smaller) and gets its plain word beneath it in the tile, so the label can carry the category alone
+            float n = ts * 0.46F;
+            symbol(px, m, state, tx0 + (ts - n) / 2F, ty0 + ts * 0.09F, n, tile, full);
+            String sw = word(langs.get(0), key);
+            float ss = Math.min(0.85F, 0.9F * ts / Math.max(1F, width(sw)));
+            texts.add(new Txt(sw, tx0 + (ts - width(sw) * ss) / 2F, ty0 + ts * 0.09F + n + ts * 0.07F, ss, tile.glyph()));
+        } else {
+            symbol(px, m, state, tx0 + ts * 0.17F, ty0 + ts * 0.17F, ts * 0.66F, tile, full);
+        }
+        float lx = plan.category() ? plan.labelX() : OverheadFace.labelX(H), lw = plan.category() ? plan.labelW() : OverheadFace.labelWidth(W, H);
+        boolean laneBox = plan.category() ? plan.lane() : hasLane && lw > 90F;
+        float laneW = plan.category() ? plan.laneW() : ts * 0.95F;
+        if (!plan.category() && laneBox) lw -= laneW + 8F;
         int sec = OverheadFace.secondaryIndex(langs.size(), System.currentTimeMillis(), CYCLE_MS);
-        float lineP = sz.primary() * OverheadFace.LINE, lineS = sz.secondary() * OverheadFace.LINE;
-        float total = sec < 0 ? lineP : lineP + OverheadFace.GAP + lineS;
-        float y = (H - total) / 2F;
-        drawText(pose, buffers, word(langs.get(0), key), lx, y, sz.primary(), OverheadFace.PRIMARY_TEXT);
-        if (sec >= 0) drawText(pose, buffers, word(langs.get(sec), key), lx, y + lineP + OverheadFace.GAP, sz.secondary(), OverheadFace.SECONDARY_TEXT);
+
+        if (plan.category()) {
+            // category title first (the lane's wayfinding), its second language and the plain status word beneath
+            if (plan.icon()) passportIcon(px, m, info, plan.iconX(), (H - ts * 0.8F) / 2F, plan.iconW(), ts * 0.8F, OverheadFace.panel(look != null ? look.code() : null), full);
+            List<String> lines = new ArrayList<>();
+            lines.add(titles.get(0));
+            if (sec >= 0) lines.add(titles.get(sec));
+            int n = lines.size();
+            float avail = H - 2 * OverheadFace.MARGIN - OverheadFace.GAP * (n - 1);
+            float s1 = Math.min(Math.min(plan.titleScale(), avail / (OverheadFace.LINE * (1 + 0.8F * (n - 1)))), 1.7F);
+            float s2 = s1 * 0.8F;
+            float total = OverheadFace.LINE * (s1 + s2 * (n - 1)) + OverheadFace.GAP * (n - 1);
+            float y = (H - total) / 2F;
+            texts.add(new Txt(lines.get(0), lx, y, s1, OverheadFace.PRIMARY_TEXT));
+            y += OverheadFace.LINE * s1 + OverheadFace.GAP;
+            for (int i = 1; i < n; i++) {
+                float fit = Math.min(s2, lw / Math.max(1F, width(lines.get(i))));
+                texts.add(new Txt(lines.get(i), lx, y, fit, OverheadFace.SECONDARY_TEXT));
+                y += OverheadFace.LINE * s2 + OverheadFace.GAP;
+            }
+        } else {
+            // the governing country's flag at the right-hand end (3:2, as tall as the tile): who runs this lane. Only on a linked lane with a
+            // look and only where it fits; the label gives up the width it takes. (Not drawn beside a lane number or category: too crowded.)
+            float fh = ts * 0.78F, fw = fh * 1.5F;
+            if (look != null && state != OverheadState.UNLINKED && state != OverheadState.AMBIGUOUS && W >= 200F && !laneBox) {
+                float fx = W - OverheadFace.TILE_MARGIN - fw, fy = (H - fh) / 2F;
+                DisplayPlane.flag(px, m, look.flag(), fx, fy, fw, fh, 0.2F, full);
+                lw -= fw + OverheadFace.TILE_MARGIN * 0.9F;
+            }
+            List<String> primaryWords = OverheadFace.words(k -> word(langs.get(0), k));
+            List<String> secondaryWords = new ArrayList<>();
+            for (int i = 1; i < langs.size(); i++) { final String code = langs.get(i); secondaryWords.addAll(OverheadFace.words(k -> word(code, k))); }
+            OverheadFace.Sizes sz = OverheadFace.sizes(this::width, primaryWords, secondaryWords, lw, H);
+            float lineP = sz.primary() * OverheadFace.LINE, lineS = sz.secondary() * OverheadFace.LINE;
+            float total = sec < 0 ? lineP : lineP + OverheadFace.GAP + lineS;
+            float y = (H - total) / 2F;
+            texts.add(new Txt(word(langs.get(0), key), lx, y, sz.primary(), OverheadFace.PRIMARY_TEXT));
+            if (sec >= 0) texts.add(new Txt(word(langs.get(sec), key), lx, y + lineP + OverheadFace.GAP, sz.secondary(), OverheadFace.SECONDARY_TEXT));
+        }
+        if (laneBox) {
+            float bx = W - OverheadFace.MARGIN - laneW, by = OverheadFace.TILE_MARGIN;
+            DisplayPlane.rect(px, m, bx, by, bx + laneW, by + ts, 0.1F, 0xFFFFFFFF, full);   // z steps are wide: closer ones z-fight at a distance
+            DisplayPlane.rect(px, m, bx + 1.6F, by + 1.6F, bx + laneW - 1.6F, by + ts - 1.6F, 0.5F, OverheadFace.panel(look != null ? look.code() : null), full);
+            float ls = Math.min(0.8F * laneW / Math.max(1F, width(info.lane())), 0.62F * ts / OverheadFace.LINE);
+            texts.add(new Txt(info.lane(), bx + (laneW - width(info.lane()) * ls) / 2F, by + (ts - OverheadFace.LINE * ls) / 2F, ls, OverheadFace.PRIMARY_TEXT));
+        }
+        for (Txt t : texts) drawText(pose, buffers, t.text(), t.x(), t.y(), t.scale(), t.color());
         pose.popPose();
     }
+
+    private record Txt(String text, float x, float y, float scale, int color) {}
 
     private static void poly(VertexConsumer vc, Matrix4f m, float z, int argb, int light, float... p) {
         int a = argb >>> 24, r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
@@ -140,6 +193,30 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
                 DisplayPlane.rect(vc, m, x + n * 0.62F, y + n / 2 - t * 0.8F, x + n, y + n / 2 + t * 0.8F, 0.4F, c, light);
             }
         }
+    }
+
+    /** The category line in one language: "All passports", "<Country> passports" or "Selected passports", from the configured lane. */
+    private static String categoryTitle(String lang, OverheadInfo info) {
+        return switch (info.category()) {
+            case ALL -> word(lang, "borderlink.overhead.category.all");
+            case COUNTRY -> TerminalText.INSTANCE.translate(lang, "borderlink.overhead.category.country", List.of(info.eligible().name()));
+            default -> word(lang, "borderlink.overhead.category.group");
+        };
+    }
+
+    /** A white passport booklet: the eligible country's flag on its cover when exactly one country is configured, else a plain emblem. */
+    private static void passportIcon(VertexConsumer vc, Matrix4f m, OverheadInfo info, float x, float y, float w, float h, int cover, int light) {
+        DisplayPlane.rect(vc, m, x, y, x + w, y + h, 0.1F, 0xFFFFFFFF, light);
+        DisplayPlane.rect(vc, m, x + 1.4F, y + 1.4F, x + w - 1.4F, y + h - 1.4F, 0.5F, cover, light);
+        float fw = w - 7F, fh = fw / 1.5F, fx = x + 3.5F, fy = y + 4F;
+        if (info.category() == OverheadInfo.Category.COUNTRY && info.eligible() != null) {
+            DisplayPlane.flag(vc, m, info.eligible().flag(), fx, fy, fw, fh, 0.9F, light);
+        } else {
+            DisplayPlane.rect(vc, m, x + w / 2 - fh * 0.5F, fy, x + w / 2 + fh * 0.5F, fy + fh, 0.9F, 0xFFFFFFFF, light);
+            DisplayPlane.rect(vc, m, x + w / 2 - fh * 0.5F + 1.2F, fy + 1.2F, x + w / 2 + fh * 0.5F - 1.2F, fy + fh - 1.2F, 1.3F, cover, light);
+        }
+        float ly = fy + fh + 4F;
+        for (int i = 0; i < 2 && ly + 1.6F < y + h - 2F; i++, ly += 4F) DisplayPlane.rect(vc, m, x + 4F, ly, x + w - 4F - (i == 1 ? 4F : 0F), ly + 1.6F, 0.9F, 0xFFFFFFFF, light);
     }
 
     private static String word(String lang, String key) {

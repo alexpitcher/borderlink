@@ -146,6 +146,38 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     // ------------------------------------------------------------------ public indications (overhead display)
 
+    /** The lane number an administrator gave this gate ("" = none). Persisted with the reader; shown on its overhead sign only when unique. */
+    private String laneLabel = "";
+
+    public String laneLabel() { return laneLabel; }
+
+    /** Set (or clear with null/empty) the lane label. Returns false for a label that is not 1..3 letters/digits. */
+    public boolean setLaneLabel(String raw) {
+        String next = raw == null || raw.isBlank() ? "" : io.github.alexpitcher.borderlink.core.gate.OverheadInfo.cleanLabel(raw);
+        if (next == null) return false;
+        laneLabel = next;
+        setChanged();
+        return true;
+    }
+
+    /**
+     * The public wayfinding data for this lane's overhead sign: the configured passport category and the lane label. The label is
+     * withheld when another loaded gate of the same checkpoint carries the same one (a cloned reader), so a sign never shows a
+     * number that is not unambiguously this lane's.
+     */
+    public io.github.alexpitcher.borderlink.core.gate.OverheadInfo overheadInfo() {
+        if (!(level instanceof ServerLevel sl) || lane == null) return io.github.alexpitcher.borderlink.core.gate.OverheadInfo.NONE;
+        var defs = BorderLinkData.get(sl.getServer()).definitions();
+        String label = laneLabel;
+        if (!label.isEmpty()) {
+            for (BlockEntityGateReader other : ReaderIndex.near(level, worldPosition, 96)) {
+                if (other != this && !other.isRemoved() && label.equals(other.laneLabel) && checkpointId.equals(other.checkpointId)) { label = ""; break; }
+            }
+        }
+        return io.github.alexpitcher.borderlink.core.gate.OverheadInfo.of(defs.checkpoint(checkpointId).orElse(null),
+                id -> defs.country(id).map(Look::of).orElse(null), label);
+    }
+
     /** What the public overhead indicator shows for this lane right now, from the controller's real, synchronised phase and status. */
     public io.github.alexpitcher.borderlink.core.gate.OverheadState overheadState() {
         return io.github.alexpitcher.borderlink.core.gate.OverheadState.ofSynced(syncPhase, syncKey);
@@ -740,6 +772,7 @@ public final class BlockEntityGateReader extends BlockEntity {
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putString("checkpoint", checkpointId);
+        if (!laneLabel.isEmpty()) tag.putString("lane_label", laneLabel);
         tag.putBoolean("auto_bound", autoBound);
         if (equipmentId != null) tag.putUUID("equipment", equipmentId);
         if (txMeta != null) {
@@ -760,6 +793,8 @@ public final class BlockEntityGateReader extends BlockEntity {
     public void load(CompoundTag tag) {
         super.load(tag);
         checkpointId = tag.getString("checkpoint");
+        laneLabel = io.github.alexpitcher.borderlink.core.gate.OverheadInfo.cleanLabel(tag.getString("lane_label")) == null ? ""
+                : io.github.alexpitcher.borderlink.core.gate.OverheadInfo.cleanLabel(tag.getString("lane_label"));
         autoBound = tag.getBoolean("auto_bound") && !checkpointId.isEmpty();
         equipmentId = tag.hasUUID("equipment") ? tag.getUUID("equipment") : null;
         txMeta = null;

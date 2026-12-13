@@ -924,5 +924,8 @@
   "borderlink.hint.scan_inside": "Entrez d'abord dans le portique, puis présentez votre passeport au lecteur à l'intérieur.",
   "borderlink.hint.wait_for_gate": "Veuillez patienter : l'entrée se referme derrière vous.",
   "borderlink.hint.open_sides": "Ce portique a %s case(s) latérale(s) ouverte(s) à côté de sa chambre. Exécutez /borderlink gate sidepanels <position du lecteur> pour les fermer avec des panneaux de verre.",
-  "borderlink.hint.sides_sealed": "Côtés du portique fermés avec %s panneau(x) de verre."
+  "borderlink.hint.sides_sealed": "Côtés du portique fermés avec %s panneau(x) de verre.",
+  "borderlink.overhead.category.all": "Tous passeports",
+  "borderlink.overhead.category.country": "Passeports %s",
+  "borderlink.overhead.category.group": "Passeports désignés"
 }

@@ -924,5 +924,8 @@
   "borderlink.hint.scan_inside": "Geh zuerst in das Tor und zeige dann drinnen deinen Reisepass am Leser vor.",
   "borderlink.hint.wait_for_gate": "Bitte warten: der Eingang schließt sich hinter dir.",
   "borderlink.hint.open_sides": "Dieses Tor hat %s offene Seitenzelle(n) neben der Kammer. Mit /borderlink gate sidepanels <Leserposition> schließt du sie mit Glaswänden.",
-  "borderlink.hint.sides_sealed": "Die Seiten des Tors wurden mit %s Glaswand/-wänden geschlossen."
+  "borderlink.hint.sides_sealed": "Die Seiten des Tors wurden mit %s Glaswand/-wänden geschlossen.",
+  "borderlink.overhead.category.all": "Alle Pässe",
+  "borderlink.overhead.category.country": "Pässe: %s",
+  "borderlink.overhead.category.group": "Ausgewählte Pässe"
 }

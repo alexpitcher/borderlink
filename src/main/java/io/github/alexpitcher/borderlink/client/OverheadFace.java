@@ -31,14 +31,68 @@ public final class OverheadFace {
     public static final int NAVY = 0xFF173A63, FRENCH = 0xFF14263C, GERMAN = 0xFF19334F;
     public static final int PRIMARY_TEXT = 0xFFFFFFFF, SECONDARY_TEXT = 0xFFD3DEEC;
 
-    /** The panel colour for a country code ("FR", "DE", ...) or the neutral navy when no country governs the lane. */
+    public static final int GB_PANEL = 0xFF131313, AT_PANEL = 0xFF202A36, BE_PANEL = 0xFF192638, IE_PANEL = 0xFF102C29, LU_PANEL = 0xFF102A40;
+
+    /** The two-letter form of a country code: BorderLink's presets use ISO alpha-3 ("FRA"), older data and tests alpha-2 ("FR"). Unknown codes pass through. */
+    public static String alpha2(String code) {
+        if (code == null) return null;
+        String c = code.trim().toUpperCase(java.util.Locale.ROOT);
+        return switch (c) {
+            case "FRA" -> "FR";
+            case "GBR", "UK" -> "GB";
+            case "DEU" -> "DE";
+            case "AUT" -> "AT";
+            case "BEL" -> "BE";
+            case "IRL" -> "IE";
+            case "LUX" -> "LU";
+            default -> c;
+        };
+    }
+
+    /** The panel colour for a country code (alpha-2 or alpha-3) or the neutral navy when no country governs the lane. Operational colours are never national. */
     public static int panel(String countryCode) {
-        if (countryCode == null) return NAVY;
-        return switch (countryCode.toUpperCase(java.util.Locale.ROOT)) {
+        String c = alpha2(countryCode);
+        if (c == null) return NAVY;
+        return switch (c) {
             case "FR" -> FRENCH;
             case "DE" -> GERMAN;
+            case "GB" -> GB_PANEL;
+            case "AT" -> AT_PANEL;
+            case "BE" -> BE_PANEL;
+            case "IE" -> IE_PANEL;
+            case "LU" -> LU_PANEL;
             default -> NAVY;
         };
+    }
+
+    /**
+     * What a sign with a passport category and a lane number can show on a panel of this size, most to least: lane number, then the
+     * eligibility pictogram, then the category line; a sign that cannot fit a line at a legible size gives them up in that order
+     * (and then keeps the plain state label). Pure and measured, so no text is ever shrunk into illegibility.
+     *
+     * @param titles every category title that may be shown (each language), measured at scale 1
+     */
+    public record Plan(boolean category, boolean icon, boolean lane, float labelX, float labelW, float iconX, float iconW, float laneX, float laneW, float titleScale) {}
+
+    public static final float MIN_TITLE_SCALE = 0.72F;
+
+    public static Plan plan(float w, float h, boolean wantCategory, boolean wantIcon, boolean wantLane, Function<String, Float> width, List<String> titles) {
+        float ts = tileSize(h);
+        float after = TILE_MARGIN + ts + 9F;
+        boolean[][] tries = {{true, wantIcon, wantLane}, {true, wantIcon, false}, {true, false, false}};
+        if (wantCategory && !titles.isEmpty()) {
+            for (boolean[] t : tries) {
+                boolean icon = t[1], lane = t[2];
+                float iconW = icon ? ts * 0.52F : 0, laneW = lane ? ts * 0.95F : 0;
+                float lx = after + (icon ? iconW + 8F : 0);
+                float lw = w - lx - MARGIN - (lane ? laneW + 8F : 0);
+                float scale = fitWidth(width, titles, lw);
+                if (scale >= MIN_TITLE_SCALE) {
+                    return new Plan(true, icon, lane, lx, lw, after, iconW, w - MARGIN - laneW, laneW, scale);
+                }
+            }
+        }
+        return new Plan(false, false, false, labelX(h), labelWidth(w, h), 0, 0, 0, 0, 1F);
     }
 
     /** WCAG relative luminance of an RGB colour. */

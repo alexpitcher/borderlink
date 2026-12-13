@@ -124,8 +124,52 @@ public class CheckpointEquipmentGameTests {
         BlockPos at = place(h, lane, displayPos(lane), Direction.NORTH);
         refresh(h, at);
         var tag = display(h, at).getUpdateTag();
-        for (String k : tag.getAllKeys()) if (!k.equals("state") && !k.equals("look") && !k.equals("x") && !k.equals("y") && !k.equals("z") && !k.equals("id")) h.fail("unexpected key synced to clients: " + k);
+        for (String k : tag.getAllKeys()) if (!k.equals("state") && !k.equals("look") && !k.equals("cat") && !k.equals("cat_look") && !k.equals("lane") && !k.equals("x") && !k.equals("y") && !k.equals("z") && !k.equals("id")) h.fail("unexpected key synced to clients: " + k);
         h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void overheadShowsConfiguredCategoryAndOnlyAUniqueLaneLabel(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, "borderlink_example:aurelia_citizens_only");
+        BlockPos at = place(h, lane, displayPos(lane), Direction.EAST);
+        h.startSequence()
+                .thenWaitUntil(() -> { if (lane.reader().lane() == null) h.fail("lane valid first: " + lane.dbg()); })
+                .thenExecute(() -> {
+                    refresh(h, at);
+                    var info = display(h, at).info();
+                    if (info.category() != io.github.alexpitcher.borderlink.core.gate.OverheadInfo.Category.COUNTRY || info.eligible() == null) h.fail("a one-nationality lane shows its country: " + info);
+                    if (!info.lane().isEmpty()) h.fail("no number without a configured label: " + info);
+                    if (lane.reader().setLaneLabel("too long") || lane.reader().setLaneLabel("§")) h.fail("invalid labels are refused");
+                    if (!lane.reader().setLaneLabel("b2")) h.fail("a short label is accepted");
+                    refresh(h, at);
+                    if (!display(h, at).info().lane().equals("B2")) h.fail("the label shows, normalised: " + display(h, at).info());
+                    var tag = display(h, at).getUpdateTag();
+                    if (!"B2".equals(tag.getString("lane")) || !"COUNTRY".equals(tag.getString("cat"))) h.fail("public DTO synced: " + tag);
+                    // survives save and load of the reader
+                    var saved = lane.reader().saveWithFullMetadata();
+                    if (!"B2".equals(saved.getString("lane_label"))) h.fail("label persisted: " + saved);
+                    // a copy of the reader (same checkpoint, same label) makes the number ambiguous: the sign withholds it
+                    BlockPos copy = lane.rel(-1, 5);
+                    h.setBlock(copy, Blocks.GATE_READER.get().defaultBlockState());
+                    var other = (io.github.alexpitcher.borderlink.block.BlockEntityGateReader) h.getBlockEntity(copy);
+                    other.bind("borderlink_example:aurelia_citizens_only");
+                    other.setLaneLabel("B2");
+                    refresh(h, at);
+                    if (!display(h, at).info().lane().isEmpty()) h.fail("a duplicated label must not be shown: " + display(h, at).info());
+                    other.setLaneLabel("B3");
+                    refresh(h, at);
+                    if (!display(h, at).info().lane().equals("B2")) h.fail("unique again once the copy is relabelled: " + display(h, at).info());
+                    // an all-passports lane reads as such
+                    lane.reader().bind(BOR_TO_AUR);
+                    refresh(h, at);
+                    if (display(h, at).info().category() != io.github.alexpitcher.borderlink.core.gate.OverheadInfo.Category.ALL) h.fail("an unrestricted lane is 'all passports': " + display(h, at).info());
+                    // unlinking clears everything: a stale display never shows another lane's category
+                    h.setBlock(lane.readerRel, net.minecraft.world.level.block.Blocks.AIR);
+                    refresh(h, at);
+                    var gone = display(h, at).info();
+                    if (gone.category() != io.github.alexpitcher.borderlink.core.gate.OverheadInfo.Category.NONE || !gone.lane().isEmpty()) h.fail("unlinked display shows nothing: " + gone);
+                })
+                .thenSucceed();
     }
 
     // ---- connected barriers and decoration
