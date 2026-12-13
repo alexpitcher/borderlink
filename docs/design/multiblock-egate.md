@@ -91,3 +91,12 @@ a human visual review are untested. Frames: `docs/evidence/egate-booth/` (re-sho
   `led` mode to each door block entity (synced, never persisted). Overhead signs and screen pictograms are untouched, so status never relies on colour alone.
 - Verified: `GateLedTest` (colours, pulse range, console edge/mirror); real-client frames show the strips in green and red. The amber pulse itself was not
   captured in a frame (the showcase has no scene holding a lane in "checking"); it is covered only by the unit test.
+
+
+## Scanner recess (current design)
+
+The scanner is recessed into the chamber-side wall piece directly before the exit barrier (`BlockEGateWall.Part.SCAN`, the cell before the reader on the reader's side).
+That piece is locally 12.4 px thick on the outside; its lane-facing surface stays flush with the wall, so the passage width is unchanged. The pocket holds the flat scan pad
+and the tilted touchscreen, facing sideways into the chamber (about 90 degrees to travel). The reader block is now just the exit-end housing tower; the renderer draws the
+screen text, lamp, deck light and passport-down animation one cell back (`RenderGateReader.boothFrame`), and right-clicking the SCAN piece forwards to the reader.
+Evidence: `docs/evidence/egate-scanner-recess/`. The earlier along-the-wall-in-reader-cell attempt is superseded.

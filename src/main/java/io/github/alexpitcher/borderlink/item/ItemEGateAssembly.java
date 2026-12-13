@@ -101,13 +101,19 @@ public class ItemEGateAssembly extends Item {
             BlockPos p = cell(base, facing, a, l);
             if (p.equals(reader)) continue;
             boolean left = l == width;                       // l grows to the player's left, so the wall at l = width is on the lane's left
-            int last = left ? 1 : 0;
-            var part = a == -2 ? BlockEGateWall.Part.ENTRY : a == last ? BlockEGateWall.Part.EXIT : BlockEGateWall.Part.MID;
+            var part = partOf(a, left);
             level.setBlock(p, Blocks.EGATE_WALL.get().defaultBlockState().setValue(BlockEGateWall.FACING, facing)
                     .setValue(BlockEGateWall.LEFT, left).setValue(BlockEGateWall.PART, part), 3);
         }
         if (level.getBlockEntity(reader) instanceof BlockEntityGateReader be) be.sealSides();   // refreshes the lane (and fills nothing: the walls are in place)
         return reader;
+    }
+
+    /** Entry piece first; on the reader's side the cell before the reader is the scanner piece, on the other side the exit piece is last. */
+    private static BlockEGateWall.Part partOf(int a, boolean left) {
+        if (a == -2) return BlockEGateWall.Part.ENTRY;
+        if (!left && a == 0) return BlockEGateWall.Part.SCAN;
+        return a == (left ? 1 : 0) ? BlockEGateWall.Part.EXIT : BlockEGateWall.Part.MID;
     }
 
     private static BlockState door(Direction facing, int width, int l) {
@@ -137,8 +143,7 @@ public class ItemEGateAssembly extends Item {
             if (p.equals(reader)) { owned.add(p); continue; }
             if (side) {
                 boolean left = l == width;
-                int last = left ? 1 : 0;
-                var part = a == -2 ? BlockEGateWall.Part.ENTRY : a == last ? BlockEGateWall.Part.EXIT : BlockEGateWall.Part.MID;
+                    var part = partOf(a, left);
                 if (!st.is(Blocks.EGATE_WALL.get()) || st.getValue(BlockEGateWall.FACING) != facing || st.getValue(BlockEGateWall.LEFT) != left
                         || st.getValue(BlockEGateWall.PART) != part) return null;
                 owned.add(p);

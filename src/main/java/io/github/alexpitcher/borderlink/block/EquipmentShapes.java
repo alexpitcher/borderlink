@@ -64,13 +64,10 @@ public final class EquipmentShapes {
     public static VoxelShape readerNorth() { return READER_NORTH; }
 
     /**
-     * The booth console, authored for FACING=NORTH with the lane on the west side (x = 0): a tall housing at the back, the lower body under the scan
-     * deck and the thin display head, all against the lane-facing edge (see scripts/author/booth.py). The east-side lane mirrors it.
+     * The booth console is now only the controller's exit-end housing tower (3 px thick, against the lane-facing edge, FACING=NORTH with the lane on
+     * the west side); the scanner sits in the wall piece before it ({@link BlockEGateWall.Part#SCAN}). The east-side lane mirrors it.
      */
-    private static final VoxelShape BOOTH_NORTH_LEFT = Shapes.or(
-            box(0, 0, 0, 3, 5, 16),
-            box(0, 0, 3.2, 7, 15.3, 12.8),
-            box(5.5, 15, 1.9, 10.4, 23.6, 14.1));
+    private static final VoxelShape BOOTH_NORTH_LEFT = box(0, 0, 0, 3, 24, 16);
     private static final VoxelShape BOOTH_NORTH_RIGHT = mirrorX(BOOTH_NORTH_LEFT);
     private static final Map<Direction, VoxelShape> BOOTH_LEFT = turnAll(BOOTH_NORTH_LEFT);
     private static final Map<Direction, VoxelShape> BOOTH_RIGHT = turnAll(BOOTH_NORTH_RIGHT);

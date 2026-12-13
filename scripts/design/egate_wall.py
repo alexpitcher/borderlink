@@ -15,6 +15,13 @@ def main():
                 v = {"model": f"borderlink:block/egate_wall_{part}_{'left' if left == 'true' else 'right'}"}
                 if y: v["y"] = y
                 variants[f"facing={facing},left={left},part={part}"] = v
+    # the scanner piece: models authored in the reader frame (travel north, lane on the west for the right-hand wall), so a different turn table
+    rot_n = {"north": 0, "east": 90, "south": 180, "west": 270}
+    for facing, y in rot_n.items():
+        for left in ("true", "false"):
+            v = {"model": "borderlink:block/egate_wall_scan_" + ("east" if left == "true" else "west")}
+            if y: v["y"] = y
+            variants[f"facing={facing},left={left},part=scan"] = v
     with open(os.path.join(RES, "blockstates", "egate_wall.json"), "w") as f: json.dump({"variants": variants}, f, indent=2); f.write("\n")
 
 

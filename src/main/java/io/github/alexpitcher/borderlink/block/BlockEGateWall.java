@@ -33,7 +33,9 @@ public class BlockEGateWall extends Block {
     public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
 
     public enum Part implements StringRepresentable {
-        ENTRY, MID, EXIT;
+        ENTRY, MID, EXIT,
+        /** The chamber-side wall piece right before the exit barrier, locally thickened to hold the recessed passport scanner (its models face the chamber). */
+        SCAN;
         @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
@@ -63,8 +65,31 @@ public class BlockEGateWall extends Block {
         };
     }
 
-    @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return shape(inner(s)); }
-    @Override public VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return shape(inner(s)); }
+    /** The scanner piece: flush with the lane edge like the rest of the wall, but 12.4 px deep on the outside, where the recess and its hardware sit. */
+    public static VoxelShape scanShape(Direction inner) {
+        return switch (inner) {
+            case WEST -> Block.box(0, 0, 0, 12.4, 24, 16);
+            case EAST -> Block.box(3.6, 0, 0, 16, 24, 16);
+            case NORTH -> Block.box(0, 0, 0, 16, 24, 12.4);
+            default -> Block.box(0, 0, 3.6, 16, 24, 16);
+        };
+    }
+
+    private static VoxelShape shapeOf(BlockState s) { return s.getValue(PART) == Part.SCAN ? scanShape(inner(s)) : shape(inner(s)); }
+
+    @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return shapeOf(s); }
+    @Override public VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return shapeOf(s); }
+
+    /** Using the scanner is using the console right behind it: the controller owns the tap. */
+    @Override
+    public net.minecraft.world.InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand,
+                                                      net.minecraft.world.phys.BlockHitResult hit) {
+        if (state.getValue(PART) != Part.SCAN) return net.minecraft.world.InteractionResult.PASS;
+        BlockPos reader = pos.relative(state.getValue(FACING));
+        BlockState rs = level.getBlockState(reader);
+        if (!(rs.getBlock() instanceof BlockGateReader)) return net.minecraft.world.InteractionResult.PASS;
+        return rs.use(level, player, hand, hit.withPosition(reader));
+    }
     @Override public VoxelShape getVisualShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return net.minecraft.world.phys.shapes.Shapes.empty(); }
     @Override public float getShadeBrightness(BlockState s, BlockGetter l, BlockPos p) { return 1.0F; }
     @Override public boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }

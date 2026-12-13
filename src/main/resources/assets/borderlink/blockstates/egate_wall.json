@@ -89,6 +89,36 @@
     "facing=east,left=false,part=exit": {
       "model": "borderlink:block/egate_wall_exit_right",
       "y": 270
+    },
+    "facing=north,left=true,part=scan": {
+      "model": "borderlink:block/egate_wall_scan_east"
+    },
+    "facing=north,left=false,part=scan": {
+      "model": "borderlink:block/egate_wall_scan_west"
+    },
+    "facing=east,left=true,part=scan": {
+      "model": "borderlink:block/egate_wall_scan_east",
+      "y": 90
+    },
+    "facing=east,left=false,part=scan": {
+      "model": "borderlink:block/egate_wall_scan_west",
+      "y": 90
+    },
+    "facing=south,left=true,part=scan": {
+      "model": "borderlink:block/egate_wall_scan_east",
+      "y": 180
+    },
+    "facing=south,left=false,part=scan": {
+      "model": "borderlink:block/egate_wall_scan_west",
+      "y": 180
+    },
+    "facing=west,left=true,part=scan": {
+      "model": "borderlink:block/egate_wall_scan_east",
+      "y": 270
+    },
+    "facing=west,left=false,part=scan": {
+      "model": "borderlink:block/egate_wall_scan_west",
+      "y": 270
     }
   }
 }

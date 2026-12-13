@@ -195,10 +195,10 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
         var st = be.getBlockState();
         if (!st.getValue(BlockGateReader.BOOTH)) return;
         if (st.getValue(BlockGateReader.DOORS_LEFT)) {
-            pose.translate(15.1F / 16F, 0, 0);
+            pose.translate(15.1F / 16F, 0, 1);   // one cell back: the scanner lives in the wall piece before the reader
             pose.mulPose(Axis.YP.rotationDegrees(-90F));
         } else {
-            pose.translate(0.9F / 16F, 0, 1);
+            pose.translate(0.9F / 16F, 0, 2);
             pose.mulPose(Axis.YP.rotationDegrees(90F));
         }
     }

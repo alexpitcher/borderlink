@@ -221,40 +221,67 @@ def model():
         wall(part, True)
 
     # =============================================================================================== touchscreen console (FACING=NORTH, lane at x=0)
-    # The scanner lies ALONG the side wall, set into the housing on the lane-facing side (the reference sketch): the long axis of the deck and
-    # of the thin touchscreen runs with the lane, the deck is flat on the housing's top at the lane edge and the screen rises behind it, tilted
-    # towards the passenger. The display/deck geometry is exactly ReaderGeometry's (authored in the "S" frame of the old reader, screen facing +z)
-    # and the renderer applies the same S -> cell transform (RenderGateReader.boothFrame), so text, deck light and passport animation line up.
+    # --------------------------------------------------------------------------------------------- reader housing (cell at the exit door row)
+    # The reader block now only houses the controller: an exit-end tower exactly like the wall's end pieces, authored in the reader frame (travel
+    # north, lane at x=0; the chamber is behind it at +z). The scanner itself lives in the chamber-side wall piece directly before it (below).
+    def tower(prefix, mirror):
+        def b(name, x0, x1, y0, y1, z0, z1, region="steel", faces=None):
+            a, c = _mirror(mirror, x0, x1)
+            m.box(f"{prefix}/{name}", (a, y0, z0), (c, y1, z1), region, faces)
+
+        lf = dict(hide)
+        lf["east" if mirror else "west"] = "led"
+        a, c = _mirror(mirror, -0.03, 0)
+        m.box(f"{prefix}/led_line", (a, 2.3, 0), (c, 2.9, 16), "led", lf)
+        b("plinth", 0, WALL_T, 0, PLINTH_H, 0, 16, "graphite")
+        b("tower", 0, WALL_T, PLINTH_H, CAP_Y0, 0.8, 16, "steel")
+        b("tower_cap", 0, WALL_T + 0.2, CAP_Y0, CAP_Y1, 0.6, 16, "graphite")
+
+    tower("console_l", False)
+    tower("console_r", True)
+
+    # --------------------------------------------------------------------------------------------- the scanner recess (chamber-side wall, before the exit barrier)
+    # A locally thicker wall piece (12.4 px) whose lane-facing surface stays flush with the wall (x=0, so the passage is unchanged). The scanner sits in a
+    # pocket cut into that face between two cheeks: the flat scan pad low at the opening, the thin touchscreen rising behind it, tilted to the passenger,
+    # both lying along the wall and facing sideways into the chamber (about 90 degrees to the travel). Display/deck geometry is exactly ReaderGeometry's
+    # (the old reader's "S" frame); S2C below and RenderGateReader.boothFrame apply the same transform, so text, deck light and passport animation line up.
+    # Authored in the reader frame for the cell behind the reader (the renderer adds the one-cell offset); the east-lane variant is the mirror image.
     FACE_L = {"south": "west", "north": "east", "east": "south", "west": "north", "up": "up", "down": "down"}
     FACE_R = {"south": "east", "north": "west", "east": "north", "west": "south", "up": "up", "down": "down"}
 
     def s2c(x, y, z, mirror):
         return (z + 0.9, y, 16 - x) if mirror else (15.1 - z, y, x)
 
-    def console(prefix, mirror):
+    def pod(prefix, mirror):
         fm = FACE_R if mirror else FACE_L
 
-        def b(name, x0, x1, y0, y1, z0, z1, region="steel", faces=None):      # cell coordinates, lane-left frame (x mirrored for the right)
+        def b(name, x0, x1, y0, y1, z0, z1, region="steel", faces=None):
             a, c = _mirror(mirror, x0, x1)
             m.box(f"{prefix}/{name}", (a, y0, z0), (c, y1, z1), region, faces)
 
-        def s(name, f, to, region="steel", faces=None, tilt=False):          # S-frame coordinates (ReaderGeometry numbers)
+        def s(name, f, to, region="steel", faces=None, tilt=False):
             p1, p2 = s2c(*f, mirror), s2c(*to, mirror)
             lo = tuple(min(u, v) for u, v in zip(p1, p2))
             hi = tuple(max(u, v) for u, v in zip(p1, p2))
-            fces = {fm[k]: v for k, v in (faces or {}).items()} if faces else None
+            fces = {fm[k]: v for k, v in faces.items()} if faces else None
             rot = ("z", 22.5 if mirror else -22.5, s2c(8, 15, 9, mirror)) if tilt else None
             m.box(f"{prefix}/{name}", lo, hi, region, fces, rot=rot)
 
+        lane_face = "east" if mirror else "west"
         lf = dict(hide)
-        lf["east" if mirror else "west"] = "led"
+        lf[lane_face] = "led"
         a, c = _mirror(mirror, -0.03, 0)
         m.box(f"{prefix}/led_line", (a, 2.3, 0), (c, 2.9, 16), "led", lf)
-        b("plinth", 0, WALL_T, 0, PLINTH_H, 0, 16, "graphite")                         # the wall's own plinth runs on through the housing
-        b("base", WALL_T, 7.0, 0, 2.2, 3.2, 12.8, "graphite")
-        b("body", 0, 7.0, PLINTH_H, 14.2, 3.2, 12.8, "steel", {"east" if mirror else "west": "panel"})   # lane-facing surface: brushed panel with its single seam
+        b("plinth", 0, WALL_T, 0, PLINTH_H, 0, 16, "graphite")
+        b("base", WALL_T, 12.2, 0, PLINTH_H, 1.6, 14.4, "graphite")
+        b("cheek_front", 0, 12.2, PLINTH_H, CAP_Y0, 0, 1.6, "steel")
+        b("cheek_back", 0, 12.2, PLINTH_H, CAP_Y0, 14.4, 16, "steel")
+        b("rear_wall", 10.6, 12.2, PLINTH_H, CAP_Y0, 1.6, 14.4, "steel")
+        b("cap_front", 0, 12.4, CAP_Y0, CAP_Y1, 0, 1.8, "graphite")
+        b("cap_back", 0, 12.4, CAP_Y0, CAP_Y1, 14.2, 16, "graphite")
+        b("cap_rear", 10.4, 12.4, CAP_Y0, CAP_Y1, 1.8, 14.2, "graphite")
+        b("floor", 0, 10.6, PLINTH_H, 14.2, 1.6, 14.4, "steel", {lane_face: "panel"})   # the pocket's floor block, its lane face flush with the wall
         s("deck/slab", (3.2, 14.2, 8.2), (12.8, 15.0, 14.6), "graphite")
-        # pad and glass keep the ReaderGeometry numbers; renderer overlays and the passport animation sit on exactly these
         s("deck/pad", (4, 15, 9.8), (12, 15.15, 14.1), "graphite", {"up": "pad"})
         s("head/neck", (6.8, 14.2, 7.0), (9.2, 16.0, 8.4), "steel")
         s("head/shell", (1.9, 15.6, 8.35), (14.1, 24.0, 9.0), "graphite", tilt=True)
@@ -266,8 +293,8 @@ def model():
         s("head/lens_housing", (6.9, 23.1, 9.4), (9.1, 23.9, 9.8), "graphite", {"south": "lens", "up": "steel"}, tilt=True)
         s("head/status_window", (11.0, 23.45, 9.4), (13.2, 23.95, 9.7), "graphite", tilt=True)
 
-    console("console_l", False)
-    console("console_r", True)
+    pod("scan_w", False)
+    pod("scan_e", True)
 
     gui = {"rotation": [30, 225, 0], "translation": [0, -2.5, 0], "scale": [0.55, 0.55, 0.55]}
     display = {"gui": gui, "ground": {"scale": [0.4, 0.4, 0.4]}, "fixed": {"rotation": [0, 180, 0], "scale": [0.5, 0.5, 0.5]},
@@ -277,8 +304,10 @@ def model():
         "gate_booth_display": {"include": ["pier_l/*", "pier_r/*", "leaf_l/*", "leaf_r/*"], "render_type": "minecraft:translucent", "display": display},
         "gate_booth_leaf_l": {"include": ["leaf_l/*"], "render_type": "minecraft:translucent"},
         "gate_booth_leaf_r": {"include": ["leaf_r/*"], "render_type": "minecraft:translucent"},
-        "gate_reader_booth_left": {"include": ["console_l/*"], "render_type": "minecraft:translucent"},
-        "gate_reader_booth_right": {"include": ["console_r/*"], "render_type": "minecraft:translucent"},
+        "gate_reader_booth_left": {"include": ["console_l/*"]},
+        "gate_reader_booth_right": {"include": ["console_r/*"]},
+        "egate_wall_scan_west": {"include": ["scan_w/*"]},
+        "egate_wall_scan_east": {"include": ["scan_e/*"]},
     }
     for part in ("entry", "mid", "exit"):
         for sd in ("l", "r"):

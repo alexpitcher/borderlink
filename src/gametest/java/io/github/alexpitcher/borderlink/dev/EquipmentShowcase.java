@@ -206,6 +206,11 @@ public final class EquipmentShowcase {
         if (s.overworld().getBlockEntity(new BlockPos(LX + 3, Y, 44)) instanceof BlockEntityGateReader be) be.tap(s.getPlayerList().getPlayers().get(0));
     }
 
+    /** Taps the reader of bank lane k (pitch 3). */
+    private static void tapLane(MinecraftServer s, int k) {
+        if (s.overworld().getBlockEntity(new BlockPos(LX + 3, Y, 44 + 3 * k)) instanceof BlockEntityGateReader be) be.tap(s.getPlayerList().getPlayers().get(0));
+    }
+
     private static void tapWide(MinecraftServer s) {
         if (s.overworld().getBlockEntity(new BlockPos(LX, Y, WIDE_Z + 1)) instanceof BlockEntityGateReader be) be.tap(s.getPlayerList().getPlayers().get(0));
     }
@@ -386,20 +391,24 @@ public final class EquipmentShowcase {
     private static void scenes() {
         double wz = WIDE_Z - 0.5;
         if ("chamber".equals(System.getenv("BL_SCENES"))) {
-            // the real player stands inside lane 0's chamber (east travel; chamber cells x=11,12 at z=43; the scanner is on the +z side before the exit door at x=13)
+            // the real player stands inside lane 2's chamber (checkpoint showcase:to_germany accepts the Borealis passport the showcase issues; east travel; chamber cells x=11,12 at z=49; the scanner is in the +z wall piece (12,50) before the exit door at x=13)
             double ey = -58.38;
-            sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(4500, 10)), p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
+            sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(2600, 10)), p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
             sc("c0_setup", () -> {
                 var srv = Minecraft.getInstance().getSingleplayerServer();
                 setupBank(srv, 0);
                 for (int x = 8; x <= 15; x++) for (int z = 41; z <= 53; z++) srv.overworld().setBlockAndUpdate(new BlockPos(x, Y + 5, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             }, p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
-            sc("c1_topdown", () -> {}, p(12.0, -50.0, 43.6), p(12.0, -60.0, 43.62), 1500);
-            sc("c2_enter_chamber", () -> {}, p(11.5, ey, 43.5), p(14.0, -58.9, 43.5), 3500);
-            sc("c3_fp_forward", () -> {}, p(12.3, ey, 43.5), p(14.0, -58.9, 43.5), 1000);
-            sc("c4_fp_scanner", () -> {}, p(12.3, ey, 43.5), p(13.5, -58.9, 44.0), 1000);
-            sc("c5_tap", () -> tapLane0(Minecraft.getInstance().getSingleplayerServer()), p(12.3, ey, 43.5), p(13.5, -58.9, 44.0), 400);
-            for (int i = 6; i <= 12; i++) sc("c" + i + "_scan", () -> {}, p(12.3, ey, 43.5), p(13.5, -58.9, 44.0), 450);
+            sc("c1_topdown", () -> {}, p(12.0, -50.0, 49.6), p(12.0, -60.0, 49.62), 1500);
+            sc("c2_enter_chamber", () -> {}, p(11.5, ey, 49.5), p(14.0, -58.9, 49.5), 3500);
+            // BL_VIEW=close: the passenger turns to the scanner; wide (default): looking diagonally so scanner and the closed exit barrier share the frame
+            boolean close = "close".equals(System.getenv("BL_VIEW"));
+            var eye = close ? p(11.9, ey, 49.4) : p(11.6, ey, 49.4);
+            var tgt = close ? p(12.5, -59.0, 50.5) : p(13.2, -59.0, 50.2);
+            sc("c3_fp_forward", () -> {}, p(12.3, ey, 49.5), p(14.0, -58.9, 49.5), 1000);
+            sc("c4_fp_scanner", () -> {}, eye, tgt, 1000);
+            sc("c5_tap", () -> tapLane(Minecraft.getInstance().getSingleplayerServer(), 2), eye, tgt, 400);
+            for (int i = 6; i <= 24; i++) sc("c" + String.format("%02d", i) + "_scan", () -> {}, eye, tgt, 450);
             return;
         }
         if ("bank".equals(System.getenv("BL_SCENES"))) {

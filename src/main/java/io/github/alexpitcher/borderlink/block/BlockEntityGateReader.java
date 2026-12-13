@@ -404,6 +404,12 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     // ------------------------------------------------------------------ tick
 
+    /** The booth's screen, deck and passport animation are drawn in the wall cell before the reader, so the box must include it. */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(1.6, 0.6, 1.6);
+    }
+
     public static void serverTick(Level level, BlockPos pos, BlockState state, BlockEntityGateReader be) {
         if (level instanceof ServerLevel sl) be.tick(sl);
     }
