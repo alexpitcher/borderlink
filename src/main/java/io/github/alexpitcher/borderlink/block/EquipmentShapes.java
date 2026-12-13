@@ -19,7 +19,7 @@ public final class EquipmentShapes {
 
     /** Reader pedestal: the column and scan deck, then the tilted head (extents of the reader model, see ReaderGeometry). */
     private static final VoxelShape READER_NORTH = Shapes.or(
-            box(3, 0, 3.2, 13, 15.3, 14.6),
+            box(3.8, 0, 4.4, 12.2, 15.3, 14.5),
             box(1.9, 15, 3.7, 14.1, 23.6, 9.4));
 
     /** Kiosk: plinth, cabinet and the tilted screen head; no broad invisible pedestal box. */

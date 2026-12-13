@@ -292,6 +292,31 @@ public final class EquipmentShowcase {
         level.setBlockAndUpdate(new BlockPos(41, y, 36), net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState());
     }
 
+    /** BL_BANK_KIND: 0 standard, 1 compact, 2 premium. Four adjacent chamber-layout lanes (pitch 2: neighbours share one glass wall), real assembly + side panels. */
+    private static void setupBank(MinecraftServer s, int kind) {
+        ServerLevel level = s.overworld();
+        for (int x = 4; x <= 20; x++) for (int z = 38; z <= 58; z++) {
+            level.setBlockAndUpdate(new BlockPos(x, Y - 1, z), net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState());
+            for (int y = Y; y <= Y + 6; y++) level.setBlockAndUpdate(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            if (x >= 8 && x <= 15 && z >= 41 && z <= 53) level.setBlockAndUpdate(new BlockPos(x, Y + 5, z), net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState());
+        }
+        Direction f = Direction.EAST;
+        String[] cps = {"showcase:to_france", "showcase:to_united_kingdom", "showcase:to_germany", "showcase:to_ireland"};
+        for (int k = 0; k < 4; k++) {
+            int z = 44 + 2 * k;
+            level.setBlockAndUpdate(new BlockPos(LX, Y, z), door(f, kind, 0));
+            level.setBlockAndUpdate(new BlockPos(LX + 3, Y, z), door(f, kind, 0));
+            BlockPos reader = new BlockPos(LX + 3, Y, z + 1);
+            level.setBlockAndUpdate(reader, Blocks.GATE_READER.get().defaultBlockState().setValue(BlockGateReader.FACING, f)
+                    .setValue(BlockGateReader.DOORS_LEFT, true).setValue(BlockGateReader.WIDTH, 1));
+            var be = (BlockEntityGateReader) level.getBlockEntity(reader);
+            be.bind(cps[k]);
+            be.sealSides();
+            level.setBlockAndUpdate(new BlockPos(LX + 1, Y + 4, z), Blocks.CHECKPOINT_DISPLAY.get().defaultBlockState().setValue(BlockCheckpointDisplay.FACING, f));
+        }
+        // close the bank's two outer edges like a real installation would: the first lane's other side is sealed by sealSides too
+    }
+
     private static Runnable kioskLook() { return kioskLook("france"); }
 
     private static Runnable kioskLook(String preset) {
@@ -355,12 +380,27 @@ public final class EquipmentShowcase {
     /** BL_SCENES=prefix keeps only the warm-up and the scenes whose name starts with it (a quick evidence run). */
     private static void filterScenes() {
         String only = System.getenv("BL_SCENES");
-        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim")) return;   // those two build their own scene lists
+        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim") || only.equals("bank")) return;   // those build their own scene lists
         SCENES.removeIf(sc -> !sc.name().startsWith("e00_") && !sc.name().startsWith(only) && !sc.name().startsWith("o1_reset"));
     }
 
     private static void scenes() {
         double wz = WIDE_Z - 0.5;
+        if ("bank".equals(System.getenv("BL_SCENES"))) {
+            int kind = Integer.parseInt(System.getenv().getOrDefault("BL_BANK_KIND", "0"));
+            sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(2400, 10)), p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
+            sc("b0_setup", () -> setupBank(Minecraft.getInstance().getSingleplayerServer(), kind), p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
+            sc("b1_front_entry_4m", () -> {}, p(5.5, -58.4, 46.5), p(11.5, -59.0, 47.0), 1200);
+            sc("b2_front_entry_8m", () -> {}, p(1.5, -57.8, 47.0), p(11.5, -59.0, 47.0), 1200);
+            sc("b3_oblique_entry", () -> {}, p(6.0, -57.6, 40.5), p(11.5, -59.0, 47.5), 1200);
+            sc("b4_oblique_exit", () -> {}, p(19.0, -57.6, 40.5), p(11.5, -59.0, 47.5), 1200);
+            sc("b5_exit_front", () -> {}, p(18.5, -58.4, 47.0), p(11.5, -59.0, 47.0), 1200);
+            sc("b6_side_along_bank", () -> {}, p(11.5, -57.8, 38.6), p(11.5, -59.0, 49.0), 1200);
+            sc("b7_inside_chamber", () -> {}, p(10.8, -58.3, 44.5), p(12.5, -58.9, 46.0), 1200);
+            sc("b8_reader_closeup", () -> {}, p(15.0, -58.0, 44.0), p(13.5, -58.8, 45.5), 1200);
+            sc("b9_top_down", () -> {}, p(11.5, -53.0, 47.0), p(11.5, -60.0, 47.2), 1200);
+            return;
+        }
         if ("anim".equals(System.getenv("BL_SCENES"))) {
             double[] eye = p(8.6, -57.6, WIDE_Z + 2.6), tgt = p(10.5, -58.9, WIDE_Z + 1.5);
             sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(2400, 10)), eye, tgt, 2500);
