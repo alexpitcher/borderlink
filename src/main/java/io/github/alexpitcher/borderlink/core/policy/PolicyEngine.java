@@ -86,7 +86,7 @@ public final class PolicyEngine {
                 case ENTRY_NOT_PERMITTED -> Decision.deny(r.denial(), info, dest, issuer.demonym());
                 case ENTRY_RESTRICTED -> Decision.deny(r.denial(), info, dest, r.denialArgs().get(0));
                 case AUTHORIZATION_EXPIRED, AUTHORIZATION_REVOKED, AUTHORIZATION_EXHAUSTED, AUTHORIZATION_NOT_YET_VALID ->
-                        Decision.deny(r.denial(), info, r.denialArgs().get(0), dest);
+                        Decision.deny(r.denial(), info, dest);   // the kind is in the BMS record; the message says "travel authorization" so it reads on every display
                 default -> Decision.deny(r.denial(), info, dest);
             };
         }

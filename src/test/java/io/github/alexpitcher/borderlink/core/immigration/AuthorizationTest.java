@@ -42,7 +42,7 @@ class AuthorizationTest {
         w.nowMillis += 11 * DAY;
         var expired = w.entry(doc, visitor, UK, FR);
         assertEquals(DenialReason.AUTHORIZATION_EXPIRED, expired.reason());
-        assertEquals(List.of("tourist_visa", "FRland"), expired.args(), "the private message names what expired and where");
+        assertEquals(List.of("FRland"), expired.args(), "the private message names where (the kind is in the BMS record)");
         w.nowMillis = T0;
         w.imm.authorizations().revoke(visa.id(), w.nowMillis, "officer", "fraud");
         assertEquals(DenialReason.AUTHORIZATION_REVOKED, w.entry(doc, visitor, UK, FR).reason());
