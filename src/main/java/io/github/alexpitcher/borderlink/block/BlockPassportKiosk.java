@@ -111,6 +111,12 @@ public final class BlockPassportKiosk extends BaseEntityBlock {
         boolean hasActive = data.passports().activeFor(player.getUUID(), country.get().id()).isPresent();
         // First use issues; using it again while holding the item is a no-op message; sneaking replaces ("lost passport").
         boolean replace = hasActive && player.isShiftKeyDown();
+        // A traveller (holding any passport, or already a citizen here) gets the travel-authorization screen of this country.
+        // Sneaking while holding one's own passport still replaces a lost one; an empty hand still issues the first passport.
+        if (!replace && (hasActive || ItemPassport.passportId(player.getMainHandItem()).isPresent())) {
+            io.github.alexpitcher.borderlink.admin.ImmSessions.openKiosk(player, be.getBlockPos(), country.get().id());
+            return;
+        }
         var issued = io.github.alexpitcher.borderlink.admin.CitizenshipService.issue(data, country.get(), player.getUUID(),
                 player.getGameProfile().getName(), sl.getGameTime(), System.currentTimeMillis(), replace, UUID.randomUUID());
         if (issued.result() == null) {

@@ -73,15 +73,15 @@ class ImmigrationServiceTest {
 
     @Test void previewShowsTheDraftWithoutSavingIt() {
         var draft = ImmigrationPolicy.preset(Preset.CONTROLLED_IMMIGRATION, FR);
-        var r = ImmigrationService.preview(data, frAdmin, FR, draft, DE, ImmigrationService.Held.NOTHING, AuthKind.TOURIST_VISA, NOW).orElseThrow();
+        var r = ImmigrationService.preview(data, frAdmin, FR, draft, DE, Held.NOTHING, AuthKind.TOURIST_VISA, NOW).orElseThrow();
         assertFalse(r.admitted());
         assertEquals(DenialReason.VISA_REQUIRED, r.denial());
-        var with = ImmigrationService.preview(data, frAdmin, FR, draft, DE, ImmigrationService.Held.VALID, AuthKind.TOURIST_VISA, NOW).orElseThrow();
+        var with = ImmigrationService.preview(data, frAdmin, FR, draft, DE, Held.VALID, AuthKind.TOURIST_VISA, NOW).orElseThrow();
         assertTrue(with.admitted());
-        assertEquals(DenialReason.AUTHORIZATION_EXPIRED, ImmigrationService.preview(data, frAdmin, FR, draft, DE, ImmigrationService.Held.EXPIRED, AuthKind.TOURIST_VISA, NOW).orElseThrow().denial());
+        assertEquals(DenialReason.AUTHORIZATION_EXPIRED, ImmigrationService.preview(data, frAdmin, FR, draft, DE, Held.EXPIRED, AuthKind.TOURIST_VISA, NOW).orElseThrow().denial());
         assertEquals(0, data.immigration().revision(FR));
         assertEquals(0, data.immigration().authorizations().size());
-        assertTrue(ImmigrationService.preview(data, ukAdmin, FR, draft, DE, ImmigrationService.Held.NOTHING, AuthKind.ETA, NOW).isEmpty(), "not your country");
+        assertTrue(ImmigrationService.preview(data, ukAdmin, FR, draft, DE, Held.NOTHING, AuthKind.ETA, NOW).isEmpty(), "not your country");
     }
 
     // ---- agreements

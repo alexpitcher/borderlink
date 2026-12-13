@@ -38,13 +38,13 @@ import java.util.UUID;
  * NBT form of the immigration state (part of {@link DataNbt} schema 4). Every record is read defensively: a damaged one is skipped
  * and reported, never fatal, exactly like the rest of the world data.
  */
-final class ImmigrationNbt {
+public final class ImmigrationNbt {
 
     private ImmigrationNbt() {}
 
     // ------------------------------------------------------------------ write
 
-    static CompoundTag write(ImmigrationRegistry r) {
+    public static CompoundTag write(ImmigrationRegistry r) {
         CompoundTag root = new CompoundTag();
         ListTag policies = new ListTag();
         for (var e : r.allVersions().entrySet()) {
@@ -75,7 +75,7 @@ final class ImmigrationNbt {
         return root;
     }
 
-    static CompoundTag write(ImmigrationPolicy p) {
+    public static CompoundTag write(ImmigrationPolicy p) {
         CompoundTag t = new CompoundTag();
         t.putString("preset", p.preset().name());
         t.putBoolean("document_required", p.documentRequired());
@@ -129,7 +129,7 @@ final class ImmigrationNbt {
         return c;
     }
 
-    private static CompoundTag write(Terms t) {
+    public static CompoundTag write(Terms t) {
         CompoundTag c = new CompoundTag();
         c.putString("name", t.name());
         c.put("parties", strings(t.parties()));
@@ -152,7 +152,7 @@ final class ImmigrationNbt {
         return c;
     }
 
-    private static CompoundTag write(Agreement a) {
+    public static CompoundTag write(Agreement a) {
         CompoundTag c = new CompoundTag();
         c.putUUID("id", a.id());
         c.put("terms", write(a.terms()));
@@ -177,7 +177,7 @@ final class ImmigrationNbt {
         return c;
     }
 
-    private static CompoundTag write(Authorization a) {
+    public static CompoundTag write(Authorization a) {
         CompoundTag c = new CompoundTag();
         c.putUUID("id", a.id());
         c.putString("kind", a.kind().name());
@@ -201,7 +201,7 @@ final class ImmigrationNbt {
         return c;
     }
 
-    private static CompoundTag write(Restriction r) {
+    public static CompoundTag write(Restriction r) {
         CompoundTag c = new CompoundTag();
         c.putUUID("id", r.id());
         c.putString("country", r.countryId());
@@ -218,7 +218,7 @@ final class ImmigrationNbt {
 
     // ------------------------------------------------------------------ read
 
-    static ImmigrationRegistry read(CompoundTag root, List<String> problems) {
+    public static ImmigrationRegistry read(CompoundTag root, List<String> problems) {
         Map<String, List<ImmigrationRegistry.Version>> versions = new LinkedHashMap<>();
         ListTag policies = root.getList("policies", Tag.TAG_COMPOUND);
         for (int i = 0; i < policies.size(); i++) {
@@ -254,7 +254,7 @@ final class ImmigrationNbt {
         return ImmigrationRegistry.restored(versions, AgreementRegistry.of(agreements), AuthorizationRegistry.of(auths), RestrictionRegistry.of(rs));
     }
 
-    static ImmigrationPolicy readPolicy(CompoundTag t) {
+    public static ImmigrationPolicy readPolicy(CompoundTag t) {
         List<Group> groups = new ArrayList<>();
         for (Tag g : t.getList("groups", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) g;
@@ -281,7 +281,7 @@ final class ImmigrationNbt {
         return new Rule(Access.valueOf(c.getString("access")), c.getInt("stay_days"), c.getInt("transit_hours"));
     }
 
-    private static Terms readTerms(CompoundTag c) {
+    public static Terms readTerms(CompoundTag c) {
         List<Provision> ps = new ArrayList<>();
         for (Tag g : c.getList("provisions", Tag.TAG_COMPOUND)) {
             CompoundTag x = (CompoundTag) g;
@@ -293,7 +293,7 @@ final class ImmigrationNbt {
         return new Terms(c.getString("name"), readStrings(c.getList("parties", Tag.TAG_STRING)), ps, c.getLong("from"), c.getLong("to"));
     }
 
-    private static Agreement readAgreement(CompoundTag c) {
+    public static Agreement readAgreement(CompoundTag c) {
         Agreement.Amendment am = null;
         if (c.contains("amendment", Tag.TAG_COMPOUND)) {
             CompoundTag m = c.getCompound("amendment");
@@ -305,7 +305,7 @@ final class ImmigrationNbt {
                 c.getLong("ended_at"), c.getString("ended_by"), c.getString("end_reason"), am);
     }
 
-    private static Authorization readAuthorization(CompoundTag c) {
+    public static Authorization readAuthorization(CompoundTag c) {
         List<UUID> tx = new ArrayList<>();
         for (Tag t : c.getList("consumed", Tag.TAG_COMPOUND)) tx.add(((CompoundTag) t).getUUID("tx"));
         return new Authorization(c.getUUID("id"), AuthKind.valueOf(c.getString("kind")), c.getString("issuer"), c.getUUID("holder"),
@@ -314,7 +314,7 @@ final class ImmigrationNbt {
                 c.getString("revoked_reason"), c.getLong("policy_revision"));
     }
 
-    private static Restriction readRestriction(CompoundTag c) {
+    public static Restriction readRestriction(CompoundTag c) {
         return new Restriction(c.getUUID("id"), c.getString("country"), c.getUUID("holder"), c.getString("holder_name"), c.getString("reason"),
                 c.getLong("created"), c.getLong("until"), c.getString("created_by"), c.getLong("lifted_at"), c.getString("lifted_by"));
     }

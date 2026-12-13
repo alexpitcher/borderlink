@@ -127,6 +127,16 @@ public record ImmigrationPolicy(Preset preset, boolean documentRequired, boolean
         return preset == Preset.CUSTOM ? this : new ImmigrationPolicy(Preset.CUSTOM, documentRequired, ownNationalsAdmitted, minValidityDays, groups, rows, fallback, offers, residentsExempt, citizenship);
     }
 
+    /** The preset this policy is exactly equal to (so editing back to a preset's rules shows its name again), otherwise CUSTOM. */
+    public ImmigrationPolicy relabelled(String ownCountryId) {
+        for (Preset p : Preset.values()) {
+            if (p == Preset.CUSTOM) continue;
+            ImmigrationPolicy base = preset(p, ownCountryId);
+            if (sameRulesAs(base)) return new ImmigrationPolicy(p, documentRequired, ownNationalsAdmitted, minValidityDays, groups, rows, fallback, offers, residentsExempt, citizenship);
+        }
+        return customised();
+    }
+
     public ImmigrationPolicy withRows(List<Row> next) {
         return new ImmigrationPolicy(preset, documentRequired, ownNationalsAdmitted, minValidityDays, groups, next, fallback, offers, residentsExempt, citizenship);
     }

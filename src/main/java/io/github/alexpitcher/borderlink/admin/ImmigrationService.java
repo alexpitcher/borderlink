@@ -1,5 +1,6 @@
 package io.github.alexpitcher.borderlink.admin;
 
+import io.github.alexpitcher.borderlink.core.immigration.Held;
 import io.github.alexpitcher.borderlink.admin.TerritoryService.Actor;
 import io.github.alexpitcher.borderlink.core.immigration.AccessResolver;
 import io.github.alexpitcher.borderlink.core.immigration.Access;
@@ -91,7 +92,6 @@ public final class ImmigrationService {
     }
 
     /** What a traveller of a given nationality, holding a given kind of authorization in a given state, would get at the country. Nothing is saved. */
-    public enum Held { NOTHING, VALID, EXPIRED, REVOKED, EXHAUSTED }
 
     public static Optional<AccessResolver.Result> preview(BorderLinkData data, Actor actor, String countryId, ImmigrationPolicy draft, String nationalityId,
                                                           Held held, AuthKind kind, long nowMillis) {
@@ -194,13 +194,27 @@ public final class ImmigrationService {
      * or when they already hold a usable one of that kind.
      */
     public static Result apply(BorderLinkData data, UUID applicant, String applicantName, UUID passportId, String destinationId, AuthKind kind, long nowTick, long nowMillis) {
+        Result no = applyCheck(data, applicant, passportId, destinationId, kind, nowTick, nowMillis);
+        if (no != null) return no;
+        Country dest = data.definitions().country(destinationId).orElseThrow();
+        Offer offer = data.immigration().effective(dest).offers().get(kind);
+        PassportRecord pp = data.passports().get(passportId).orElseThrow();
+        long validUntil = nowMillis + offer.validityDays() * AccessResolver.DAY_MS;
+        Authorization a = new Authorization(UUID.randomUUID(), kind, destinationId, applicant, applicantName, pp.countryId(), nowMillis, nowMillis, validUntil, offer.stayDays(),
+                offer.entries(), 0, List.of(), 0, "", "", data.immigration().revision(destinationId));
+        data.immigration().authorizations().add(a);
+        return Result.ok("authorization_issued", a.id(), kind.key(), dest.displayName());
+    }
+
+    /** Why this application would be refused right now (null = it would be issued). Changes nothing; the kiosk uses it to explain a disabled button. */
+    public static Result applyCheck(BorderLinkData data, UUID applicant, UUID passportId, String destinationId, AuthKind kind, long nowTick, long nowMillis) {
         Country dest = data.definitions().country(destinationId).orElse(null);
         PassportRecord pp = passportId == null ? null : data.passports().get(passportId).orElse(null);
         if (dest == null) return Result.fail("unknown_country");
         if (pp == null || !pp.holderId().equals(applicant)) return Result.fail("no_passport");
         if (pp.status() != PassportStatus.ACTIVE) return Result.fail("passport_not_valid");
         if (pp.isExpiredAt(nowTick)) return Result.fail("passport_expired");
-        if (kind == AuthKind.RESIDENCE) return Result.fail("not_offered");      // residence is granted by the country, never applied for
+        if (kind == AuthKind.RESIDENCE) return Result.fail("not_offered", dest.displayName());      // residence is granted by the country, never applied for
         ImmigrationPolicy policy = data.immigration().effective(dest);
         Offer offer = policy.offers().get(kind);
         if (offer == null || !offer.enabled()) return Result.fail("not_offered", dest.displayName());
@@ -217,11 +231,7 @@ public final class ImmigrationService {
             boolean same = a.kind() == kind && a.issuerCountryId().equals(destinationId) && a.nationalityId().equals(nat);
             if (same && (a.usableAt(nowMillis) || a.statusAt(nowMillis) == Authorization.Status.NOT_YET_VALID)) return Result.fail("already_holds", dest.displayName());
         }
-        long validUntil = nowMillis + offer.validityDays() * AccessResolver.DAY_MS;
-        Authorization a = new Authorization(UUID.randomUUID(), kind, destinationId, applicant, applicantName, nat, nowMillis, nowMillis, validUntil, offer.stayDays(),
-                offer.entries(), 0, List.of(), 0, "", "", data.immigration().revision(destinationId));
-        data.immigration().authorizations().add(a);
-        return Result.ok("authorization_issued", a.id(), kind.key(), dest.displayName());
+        return null;
     }
 
     // ------------------------------------------------------------------ authorizations, residence, restrictions
