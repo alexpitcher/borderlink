@@ -19,5 +19,8 @@ public final class BlockEntityTypes {
     public static final RegistryObject<BlockEntityType<BlockEntityPassportKiosk>> PASSPORT_KIOSK = REGISTER.register("passport_kiosk",
             () -> BlockEntityType.Builder.of(BlockEntityPassportKiosk::new, Blocks.PASSPORT_KIOSK.get()).build(null));
 
+    public static final RegistryObject<BlockEntityType<io.github.alexpitcher.borderlink.block.BlockEntityCheckpointDisplay>> CHECKPOINT_DISPLAY = REGISTER.register("checkpoint_display",
+            () -> BlockEntityType.Builder.of(io.github.alexpitcher.borderlink.block.BlockEntityCheckpointDisplay::new, Blocks.CHECKPOINT_DISPLAY.get()).build(null));
+
     private BlockEntityTypes() {}
 }

@@ -8,6 +8,10 @@
     "borderlink:border_management",
     "borderlink:gate_compact",
     "borderlink:gate_premium",
-    "borderlink:gate_wide"
+    "borderlink:gate_wide",
+    "borderlink:queue_post",
+    "borderlink:glass_partition",
+    "borderlink:decor_gate_reader",
+    "borderlink:checkpoint_display"
   ]
 }

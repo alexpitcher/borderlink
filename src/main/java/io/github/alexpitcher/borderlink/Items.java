@@ -20,5 +20,17 @@ public final class Items {
     public static final RegistryObject<Item> BORDER_MANAGEMENT = REGISTER.register("border_management", () -> new BlockItem(Blocks.BORDER_MANAGEMENT.get(), new Item.Properties()));
     public static final RegistryObject<Item> PASSPORT = REGISTER.register("passport", () -> new ItemPassport(new Item.Properties().stacksTo(1)));
 
+    public static final RegistryObject<Item> QUEUE_POST = REGISTER.register("queue_post", () -> new BlockItem(Blocks.QUEUE_POST.get(), new Item.Properties()));
+    public static final RegistryObject<Item> GLASS_PARTITION = REGISTER.register("glass_partition", () -> new BlockItem(Blocks.GLASS_PARTITION.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CHECKPOINT_DISPLAY = REGISTER.register("checkpoint_display", () -> new BlockItem(Blocks.CHECKPOINT_DISPLAY.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DECOR_READER = REGISTER.register("decor_gate_reader", () -> new io.github.alexpitcher.borderlink.item.ItemDecor(Blocks.DECOR_READER.get(), new Item.Properties()));
+    public static final java.util.Map<String, RegistryObject<Item>> FLOOR = floorItems();
+
+    private static java.util.Map<String, RegistryObject<Item>> floorItems() {
+        java.util.Map<String, RegistryObject<Item>> m = new java.util.LinkedHashMap<>();
+        for (String k : Blocks.FLOOR_KINDS) m.put(k, REGISTER.register("floor_" + k, () -> new BlockItem(Blocks.FLOOR.get(k).get(), new Item.Properties())));
+        return java.util.Collections.unmodifiableMap(m);
+    }
+
     private Items() {}
 }

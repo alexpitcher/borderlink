@@ -30,5 +30,23 @@ public final class Blocks {
     public static final RegistryObject<Block> BORDER_MANAGEMENT = REGISTER.register("border_management", () -> new io.github.alexpitcher.borderlink.block.BlockBorderManagement(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
     public static final RegistryObject<Block> PASSPORT_KIOSK = REGISTER.register("passport_kiosk", () -> new BlockPassportKiosk(metal()));
 
+    // ---- lane infrastructure and scenery: none of these has a controller, registers equipment or writes events
+    public static final RegistryObject<Block> QUEUE_POST = REGISTER.register("queue_post", () -> new io.github.alexpitcher.borderlink.block.BlockConnecting(metal(), 2, 1, 24));
+    public static final RegistryObject<Block> GLASS_PARTITION = REGISTER.register("glass_partition", () -> new io.github.alexpitcher.borderlink.block.BlockConnecting(metal(), 1.6, 1, 24));
+    public static final RegistryObject<Block> CHECKPOINT_DISPLAY = REGISTER.register("checkpoint_display", () -> new io.github.alexpitcher.borderlink.block.BlockCheckpointDisplay(metal()));
+    public static final RegistryObject<Block> DECOR_READER = REGISTER.register("decor_gate_reader", () -> new io.github.alexpitcher.borderlink.block.BlockDecorReader(metal()));
+    /** Floor decal kinds, in creative-tab order; each is its own block with its own model and item. */
+    public static final java.util.List<String> FLOOR_KINDS = java.util.List.of("arrow", "double_arrow", "chevrons", "stop_line", "lane_lines", "centre_dash", "wait_corners", "accessible_bay", "end_bar");
+    public static final java.util.Map<String, RegistryObject<Block>> FLOOR = floorMarkings();
+
+    private static java.util.Map<String, RegistryObject<Block>> floorMarkings() {
+        java.util.Map<String, RegistryObject<Block>> m = new java.util.LinkedHashMap<>();
+        for (String k : FLOOR_KINDS) {
+            m.put(k, REGISTER.register("floor_" + k, () -> new io.github.alexpitcher.borderlink.block.BlockFloorMarking(
+                    BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(0.3F).sound(SoundType.STONE).noCollission().noOcclusion().instabreak())));
+        }
+        return java.util.Collections.unmodifiableMap(m);
+    }
+
     private Blocks() {}
 }

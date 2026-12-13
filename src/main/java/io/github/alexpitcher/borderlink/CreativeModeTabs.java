@@ -18,9 +18,14 @@ public final class CreativeModeTabs {
                 out.accept(Items.GATE_DOOR_PREMIUM.get());
                 out.accept(Items.GATE_DOOR_WIDE.get());
                 out.accept(Items.GATE_READER.get());
+                out.accept(Items.CHECKPOINT_DISPLAY.get());
                 out.accept(Items.PASSPORT_KIOSK.get());
                 out.accept(Items.COUNTRY_ADMIN.get());
                 out.accept(Items.BORDER_MANAGEMENT.get());
+                out.accept(Items.QUEUE_POST.get());
+                out.accept(Items.GLASS_PARTITION.get());
+                Items.FLOOR.values().forEach(i -> out.accept(i.get()));
+                out.accept(Items.DECOR_READER.get());
             }).build());
 
     private CreativeModeTabs() {}

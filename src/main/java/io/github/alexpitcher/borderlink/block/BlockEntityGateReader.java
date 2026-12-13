@@ -37,6 +37,7 @@ import io.github.alexpitcher.borderlink.item.ItemPassport;
 import io.github.alexpitcher.borderlink.persist.BorderLinkData;
 import io.github.alexpitcher.borderlink.persist.DataNbt;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -106,6 +107,69 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     public BlockEntityGateReader(BlockPos pos, BlockState state) {
         super(BlockEntityTypes.GATE_READER.get(), pos, state);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide) ReaderIndex.add(this);
+    }
+
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        if (level != null && !level.isClientSide) ReaderIndex.add(this);
+    }
+
+    @Override
+    public void setRemoved() {
+        ReaderIndex.remove(this);
+        super.setRemoved();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        ReaderIndex.remove(this);
+        super.onChunkUnloaded();
+    }
+
+    // ------------------------------------------------------------------ public indications (overhead display)
+
+    /** What the public overhead indicator shows for this lane right now, from the controller's real, synchronised phase and status. */
+    public io.github.alexpitcher.borderlink.core.gate.OverheadState overheadState() {
+        return io.github.alexpitcher.borderlink.core.gate.OverheadState.ofSynced(syncPhase, syncKey);
+    }
+
+    /**
+     * This lane as an overhead-link candidate: its door lines and chamber when the lane is valid, otherwise the door columns that
+     * can be found beside the reader (so a faulty lane still reads as a fault under its display instead of as "no lane").
+     */
+    public io.github.alexpitcher.borderlink.core.gate.OverheadLink.Candidate overheadCandidate() {
+        Direction f = getBlockState().getValue(BlockGateReader.FACING);
+        java.util.List<io.github.alexpitcher.borderlink.core.gate.OverheadLink.Column> cols = new ArrayList<>();
+        java.util.Set<BlockPos> cells = new java.util.LinkedHashSet<>();
+        if (lane != null) cells.addAll(lane.allBlocks());
+        else if (level != null) {
+            java.util.List<BlockPos> doors = LaneAssembler.findDoors(level, worldPosition, f, getBlockState().getValue(BlockGateReader.DOORS_LEFT), getBlockState().getValue(BlockGateReader.WIDTH));
+            // everything between the first and last door of each column belongs to the lane's footprint
+            java.util.Map<BlockPos, int[]> span = new java.util.LinkedHashMap<>();
+            for (BlockPos d : doors) {
+                BlockPos root = d.relative(f.getOpposite(), 0);
+                int lateral = f.getAxis() == Direction.Axis.X ? d.getZ() : d.getX();
+                int along = f.getAxis() == Direction.Axis.X ? d.getX() : d.getZ();
+                BlockPos key = new BlockPos(lateral, 0, 0);
+                int[] mm = span.computeIfAbsent(key, k -> new int[]{Integer.MAX_VALUE, Integer.MIN_VALUE});
+                mm[0] = Math.min(mm[0], along);
+                mm[1] = Math.max(mm[1], along);
+            }
+            for (var e : span.entrySet()) for (int a = e.getValue()[0]; a <= e.getValue()[1]; a++) {
+                int lateral = e.getKey().getX();
+                cells.add(f.getAxis() == Direction.Axis.X ? new BlockPos(a, worldPosition.getY(), lateral) : new BlockPos(lateral, worldPosition.getY(), a));
+            }
+        }
+        for (BlockPos p : cells) cols.add(new io.github.alexpitcher.borderlink.core.gate.OverheadLink.Column(p.getX(), p.getZ()));
+        String id = worldPosition.getX() + "," + worldPosition.getY() + "," + worldPosition.getZ();
+        return new io.github.alexpitcher.borderlink.core.gate.OverheadLink.Candidate(id, worldPosition.getY(), f.getStepX(), f.getStepZ(), cols);
     }
 
     // ------------------------------------------------------------------ binding / diagnostics

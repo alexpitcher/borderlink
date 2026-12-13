@@ -1,0 +1,33 @@
+{
+  "textures": {
+    "0": "borderlink:block/floor",
+    "particle": "borderlink:block/floor"
+  },
+  "render_type": "minecraft:cutout",
+  "elements": [
+    {
+      "name": "accessible_bay/tile",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        0.5,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            10.4,
+            5,
+            15.4
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

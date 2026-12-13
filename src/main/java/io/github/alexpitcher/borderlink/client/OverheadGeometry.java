@@ -1,0 +1,16 @@
+package io.github.alexpitcher.borderlink.client;
+
+/**
+ * Where the overhead display's live screen sits on {@code checkpoint_display.json} (mirrors {@code scripts/author/overhead.py};
+ * {@code AssetValidationTest} compares them). Units 1/16 block, authored for FACING=NORTH (screen on the south face).
+ */
+public final class OverheadGeometry {
+
+    private OverheadGeometry() {}
+
+    public static final float GLASS_X0 = 1.6F, GLASS_X1 = 14.4F, GLASS_Y0 = 2.6F, GLASS_Y1 = 11.4F, GLASS_Z = 10.1F;
+    /** Font pixels per model unit. */
+    public static final float PX = 8.0F;
+    public static final float WIDTH_PX = (GLASS_X1 - GLASS_X0) * PX;
+    public static final float HEIGHT_PX = (GLASS_Y1 - GLASS_Y0) * PX;
+}

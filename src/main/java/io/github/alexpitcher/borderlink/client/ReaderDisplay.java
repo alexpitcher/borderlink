@@ -19,6 +19,29 @@ public final class ReaderDisplay {
     /** @param displayKey lang key of the concise text; @param lamp ARGB status-lamp colour. */
     public record View(String displayKey, int icon, int accent, int lamp, boolean denial) {}
 
+    /**
+     * How the scan deck's light behaves, from the same synced state as the screen: an RGB colour and a mode. The deck uses only
+     * the fixed status colours (never a country's accent), so a national colour can't be mistaken for an operational state.
+     */
+    public enum DeckMode { IDLE_PULSE, SWEEP, STEADY, FLASH, DIM }
+
+    public record Deck(int rgb, DeckMode mode) {}
+
+    public static Deck deck(String statusKey, String phase) {
+        View v = classify(statusKey, phase);
+        String name = statusKey.startsWith("borderlink.status.") ? statusKey.substring("borderlink.status.".length()) : statusKey;
+        if (v.denial()) return new Deck(RED, DeckMode.STEADY);
+        if (GatePhase.OUT_OF_SERVICE.name().equals(phase) || name.equals("out_of_service") || name.equals("closed_by_admin") || name.equals("maintenance")) return new Deck(RED, DeckMode.DIM);
+        if (GatePhase.EMERGENCY.name().equals(phase) || name.equals("emergency")) return new Deck(RED, DeckMode.FLASH);
+        return switch (name) {
+            case "ready" -> new Deck(CYAN, DeckMode.IDLE_PULSE);
+            case "checking" -> new Deck(AMBER, DeckMode.SWEEP);
+            case "please_enter", "approved", "crossed" -> new Deck(GREEN, DeckMode.STEADY);
+            case "closing", "timed_out", "one_at_a_time", "busy", "return_to_entrance", "please_exit_entrance", "interrupted" -> new Deck(AMBER, DeckMode.STEADY);
+            default -> new Deck(CYAN, DeckMode.IDLE_PULSE);
+        };
+    }
+
     public static View classify(String statusKey, String phase) {
         if (statusKey.startsWith("borderlink.denial.")) {
             return new View("borderlink.display.denial." + statusKey.substring("borderlink.denial.".length()), CROSS, RED, 0xFF000000 | RED, true);
