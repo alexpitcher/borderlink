@@ -6,11 +6,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import java.util.List;
 
 /** Draws a {@link Flag} as flat rectangles. Pure fills, so it needs no texture and works at any size. */
-final class FlagRenderer {
+public final class FlagRenderer {
 
     private FlagRenderer() {}
 
-    static void draw(GuiGraphics g, Flag flag, int x, int y, int w, int h) {
+    public static void draw(GuiGraphics g, Flag flag, int x, int y, int w, int h) {
         List<Integer> c = flag.colours();
         switch (flag.pattern()) {
             case HORIZONTAL:

@@ -11,7 +11,6 @@ import net.minecraft.network.chat.Component;
 public final class ImmClient {
 
     private static ImmigrationScreen admin;
-    private static TravelScreen kiosk;
 
     private ImmClient() {}
 
@@ -19,19 +18,16 @@ public final class ImmClient {
         Minecraft mc = Minecraft.getInstance();
         switch (m.kind()) {
             case OPEN_ADMIN -> { admin = new ImmigrationScreen(mc.screen, ImmView.parse(m.body())); mc.setScreen(admin); }
-            case OPEN_KIOSK -> { kiosk = new TravelScreen(m.body()); mc.setScreen(kiosk); }
-            case VIEW -> { if (admin != null && mc.screen == admin) admin.onView(ImmView.parse(m.body())); else if (kiosk != null && mc.screen == kiosk) kiosk.onView(m.body()); }
+            case VIEW -> { if (admin != null && mc.screen == admin) admin.onView(ImmView.parse(m.body())); }
             case PREVIEW -> { if (admin != null) admin.onPreview(m.body()); }
             case ACK -> {
                 Component text = Component.translatable(m.body().getString("key"), argsOf(m.body()));
                 boolean ok = m.body().getBoolean("ok");
                 if (mc.screen == admin && admin != null) admin.say(text, ok);
-                else if (mc.screen == kiosk && kiosk != null) kiosk.say(text, ok);
             }
             case CLOSE -> {
                 Component why = Component.translatable(m.body().getString("key"));
                 admin = null;
-                kiosk = null;
                 mc.setScreen(null);
                 if (mc.player != null) mc.player.displayClientMessage(why, true);
             }
@@ -40,9 +36,6 @@ public final class ImmClient {
 
     /** For the dev showcase: the open admin screen, if any. */
     public static ImmigrationScreen admin() { return admin; }
-
-    /** For the dev showcase: the open kiosk screen, if any. */
-    public static TravelScreen kiosk() { return kiosk; }
 
     /** For the dev showcase: ask the server for a fresh view of a country (what the screen does after any change it made itself). */
     public static void refresh(String countryId) {
@@ -55,7 +48,6 @@ public final class ImmClient {
 
     static void finished(Object screen) {
         if (admin == screen) admin = null;
-        if (kiosk == screen) kiosk = null;
     }
 
     static Object[] argsOf(CompoundTag t) {

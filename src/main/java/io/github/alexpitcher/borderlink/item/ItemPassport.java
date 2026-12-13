@@ -42,6 +42,22 @@ public final class ItemPassport extends Item {
         }
     }
 
+    /** Cosmetic only (cover colour, national code, flag) so a held passport looks like its country without asking the server. */
+    public static final String KEY_COVER = "Cover", KEY_CODE = "Code", KEY_PATTERN = "Pattern", KEY_FLAG = "Flag";
+
+    /** The item for a record of {@code country} (null if the country has since been removed: the item is then plain). */
+    public static ItemStack create(io.github.alexpitcher.borderlink.core.model.PassportRecord r, io.github.alexpitcher.borderlink.core.model.Country country) {
+        ItemStack stack = create(r.id(), country == null ? r.countryId() : country.displayName(), r.serial(), r.holderName());
+        if (country != null) {
+            CompoundTag tag = stack.getOrCreateTag();
+            tag.putInt(KEY_COVER, country.colour());
+            tag.putString(KEY_CODE, country.code());
+            tag.putString(KEY_PATTERN, country.flag().pattern().name());
+            tag.putIntArray(KEY_FLAG, country.flag().colours().stream().mapToInt(Integer::intValue).toArray());
+        }
+        return stack;
+    }
+
     public static ItemStack create(UUID passportId, String countryName, String serial, String holderName) {
         ItemStack stack = new ItemStack(io.github.alexpitcher.borderlink.Items.PASSPORT.get());
         CompoundTag tag = stack.getOrCreateTag();
@@ -50,6 +66,16 @@ public final class ItemPassport extends Item {
         tag.putString(KEY_SERIAL, serial);
         tag.putString(KEY_HOLDER, holderName);
         return stack;
+    }
+
+    /** Right-click opens the booklet. Server side only; the server decides whether this player may read this passport. */
+    @Override
+    public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            io.github.alexpitcher.borderlink.admin.PassengerSessions.openBook(sp, stack);
+        }
+        return net.minecraft.world.InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
     @Override

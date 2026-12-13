@@ -4,6 +4,8 @@ import io.github.alexpitcher.borderlink.core.border.BorderEvent;
 import io.github.alexpitcher.borderlink.core.border.BorderLedger;
 import io.github.alexpitcher.borderlink.core.border.Outcome;
 import io.github.alexpitcher.borderlink.core.immigration.AuthKind;
+import io.github.alexpitcher.borderlink.core.immigration.ImmigrationPolicy;
+import io.github.alexpitcher.borderlink.core.immigration.Preset;
 import io.github.alexpitcher.borderlink.core.immigration.Authorization;
 import io.github.alexpitcher.borderlink.core.model.*;
 import io.github.alexpitcher.borderlink.core.registry.Documents;
@@ -189,5 +191,33 @@ class PassengerApiTest {
         assertTrue(data.passports().prefs().remindersOf(mallory).enabled(), "another player's setting is untouched");
         assertTrue(data.passports().prefs().claim(p.id(), io.github.alexpitcher.borderlink.core.registry.PassengerPrefs.Stage.EXPIRING));
         assertFalse(data.passports().prefs().claim(p.id(), io.github.alexpitcher.borderlink.core.registry.PassengerPrefs.Stage.EXPIRING), "one reminder per stage, ever");
+    }
+
+    @Test void aKioskIssuesAuthorizationsOnlyForItsOwnCountryAndOnlyOnTheCallersOwnPassport() {
+        data.immigration().save(data.definitions().country(FR).orElseThrow(), ImmigrationPolicy.preset(Preset.CONTROLLED_IMMIGRATION, FR), NOW, "setup");
+        PassportRecord mine = apply(alice, DE, T);
+        PassportRecord theirs = apply(mallory, DE, T);
+        CompoundTag a = arg(mine.id()); a.putString("kind", "TOURIST_VISA");
+        assertEquals("borderlink.imm.ok.authorization_issued", key(PassengerApi.kiosk(ctx(alice, "P", T, FR), "k_visa", a)));
+        var held = data.immigration().authorizations().forHolder(alice);
+        assertEquals(1, held.size());
+        assertEquals(FR, held.get(0).issuerCountryId());
+        assertEquals(DE, held.get(0).nationalityId());
+        CompoundTag b = arg(theirs.id()); b.putString("kind", "TOURIST_VISA");
+        assertTrue(key(PassengerApi.kiosk(ctx(alice, "P", T, FR), "k_visa", b)).startsWith("borderlink.imm.err."), "another person's passport is refused");
+        assertEquals(1, data.immigration().authorizations().size(), "nothing was issued for the other passport");
+    }
+
+    @Test void theKioskHomeListsOnlyTheCallersOwnPassportsAndAKioskWhoseCountryIsGoneShowsNothing() {
+        PassportRecord mine = apply(alice, DE, T);
+        apply(mallory, DE, T);
+        var home = PassengerApi.kiosk(ctx(alice, "P", T, FR), "k_home", new CompoundTag()).get(0).body();
+        assertEquals(FR, home.getCompound("country").getString("id"));
+        var pps = home.getList("passports", 10);
+        assertEquals(1, pps.size());
+        assertEquals(mine.id(), pps.getCompound(0).getUUID("id"));
+        var empty = PassengerApi.kiosk(ctx(alice, "P", T, "x:nowhere"), "k_home", new CompoundTag()).get(0).body();
+        assertTrue(empty.getBoolean("unbound"));
+        assertFalse(empty.contains("passports"));
     }
 }

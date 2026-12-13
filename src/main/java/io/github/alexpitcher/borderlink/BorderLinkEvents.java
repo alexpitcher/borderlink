@@ -37,6 +37,7 @@ public final class BorderLinkEvents {
         io.github.alexpitcher.borderlink.admin.DashboardSessions.clear();
         io.github.alexpitcher.borderlink.admin.BmsSessions.clear();
         io.github.alexpitcher.borderlink.admin.ImmSessions.clear();
+        io.github.alexpitcher.borderlink.admin.PassengerSessions.clear();
         BorderLinkServices.stopServer();
     }
 
@@ -46,6 +47,33 @@ public final class BorderLinkEvents {
         io.github.alexpitcher.borderlink.admin.DashboardSessions.close(event.getEntity().getUUID());
         io.github.alexpitcher.borderlink.admin.BmsSessions.close(event.getEntity().getUUID());
         io.github.alexpitcher.borderlink.admin.ImmSessions.close(event.getEntity().getUUID());
+        io.github.alexpitcher.borderlink.admin.PassengerSessions.close(event.getEntity().getUUID());
+    }
+
+    /** A passenger's own expiry reminders: once on login. (The periodic check below catches a passport that runs low while they play.) */
+    @SubscribeEvent
+    public static void onPlayerLoggedIn(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) remind(sp);
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        var server = event.getServer();
+        if (server.getTickCount() % 1200 != 0) return;   // once a minute; each reminder is claimed once ever, so this never repeats one
+        for (var sp : server.getPlayerList().getPlayers()) remind(sp);
+    }
+
+    private static void remind(net.minecraft.server.level.ServerPlayer sp) {
+        BorderLinkData data = BorderLinkData.get(sp.getServer());
+        var due = io.github.alexpitcher.borderlink.admin.PassengerReminders.claimDue(data.passports(), sp.getUUID(), sp.serverLevel().getGameTime());
+        if (due.isEmpty()) return;
+        BorderLinkData.flush(sp.getServer());   // the claim is part of the saved state: a restart must not re-send it
+        for (var d : due) {
+            String country = data.definitions().country(d.passport().countryId()).map(c -> c.displayName()).orElse(d.passport().countryId());
+            sp.displayClientMessage(net.minecraft.network.chat.Component.translatable(d.stage() == io.github.alexpitcher.borderlink.core.registry.PassengerPrefs.Stage.EXPIRED
+                    ? "borderlink.pass.reminder.expired" : "borderlink.pass.reminder.expiring", d.passport().serial(), country, Long.toString(Math.max(0, d.daysLeft()))), false);
+        }
     }
 
     @SubscribeEvent

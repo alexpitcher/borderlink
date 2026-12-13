@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  */
 public final class BorderLinkNet {
 
-    private static final String PROTOCOL = "4";
+    private static final String PROTOCOL = "5";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Init.MOD_ID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -52,6 +52,27 @@ public final class BorderLinkNet {
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(7, TileMessage.class, TileMessage::write, TileMessage::read, BorderLinkNet::onTile,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(8, PassRequestMessage.class, PassRequestMessage::write, PassRequestMessage::read, BorderLinkNet::onPassRequest,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(9, PassMessage.class, PassMessage::write, PassMessage::read, BorderLinkNet::onPass,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    public static void send(ServerPlayer player, PassMessage message) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+    }
+
+    private static void onPass(PassMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> io.github.alexpitcher.borderlink.client.pass.PassClient.receive(m)));
+        ctx.get().setPacketHandled(true);
+    }
+
+    private static void onPassRequest(PassRequestMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ServerPlayer sender = ctx.get().getSender();
+        ctx.get().enqueueWork(() -> {
+            if (sender != null) io.github.alexpitcher.borderlink.admin.PassengerSessions.handle(sender, m.op(), m.args());
+        });
+        ctx.get().setPacketHandled(true);
     }
 
     public static void send(ServerPlayer player, ImmMessage message) {

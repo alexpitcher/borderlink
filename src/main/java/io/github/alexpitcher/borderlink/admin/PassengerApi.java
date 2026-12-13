@@ -64,7 +64,7 @@ public final class PassengerApi {
         Out(Kind kind, CompoundTag body) { this(kind, body, null, null); }
     }
 
-    public static final int TRAVEL_PAGE = 8, MAX_AUTHS = 30, MAX_DESTINATIONS = 64;
+    public static final int TRAVEL_PAGE = 6, MAX_AUTHS = 30, MAX_DESTINATIONS = 64;
 
     private PassengerApi() {}
 
@@ -199,6 +199,7 @@ public final class PassengerApi {
 
     static CompoundTag authTag(Ctx c, Authorization a) {
         CompoundTag t = ImmigrationNbt.write(a);
+        t.remove("consumed");   // the replay ledger is the server's, not something the screen needs
         t.putString("state", a.statusAt(c.nowMillis()).name().toLowerCase(java.util.Locale.ROOT));
         t.putString("issuer_name", name(c.data(), a.issuerCountryId()));
         t.putString("nationality_name", name(c.data(), a.nationalityId()));
@@ -238,6 +239,9 @@ public final class PassengerApi {
         t.putString("clearance", e.clearance().name());
         t.putString("authority", e.authorityCountryId());
         t.putString("authority_name", name(d, e.authorityCountryId()));
+        Country auth = d.definitions().country(e.authorityCountryId()).orElse(null);
+        t.putInt("authority_colour", auth == null ? 0x5A6270 : auth.colour());
+        t.putString("authority_code", auth == null ? "" : auth.code());
         t.putString("checkpoint", e.checkpointName());
         t.putString("from", e.fromCountryId());
         t.putString("from_name", e.fromCountryId().isEmpty() ? "" : name(d, e.fromCountryId()));

@@ -30,8 +30,7 @@ import java.util.function.Function;
  * the answer is one or more bodies. Everything is validated here and nothing in a request is believed beyond what it names: who is
  * asking, what they may administer and where they stand come from the {@link Ctx} the session layer built from the live player.
  *
- * <p>Two contexts. {@code ADMIN}: the country-administration screens (policy, agreements, issued authorizations, restrictions).
- * {@code KIOSK}: a traveller at a passport kiosk, applying for an authorization of the kiosk's own country.
+ * <p>The country-administration screens (policy, agreements, issued authorizations, restrictions). Travellers use {@link PassengerApi}.
  */
 public final class ImmApi {
 
@@ -194,71 +193,5 @@ public final class ImmApi {
         }
         t.put("steps", steps);
         return new Out(Kind.PREVIEW, t);
-    }
-
-    // ------------------------------------------------------------------ kiosk
-
-    public static List<Out> kiosk(Ctx c, String op, CompoundTag a) {
-        try {
-            if (op.equals("k_apply")) {
-                var kind = AuthKind.valueOf(a.getString("kind"));
-                var r = ImmigrationService.apply(c.data(), c.actor().id(), c.actor().name(), a.getUUID("passport"), c.kioskCountry(), kind, c.nowTick(), c.nowMillis());
-                return List.of(ack(r), kioskView(c, a.hasUUID("passport") ? a.getUUID("passport") : null));
-            }
-            return List.of(kioskView(c, a.hasUUID("passport") ? a.getUUID("passport") : null));
-        } catch (RuntimeException e) {
-            return List.of(ack(new ImmigrationService.Result(false, "borderlink.imm.err.bad_request", List.of(), null)));
-        }
-    }
-
-    /** The kiosk's country, the traveller's usable passports, and for the chosen one what it needs here and what can be applied for. */
-    static Out kioskView(Ctx c, UUID chosen) {
-        var d = c.data();
-        UUID me = c.actor().id();
-        CompoundTag t = new CompoundTag();
-        t.putLong("now", c.nowMillis());
-        Country k = d.definitions().country(c.kioskCountry()).orElse(null);
-        if (k == null) { t.putString("country", ""); return new Out(Kind.VIEW, t); }
-        t.putString("country", k.id());
-        t.putString("country_name", k.displayName());
-        ListTag pps = new ListTag();
-        List<PassportRecord> usable = new ArrayList<>();
-        for (PassportRecord p : d.passports().forHolder(me)) {
-            if (p.status() != PassportStatus.ACTIVE || p.isExpiredAt(c.nowTick())) continue;
-            usable.add(p);
-            CompoundTag e = new CompoundTag();
-            e.putUUID("id", p.id()); e.putString("serial", p.serial()); e.putString("country", p.countryId());
-            e.putString("country_name", d.definitions().country(p.countryId()).map(Country::displayName).orElse(p.countryId()));
-            pps.add(e);
-        }
-        t.put("passports", pps);
-        PassportRecord pick = usable.stream().filter(p -> p.id().equals(chosen)).findFirst().orElse(usable.isEmpty() ? null : usable.get(0));
-        if (pick != null) {
-            t.putUUID("passport", pick.id());
-            ImmigrationPolicy policy = d.immigration().effective(k);
-            boolean own = pick.countryId().equals(k.id());
-            t.putBoolean("own", own);
-            var needed = AccessResolver.resolve(new AccessResolver.Input(k.id(), policy, d.immigration().revision(k.id()), pick.countryId(), me, List.of(),
-                    d.immigration().agreements().activeAt(c.nowMillis()), d.immigration().restrictions().activeFor(k.id(), me, c.nowMillis()), c.nowMillis()));
-            t.putString("access", needed.access().key());
-            t.putBoolean("restricted", needed.denial() == io.github.alexpitcher.borderlink.core.policy.DenialReason.ENTRY_RESTRICTED);
-            ListTag offers = new ListTag();
-            for (AuthKind kind : AuthKind.values()) {
-                Offer o = policy.offers().get(kind);
-                if (o == null || !o.enabled() || kind == AuthKind.RESIDENCE) continue;
-                CompoundTag e = new CompoundTag();
-                e.putString("kind", kind.name());
-                e.putInt("validity", o.validityDays()); e.putInt("stay", o.stayDays()); e.putInt("entries", o.entries());
-                var no = ImmigrationService.applyCheck(d, me, pick.id(), k.id(), kind, c.nowTick(), c.nowMillis());
-                e.putString("blocked", no == null ? "" : no.key());
-                offers.add(e);
-            }
-            t.put("offers", offers);
-        }
-        ListTag held = new ListTag();
-        d.immigration().authorizations().forHolder(me).stream().filter(x -> x.issuerCountryId().equals(k.id()))
-                .sorted(Comparator.comparingLong(Authorization::issuedAt).reversed()).limit(20).forEach(x -> held.add(ImmigrationNbt.write(x)));
-        t.put("held", held);
-        return new Out(Kind.VIEW, t);
     }
 }
