@@ -44,8 +44,8 @@ From this log:
 
 - `Created: 16384x16384x4 minecraft:textures/atlas/blocks.png-atlas` (log line 880). 16384×16384×4 bytes is 1 GiB of RGBA texture data before mipmaps. That is a calculation from the logged size, not a measurement of VRAM.
 - Timings from the log: "Game took 43.395 seconds to start" (ModernFix, line 1243). Xaero's minimap and world map each took about 1 s in deferred tasks.
-- **Not done:** attributing atlas size to individual mods needs reproducible batch runs with mods added one at a time. I can't do that on Windows or a Mac, and a Linux run with a software renderer would not be representative. The log is a single run with the full pack, so it can't say which mod contributes how much.
-- Atlas growth is driven by the number of block and item textures that get stitched in. The biggest known contributors are the large content mods: TrafficCraft (1,342 blockstate files), MTR France Addon and Saro's. Treat that as a hypothesis until measured.
+- Per-mod attribution was first judged impossible from a single log; it is now done offline from the jars (area per source and a validated port of the stitcher), see the link above. What still needs a launch is confirming the predicted atlas size after removing a mod.
+- **Measured since (see [`atlas-budget-28.md`](atlas-budget-28.md)):** atlas growth is not driven by the number of textures. TrafficCraft and Saro's are 0.5% and 0.1% of the atlas area; three mods (MTR France Addon, MTR London Underground Addon and Ultra Metro Decorations) are 68%, mostly through a few very large sprites. The `x4` in the `Created:` line is the mipmap level, not bytes per pixel. The 1 GiB figure above is still right by arithmetic (RGBA8).
 - Mac and 8 GB machines: **untested.** No measurement here shows how close this pack is to any GPU texture limit.
 
 ## What is still needed from the owner

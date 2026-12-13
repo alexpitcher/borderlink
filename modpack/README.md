@@ -143,6 +143,12 @@ Linux container, software OpenGL, offline user, 6 GB heap). **This is not Prism 
 - World Tram Pack 2.0.0 is an alpha and 465 MB; JR East E131, Class 323, GWR 387 packs are tagged for other Minecraft versions on Modrinth but are MTR resource packs that
   loaded here without error.
 
+## Block atlas and client memory
+The blocks texture atlas is 16384x16384 (about 1.33 GiB of GPU memory by arithmetic). **Three mods are 68% of it**: MTR France Addon, MTR London Underground Addon and Ultra Metro Decorations, through a few very large
+sprites; the 34 train resource packs add nothing to it. A simulation, checked against ten atlas sizes the game logged, predicts the London Underground Addon alone would halve it to 16384x8192; that is not yet confirmed by a launch. Nothing
+was removed from the default pack. Measure any instance with `python3 -I modpack/tools/atlas_budget.py --instance "<instance>/minecraft" --sweep`; numbers, limits and the confirm-it procedure are in
+[`docs/audit/atlas-budget-28.md`](../docs/audit/atlas-budget-28.md). Mac and 8 GB machines are untested.
+
 ## Licences
 BorderLink: All Rights Reserved (no licence chosen). Create: Create Mod License. MTR, Station Decoration, JCM, Pattern Schematics,
 FerriteCore, The Tube: MIT. WorldEdit and spark: GPL-3.0. ModernFix, Embeddium: LGPL-3.0. Xaero's World Map: all rights
