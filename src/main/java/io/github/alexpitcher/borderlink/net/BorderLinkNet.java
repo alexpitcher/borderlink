@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  */
 public final class BorderLinkNet {
 
-    private static final String PROTOCOL = "5";
+    private static final String PROTOCOL = "6";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Init.MOD_ID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -51,6 +51,8 @@ public final class BorderLinkNet {
         CHANNEL.registerMessage(6, TileRequestMessage.class, TileRequestMessage::write, TileRequestMessage::read, BorderLinkNet::onTileRequest,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(7, TileMessage.class, TileMessage::write, TileMessage::read, BorderLinkNet::onTile,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(8, BookletMessage.class, BookletMessage::write, BookletMessage::read, BorderLinkNet::onBooklet,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(10, WelcomeMessage.class, WelcomeMessage::write, WelcomeMessage::read, BorderLinkNet::onWelcome,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
@@ -177,6 +179,22 @@ public final class BorderLinkNet {
 
     private static void onWelcome(WelcomeMessage m, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> io.github.alexpitcher.borderlink.client.WelcomeClient.show(m.look())));
+        ctx.get().setPacketHandled(true);
+    }
+
+    /** Server to the holder only: the passport booklet's pages (see {@code Booklet}). There is no client request: the server opens it from the item the player used. */
+    public record BookletMessage(io.github.alexpitcher.borderlink.core.booklet.Booklet.Snapshot snapshot) {
+        public void write(FriendlyByteBuf b) { b.writeNbt(BookletCodec.write(snapshot)); }
+
+        public static BookletMessage read(FriendlyByteBuf b) { return new BookletMessage(BookletCodec.read(b.readNbt())); }
+    }
+
+    public static void send(ServerPlayer player, BookletMessage message) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+    }
+
+    private static void onBooklet(BookletMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> io.github.alexpitcher.borderlink.client.booklet.BookletClient.open(m.snapshot())));
         ctx.get().setPacketHandled(true);
     }
 }
