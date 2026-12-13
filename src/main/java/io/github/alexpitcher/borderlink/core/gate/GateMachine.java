@@ -143,6 +143,7 @@ public final class GateMachine {
             holdUntil = now + t.displayHoldTicks();
             effects.add(new Effect.PlayCue(Effect.Cue.SCAN_REFUSED));
             effects.add(new Effect.Notify(req.playerId(), d.reason().translationKey(), d.args(), true));
+            effects.add(new Effect.ScanRefused(req.txId(), req.playerId(), req.passportId(), d.reason()));
             return new ScanResult(ScanResult.Kind.REFUSED, d);
         }
 
@@ -195,10 +196,19 @@ public final class GateMachine {
     }
 
     /** Lane geometry/definitions became invalid. Safe: shuts doors unless someone is inside. */
-    public void setOutOfService(long now) {
-        if (phase == GatePhase.OUT_OF_SERVICE) return;
-        endTx(TxOutcome.FAULT);
-        enter(GatePhase.OUT_OF_SERVICE, now, Status.OUT_OF_SERVICE);
+    public void setOutOfService(long now) { setOutOfService(now, Status.OUT_OF_SERVICE, ""); }
+
+    /**
+     * Out of service for a stated reason: {@code statusKey} is what the display shows (e.g. closed by an administrator), and
+     * {@code detail} is recorded with the interrupted attempt, if one was running.
+     */
+    public void setOutOfService(long now, String statusKey, String detail) {
+        if (phase == GatePhase.OUT_OF_SERVICE) {
+            if (!statusKey.equals(this.statusKey)) { this.statusKey = statusKey; statusArgs = List.of(); }
+            return;
+        }
+        endTx(TxOutcome.FAULT, detail);
+        enter(GatePhase.OUT_OF_SERVICE, now, statusKey);
         clearTx();
     }
 
@@ -220,7 +230,7 @@ public final class GateMachine {
     /** Operator reset: drop any transaction and walk everyone back out through the entry. Never closes on anyone. */
     public void adminReset(long now) {
         if (phase == GatePhase.OUT_OF_SERVICE || phase == GatePhase.EMERGENCY) return;
-        endTx(TxOutcome.RESET);
+        endTx(TxOutcome.RESET, "admin_reset");
         beginReturn(now, Status.PLEASE_EXIT_ENTRANCE, List.of());
     }
 
@@ -353,7 +363,7 @@ public final class GateMachine {
             effects.add(new Effect.Notify(playerId, Status.APPROVED, List.of(), false));
         } else {
             approved = false;
-            endTx(TxOutcome.REFUSED);
+            endTx(TxOutcome.REFUSED, d.reason().name().toLowerCase(java.util.Locale.ROOT));
             effects.add(new Effect.PlayCue(Effect.Cue.REFUSED));
             effects.add(new Effect.Notify(playerId, d.reason().translationKey(), d.args(), true));
             beginReturn(now, d.reason().translationKey(), d.args());
@@ -377,7 +387,7 @@ public final class GateMachine {
         if (!o.boundPresent() || now >= deadline) {
             // Not crossed. Close the exit when clear; anyone left inside is then handled by egress detection.
             if (!o.exitCellBlocked()) {
-                endTx(!o.boundPresent() ? TxOutcome.DISCONNECTED : TxOutcome.TIMED_OUT);
+                endTx(!o.boundPresent() ? TxOutcome.DISCONNECTED : TxOutcome.TIMED_OUT, o.boundPresent() ? "did_not_exit" : "player_left");
                 enter(GatePhase.RESETTING, now, o.boundPresent() ? Status.TIMED_OUT : Status.INTERRUPTED);
                 setDoors(DoorTarget.CLOSED, DoorTarget.CLOSED);
             }
@@ -403,7 +413,7 @@ public final class GateMachine {
 
     /** Abort while the entry door is already open: keep it open until the chamber has emptied. */
     private void abortEntryOpen(long now, TxOutcome outcome, String key) {
-        endTx(outcome);
+        endTx(outcome, outcome == TxOutcome.TIMED_OUT ? "did_not_enter" : outcome == TxOutcome.DISCONNECTED ? "player_left" : "");
         emptyTicks = 0;
         enter(GatePhase.RETURN_OPEN, now, key);
         setDoors(DoorTarget.OPEN, DoorTarget.CLOSED);
@@ -423,10 +433,12 @@ public final class GateMachine {
         setDoors(DoorTarget.CLOSED, DoorTarget.CLOSED);
     }
 
-    private void endTx(TxOutcome outcome) {
+    private void endTx(TxOutcome outcome) { endTx(outcome, ""); }
+
+    private void endTx(TxOutcome outcome, String detail) {
         if (txActive) {
             txActive = false;
-            effects.add(new Effect.TransactionEnded(txId, playerId, outcome));
+            effects.add(new Effect.TransactionEnded(txId, playerId, passportId, outcome, detail));   // the passport is captured here: clearTx() forgets it right after
         }
     }
 

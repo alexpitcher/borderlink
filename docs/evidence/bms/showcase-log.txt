@@ -1,0 +1,51 @@
+[BmsShowcase] phase 1 starts with 183 steps
+[BmsShowcase] territory: true 
+[BmsShowcase] configureGate arrival ok=true departure ok=true
+[BmsShowcase] bindings: borderlink:gate/84af94bca16b44afa0aa21077c1ff12a | borderlink:gate/3fc9f45b47b643a0a76fd20d7b9c6331
+[BmsShowcase] player enters Aurelia after tap: phase=ADMITTING status=borderlink.status.please_enter problem=
+[BmsShowcase] player enters Aurelia zone=CHAMBER pos=(101.5, -60.0, -29.5) chamber=Box[minX=101.0, minY=-60.5, minZ=-30.0, maxX=103.0, maxY=-57.0, maxZ=-29.0] state=phase=SECURING status=borderlink.status.closing problem=
+[BmsShowcase] player enters Aurelia exit state: phase=EXIT_OPEN status=borderlink.status.approved problem=
+[BmsShowcase] player departs Aurelia after tap: phase=ADMITTING status=borderlink.status.please_enter problem=
+[BmsShowcase] player departs Aurelia zone=CHAMBER pos=(141.5, -60.0, -29.5) chamber=Box[minX=141.0, minY=-60.5, minZ=-30.0, maxX=143.0, maxY=-57.0, maxZ=-29.0] state=phase=SECURING status=borderlink.status.closing problem=
+[BmsShowcase] player departs Aurelia exit state: phase=EXIT_OPEN status=borderlink.status.approved problem=
+[BmsShowcase] Marta enters Aurelia after tap: phase=ADMITTING status=borderlink.status.please_enter problem=
+[BmsShowcase] Marta enters Aurelia zone=CHAMBER pos=(101.5, -60.0, -29.5) chamber=Box[minX=101.0, minY=-60.5, minZ=-30.0, maxX=103.0, maxY=-57.0, maxZ=-29.0] state=phase=SECURING status=borderlink.status.closing problem=
+[BmsShowcase] Marta enters Aurelia exit state: phase=EXIT_OPEN status=borderlink.status.approved problem=
+[BmsShowcase] Jonas (Aurelian) departs Aurelia after tap: phase=ADMITTING status=borderlink.status.please_enter problem=
+[BmsShowcase] Jonas (Aurelian) departs Aurelia zone=CHAMBER pos=(141.5, -60.0, -29.5) chamber=Box[minX=141.0, minY=-60.5, minZ=-30.0, maxX=143.0, maxY=-57.0, maxZ=-29.0] state=phase=SECURING status=borderlink.status.closing problem=
+[BmsShowcase] Jonas (Aurelian) departs Aurelia exit state: phase=EXIT_OPEN status=borderlink.status.approved problem=
+[BmsShowcase] ledger: [Dev:ENTRY:CLEARED:, Dev:DEPARTURE:CLEARED:, Marta_Kowalski:ENTRY:CLEARED:, Jonas_Berg:DEPARTURE:CLEARED:, Pierre_Lemaire:ENTRY:REFUSED:document_revoked, Sam_Okafor:ENTRY:REFUSED:no_document, Lena_Fischer:ENTRY:ABANDONED:did_not_enter]
+[BmsShowcase] PASS: ledger holds 2 entries, 2 departures, 2 refusals, 1 abandoned (all from real gate transactions)
+[BmsShowcase] Saved screenshot as 01_overview.png
+[BmsShowcase] Saved screenshot as 02_entry_register.png
+[BmsShowcase] Saved screenshot as 03_entry_detail_with_skin.png
+[BmsShowcase] Saved screenshot as 04_departure_register.png
+[BmsShowcase] Saved screenshot as 05_refusals.png
+[BmsShowcase] Saved screenshot as 06_interrupted_and_abandoned.png
+[BmsShowcase] Saved screenshot as 07_visitor_register.png
+[BmsShowcase] PASS: the search narrows the entry register on the server (1 row, not the whole registry)
+[BmsShowcase] Saved screenshot as 08_search_by_player.png
+[BmsShowcase] Saved screenshot as 09_passenger_profile.png
+[BmsShowcase] Saved screenshot as 10_passport_register.png
+[BmsShowcase] gate rows visible: 2
+[BmsShowcase] reader state: phase=IDLE status=borderlink.status.ready problem=
+[BmsShowcase] Saved screenshot as 11_checkpoint_monitoring.png
+[BmsShowcase] Saved screenshot as 12_close_confirmation.png
+[BmsShowcase] Saved screenshot as 13_checkpoint_closed.png
+[BmsShowcase] PASS: the server now holds a CLOSED override for a real gate
+[BmsShowcase] closed equipment 84af94bc-a16b-44af-a0aa-21077c1ff12a is the lane at x=100
+[BmsShowcase] closed gate state: phase=OUT_OF_SERVICE status=borderlink.status.closed_by_admin problem=
+[BmsShowcase] PASS: the closed gate did not admit anyone and shows 'closed by administrator'
+[BmsShowcase] PASS: the override is gone after reopening
+[BmsShowcase] PASS: a CSV file was written to the game directory
+[BmsShowcase] Saved screenshot as 14_export_done.png
+[BmsShowcase] Saved screenshot as 15_audit_log.png
+[BmsShowcase] Saved screenshot as 16_notification_settings.png
+[BmsShowcase] phase 1 finished: 6 passed, 0 failed
+[BmsShowcase] phase 2 starts with 24 steps
+[BmsShowcase] PASS: the ledger survived the restart with real timestamps
+[BmsShowcase] Saved screenshot as 20_overview_after_restart.png
+[BmsShowcase] Saved screenshot as 21_entries_after_restart.png
+[BmsShowcase] PASS: entries are still listed
+[BmsShowcase] Saved screenshot as 22_audit_after_restart.png
+[BmsShowcase] phase 2 finished: 2 passed, 0 failed

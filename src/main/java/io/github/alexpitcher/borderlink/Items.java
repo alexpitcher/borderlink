@@ -14,6 +14,7 @@ public final class Items {
     public static final RegistryObject<Item> GATE_READER = REGISTER.register("gate_reader", () -> new BlockItem(Blocks.GATE_READER.get(), new Item.Properties()));
     public static final RegistryObject<Item> PASSPORT_KIOSK = REGISTER.register("passport_kiosk", () -> new BlockItem(Blocks.PASSPORT_KIOSK.get(), new Item.Properties()));
     public static final RegistryObject<Item> COUNTRY_ADMIN = REGISTER.register("country_admin", () -> new BlockItem(Blocks.COUNTRY_ADMIN.get(), new Item.Properties()));
+    public static final RegistryObject<Item> BORDER_MANAGEMENT = REGISTER.register("border_management", () -> new BlockItem(Blocks.BORDER_MANAGEMENT.get(), new Item.Properties()));
     public static final RegistryObject<Item> PASSPORT = REGISTER.register("passport", () -> new ItemPassport(new Item.Properties().stacksTo(1)));
 
     private Items() {}

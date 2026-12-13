@@ -22,6 +22,7 @@ public final class Blocks {
     public static final RegistryObject<Block> GATE_DOOR = REGISTER.register("gate_door", () -> new BlockGateDoor(metal()));
     public static final RegistryObject<Block> GATE_READER = REGISTER.register("gate_reader", () -> new BlockGateReader(metal()));
     public static final RegistryObject<Block> COUNTRY_ADMIN = REGISTER.register("country_admin", () -> new io.github.alexpitcher.borderlink.block.BlockCountryAdmin(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> BORDER_MANAGEMENT = REGISTER.register("border_management", () -> new io.github.alexpitcher.borderlink.block.BlockBorderManagement(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
     public static final RegistryObject<Block> PASSPORT_KIOSK = REGISTER.register("passport_kiosk", () -> new BlockPassportKiosk(metal()));
 
     private Blocks() {}

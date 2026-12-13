@@ -4,6 +4,7 @@
     "borderlink:gate_door",
     "borderlink:gate_reader",
     "borderlink:passport_kiosk",
-    "borderlink:country_admin"
+    "borderlink:country_admin",
+    "borderlink:border_management"
   ]
 }

@@ -501,4 +501,64 @@ class GateMachineTest {
         assertTrue(s.outcomes().contains(TxOutcome.FAULT));
         assertNotEquals(GatePhase.EXIT_OPEN, s.machine.phase());
     }
+
+    // -------------------------------------------------------------- facts the border register is built from
+
+    @Test
+    void aReaderRefusalCarriesItsAttemptIdAndReasonAndStartsNoTransaction() {
+        LaneSim s = new LaneSim();
+        s.readerOk = false;
+        s.scan();
+        var refused = s.effects(Effect.ScanRefused.class);
+        assertEquals(1, refused.size());
+        assertEquals(DenialReason.DOCUMENT_EXPIRED, refused.get(0).reason());
+        assertNotNull(refused.get(0).attemptId());
+        assertTrue(s.effects(Effect.TransactionEnded.class).isEmpty(), "nothing started, so nothing ended");
+    }
+
+    @Test
+    void aChamberRefusalNamesItsReasonOnTheEndedTransaction() {
+        LaneSim s = new LaneSim();
+        s.chamberOk = false;
+        s.admitAndEnter();
+        s.untilPhase(GatePhase.RETURN_OPEN);
+        var ended = s.effects(Effect.TransactionEnded.class);
+        assertEquals(1, ended.size());
+        assertEquals(TxOutcome.REFUSED, ended.get(0).outcome());
+        assertEquals("entry_not_permitted", ended.get(0).detail());
+    }
+
+    @Test
+    void notSteppingInIsAbandonmentWithItsOwnDetail() {
+        LaneSim s = new LaneSim();
+        s.scan();
+        s.until("timed out", 5_000, () -> !s.effects(Effect.TransactionEnded.class).isEmpty());
+        var ended = s.effects(Effect.TransactionEnded.class).get(0);
+        assertEquals(TxOutcome.TIMED_OUT, ended.outcome());
+        assertEquals("did_not_enter", ended.detail());
+    }
+
+    @Test
+    void closingTheGateMidAttemptRecordsTheStatedReasonAndShowsTheStatedMessage() {
+        LaneSim s = new LaneSim();
+        s.admitAndEnter();
+        s.untilPhase(GatePhase.PROCESSING);
+        s.machine.setOutOfService(1_000L, Status.CLOSED_BY_ADMIN, "closed_by_admin");
+        s.tick();
+        var ended = s.effects(Effect.TransactionEnded.class).get(0);
+        assertEquals(TxOutcome.FAULT, ended.outcome());
+        assertEquals("closed_by_admin", ended.detail());
+        assertEquals(Status.CLOSED_BY_ADMIN, s.machine.statusKey());
+        assertEquals(GatePhase.OUT_OF_SERVICE, s.machine.phase());
+    }
+
+    @Test
+    void anAdminResetIsRecordedAsSuch() {
+        LaneSim s = new LaneSim();
+        s.admitAndEnter();
+        s.untilPhase(GatePhase.PROCESSING);
+        s.machine.adminReset(1_000L);
+        s.tick();
+        assertEquals("admin_reset", s.effects(Effect.TransactionEnded.class).get(0).detail());
+    }
 }

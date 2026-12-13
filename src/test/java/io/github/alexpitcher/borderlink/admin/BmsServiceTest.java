@@ -1,0 +1,178 @@
+package io.github.alexpitcher.borderlink.admin;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import io.github.alexpitcher.borderlink.BorderLinkServices;
+import io.github.alexpitcher.borderlink.admin.TerritoryService.Actor;
+import io.github.alexpitcher.borderlink.core.bms.BmsRequest;
+import io.github.alexpitcher.borderlink.core.bms.BmsResponse;
+import io.github.alexpitcher.borderlink.core.border.*;
+import io.github.alexpitcher.borderlink.core.model.*;
+import io.github.alexpitcher.borderlink.core.territory.*;
+import io.github.alexpitcher.borderlink.persist.BorderLinkData;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class BmsServiceTest {
+
+    static final String OW = "minecraft:overworld", FR = "x:fr", DE = "x:de", UK = "x:uk";
+    static final long NOW = 1_800_000_000_000L;
+    static final BmsService.Env ENV = new BmsService.Env(NOW, 100_000L, e -> "IDLE");
+
+    final Actor server = new Actor(UUID.randomUUID(), "Op", true);
+    final Actor fr = new Actor(UUID.randomUUID(), "Marie", false, Set.of(FR));
+    final Actor de = new Actor(UUID.randomUUID(), "Hans", false, Set.of(DE));
+    final Actor nobody = new Actor(UUID.randomUUID(), "Steve", false);
+    BorderLinkData data;
+    UUID frGate, deGate;
+
+    @BeforeAll static void services() { BorderLinkServices.startServer(EquipmentTypes.withBuiltins()); }
+    @AfterAll static void stop() { BorderLinkServices.stopServer(); }
+
+    static Country c(String id, String n, String code) { return new Country(id, n, n + "n", code, 30, true, EntryPolicy.open()); }
+
+    @BeforeEach void setUp() {
+        data = new BorderLinkData();
+        data.setDefinitions(Definitions.EMPTY.withCountry(c(FR, "France", "FRA")).withCountry(c(DE, "Germany", "DEU")).withCountry(c(UK, "United Kingdom", "GBR")));
+        // France 0..99, Germany 100..199 along x; a French gate at x=95 (France side) run by France, a German gate at x=105 run by Germany
+        data.territory().map().applyBatch(List.of(new Edit.Add(FR, OW, new Rect(0, 0, 99, 99)), new Edit.Add(DE, OW, new Rect(100, 0, 199, 99))), 0, id -> true);
+        var f = data.territory().equipment().register(null, BuiltinEquipmentTypes.GATE, OW, 95, 64, 10, UUID::randomUUID);
+        var d = data.territory().equipment().register(null, BuiltinEquipmentTypes.GATE, OW, 105, 64, 10, UUID::randomUUID);
+        data.territory().equipment().update(f.withSetting(new GateSetting(Direction.DEPARTURE, DE, "", LaneMode.ALL)));
+        data.territory().equipment().update(d.withSetting(new GateSetting(Direction.ARRIVAL, FR, "", LaneMode.ALL)));
+        frGate = f.id();
+        deGate = d.id();
+    }
+
+    BorderEvent ev(Outcome o, String authority, String player, long time) {
+        return new BorderEvent(UUID.randomUUID(), UUID.randomUUID(), "", Clearance.ENTRY, o, o == Outcome.CLEARED ? "" : "document_expired",
+                UUID.nameUUIDFromBytes(player.getBytes()), player, null, "", "", authority, "cp", "Gate", null, FR, DE, time, false);
+    }
+
+    BmsResponse ask(Actor a, BmsRequest r) { return BmsService.handle(data, a, r, ENV); }
+
+    @Test void anOrdinaryPlayerIsRefusedEverythingAndNothingChanges() {
+        data.ledger().add(ev(Outcome.CLEARED, FR, "a", NOW), BorderLedger.Retention.UNLIMITED, NOW);
+        for (BmsRequest r : List.of(new BmsRequest.Overview(), new BmsRequest.Events(EventQuery.all(0, 10)), new BmsRequest.Visitors(EventQuery.all(0, 10)),
+                new BmsRequest.Profiles("", 0, 10), new BmsRequest.Profile(UUID.randomUUID()), new BmsRequest.Passports("", 0, 0, 10),
+                new BmsRequest.Revoke(UUID.randomUUID(), ""), new BmsRequest.Checkpoints(), new BmsRequest.SetOps(frGate, BmsState.Ops.CLOSED),
+                new BmsRequest.Reset(frGate), new BmsRequest.Audit(0, 10), new BmsRequest.Export(EventQuery.all(0, 10), 0),
+                new BmsRequest.SetNotifications(Set.of(BmsState.NotifyKind.REFUSAL)))) {
+            var resp = ask(nobody, r);
+            assertTrue(resp instanceof BmsResponse.Ack a && !a.ok() && a.key().equals("borderlink.bms.err.unauthorized"), r.toString());
+        }
+        assertEquals(BmsState.Ops.NORMAL, data.bms().opsOf(frGate));
+        assertTrue(data.bms().allNotifications().isEmpty());
+        assertTrue(data.territory().audit().all().isEmpty());
+    }
+
+    @Test void registersAreScopedToTheCountryWhoseAuthorityRanTheCheckpoint() {
+        data.ledger().add(ev(Outcome.CLEARED, FR, "a", NOW), BorderLedger.Retention.UNLIMITED, NOW);
+        data.ledger().add(ev(Outcome.REFUSED, FR, "b", NOW), BorderLedger.Retention.UNLIMITED, NOW);
+        data.ledger().add(ev(Outcome.REFUSED, DE, "c", NOW), BorderLedger.Retention.UNLIMITED, NOW);
+        assertEquals(2, ((BmsResponse.Events) ask(fr, new BmsRequest.Events(EventQuery.all(0, 50)))).page().total());
+        assertEquals(1, ((BmsResponse.Events) ask(de, new BmsRequest.Events(EventQuery.all(0, 50)))).page().total());
+        assertEquals(3, ((BmsResponse.Events) ask(server, new BmsRequest.Events(EventQuery.all(0, 50)))).page().total());
+        // a country filter cannot widen the scope
+        assertEquals(0, ((BmsResponse.Events) ask(fr, new BmsRequest.Events(EventQuery.all(0, 50).withCountry(DE)))).page().rows().stream().filter(e -> e.authorityCountryId().equals(DE)).count());
+        var visitors = (BmsResponse.Visitors) ask(fr, new BmsRequest.Visitors(EventQuery.all(0, 50)));
+        assertEquals(1, visitors.page().total(), "only a successful clearance makes someone a visitor; b was refused");
+        var overview = (BmsResponse.Overview) ask(fr, new BmsRequest.Overview());
+        assertEquals(2, overview.stats().total());
+        assertEquals(Set.of(FR), overview.countries().keySet(), "only the viewer's own countries are named");
+    }
+
+    @Test void aPageNeverExceedsTheLimitAndExportIsPagedAndScoped() {
+        for (int i = 0; i < 260; i++) data.ledger().add(ev(Outcome.CLEARED, FR, "p" + i, NOW - i), BorderLedger.Retention.UNLIMITED, NOW);
+        data.ledger().add(ev(Outcome.CLEARED, DE, "secret", NOW), BorderLedger.Retention.UNLIMITED, NOW);
+        var page = (BmsResponse.Events) ask(fr, new BmsRequest.Events(EventQuery.all(0, 100_000)));
+        assertEquals(EventQuery.MAX_LIMIT, page.page().rows().size());
+        var first = (BmsResponse.ExportChunk) ask(fr, new BmsRequest.Export(EventQuery.all(0, 1), 0));
+        assertEquals(260, first.total());
+        assertFalse(first.done());
+        assertTrue(first.csv().startsWith(Csv.HEADER));
+        assertFalse(first.csv().contains("secret"));
+        var second = (BmsResponse.ExportChunk) ask(fr, new BmsRequest.Export(EventQuery.all(0, 1), first.next()));
+        assertTrue(second.done());
+        assertFalse(second.csv().startsWith(Csv.HEADER), "header only once");
+        assertEquals(1, data.territory().audit().latestVisibleTo(10, false, Set.of(FR)).stream().filter(a -> a.summary().contains("exported")).count(), "an export is audited once, on its first page");
+    }
+
+    @Test void gatesListOnlyWhatTheViewerRuns() {
+        var f = (BmsResponse.Gates) ask(fr, new BmsRequest.Checkpoints());
+        assertEquals(1, f.gates().size());
+        assertEquals(frGate, f.gates().get(0).equipment());
+        var all = (BmsResponse.Gates) ask(server, new BmsRequest.Checkpoints());
+        assertEquals(2, all.gates().size());
+    }
+
+    @Test void remoteClosureReopeningMaintenanceAndResetAreScopedAndAudited() {
+        assertTrue(((BmsResponse.Ack) ask(fr, new BmsRequest.SetOps(frGate, BmsState.Ops.CLOSED))).ok());
+        assertEquals(BmsState.Ops.CLOSED, data.bms().opsOf(frGate));
+        assertFalse(((BmsResponse.Ack) ask(fr, new BmsRequest.SetOps(frGate, BmsState.Ops.CLOSED))).ok(), "no change");
+        var foreign = (BmsResponse.Ack) ask(fr, new BmsRequest.SetOps(deGate, BmsState.Ops.CLOSED));
+        assertFalse(foreign.ok());
+        assertEquals("borderlink.bms.err.unknown_gate", foreign.key(), "a foreign gate is not even confirmed to exist");
+        assertEquals(BmsState.Ops.NORMAL, data.bms().opsOf(deGate));
+        assertFalse(((BmsResponse.Ack) ask(fr, new BmsRequest.Reset(deGate))).ok());
+        assertFalse(data.bms().resetPending(deGate));
+        assertTrue(((BmsResponse.Ack) ask(fr, new BmsRequest.Reset(frGate))).ok());
+        assertTrue(data.bms().resetPending(frGate));
+        assertTrue(((BmsResponse.Ack) ask(fr, new BmsRequest.SetOps(frGate, BmsState.Ops.MAINTENANCE))).ok());
+        assertTrue(((BmsResponse.Ack) ask(server, new BmsRequest.SetOps(frGate, BmsState.Ops.NORMAL))).ok(), "a server administrator may operate any gate");
+        var live = (BmsResponse.Gates) ask(fr, new BmsRequest.Checkpoints());
+        assertEquals(BmsState.Ops.NORMAL, live.gates().get(0).ops());
+        var audit = (BmsResponse.AuditPage) ask(fr, new BmsRequest.Audit(0, 50));
+        assertTrue(audit.page().rows().stream().anyMatch(a -> a.summary().contains("closed")));
+        var deAudit = (BmsResponse.AuditPage) ask(de, new BmsRequest.Audit(0, 50));
+        assertTrue(deAudit.page().rows().isEmpty(), "Germany does not see France's administrative history");
+    }
+
+    @Test void passportsAreScopedAndOnlyTheIssuingCountryMayRevoke() {
+        UUID holder = UUID.randomUUID();
+        var p = data.passports().issue(UUID.randomUUID(), holder, "Alice", data.definitions().country(FR).orElseThrow(), 1_000L).orElseThrow();
+        assertEquals(1, ((BmsResponse.Passports) ask(fr, new BmsRequest.Passports("", 0, 0, 10))).page().total());
+        assertEquals(0, ((BmsResponse.Passports) ask(de, new BmsRequest.Passports("", 0, 0, 10))).page().total());
+        assertEquals(1, ((BmsResponse.Passports) ask(server, new BmsRequest.Passports("ali", 1, 0, 10))).page().total());
+        var refused = (BmsResponse.Ack) ask(de, new BmsRequest.Revoke(p.id(), "x"));
+        assertFalse(refused.ok());
+        var missing = (BmsResponse.Ack) ask(de, new BmsRequest.Revoke(UUID.randomUUID(), "x"));
+        assertEquals(missing, refused, "a foreign passport and a passport that does not exist get the identical answer");
+        assertEquals(PassportStatus.ACTIVE, data.passports().get(p.id()).orElseThrow().status());
+        var ok = (BmsResponse.Ack) ask(fr, new BmsRequest.Revoke(p.id(), "lost"));
+        assertTrue(ok.ok(), ok.key());
+        assertEquals(PassportStatus.REVOKED, data.passports().get(p.id()).orElseThrow().status());
+        assertEquals("lost", data.passports().get(p.id()).orElseThrow().statusNote());
+        assertFalse(((BmsResponse.Ack) ask(fr, new BmsRequest.Revoke(p.id(), ""))).ok(), "already revoked");
+        assertEquals(1, ((BmsResponse.Passports) ask(fr, new BmsRequest.Passports("", 2, 0, 10))).page().total(), "now listed as not valid");
+    }
+
+    @Test void profilesCombineEventsAndPassportsWithinScope() {
+        UUID alice = UUID.nameUUIDFromBytes("alice".getBytes());
+        data.passports().issue(UUID.randomUUID(), alice, "alice", data.definitions().country(FR).orElseThrow(), 1_000L);
+        data.ledger().add(ev(Outcome.CLEARED, FR, "alice", NOW), BorderLedger.Retention.UNLIMITED, NOW);
+        data.ledger().add(ev(Outcome.REFUSED, DE, "alice", NOW - 5), BorderLedger.Retention.UNLIMITED, NOW);
+        var list = (BmsResponse.People) ask(fr, new BmsRequest.Profiles("ALI", 0, 10));
+        assertEquals(1, list.page().total());
+        assertEquals(1, list.page().rows().get(0).events(), "only France's record of her");
+        var d = (BmsResponse.ProfileDetail) ask(fr, new BmsRequest.Profile(alice));
+        assertEquals(1, d.cleared());
+        assertEquals(0, d.refused());
+        assertEquals(1, d.passports().size());
+        var deView = ask(de, new BmsRequest.Profile(alice));
+        assertTrue(deView instanceof BmsResponse.ProfileDetail dd && dd.refused() == 1 && dd.cleared() == 0 && dd.passports().isEmpty());
+        assertTrue(ask(fr, new BmsRequest.Profile(UUID.randomUUID())) instanceof BmsResponse.Ack a && !a.ok());
+    }
+
+    @Test void notificationChoicesAreStoredPerAdministrator() {
+        ask(fr, new BmsRequest.SetNotifications(Set.of(BmsState.NotifyKind.REFUSAL, BmsState.NotifyKind.GATE_STATE)));
+        assertEquals(Set.of(BmsState.NotifyKind.REFUSAL, BmsState.NotifyKind.GATE_STATE), data.bms().notificationsOf(fr.id()));
+        assertEquals(Set.of(), data.bms().notificationsOf(de.id()));
+        assertEquals(Set.of(BmsState.NotifyKind.REFUSAL, BmsState.NotifyKind.GATE_STATE), ((BmsResponse.Notifications) ask(fr, new BmsRequest.GetNotifications())).kinds());
+    }
+}

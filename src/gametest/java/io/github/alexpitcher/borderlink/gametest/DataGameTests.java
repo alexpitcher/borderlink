@@ -46,9 +46,12 @@ public class DataGameTests {
         log.add(new CrossingRecord(tx, rec.id(), holder, "borderlink_example:borealis_to_aurelia", "borderlink_example:borealis", "borderlink_example:aurelia", 300), Retention.UNLIMITED);
 
         CompoundTag saved = DataNbt.write(passports, log, defs);
+        saved.putInt("schema", 2);   // a pre-ledger save: the crossing log is migrated into the ledger
+        saved.remove("ledger");
         var back = DataNbt.read(saved);
 
         expect(h, back.problems().isEmpty(), "no problems expected: " + back.problems());
+        expect(h, back.ledger().hasTransaction(tx), "the crossing must be migrated into the ledger");
         expect(h, back.definitions().countries().equals(defs.countries()), "countries differ");
         expect(h, back.definitions().checkpoints().equals(defs.checkpoints()), "checkpoints differ");
         expect(h, back.passports().get(rec.id()).orElseThrow().status() == PassportStatus.REVOKED, "revoked status must survive");
@@ -141,7 +144,11 @@ public class DataGameTests {
         UUID holder = UUID.randomUUID();
         var rec = data.passports().issue(UUID.randomUUID(), holder, "Alex", defs.country("borderlink_example:aurelia").orElseThrow(), 5).orElseThrow();
         var tx = UUID.randomUUID();
-        data.crossings().add(new CrossingRecord(tx, rec.id(), holder, "borderlink_example:borealis_to_aurelia", "borderlink_example:borealis", "borderlink_example:aurelia", 9), Retention.UNLIMITED);
+        // the real commit path: ledger and compatibility log together (the ledger is the authority on load)
+        var cleared = new io.github.alexpitcher.borderlink.core.border.BorderEvent(tx, tx, "", io.github.alexpitcher.borderlink.core.model.Clearance.ENTRY,
+                io.github.alexpitcher.borderlink.core.border.Outcome.CLEARED, "", holder, "Alex", rec.id(), rec.serial(), rec.countryId(),
+                "borderlink_example:aurelia", "borderlink_example:borealis_to_aurelia", "Gate", null, "borderlink_example:borealis", "borderlink_example:aurelia", 1_700_000_000_000L, false);
+        io.github.alexpitcher.borderlink.admin.BorderRecorder.commitCleared(data, new CrossingRecord(tx, rec.id(), holder, "borderlink_example:borealis_to_aurelia", "borderlink_example:borealis", "borderlink_example:aurelia", 9), Retention.UNLIMITED, cleared);
 
         java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("borderlink-gt");
         java.io.File file = dir.resolve("borderlink.dat").toFile();
@@ -155,6 +162,7 @@ public class DataGameTests {
         var back = io.github.alexpitcher.borderlink.persist.BorderLinkData.load(root.getCompound("data"));
         expect(h, back.passports().get(rec.id()).isPresent(), "passport must be restored");
         expect(h, back.crossings().contains(tx), "crossing must be restored");
+        expect(h, back.ledger().hasTransaction(tx), "ledger event must be restored");
         expect(h, back.definitions().countries().size() == defs.countries().size(), "definitions must be restored");
         h.succeed();
     }

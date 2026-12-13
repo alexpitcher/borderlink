@@ -12,6 +12,7 @@ import io.github.alexpitcher.borderlink.core.territory.EquipmentTypes;
 public final class BorderLinkServices {
 
     private static volatile PresetCatalog presets = PresetCatalog.EMPTY;
+    private static volatile io.github.alexpitcher.borderlink.core.border.JourneyCorrelator journeys = io.github.alexpitcher.borderlink.core.border.JourneyCorrelator.NONE;
     private static volatile EquipmentTypes equipmentTypes = EquipmentTypes.withBuiltins();
 
     private BorderLinkServices() {}
@@ -19,6 +20,11 @@ public final class BorderLinkServices {
     public static PresetCatalog presets() { return presets; }
 
     public static EquipmentTypes equipmentTypes() { return equipmentTypes; }
+
+    /** Optional journey correlation for border events (default: none). An addon sets this; BorderLink never infers journeys. */
+    public static io.github.alexpitcher.borderlink.core.border.JourneyCorrelator journeys() { return journeys; }
+
+    public static void setJourneys(io.github.alexpitcher.borderlink.core.border.JourneyCorrelator c) { journeys = c == null ? io.github.alexpitcher.borderlink.core.border.JourneyCorrelator.NONE : c; }
 
     /** Called by the data reload listener with the freshly merged catalog. */
     public static void setPresets(PresetCatalog catalog) { presets = catalog; }
@@ -30,5 +36,6 @@ public final class BorderLinkServices {
     public static void stopServer() {
         presets = PresetCatalog.EMPTY;
         equipmentTypes = EquipmentTypes.withBuiltins();
+        journeys = io.github.alexpitcher.borderlink.core.border.JourneyCorrelator.NONE;
     }
 }

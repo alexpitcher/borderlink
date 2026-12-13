@@ -1,0 +1,96 @@
+package io.github.alexpitcher.borderlink.core.border;
+
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Administrative state the Border Management System keeps next to the register: the operating override of each gate, pending
+ * safe-reset requests, and each administrator's notification choices. Pure; persisted by the data layer.
+ *
+ * <p>The override is the <em>administrative</em> status of a checkpoint and survives restarts. The gate reads it every tick and
+ * follows it (see {@code BlockEntityGateReader}); a reset request is consumed once by the gate it names.
+ */
+public final class BmsState {
+
+    /** Administrative operating state of one gate. */
+    public enum Ops { NORMAL, CLOSED, MAINTENANCE }
+
+    /** What a notification can be about. */
+    public enum NotifyKind { REFUSAL, INTERRUPTED, ABANDONED, GATE_STATE }
+
+    /** @param byName who set it (a snapshot), @param sinceMillisUtc when */
+    public record Override(Ops state, String byName, long sinceMillisUtc) {}
+
+    private final Map<UUID, Override> overrides = new LinkedHashMap<>();
+    private final Set<UUID> resets = new HashSet<>();
+    private final Map<UUID, Set<NotifyKind>> notifications = new HashMap<>();
+    private long stamp;
+    private Runnable onChange = () -> {};
+
+    public void setChangeListener(Runnable r) { onChange = r == null ? () -> {} : r; }
+
+    /** Increases whenever anything a gate cares about changes, so gates can check cheaply once per tick. */
+    public long stamp() { return stamp; }
+
+    public Ops opsOf(UUID equipmentId) {
+        Override o = equipmentId == null ? null : overrides.get(equipmentId);
+        return o == null ? Ops.NORMAL : o.state();
+    }
+
+    public Optional<Override> overrideOf(UUID equipmentId) { return Optional.ofNullable(overrides.get(equipmentId)); }
+
+    public Map<UUID, Override> overrides() { return Map.copyOf(overrides); }
+
+    /** @return true when the state actually changed. */
+    public boolean setOps(UUID equipmentId, Ops state, String byName, long nowMillisUtc) {
+        if (opsOf(equipmentId) == state) return false;
+        if (state == Ops.NORMAL) overrides.remove(equipmentId);
+        else overrides.put(equipmentId, new Override(state, byName == null ? "" : byName, nowMillisUtc));
+        stamp++;
+        onChange.run();
+        return true;
+    }
+
+    /** Restore from storage without notifying. */
+    public void restoreOverride(UUID equipmentId, Override o) { if (o.state() != Ops.NORMAL) overrides.put(equipmentId, o); }
+
+    public void forget(UUID equipmentId) {
+        boolean changed = overrides.remove(equipmentId) != null;
+        resets.remove(equipmentId);
+        if (changed) { stamp++; onChange.run(); }
+    }
+
+    /** Ask a gate to drop its transaction and walk everyone out through the entry. Transient: not persisted. */
+    public void requestReset(UUID equipmentId) { resets.add(equipmentId); stamp++; }
+
+    /** Whether a reset is pending for the gate, clearing it. */
+    public boolean consumeReset(UUID equipmentId) { return resets.remove(equipmentId); }
+
+    public boolean resetPending(UUID equipmentId) { return resets.contains(equipmentId); }
+
+    // ------------------------------------------------------------------ notifications
+
+    public Set<NotifyKind> notificationsOf(UUID admin) {
+        Set<NotifyKind> s = notifications.get(admin);
+        return s == null ? Set.of() : Set.copyOf(s);
+    }
+
+    public Map<UUID, Set<NotifyKind>> allNotifications() { return Map.copyOf(notifications); }
+
+    public void setNotifications(UUID admin, Collection<NotifyKind> kinds) {
+        Set<NotifyKind> next = kinds.isEmpty() ? EnumSet.noneOf(NotifyKind.class) : EnumSet.copyOf(kinds);
+        if (next.isEmpty()) { if (notifications.remove(admin) == null) return; }
+        else if (next.equals(notifications.get(admin))) return;
+        else notifications.put(admin, next);
+        onChange.run();
+    }
+
+    public void restoreNotifications(UUID admin, Collection<NotifyKind> kinds) { if (!kinds.isEmpty()) notifications.put(admin, EnumSet.copyOf(kinds)); }
+}

@@ -84,7 +84,50 @@ final class LaneRig {
      * blocks (gravel) in a lane's chamber cell, which puts the lane out of service ("obstructed") and fails an unrelated
      * test. Enforce the precondition explicitly instead of trusting the world, and say so in the log if it ever matters.
      */
+    // ---- diagnostics for the CI-only "gravel in the chamber cell" failures: say when it appears and what is moving around
+    private static final java.util.List<Object[]> WATCHED = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final java.util.Set<BlockPos> REPORTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static boolean watcherInstalled;
+
+    private static synchronized void watch(GameTestHelper h) {
+        WATCHED.add(new Object[]{h.getLevel(), h.absolutePos(new BlockPos(CX - 1, Y, CZ)), h.getLevel().getGameTime()});
+        if (watcherInstalled) return;
+        watcherInstalled = true;
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ServerTickEvent ev) -> {
+            if (ev.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+            for (Object[] w : WATCHED) {
+                var level = (net.minecraft.server.level.ServerLevel) w[0];
+                BlockPos cell = (BlockPos) w[1];
+                if (!level.getBlockState(cell).is(net.minecraft.world.level.block.Blocks.GRAVEL) || !REPORTED.add(cell)) continue;
+                var box = new net.minecraft.world.phys.AABB(cell).inflate(200);
+                var falling = level.getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class, box);
+                io.github.alexpitcher.borderlink.Init.LOGGER.warn("[GameTest-diag] gravel appeared in chamber cell {} at game time {} (rig built at {}); falling blocks in range: {}",
+                        cell.toShortString(), level.getGameTime(), w[2], falling.stream().map(f -> f.blockPosition().toShortString() + "/age" + f.time).toList());
+            }
+        });
+    }
+
+    /**
+     * Root cause of the CI-only "obstructed by gravel" failures: the test world is natural terrain, so clearing the space for the
+     * structures leaves natural gravel hanging above them; it falls (as FallingBlockEntity swarms, seen in CI logs) into the lanes
+     * some seconds into the run, whenever the timing of block updates allows. Close the volume with an invisible ceiling that the
+     * gravel lands on, and discard anything already falling inside. The lane's own blocks are all far below the ceiling.
+     */
+    private static void shieldFromFallingBlocks(GameTestHelper h) {
+        int ceiling = Y + 6;
+        for (int x = -10; x <= 20; x++) for (int z = -10; z <= 20; z++) {
+            BlockPos p = new BlockPos(x, ceiling, z);
+            if (h.getBlockState(p).isAir()) h.setBlock(p, net.minecraft.world.level.block.Blocks.BARRIER);
+        }
+        var lo = h.absolutePos(new BlockPos(-10, 0, -10));
+        var hi = h.absolutePos(new BlockPos(20, ceiling, 20));
+        var box = new net.minecraft.world.phys.AABB(Math.min(lo.getX(), hi.getX()), lo.getY(), Math.min(lo.getZ(), hi.getZ()),
+                Math.max(lo.getX(), hi.getX()) + 1, hi.getY(), Math.max(lo.getZ(), hi.getZ()) + 1);
+        for (var f : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class, box)) f.discard();
+    }
+
     static void clearTestVolume(GameTestHelper h) {
+        watch(h);
         java.util.Map<String, Integer> removed = new java.util.TreeMap<>();
         for (int x = 0; x <= 10; x++) for (int z = 0; z <= 10; z++) for (int y = Y; y <= Y + 5; y++) {
             BlockPos p = new BlockPos(x, y, z);
@@ -94,6 +137,7 @@ final class LaneRig {
                 h.setBlock(p, net.minecraft.world.level.block.Blocks.AIR);
             }
         }
+        shieldFromFallingBlocks(h);
         if (!removed.isEmpty()) {
             io.github.alexpitcher.borderlink.Init.LOGGER.warn("[GameTest] cleared stray blocks from the test volume at {}: {}", h.absolutePos(BlockPos.ZERO).toShortString(), removed);
         }
