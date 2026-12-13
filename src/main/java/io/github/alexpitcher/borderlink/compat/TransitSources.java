@@ -49,7 +49,7 @@ public final class TransitSources {
         }
     }
 
-    static int parseMajor(String version) {
+    public static int parseMajor(String version) {
         int end = 0;
         while (end < version.length() && Character.isDigit(version.charAt(end))) end++;
         if (end == 0) return -1;

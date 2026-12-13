@@ -482,5 +482,6 @@
   "borderlink.display.closed_by_admin": "Gate closed",
   "borderlink.display.maintenance": "Maintenance",
   "borderlink.bms.travellers": "%s travellers",
-  "borderlink.bms.clearance.unknown": "Unknown"
+  "borderlink.bms.clearance.unknown": "Unknown",
+  "borderlink.dash.layer.zoom_for_distant": "zoom in for distant railways"
 }

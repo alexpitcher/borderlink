@@ -21,15 +21,24 @@ final class TransitLayers {
 
     private final TransitSource source;
     private TransitMap map = TransitMap.EMPTY;
-    private long lastRead;
+    private long lastRead, mergedRevision = -1, mergedTiles = -1;
+    private TransitMap nearby = TransitMap.EMPTY;
 
     TransitLayers(TransitSource source) { this.source = source; }
 
-    private void refresh(String dimension) {
+    private void refresh(MapView view, String dimension) {
         long now = System.currentTimeMillis();
-        if (now - lastRead < REFRESH_MILLIS) return;
+        DistantTiles.update(view, dimension, now);
+        if (now - lastRead < REFRESH_MILLIS && mergedTiles == DistantTiles.version()) return;
         lastRead = now;
-        map = source.read(dimension);
+        nearby = source.read(dimension);
+        // the railway mod streams only the area around the player; tiles from the server fill in the rest of the map
+        if (nearby.revision() != mergedRevision || mergedTiles != DistantTiles.version()) {
+            mergedRevision = nearby.revision();
+            mergedTiles = DistantTiles.version();
+            var tiles = DistantTiles.tiles();
+            map = tiles.isEmpty() ? nearby : io.github.alexpitcher.borderlink.core.dashboard.TransitMerge.merge(nearby, tiles, mergedRevision * 1_000_000L + mergedTiles);
+        }
     }
 
     List<MapLayer> layers() {
@@ -38,7 +47,7 @@ final class TransitLayers {
 
     private abstract class Base implements MapLayer {
         @Override public boolean defaultOn() { return true; }
-        @Override public void tick(MapView view, String dimension) { refresh(dimension); }
+        @Override public void tick(MapView view, String dimension) { refresh(view, dimension); }
     }
 
     private static boolean visible(MapView v, Rect r, int marginBlocks) {
@@ -131,7 +140,11 @@ final class TransitLayers {
         @Override public String id() { return "mtr_stations"; }
         @Override public String nameKey() { return "borderlink.dash.layer.mtr_stations"; }
         @Override public int swatch() { return 0xFFFFFFFF; }
-        @Override public String note() { return map.stations().isEmpty() ? "" : Integer.toString(map.stations().size()); }
+        @Override public String note() {
+            String n = map.stations().isEmpty() ? "" : Integer.toString(map.stations().size());
+            if (DistantTiles.tooWide() && !DistantTiles.unavailable()) n += (n.isEmpty() ? "" : " · ") + net.minecraft.client.resources.language.I18n.get("borderlink.dash.layer.zoom_for_distant");
+            return n;
+        }
 
         @Override
         public void render(GuiGraphics g, MapView view, String dimension) {

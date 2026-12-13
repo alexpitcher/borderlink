@@ -482,5 +482,6 @@
   "borderlink.display.closed_by_admin": "Übergang geschlossen",
   "borderlink.display.maintenance": "Wartung",
   "borderlink.bms.travellers": "%s Reisende",
-  "borderlink.bms.clearance.unknown": "Unbekannt"
+  "borderlink.bms.clearance.unknown": "Unbekannt",
+  "borderlink.dash.layer.zoom_for_distant": "heranzoomen für entfernte Bahnstrecken"
 }

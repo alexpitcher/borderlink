@@ -41,6 +41,7 @@ public final class BorderLinkEvents {
 
     @SubscribeEvent
     public static void onPlayerLoggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) io.github.alexpitcher.borderlink.admin.TileService.forget(sp);
         io.github.alexpitcher.borderlink.admin.DashboardSessions.close(event.getEntity().getUUID());
         io.github.alexpitcher.borderlink.admin.BmsSessions.close(event.getEntity().getUUID());
     }

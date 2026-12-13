@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  */
 public final class BorderLinkNet {
 
-    private static final String PROTOCOL = "2";
+    private static final String PROTOCOL = "3";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Init.MOD_ID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -44,6 +44,48 @@ public final class BorderLinkNet {
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(3, BmsMessage.class, BmsMessage::write, BmsMessage::read, BorderLinkNet::onBms,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(6, TileRequestMessage.class, TileRequestMessage::write, TileRequestMessage::read, BorderLinkNet::onTileRequest,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(7, TileMessage.class, TileMessage::write, TileMessage::read, BorderLinkNet::onTile,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    /** Client to server: one distant railway tile, by grid cell (the server decides the radius). */
+    public record TileRequestMessage(int cx, int cz) {
+        public void write(FriendlyByteBuf b) { b.writeVarInt(cx); b.writeVarInt(cz); }
+
+        public static TileRequestMessage read(FriendlyByteBuf b) { return new TileRequestMessage(b.readVarInt(), b.readVarInt()); }
+    }
+
+    /** Server to client: the answer for one cell. {@code status} 0 = ok (tile follows), otherwise a reason (see TileService). */
+    public record TileMessage(int cx, int cz, int status, String dimension, TileCodec.Tile tile) {
+        public void write(FriendlyByteBuf b) {
+            b.writeVarInt(cx); b.writeVarInt(cz); b.writeByte(status); b.writeUtf(dimension, 128);
+            if (status == 0) TileCodec.write(b, tile.map());
+        }
+
+        public static TileMessage read(FriendlyByteBuf b) {
+            int cx = b.readVarInt(), cz = b.readVarInt(), status = b.readByte();
+            String dim = b.readUtf(128);
+            return new TileMessage(cx, cz, status, dim, status == 0 ? TileCodec.read(b, dim) : null);
+        }
+    }
+
+    public static void send(ServerPlayer player, TileMessage message) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+    }
+
+    private static void onTile(TileMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> io.github.alexpitcher.borderlink.client.dashboard.layer.DistantTiles.receive(m)));
+        ctx.get().setPacketHandled(true);
+    }
+
+    private static void onTileRequest(TileRequestMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ServerPlayer sender = ctx.get().getSender();
+        ctx.get().enqueueWork(() -> {
+            if (sender != null) io.github.alexpitcher.borderlink.admin.TileService.handle(sender, m.cx(), m.cz());
+        });
+        ctx.get().setPacketHandled(true);
     }
 
     /** Client to server: one Border Management System request. */
