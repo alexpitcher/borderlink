@@ -1,60 +1,75 @@
 # BorderLink
 
-BorderLink is a planned Minecraft Forge mod for immersive, fully automated fictional border crossings, initially intended for modern international railway stations but usable in airports, ferry terminals and other transport hubs. It should make an international journey feel meaningfully different from a domestic one, without requiring another player or an NPC to act as an immigration officer.
+**Automated passport control and fictional international borders for Minecraft.**
 
-**Status:** pre-development. This README describes the intended experience, not implemented functionality. The first implementation agent is expected to research and propose the technical foundations.
+BorderLink brings international travel to Minecraft transport networks. Build countries, configure immigration rules and create self-service border crossings for railway stations, airports, ferry terminals and other transport hubs. Players can travel without another player acting as an immigration officer.
 
-## Target and boundaries
+**Development status:** Early development (0.1.0). Features are evolving; back up your worlds before testing. This is not a stable release announcement.
 
-- Minecraft Java Edition 1.20.1, Forge 47.x, Java 17.
-- Standalone functionality; compatibility with Minecraft Transit Railway (MTR) 4.0.5 and Create 6.0.8 is important, but neither should be a mandatory dependency for the core.
-- Multiplayer dedicated servers are a first-class use case, including creative-mode worlds.
-- Countries, territories, checkpoints and policies are fictional and configurable, not hard-coded to a particular map.
-- Automated ordinary travel and self-service document issuance; no staffed border, NPC immigration officer or manual approval required.
-- Roleplay infrastructure, not an anti-cheat or real-world identity verification product. Never collect real identity or biometric data. Do not require external services.
-- Independent development; the base railway world must remain playable without BorderLink.
+## Features
 
-## Intended passenger experience
+- **Passports and kiosks:** In-game travel documents and self-service issuance.
+- **Automated e-gates:** Two-door passenger lanes with document checks, approval or refusal, and safe return on rejection.
+- **Country administration:** Configure fictional countries, territories and checkpoints through in-game administration tools.
+- **Immigration policy:** Passport control, visa-free travel, visas, electronic travel authorizations (ETAs), nationality groups and international agreements.
+- **Border Management System:** Search crossing records and passports, manage checkpoints, revoke documents and export scoped records to CSV.
+- **Optional railway integration:** Display the Minecraft Transit Railway network on the territory map when MTR is installed.
 
-A passenger enters an international concourse, approaches a passport e-gate and scans their in-game document. The first barrier admits one passenger, closes, and the gate shows identity/eligibility checks in progress. The server validates the issued document, its holder, expiry and destination policy. An approved passenger exits through the second barrier and the crossing is recorded once they actually pass through. A refused passenger receives a readable reason and can safely return through the entrance. The lane resets automatically. No other player needs to intervene.
+BorderLink is designed for multiplayer and creative-mode transport worlds. Decisions are server-authoritative; it is a roleplay system, not an anti-cheat or real-world identity verification product. It does not require external identity services or real personal documents.
 
-BorderLink should feel like a convincing transport facility, not a generic keycard reader with a renamed door.
+## Compatibility
 
-## Product ideas
+| Component | Target |
+| --- | --- |
+| Minecraft Java Edition | 1.20.1 |
+| Mod loader | Forge 47.4.28 |
+| Java | 17 |
+| Minecraft Transit Railway | Optional, 4.0.5 for Forge 1.20.1 |
 
-| Area | Desired outcome |
-|---|---|
-| Passports | Original 3D item and readable document UI; fictional issuer, holder, unique ID, issue/expiry dates; revocation and replacement. |
-| Countries and immigration | Configurable countries/territories, nationality, visa-free agreements, visas, entry/exit rules and optional residency. |
-| Self-service kiosks | Automated passport/visa issuance where eligible, with readable reasons for refusal. |
-| Automated e-gate | Modular two-door glass lane with scanner, camera-style identity check, indicators, processing states, smooth animation and collision matching actual door state. |
-| Signage and fixtures | Entry/exit signs, eligibility lanes, glass partitions, queue rails, accessible wider lane, bilingual/configurable wayfinding. |
-| Audio | Original or licensed scanner beeps, gate motor sounds and success/refusal cues. |
-| Multiplayer | Server-authoritative validation and persistence; safe concurrency, restart/disconnect recovery, emergency reset and safe egress. |
-| Crossing history | Minimal in-game records, configurable retention, recorded only when appropriate; no external personal data. |
-| Railway integration | Optional integration with MTR station facilities or documented APIs after standalone gates work; never rely on unverified internals. |
+MTR is not required for core BorderLink functionality. Other Minecraft versions and loaders are not currently advertised as supported.
 
-## Minimum useful prototype
+## Getting started
 
-One configurable fictional origin/destination, an automatically issuable passport, one working two-door gate, server-authoritative owner and validity checks, readable approval/refusal feedback, safe return on rejection, and persistence across a dedicated-server restart. A second client must see consistent state; simultaneous use must not leave either player trapped. This is an end-to-end vertical slice, not merely a collection of registered blocks. Visual polish, visas and a richer terminal can follow in coherent increments.
+1. Install the matching Minecraft Forge version and Java 17.
+2. Obtain a BorderLink jar from a published release, if available, or build it from source using the instructions below.
+3. Put the jar in the Minecraft instance's `mods` directory. For multiplayer, install the matching jar on the dedicated server and participating clients.
+4. In a test world, find BorderLink equipment in the creative inventory.
+5. Use a Country Administration block to configure your countries and classify checkpoints. Set up passport kiosks and e-gates for passengers.
+6. Use a Border Management Terminal to inspect crossing records and manage checkpoints.
 
-## Quality and inspiration
+Start with the default Passport Control policy before configuring more complex visa rules and agreements.
 
-Real airport/railway e-gates and the publicly visible presentation of [CROWDSAFE](https://www.curseforge.com/minecraft/mc-mods/crowdsafe) are useful visual references. BorderLink is not a fork or a port. Do not copy code, textures, sounds, models, names or branding from another project without explicit compatible permission. Use original or properly licensed assets and record provenance. Verify any third-party licences; the repository's own licensing decision is still open.
+## Documentation
 
-A polished terminal should ultimately have convincing glass and metal geometry, animated displays, useful audio, proper rotation/placement and accessible feedback using text/icons as well as colour.
+- [Immigration, visas and agreements](docs/guides/immigration.md)
+- [Border Management System](docs/guides/border-management.md)
+- [MTR integration design](docs/adr/0006-mtr-map-integration.md)
+- [Border management design](docs/adr/0007-border-management-system.md)
+- [Immigration policy design](docs/adr/0008-immigration-policy-agreements-authorizations.md)
 
-## Development
+For verification details and known testing limitations, see the [border management evidence](docs/evidence/bms/README.md) and [immigration evidence](docs/evidence/immigration/README.md).
 
-See [AGENTS.md](AGENTS.md) for the working agreement and [the issue tracker](https://github.com/alexpitcher/borderlink/issues) for starting work. Technical architecture, storage format, libraries, build layout and integration contracts are deliberately not prescribed here. Investigate real Forge 1.20.1 APIs, choose a justified implementation, record decisions, and demonstrate working behavior with tests and evidence.
+## Building and testing
 
-Open decisions include the project's licence, exact policy defaults, visual style and lane dimensions, document issuance rules, and how optional MTR integration should behave. Fictional borders and world layout belong to individual servers rather than being hard-coded into the mod.
+With JDK 17 installed, run from the repository root:
 
-No code or assets are claimed to exist until they are actually committed and validated.
+```sh
+./gradlew build
+./gradlew runGameTestServer
+```
 
-## Third-party software
-BorderLink can display the railway network of [Minecraft Transit Railway](https://modrinth.com/mod/minecraft-transit-railway) 4.x on its territory map when that mod is installed. MTR is released under the MIT licence (© the MTR authors). BorderLink does not include or redistribute MTR: the build downloads release 4.0.5 (SHA-1 verified) only to compile and test the optional integration, and the shipped jar has no dependency on it. See `docs/adr/0006-mtr-map-integration.md`.
+On Windows, use `gradlew.bat` instead of `./gradlew`. The built mod jar is placed in `build/libs/`.
 
-The Border Management System (crossing records, registers, checkpoint control, CSV export) is described in `docs/adr/0007-border-management-system.md` and `docs/guides/border-management.md`; its evidence and what was not verified are in `docs/evidence/bms/README.md`.
+To launch a development client, run `./gradlew runClient`. The build downloads the pinned MTR dependency for development and testing; it is not bundled into the distributed BorderLink jar.
 
-Immigration policy (presets, nationality rules and groups, visas/ETAs, agreements, citizenship rules) is described in `docs/adr/0008-immigration-policy-agreements-authorizations.md` and `docs/guides/immigration.md`; its evidence and what was not verified are in `docs/evidence/immigration/README.md`.
+## Contributing and reporting issues
+
+Use the [issue tracker](https://github.com/alexpitcher/borderlink/issues) for bugs and feature proposals. Include the Minecraft, Forge and BorderLink versions, reproduction steps, relevant logs and screenshots where applicable. Remove private information from logs before posting.
+
+See [AGENTS.md](AGENTS.md) for development and review conventions. Contributions should use original or appropriately licensed assets and include evidence of testing.
+
+## Licensing and acknowledgements
+
+BorderLink currently uses an All Rights Reserved placeholder in its mod metadata. A final project licence has not been selected. Public source availability does not itself grant permission to redistribute or modify the project.
+
+The optional integration uses [Minecraft Transit Railway](https://modrinth.com/mod/minecraft-transit-railway), released under the MIT licence by its authors. BorderLink does not redistribute MTR and is not an official MTR project.
