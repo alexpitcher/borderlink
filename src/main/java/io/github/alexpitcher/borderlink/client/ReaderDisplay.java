@@ -31,7 +31,7 @@ public final class ReaderDisplay {
         View v = classify(statusKey, phase);
         String name = statusKey.startsWith("borderlink.status.") ? statusKey.substring("borderlink.status.".length()) : statusKey;
         if (v.denial()) return new Deck(RED, DeckMode.STEADY);
-        if (GatePhase.OUT_OF_SERVICE.name().equals(phase) || name.equals("out_of_service") || name.equals("closed_by_admin") || name.equals("maintenance")) return new Deck(RED, DeckMode.DIM);
+        if (GatePhase.OUT_OF_SERVICE.name().equals(phase) || name.equals("out_of_service") || name.equals("closed_by_admin") || name.equals("maintenance") || name.equals("unstaffed")) return new Deck(RED, DeckMode.DIM);
         if (GatePhase.EMERGENCY.name().equals(phase) || name.equals("emergency")) return new Deck(RED, DeckMode.FLASH);
         return switch (name) {
             case "ready", "present_passport" -> new Deck(CYAN, DeckMode.IDLE_PULSE);

@@ -1129,5 +1129,19 @@
   "borderlink.builder.problem.obstructed": "Die Passagierkammer wird von %4$s bei %1$s, %2$s, %3$s blockiert.",
   "borderlink.builder.problem.no_floor": "Kein fester Boden unter %1$s, %2$s, %3$s.",
   "borderlink.builder.problem.other_lane": "Das überlappt eine andere Spur bei %1$s, %2$s, %3$s.",
-  "borderlink.builder.problem.protected": "Bauen ist bei %1$s, %2$s, %3$s nicht erlaubt."
+  "borderlink.builder.problem.protected": "Bauen ist bei %1$s, %2$s, %3$s nicht erlaubt.",
+  "block.borderlink.booth_desk": "Kontrollschalter",
+  "entity.borderlink.immigration_officer": "Grenzbeamter",
+  "borderlink.status.unstaffed": "Schalter unbesetzt",
+  "borderlink.display.unstaffed": "Kein Beamter",
+  "borderlink.hint.see_officer": "Besetzter Schalter: Halte deinen Reisepass in der Hand und sprich den Beamten an.",
+  "borderlink.hint.booth_no_lane": "Dieser Schalter hat keine Spur: Stelle ihn hinter einen Kammer-Leser, auf der Kammerseite.",
+  "borderlink.hint.booth_misaligned": "Dieser Schalter blickt nicht zur Kammer der Spur, oder der Leser ist kein Kammer-Leser.",
+  "borderlink.bms.reason.unstaffed": "Schalter ohne Beamten",
+  "borderlink.builder.button.staffed": "Besetzter Schalter: %s",
+  "block.borderlink.booth_wall": "Schalterwand",
+  "block.borderlink.booth_wall_glass": "Schalter-Fensterwand",
+  "block.borderlink.booth_canopy": "Schalterdach",
+  "block.borderlink.booth_counter": "Schalterelement",
+  "block.borderlink.booth_sign": "Schalterschild"
 }

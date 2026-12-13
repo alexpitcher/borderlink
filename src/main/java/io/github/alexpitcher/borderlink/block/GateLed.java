@@ -32,7 +32,7 @@ public final class GateLed {
         String name = statusKey.startsWith("borderlink.status.") ? statusKey.substring("borderlink.status.".length()) : statusKey;
         if ("OUT_OF_SERVICE".equals(phase) || "EMERGENCY".equals(phase)) return REFUSED;
         return switch (name) {
-            case "out_of_service", "closed_by_admin", "maintenance", "emergency" -> REFUSED;
+            case "out_of_service", "closed_by_admin", "maintenance", "unstaffed", "emergency" -> REFUSED;
             case "checking" -> PROCESSING;
             case "closing", "timed_out", "one_at_a_time", "busy", "return_to_entrance", "please_exit_entrance", "interrupted" -> BUSY;
             default -> AUTO;

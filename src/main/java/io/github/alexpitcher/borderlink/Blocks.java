@@ -34,6 +34,14 @@ public final class Blocks {
     public static final RegistryObject<Block> GATE_READER = REGISTER.register("gate_reader", () -> new BlockGateReader(metal()));
     public static final RegistryObject<Block> COUNTRY_ADMIN = REGISTER.register("country_admin", () -> new io.github.alexpitcher.borderlink.block.BlockCountryAdmin(metal()));
     public static final RegistryObject<Block> BORDER_MANAGEMENT = REGISTER.register("border_management", () -> new io.github.alexpitcher.borderlink.block.BlockBorderManagement(metal()));
+    /** The counter of a staffed passport booth; it keeps an officer at its post (ADR 0013). */
+    public static final RegistryObject<Block> BOOTH_DESK = REGISTER.register("booth_desk", () -> new io.github.alexpitcher.borderlink.block.BlockBoothDesk(metal()));
+    /** The officer cubicle of a staffed booth: solid lower wall, glazed upper wall and the lit canopy roof. */
+    public static final RegistryObject<Block> BOOTH_COUNTER = REGISTER.register("booth_counter", () -> new io.github.alexpitcher.borderlink.block.BlockBoothCounter(metal()));
+    public static final RegistryObject<Block> BOOTH_SIGN = REGISTER.register("booth_sign", () -> new io.github.alexpitcher.borderlink.block.BlockBoothSign(metal()));
+    public static final RegistryObject<Block> BOOTH_WALL = REGISTER.register("booth_wall", () -> new io.github.alexpitcher.borderlink.block.BlockBoothWall(metal()));
+    public static final RegistryObject<Block> BOOTH_WALL_GLASS = REGISTER.register("booth_wall_glass", () -> new io.github.alexpitcher.borderlink.block.BlockBoothWall(metal()));
+    public static final RegistryObject<Block> BOOTH_CANOPY = REGISTER.register("booth_canopy", () -> new io.github.alexpitcher.borderlink.block.BlockBoothCanopy(metal()));
     public static final RegistryObject<Block> PASSPORT_KIOSK = REGISTER.register("passport_kiosk", () -> new BlockPassportKiosk(metal()));
 
     // ---- lane infrastructure and scenery: none of these has a controller, registers equipment or writes events

@@ -3,6 +3,7 @@ package io.github.alexpitcher.borderlink.block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -78,7 +79,7 @@ public final class LaneSides {
     /** True when a person cannot walk or jump through this cell: a partition, a gate's own equipment, or other blocks that stand at least as tall as a fence. */
     public static boolean closed(Level level, BlockPos p) {
         BlockState s = level.getBlockState(p);
-        if (s.getBlock() instanceof BlockConnecting || s.getBlock() instanceof BlockGateDoor || s.getBlock() instanceof BlockGateReader) return true;
+        if (s.getBlock() instanceof BlockConnecting || s.getBlock() instanceof BlockGateDoor || s.getBlock() instanceof BlockGateReader || s.getBlock() instanceof BlockBoothDesk || s.getBlock() instanceof BlockBoothCounter) return true;   // a booth desk is the lane's side wall
         double h = 0;
         for (int i = 0; i < 2; i++) {
             VoxelShape shape = level.getBlockState(p.above(i)).getCollisionShape(level, p.above(i));
@@ -101,13 +102,18 @@ public final class LaneSides {
      * belong to another gate's lane, or that hold anything at all, are left alone. Returns the number of partitions placed.
      */
     public static int seal(Level level, LaneAssembler.Lane lane, BlockPos reader) {
+        return seal(level, lane, reader, io.github.alexpitcher.borderlink.Blocks.GLASS_PARTITION.get());
+    }
+
+    /** {@link #seal(Level, LaneAssembler.Lane, BlockPos)} with a chosen barrier piece (glass partition, or queue post for a staffed booth). */
+    public static int seal(Level level, LaneAssembler.Lane lane, BlockPos reader, Block barrier) {
         Set<BlockPos> foreign = new HashSet<>();
         for (BlockEntityGateReader other : ReaderIndex.near(level, reader, 24)) {
             if (other.getBlockPos().equals(reader) || other.lane() == null) continue;
             foreign.addAll(other.lane().allBlocks());
             foreign.add(other.getBlockPos());
         }
-        var glass = io.github.alexpitcher.borderlink.Blocks.GLASS_PARTITION.get();
+        var glass = barrier;
         List<BlockPos> placed = new ArrayList<>();
         for (BlockPos p : open(level, lane, reader)) {
             if (foreign.contains(p) || !level.getBlockState(p).isAir() || !level.getBlockState(p.above()).isAir()) continue;

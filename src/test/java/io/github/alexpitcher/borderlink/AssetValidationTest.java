@@ -96,7 +96,7 @@ class AssetValidationTest {
 
     @Test
     void itemModelsResolve() throws Exception {
-        for (String item : List.of("gate_door", "gate_reader", "passport_kiosk", "passport", "country_admin", "border_management")) {
+        for (String item : List.of("gate_door", "gate_reader", "passport_kiosk", "passport", "country_admin", "border_management", "booth_desk", "booth_counter", "booth_wall", "booth_wall_glass", "booth_canopy", "booth_sign")) {
             JsonObject m = json("models/item/" + item + ".json");
             if (m.has("parent") && m.get("parent").getAsString().startsWith("borderlink:")) {
                 json("models/" + name(m.get("parent").getAsString()) + ".json");
@@ -107,7 +107,7 @@ class AssetValidationTest {
     @Test
     void everyModelIsWellFormed() throws Exception {
         List<String> models = new ArrayList<>(RENDERER_MODELS);
-        models.addAll(List.of("gate_door", "gate_door_display", "gate_reader", "passport_kiosk", "country_admin", "bms", "passport"));
+        models.addAll(List.of("gate_door", "gate_door_display", "gate_reader", "passport_kiosk", "country_admin", "bms", "passport", "booth_desk", "booth_desk_glass", "booth_desk_item", "booth_counter", "booth_counter_glass", "booth_counter_item", "booth_wall", "booth_wall_glass", "booth_canopy", "booth_sign_0", "booth_sign_1", "booth_sign_2"));
         for (String model : models) {
             JsonObject m = json("models/block/" + model + ".json");
             JsonObject textures = m.getAsJsonObject("textures");
@@ -171,7 +171,7 @@ class AssetValidationTest {
                 n++;
             }
         }
-        assertEquals(12, n, "expected e-gate booth, gate, gate variants, reader, kiosk, admin table, BMS, passport, queue, floor, overhead and flag sources");
+        assertEquals(16, n, "expected e-gate booth, booth desk, booth counter, booth cubicle, booth sign, gate, gate variants, reader, kiosk, admin table, BMS, passport, queue, floor, overhead and flag sources");
     }
 
     /** The renderer draws on the glass the model actually has: keep ReaderGeometry and gate_reader.json in step. */
@@ -340,7 +340,7 @@ class AssetValidationTest {
         int[] axis = {0, 0, 1, 1, 2, 2};
         int[] sign = {-1, 1, -1, 1, -1, 1};
         List<String> problems = new ArrayList<>();
-        for (String model : List.of("gate_door", "gate_door_display", "gate_leaf_l", "gate_leaf_r", "gate_indicator_open", "gate_indicator_closed", "gate_indicator_moving", "gate_reader", "passport_kiosk", "bms", "country_admin", "glass_partition_arm", "glass_partition_core")) {
+        for (String model : List.of("gate_door", "gate_door_display", "gate_leaf_l", "gate_leaf_r", "gate_indicator_open", "gate_indicator_closed", "gate_indicator_moving", "gate_reader", "passport_kiosk", "bms", "booth_desk", "booth_desk_glass", "booth_desk_item", "booth_counter", "booth_counter_glass", "booth_counter_item", "booth_wall", "booth_wall_glass", "booth_canopy", "booth_sign_0", "booth_sign_1", "booth_sign_2", "country_admin", "glass_partition_arm", "glass_partition_core")) {
             JsonArray els = json("models/block/" + model + ".json").getAsJsonArray("elements");
             if (model.startsWith("gate_indicator")) { // overlays are drawn on top of the housing
                 JsonArray both = json("models/block/gate_door.json").getAsJsonArray("elements").deepCopy();

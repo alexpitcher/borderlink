@@ -51,7 +51,7 @@ public final class GateMachine {
         }
     }
 
-    private final GateTimings t;
+    private GateTimings t;
     private final DecisionProvider provider;
     private final List<Effect> effects = new ArrayList<>();
 
@@ -72,6 +72,10 @@ public final class GateMachine {
     /** Derived from the lane's geometry by the adapter, never persisted. */
     private GateFlow flow = GateFlow.ENTRY_SCAN;
 
+    /** Decision reached in PROCESSING and waiting out the release delay. Transient: a restart interrupts the transaction anyway. */
+    private Decision held;
+    private long heldAt;
+
     // Transient dwell counters (deliberately not persisted; they restart after a reload).
     private int chamberTicks;
     private int exitTicks;
@@ -88,6 +92,30 @@ public final class GateMachine {
     public GatePhase phase() { return phase; }
 
     public GateFlow flow() { return flow; }
+
+    public GateTimings timings() { return t; }
+
+    /** Server tick at which the current phase began. */
+    public long phaseSince() { return phaseSince; }
+
+    /**
+     * Change the timings (a lane gaining or losing an officer's desk). Ignored while a transaction is running, so a decision in flight
+     * never changes its own rules; the adapter simply offers the timings again on later ticks.
+     */
+    public void setTimings(GateTimings timings) {
+        if (!txActive) t = Objects.requireNonNull(timings);
+    }
+
+    /**
+     * The CHAMBER-stage decision already made for the running transaction but not yet acted on (a staffed lane's release delay), or
+     * empty. Only ever present during {@link GatePhase#PROCESSING}; {@code true}: approved.
+     */
+    public java.util.Optional<Boolean> pendingVerdict() {
+        return phase == GatePhase.PROCESSING && held != null ? java.util.Optional.of(held.approved()) : java.util.Optional.empty();
+    }
+
+    /** Server tick at which the pending verdict was reached (meaningful only while {@link #pendingVerdict()} is present). */
+    public long pendingSince() { return heldAt; }
 
     /** The adapter tells the machine which layout its lane has (before ticking and before any scan). */
     public void setFlow(GateFlow flow) { this.flow = Objects.requireNonNull(flow); }
@@ -454,10 +482,16 @@ public final class GateMachine {
             else toIdle(now);
             return;
         }
-        if (now - phaseSince < t.processingTicks()) return;
-
-        // Final, authoritative decision: re-evaluated now, so revocation/expiry mid-transaction is honoured.
-        Decision d = provider.decide(playerId, passportId, Stage.CHAMBER);
+        if (held == null) {
+            if (now - phaseSince < t.processingTicks()) return;
+            // Final, authoritative decision: re-evaluated now, so revocation/expiry mid-transaction is honoured.
+            held = provider.decide(playerId, passportId, Stage.CHAMBER);
+            heldAt = now;
+        }
+        // A staffed lane keeps the passenger inside while the officer stamps and returns the passport; the decision itself is never re-made.
+        if (now - heldAt < t.releaseDelayTicks()) return;
+        Decision d = held;
+        held = null;
         if (d.approved()) {
             approved = true;
             enter(GatePhase.OPENING_EXIT, now, Status.APPROVED);
@@ -562,6 +596,7 @@ public final class GateMachine {
     private void enter(GatePhase next, long now, String key) {
         phase = next;
         phaseSince = now;
+        held = null;
         // Keep the arguments of a status that continues across phases (e.g. a refusal reason's destination name).
         if (!key.equals(statusKey)) statusArgs = List.of();
         statusKey = key;

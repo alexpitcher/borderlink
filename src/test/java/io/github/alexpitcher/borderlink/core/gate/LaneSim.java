@@ -74,8 +74,10 @@ final class LaneSim {
     }
 
     /** A lane whose reader stands inside the chamber, beside the exit line. */
-    static LaneSim chamberScan() {
-        LaneSim s = new LaneSim();
+    static LaneSim chamberScan() { return chamberScan(null); }
+
+    static LaneSim chamberScan(GateTimings timings) {
+        LaneSim s = timings == null ? new LaneSim() : new LaneSim(timings);
         s.machine.setFlow(GateFlow.CHAMBER_SCAN);
         return s;
     }
