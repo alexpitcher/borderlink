@@ -302,16 +302,11 @@ public final class EquipmentShowcase {
         }
         Direction f = Direction.EAST;
         String[] cps = {"showcase:to_france", "showcase:to_united_kingdom", "showcase:to_germany", "showcase:to_ireland"};
+        // four adjacent e-gate assemblies, each placed by the one-item placer exactly as a player would (pitch 3: two wall columns per lane)
         for (int k = 0; k < 4; k++) {
-            int z = 44 + 2 * k;
-            level.setBlockAndUpdate(new BlockPos(LX, Y, z), door(f, kind, 0));
-            level.setBlockAndUpdate(new BlockPos(LX + 3, Y, z), door(f, kind, 0));
-            BlockPos reader = new BlockPos(LX + 3, Y, z + 1);
-            level.setBlockAndUpdate(reader, Blocks.GATE_READER.get().defaultBlockState().setValue(BlockGateReader.FACING, f)
-                    .setValue(BlockGateReader.DOORS_LEFT, true).setValue(BlockGateReader.WIDTH, 1));
-            var be = (BlockEntityGateReader) level.getBlockEntity(reader);
-            be.bind(cps[k]);
-            be.sealSides();
+            int z = 43 + 3 * k;
+            BlockPos reader = io.github.alexpitcher.borderlink.item.ItemEGateAssembly.place(level, new BlockPos(LX, Y, z), f, 1);
+            ((BlockEntityGateReader) level.getBlockEntity(reader)).bind(cps[k]);
             level.setBlockAndUpdate(new BlockPos(LX + 1, Y + 4, z), Blocks.CHECKPOINT_DISPLAY.get().defaultBlockState().setValue(BlockCheckpointDisplay.FACING, f));
         }
         // close the bank's two outer edges like a real installation would: the first lane's other side is sealed by sealSides too

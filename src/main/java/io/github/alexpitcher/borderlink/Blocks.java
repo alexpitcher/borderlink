@@ -27,6 +27,7 @@ public final class Blocks {
     }
 
     public static final RegistryObject<Block> GATE_DOOR = REGISTER.register("gate_door", () -> new BlockGateDoor(metal()));
+    public static final RegistryObject<Block> GATE_DOOR_BOOTH = REGISTER.register("gate_booth", () -> new BlockGateDoor(metal(), GateStyle.BOOTH));
     public static final RegistryObject<Block> GATE_DOOR_COMPACT = REGISTER.register("gate_compact", () -> new BlockGateDoor(metal(), GateStyle.COMPACT));
     public static final RegistryObject<Block> GATE_DOOR_PREMIUM = REGISTER.register("gate_premium", () -> new BlockGateDoor(metal(), GateStyle.PREMIUM));
     public static final RegistryObject<Block> GATE_DOOR_WIDE = REGISTER.register("gate_wide", () -> new BlockGateDoorWide(metal()));
@@ -38,6 +39,8 @@ public final class Blocks {
     // ---- lane infrastructure and scenery: none of these has a controller, registers equipment or writes events
     public static final RegistryObject<Block> QUEUE_POST = REGISTER.register("queue_post", () -> new io.github.alexpitcher.borderlink.block.BlockConnecting(metal(), 2, 1, 24));
     public static final RegistryObject<Block> GLASS_PARTITION = REGISTER.register("glass_partition", () -> new io.github.alexpitcher.borderlink.block.BlockConnecting(metal(), 1.6, 1, 24, true, true));
+    /** Chamber side wall of the e-gate assembly; placed only by the assembly item (no item of its own). */
+    public static final RegistryObject<Block> EGATE_WALL = REGISTER.register("egate_wall", () -> new io.github.alexpitcher.borderlink.block.BlockEGateWall(metal()));
     public static final RegistryObject<Block> CHECKPOINT_DISPLAY = REGISTER.register("checkpoint_display", () -> new io.github.alexpitcher.borderlink.block.BlockCheckpointDisplay(metal()));
     public static final RegistryObject<Block> FLAG_POLE = REGISTER.register("flag_pole", () -> new io.github.alexpitcher.borderlink.block.BlockDecorFlag(metal(), false));
     public static final RegistryObject<Block> FLAG_SEGMENT = REGISTER.register("flag_segment", () -> new io.github.alexpitcher.borderlink.block.BlockFlagSegment(metal().noLootTable()));

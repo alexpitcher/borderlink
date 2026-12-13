@@ -1046,6 +1046,9 @@
   "block.borderlink.gate_premium": "Porte de portique premium",
   "block.borderlink.gate_wide": "Porte de portique large accessible (moitié)",
   "block.borderlink.queue_post": "Poteau de file d’attente",
+  "item.borderlink.egate_assembly": "Sas e-gate complet",
+  "item.borderlink.egate_assembly_accessible": "Sas e-gate complet, accessible (2 de large)",
+  "block.borderlink.egate_wall": "Paroi latérale de sas e-gate",
   "block.borderlink.glass_partition": "Cloison vitrée",
   "block.borderlink.decor_gate_reader": "Lecteur de portique décoratif",
   "block.borderlink.checkpoint_display": "Afficheur de contrôle suspendu",
@@ -1096,5 +1099,6 @@
   "borderlink.pass.k.lanes_withheld": "Aucune voie n'est suggérée : vos documents ne seraient pas acceptés pour ce trajet. Voir les raisons ci-dessus.",
   "borderlink.overhead.category.all": "Tous passeports",
   "borderlink.overhead.category.country": "Passeports %s",
-  "borderlink.overhead.category.group": "Passeports désignés"
+  "borderlink.overhead.category.group": "Passeports désignés",
+  "block.borderlink.gate_booth": "Pilier de cabine e-gate"
 }

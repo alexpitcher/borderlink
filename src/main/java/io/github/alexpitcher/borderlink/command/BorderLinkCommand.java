@@ -136,6 +136,14 @@ public final class BorderLinkCommand {
                     reply(c, "Placed " + placed + " glass side panel(s); " + left + " side cell(s) still open" + (left > 0 ? " (occupied by other blocks, another lane, or without a floor)." : "."));
                     return 1;
                 })))
+                .then(Commands.literal("remove").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {
+                    BlockPos rp = BlockPosArgument.getLoadedBlockPos(c, "pos");
+                    if (!(c.getSource().getLevel().getBlockEntity(rp) instanceof BlockEntityGateReader)) return fail(c, "No gate reader there");
+                    int n = io.github.alexpitcher.borderlink.item.ItemEGateAssembly.remove(c.getSource().getLevel(), rp);
+                    if (n == 0) return fail(c, "That reader's lane is not valid, so nothing was removed (break the blocks by hand).");
+                    reply(c, "Removed the lane: " + n + " block(s) (doors, reader and side walls; nothing from inside the chamber).");
+                    return 1;
+                })))
                 .then(Commands.literal("reset").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {
                     if (!(c.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(c, "pos")) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader there");
                     be.adminReset();

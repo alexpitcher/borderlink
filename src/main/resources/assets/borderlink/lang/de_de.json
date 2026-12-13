@@ -1046,6 +1046,9 @@
   "block.borderlink.gate_premium": "Premium-Schleusentür",
   "block.borderlink.gate_wide": "Breite barrierefreie Schleusentür (Hälfte)",
   "block.borderlink.queue_post": "Absperrpfosten",
+  "item.borderlink.egate_assembly": "E-Gate-Komplettanlage",
+  "item.borderlink.egate_assembly_accessible": "E-Gate-Komplettanlage, barrierefrei (2 breit)",
+  "block.borderlink.egate_wall": "E-Gate-Seitenwand",
   "block.borderlink.glass_partition": "Glastrennwand",
   "block.borderlink.decor_gate_reader": "Dekoratives Schleusenlesegerät",
   "block.borderlink.checkpoint_display": "Hängende Kontrollanzeige",
@@ -1096,5 +1099,6 @@
   "borderlink.pass.k.lanes_withheld": "Es wird keine Spur empfohlen: Ihre Unterlagen würden für diese Reise nicht akzeptiert. Gründe siehe oben.",
   "borderlink.overhead.category.all": "Alle Pässe",
   "borderlink.overhead.category.country": "Pässe: %s",
-  "borderlink.overhead.category.group": "Ausgewählte Pässe"
+  "borderlink.overhead.category.group": "Ausgewählte Pässe",
+  "block.borderlink.gate_booth": "E-Gate-Kabinenpfeiler"
 }
