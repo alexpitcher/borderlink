@@ -2107,6 +2107,276 @@
       "backgroundColor": "173A63"
     },
     {
+      "id": "borderlink_german_passports_fr",
+      "textureResource": "borderlink_signs:textures/sign/german_passports.png",
+      "customText": "sign.borderlink.german_passports_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_german_passports_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/german_passports.png",
+      "customText": "sign.borderlink.german_passports_fr",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_german_passports_uk",
+      "textureResource": "borderlink_signs:textures/sign/german_passports.png",
+      "customText": "sign.borderlink.german_passports_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_german_passports_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/german_passports.png",
+      "customText": "sign.borderlink.german_passports_uk",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_german_passports_de",
+      "textureResource": "borderlink_signs:textures/sign/german_passports.png",
+      "customText": "sign.borderlink.german_passports_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_german_passports_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/german_passports.png",
+      "customText": "sign.borderlink.german_passports_de",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_austrian_passports_fr",
+      "textureResource": "borderlink_signs:textures/sign/austrian_passports.png",
+      "customText": "sign.borderlink.austrian_passports_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_austrian_passports_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/austrian_passports.png",
+      "customText": "sign.borderlink.austrian_passports_fr",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_austrian_passports_uk",
+      "textureResource": "borderlink_signs:textures/sign/austrian_passports.png",
+      "customText": "sign.borderlink.austrian_passports_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_austrian_passports_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/austrian_passports.png",
+      "customText": "sign.borderlink.austrian_passports_uk",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_austrian_passports_de",
+      "textureResource": "borderlink_signs:textures/sign/austrian_passports.png",
+      "customText": "sign.borderlink.austrian_passports_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_austrian_passports_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/austrian_passports.png",
+      "customText": "sign.borderlink.austrian_passports_de",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_belgian_passports_fr",
+      "textureResource": "borderlink_signs:textures/sign/belgian_passports.png",
+      "customText": "sign.borderlink.belgian_passports_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_belgian_passports_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/belgian_passports.png",
+      "customText": "sign.borderlink.belgian_passports_fr",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_belgian_passports_uk",
+      "textureResource": "borderlink_signs:textures/sign/belgian_passports.png",
+      "customText": "sign.borderlink.belgian_passports_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_belgian_passports_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/belgian_passports.png",
+      "customText": "sign.borderlink.belgian_passports_uk",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_belgian_passports_de",
+      "textureResource": "borderlink_signs:textures/sign/belgian_passports.png",
+      "customText": "sign.borderlink.belgian_passports_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_belgian_passports_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/belgian_passports.png",
+      "customText": "sign.borderlink.belgian_passports_de",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_irish_passports_fr",
+      "textureResource": "borderlink_signs:textures/sign/irish_passports.png",
+      "customText": "sign.borderlink.irish_passports_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_irish_passports_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/irish_passports.png",
+      "customText": "sign.borderlink.irish_passports_fr",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_irish_passports_uk",
+      "textureResource": "borderlink_signs:textures/sign/irish_passports.png",
+      "customText": "sign.borderlink.irish_passports_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_irish_passports_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/irish_passports.png",
+      "customText": "sign.borderlink.irish_passports_uk",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_irish_passports_de",
+      "textureResource": "borderlink_signs:textures/sign/irish_passports.png",
+      "customText": "sign.borderlink.irish_passports_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_irish_passports_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/irish_passports.png",
+      "customText": "sign.borderlink.irish_passports_de",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_luxembourg_passports_fr",
+      "textureResource": "borderlink_signs:textures/sign/luxembourg_passports.png",
+      "customText": "sign.borderlink.luxembourg_passports_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_luxembourg_passports_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/luxembourg_passports.png",
+      "customText": "sign.borderlink.luxembourg_passports_fr",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_luxembourg_passports_uk",
+      "textureResource": "borderlink_signs:textures/sign/luxembourg_passports.png",
+      "customText": "sign.borderlink.luxembourg_passports_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_luxembourg_passports_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/luxembourg_passports.png",
+      "customText": "sign.borderlink.luxembourg_passports_uk",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_luxembourg_passports_de",
+      "textureResource": "borderlink_signs:textures/sign/luxembourg_passports.png",
+      "customText": "sign.borderlink.luxembourg_passports_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_luxembourg_passports_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/luxembourg_passports.png",
+      "customText": "sign.borderlink.luxembourg_passports_de",
+      "small": false,
+      "flipTexture": true,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
       "id": "borderlink_scan_passport_fr",
       "textureResource": "borderlink_signs:textures/sign/scan_passport.png",
       "customText": "sign.borderlink.scan_passport_fr",

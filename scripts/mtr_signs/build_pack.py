@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the optional BorderLink border-signage resource pack for Minecraft Transit Railway 4.x (static wayfinding signs).
 It is a plain resource pack (assets/mtr/mtr_custom_resources.json with a "signs" list, MTR's own custom-sign format); nothing in
-the BorderLink jar depends on MTR or on this pack. All icons are original drawings made here (Pillow); text is MTR's own,
+the BorderLink jar depends on MTR or on this pack. Icons come from the owner-supplied sheet in assets-src/ai-icons (cut and cleaned here with Pillow); text is MTR's own,
 supplied through lang strings of the form "first line|second line" like MTR's built-in bilingual signs.
 Usage: build_pack.py <out_dir>   (writes the pack folder and <out_dir>.zip)"""
 import json, math, os, sys, zipfile
@@ -89,15 +89,56 @@ def globe():
 
 def with_arrow(base, arrow_name):
     im = base.resize((84, 84), Image.LANCZOS)
-    out, _ = canvas(); out.alpha_composite(im, (6, 6)); out.alpha_composite(sym(arrow_name, 60), (66, 66)); return out
+    out, _ = canvas(); out.alpha_composite(im, (6, 6)); out.alpha_composite(sheet_icon(arrow_name, 60, 52), (66, 66)); return out
+
+
+SHEET = os.path.join(os.path.dirname(SYM), "..", "ai-icons", "sheet.png")
+# (left, top, right, bottom) of every icon on the AI sheet, found by projection of the non-background pixels; see assets-src/ai-icons/PROVENANCE.md
+ICON_CELLS = {
+    "passport": (73, 62, 217, 246), "passport_uk": (274, 62, 416, 246), "passport_fr": (465, 62, 608, 246), "passport_eu": (650, 62, 793, 246),
+    "passport_de": (841, 62, 982, 246), "passport_at": (1037, 62, 1181, 246), "passport_be": (74, 272, 218, 454), "passport_ie": (274, 272, 416, 454),
+    "passport_lu": (466, 272, 609, 454), "passport_globe": (651, 272, 793, 454),
+    "gate": (50, 499, 228, 645), "exit": (511, 499, 625, 645),
+    "arrow_left": (71, 688, 202, 832), "arrow_right": (263, 688, 397, 832), "arrow_up": (466, 688, 560, 832), "arrow_down": (642, 688, 737, 832),
+    "train": (825, 688, 949, 832), "board": (999, 688, 1206, 832),
+    "platform": (56, 855, 252, 1012), "id_globe": (324, 855, 480, 1012), "globe": (556, 855, 714, 1012),
+    "flag_uk": (29, 1061, 175, 1169), "flag_fr": (191, 1061, 332, 1169), "flag_eu": (350, 1061, 494, 1169), "flag_de": (511, 1061, 650, 1169),
+    "flag_at": (666, 1061, 791, 1169), "flag_be": (807, 1061, 927, 1169), "flag_ie": (944, 1061, 1071, 1169), "flag_lu": (1087, 1061, 1224, 1169),
+}
+
+
+def sheet_icon(name, size=S, fit=116):
+    """One icon from the AI sheet: background removed (alpha from the distance to the sheet's navy, colour un-mixed), fitted into size x size."""
+    import numpy as np
+    src = Image.open(SHEET).convert("RGB"); bg = np.array(src.getpixel((5, 5)), dtype=float)
+    l, t, r, b = ICON_CELLS[name]; a = np.asarray(src.crop((l - 8, t - 8, r + 9, b + 9)), dtype=float)
+    diff = a - bg; alpha = np.clip(np.abs(diff).max(2) / 120.0, 0, 1)
+    rgb = np.clip(bg + diff / np.maximum(alpha, 0.05)[..., None], 0, 255)
+    rgb[alpha < 0.05] = 255
+    im = Image.fromarray(np.dstack([rgb, alpha * 255]).astype("uint8"), "RGBA")
+    k = fit / max(im.size); im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    out, _ = canvas(); out.alpha_composite(im, ((size - im.width) // 2, (size - im.height) // 2)); return out
+
+
+def two_sheet_flags(a, b):
+    """Two flags, the second down and to the right of the first (each fitted to 84 px, then shifted about the canvas centre)."""
+    out, _ = canvas()
+    for name, (dx, dy) in ((a, (-20, -26)), (b, (20, 26))):
+        icon = sheet_icon(name, fit=84)
+        layer = Image.new("RGBA", (S, S), (0, 0, 0, 0)); layer.paste(icon, (dx, dy)); out.alpha_composite(layer)
+    return out
 
 
 BASES = {
-    "passport": lambda: sym("passport"), "scan": lambda: sym("passport_scan"), "gate": lambda: sym("gate"), "exit": lambda: sym("exit"), "train": lambda: sym("train"),
-    "platform": lambda: sym("platform"), "departures": lambda: sym("departures"), "arrivals": lambda: sym("arrivals"),
-    "uk": lambda: one_flag("uk"), "fr": lambda: one_flag("fr"), "eu": lambda: one_flag("eu"), "fr_eu": lambda: two_flags("fr", "eu"), "globe": globe,
+    "passport": lambda: sheet_icon("passport"), "scan": lambda: sym("passport_scan"), "gate": lambda: sheet_icon("gate"), "exit": lambda: sheet_icon("exit"),
+    "platform": lambda: sheet_icon("platform"), "departures": lambda: sheet_icon("board"), "arrivals": lambda: sheet_icon("train"), "train": lambda: sheet_icon("train"),
+    "uk": lambda: sheet_icon("flag_uk"), "fr": lambda: sheet_icon("flag_fr"), "eu": lambda: sheet_icon("flag_eu"), "fr_eu": lambda: two_sheet_flags("flag_fr", "flag_eu"),
+    "globe": lambda: sheet_icon("passport_globe"), "all": lambda: sheet_icon("id_globe"),
+    "p_uk": lambda: sheet_icon("passport_uk"), "p_fr": lambda: sheet_icon("passport_fr"), "p_eu": lambda: sheet_icon("passport_eu"),
+    "p_de": lambda: sheet_icon("passport_de"), "p_at": lambda: sheet_icon("passport_at"), "p_be": lambda: sheet_icon("passport_be"),
+    "p_ie": lambda: sheet_icon("passport_ie"), "p_lu": lambda: sheet_icon("passport_lu"),
 }
-DIRS = {"straight": "arrow_up", "left": "arrow_left", "right": "arrow_right", "down": "arrow_down"}
+DIRS = {"straight": "arrow_up", "left": "arrow_left", "right": "arrow_right", "down": "arrow_down"}   # sheet arrows
 
 # id, base icon, FR, EN, DE. Direction variants (straight/left/right/down) are produced for the wayfinding signs flagged True.
 SIGNS = [
@@ -106,16 +147,21 @@ SIGNS = [
     ("border_control", "gate", "Contrôle aux frontières", "Border control", "Grenzkontrolle", True),
     ("departure_passport_control", "passport", "Contrôle des passeports au départ", "Departure passport control", "Passkontrolle bei der Ausreise", False),
     ("arrival_passport_control", "passport", "Contrôle des passeports à l'arrivée", "Arrival passport control", "Passkontrolle bei der Einreise", False),
-    ("uk_passports", "uk", "Passeports britanniques", "UK passports", "Britische Pässe", False),
-    ("french_passports", "fr", "Passeports français", "French passports", "Französische Pässe", False),
-    ("eu_passports", "eu", "Passeports de l'Union européenne", "EU passports", "EU-Pässe", False),
+    ("uk_passports", "p_uk", "Passeports britanniques", "UK passports", "Britische Pässe", False),
+    ("french_passports", "p_fr", "Passeports français", "French passports", "Französische Pässe", False),
+    ("eu_passports", "p_eu", "Passeports de l'Union européenne", "EU passports", "EU-Pässe", False),
     ("french_eu_passports", "fr_eu", "Passeports français et européens", "French and EU passports", "Französische und EU-Pässe", False),
     ("other_passports", "globe", "Autres passeports", "Other passports", "Andere Pässe", False),
-    ("all_passports", "passport", "Tous passeports", "All passports", "Alle Pässe", False),
+    ("all_passports", "all", "Tous passeports", "All passports", "Alle Pässe", False),
     ("international_departures", "departures", "Départs internationaux", "International departures", "Internationale Abfahrten", True),
     ("international_arrivals", "arrivals", "Arrivées internationales", "International arrivals", "Internationale Ankünfte", True),
     ("exit", "exit", "Sortie", "Exit", "Ausgang", True),
     ("platform_access", "platform", "Accès aux quais", "Platform access", "Zugang zu den Gleisen", True),
+    ("german_passports", "p_de", "Passeports allemands", "German passports", "Deutsche Pässe", False),
+    ("austrian_passports", "p_at", "Passeports autrichiens", "Austrian passports", "Österreichische Pässe", False),
+    ("belgian_passports", "p_be", "Passeports belges", "Belgian passports", "Belgische Pässe", False),
+    ("irish_passports", "p_ie", "Passeports irlandais", "Irish passports", "Irische Pässe", False),
+    ("luxembourg_passports", "p_lu", "Passeports luxembourgeois", "Luxembourg passports", "Luxemburgische Pässe", False),
     ("scan_passport", "scan", "Présentez votre passeport", "Scan passport", "Reisepass scannen", False),
     # welcome / decoration signs
     ("welcome_uk", "uk", "Bienvenue au Royaume-Uni", "Welcome to the United Kingdom", "Willkommen im Vereinigten Königreich", False),

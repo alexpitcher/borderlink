@@ -4,13 +4,13 @@
 to Minecraft Transit Railway 4.x's sign block (MTR 4.0.5 custom-sign format, `assets/mtr/mtr_custom_resources.json`).
 BorderLink itself does not depend on MTR or on this pack; live lane status stays on the BorderLink overhead sign.
 
-Signs (16): passport control (+ departure / arrival), UK Border, border control, UK / French / EU / French and EU / other / all passports, international departures / arrivals, exit, platform access, scan passport.
+Signs (21 + welcome/decoration; German, Austrian, Belgian, Irish, Luxembourg passports added): passport control (+ departure / arrival), UK Border, border control, UK / French / EU / French and EU / other / all passports, international departures / arrivals, exit, platform access, scan passport.
 border control, proceed to passport control, international departures / arrivals.
-Each exists French-first (`_fr`), English-first with French second (`_uk`) and German-first with English second (`_de`; the German is unreviewed), each with a `_flipped` mirrored variant. Wayfinding signs (passport control, border control, departures, arrivals, exit, platform access) also come with `_straight`, `_left`, `_right` and `_down` arrows. Background navy #173A63; MTR draws the text itself (its own colour and font), so the off-white #F5F7FA applies to the icons only. Icons reuse `assets-src/symbols` (CC0) plus flags drawn by the script. Category signs refer to the fictional configured eligibility, not real law.
+Each exists French-first (`_fr`), English-first with French second (`_uk`) and German-first with English second (`_de`; the German is unreviewed), each with a `_flipped` mirrored variant. Wayfinding signs (passport control, border control, departures, arrivals, exit, platform access) also come with `_straight`, `_left`, `_right` and `_down` arrows. Background navy #173A63; MTR draws the text itself (its own colour and font), so the off-white #F5F7FA applies to the icons only. Icons are cut from the AI-generated sheet in `assets-src/ai-icons` (supplied by the owner; rights not established, see its PROVENANCE.md); only the scan-passport icon is from the CC0 `assets-src/symbols`. Category signs refer to the fictional configured eligibility, not real law.
 
 Install: copy the folder (or a zip of its contents) into `resourcepacks/`, enable it above MTR's pack, pick the signs in MTR's sign block.
 Regenerate: `python3 scripts/mtr_signs/build_pack.py resourcepacks/borderlink-mtr-signs` (needs Pillow).
 
-Provenance: every icon is drawn by the script (pictograms from the CC0 assets-src/symbols pack, flags simple geometric redrawings; no other third-party art). Text is lang strings, so it renders in MTR's own font.
+Provenance: every icon is drawn by the script (cut from the owner-supplied AI-generated sheet in assets-src/ai-icons; provenance and the open rights question are in its PROVENANCE.md). Text is lang strings, so it renders in MTR's own font.
 
 Verification status: JSON structure and field names were checked against MTR 4.0.5's own sign list; the pack has NOT been loaded in a running MTR client. Needs a human in-game check (icon sizing, text fit on long strings, flipped side).
