@@ -22,6 +22,9 @@ public final class Items {
 
     public static final RegistryObject<Item> QUEUE_POST = REGISTER.register("queue_post", () -> new BlockItem(Blocks.QUEUE_POST.get(), new Item.Properties()));
     public static final RegistryObject<Item> GLASS_PARTITION = REGISTER.register("glass_partition", () -> new BlockItem(Blocks.GLASS_PARTITION.get(), new Item.Properties()));
+    public static final RegistryObject<Item> LANE_WALL = REGISTER.register("checkpoint_wall", () -> new BlockItem(Blocks.LANE_WALL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> EGATE_STANDARD = REGISTER.register("egate_assembly", () -> new io.github.alexpitcher.borderlink.item.ItemEGateAssembly(new Item.Properties(), 1));
+    public static final RegistryObject<Item> EGATE_ACCESSIBLE = REGISTER.register("egate_assembly_accessible", () -> new io.github.alexpitcher.borderlink.item.ItemEGateAssembly(new Item.Properties(), 2));
     public static final RegistryObject<Item> CHECKPOINT_DISPLAY = REGISTER.register("checkpoint_display", () -> new BlockItem(Blocks.CHECKPOINT_DISPLAY.get(), new Item.Properties()));
     public static final RegistryObject<Item> FLAG_POLE = REGISTER.register("flag_pole", () -> new BlockItem(Blocks.FLAG_POLE.get(), new Item.Properties()));
     public static final RegistryObject<Item> FLAG_WALL = REGISTER.register("flag_wall", () -> new BlockItem(Blocks.FLAG_WALL.get(), new Item.Properties()));

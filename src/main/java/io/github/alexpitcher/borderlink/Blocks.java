@@ -38,6 +38,8 @@ public final class Blocks {
     // ---- lane infrastructure and scenery: none of these has a controller, registers equipment or writes events
     public static final RegistryObject<Block> QUEUE_POST = REGISTER.register("queue_post", () -> new io.github.alexpitcher.borderlink.block.BlockConnecting(metal(), 2, 1, 24));
     public static final RegistryObject<Block> GLASS_PARTITION = REGISTER.register("glass_partition", () -> new io.github.alexpitcher.borderlink.block.BlockConnecting(metal(), 1.6, 1, 24, true));
+    /** The chamber side wall: a dedicated, booth-styled wall piece (graphite base, recessed glass, steel edging) that LaneSides places. Same grid, shape and connection rules as the glass partition. */
+    public static final RegistryObject<Block> LANE_WALL = REGISTER.register("checkpoint_wall", () -> new io.github.alexpitcher.borderlink.block.BlockConnecting(metal(), 1.6, 1, 24, true));
     public static final RegistryObject<Block> CHECKPOINT_DISPLAY = REGISTER.register("checkpoint_display", () -> new io.github.alexpitcher.borderlink.block.BlockCheckpointDisplay(metal()));
     public static final RegistryObject<Block> FLAG_POLE = REGISTER.register("flag_pole", () -> new io.github.alexpitcher.borderlink.block.BlockDecorFlag(metal(), false));
     public static final RegistryObject<Block> FLAG_WALL = REGISTER.register("flag_wall", () -> new io.github.alexpitcher.borderlink.block.BlockDecorFlag(metal(), true));
