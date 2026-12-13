@@ -421,6 +421,7 @@ public final class EquipmentShowcase {
             sc("l0_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(70, 16)), p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
             sc("l1_pole_row", () -> {}, p(19.5, -57.6, 38), p(23, -58.4, 46), 1500);
             sc("l2_pole_lux_close", () -> {}, p(20.5, -57.6, 57.0), p(23, -57.4, 58.0), 1500);
+            for (int i = 0; i < 5; i++) sc("l2w" + i + "_wave", () -> {}, p(20.5, -57.6, 57.0), p(23, -57.4, 58.0), 350);   // same view, 350 ms apart: the cloth must move
             sc("l3_pole_lux_close_side", () -> {}, p(21.0, -57.4, 60.0), p(23, -57.4, 58.4), 1500);
             scc("l4_reader_lux", brand("luxembourg"), rEye, rTo, 1500);
             scc("l5_kiosk_lux", kioskLook("luxembourg"), kEye, kTo, 1500);
