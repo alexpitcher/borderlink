@@ -64,6 +64,10 @@ const d = BL.classify(mk(NOW + 8 * MIN, 3 * MIN, true), NOW);
 assert.strictEqual(d.late, 3); assert.strictEqual(d.sched, NOW + 5 * MIN, "scheduled = expected - deviation"); assert.strictEqual(d.expected, NOW + 8 * MIN);
 assert.strictEqual(BL.classify(mk(NOW - 2 * MIN, 0, true), NOW).minutes, 0, "no negative countdown");
 assert.strictEqual(BL.collect([mk(NOW + MIN, 0, true, true)], NOW).length, 0, "terminating trains are not departures");
+assert.strictEqual(BL.classify(mk(NOW + MIN, NaN, true), NOW).kind, "unknown", "missing deviation must not report on time");
+assert.strictEqual(BL.collect([mk(NaN, 0, true)], NOW).length, 0, "invalid departure time is omitted");
+assert.strictEqual(BL.collect([mk(NOW + 5 * MIN, 0, true), mk(NOW + MIN, 0, true)], NOW)[0].c.expected, NOW + MIN, "sort by expected departure");
+
 const rows = Array.from({ length: 12 }, (_, i) => i);
 const p0 = BL.page(rows, 5, NOW), p1 = BL.page(rows, 5, NOW + 5000);
 assert.strictEqual(p0.pages, 3); assert.notDeepStrictEqual(p0.rows, p1.rows); assert.deepStrictEqual(BL.page(rows, 5, NOW + 100).rows, p0.rows, "stable within a page interval");
