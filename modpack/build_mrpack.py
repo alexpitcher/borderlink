@@ -61,9 +61,17 @@ def main():
             z.writestr(i, content)
         add("modrinth.index.json", json.dumps(index, indent=2) + "\n")
         add("overrides/mods/" + name, data)
-        packs = ["file/" + os.path.basename(f["path"]) for f in json.load(open(os.path.join(HERE, "third-party.json"))) if f["path"].startswith("resourcepacks/")]
+        entries = json.load(open(os.path.join(HERE, "pack.json")))["entries"]
+        files = json.load(open(os.path.join(HERE, "third-party.json")))  # same order as entries (see resolve)
+        rp = [("file/" + os.path.basename(f["path"]), e.get("pack_format")) for e, f in zip(entries, files) if f["path"].startswith("resourcepacks/")]
+        packs = [n for n, _ in rp]
+        # Minecraft 1.20.1 (pack_format 15) drops any pack with another pack_format from `resourcePacks` at startup unless it is
+        # also in `incompatibleResourcePacks`; but it drops a *compatible* pack that is listed there. So list only mismatches.
+        # pack_format values are measured from each file's pack.mcmeta and recorded in pack.json.
+        forced = [n for n, fmt in rp if fmt != 15]
         # applied only if the instance has no options.txt yet; enables the train resource packs (MTR reads them as ordinary resource packs)
-        add("overrides/options.txt", "renderDistance:10\nmaxFps:120\nresourcePacks:" + json.dumps(["vanilla", "mod_resources"] + packs) + "\n")
+        add("overrides/options.txt", "renderDistance:10\nmaxFps:120\nresourcePacks:" + json.dumps(["vanilla", "mod_resources"] + packs) + "\n"
+            "incompatibleResourcePacks:" + json.dumps(forced) + "\n")
     print(out, hashlib.sha256(open(out, "rb").read()).hexdigest())
 
 

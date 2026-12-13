@@ -337,5 +337,296 @@
     "fileSize": 1491734,
     "_requires": [],
     "_plan": "candidate"
+  },
+  {
+    "path": "mods/mezz_config-1.20.1-forge-0.7.3.jar",
+    "hashes": {
+      "sha1": "343f826f385ba3b2cddf77a4ecff964dc142fc9b",
+      "sha512": "5971a36de0622ded63b9eebe9baffbfb5ff61b1e6eb4461159cdaaa5e31aaf8da055643e044b8f931e75322012cf4e5ed422c5dfcfd6c4bcc5681a47c4d67113"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/7tEfOcA7/versions/eqVRAF1i/mezz_config-1.20.1-forge-0.7.3.jar"
+    ],
+    "fileSize": 387068,
+    "_requires": [],
+    "_plan": "dependency"
+  },
+  {
+    "path": "mods/jei-1.20.1-forge-15.75.0.244.jar",
+    "hashes": {
+      "sha1": "b937806f542099faf1b8df9b88ab425158a55183",
+      "sha512": "dcb04b804b8bda623708f7740714ddec55d5e6bc5a657f79268c2880216f4cf2911141f61d998bb78ca5d121646a9fb5c122c686f64f2a1084ed751c3bf33910"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/u6dRKJwZ/versions/8v3RFqan/jei-1.20.1-forge-15.75.0.244.jar"
+    ],
+    "fileSize": 6629966,
+    "_requires": [
+      "7tEfOcA7"
+    ],
+    "_plan": "candidate"
+  },
+  {
+    "path": "mods/Chunky-1.3.146.jar",
+    "hashes": {
+      "sha1": "0b782d12b4ac3b03a94c28f32e9b2d5587d1dd50",
+      "sha512": "13ef9d5bfea1895118eec45aa3071e2d79408241f29990624f67e157d4c525391753b0a1539ff3359dad79a6e5ab5e0b84fffbe528bdefcaaefd579ec794d9c9"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/fALzjamp/versions/4FTDk9wv/Chunky-1.3.146.jar"
+    ],
+    "fileSize": 341451,
+    "_requires": [],
+    "_plan": "candidate"
+  },
+  {
+    "path": "mods/mtrfranceaddon-forge-2.0.1+1.20.1.jar",
+    "hashes": {
+      "sha1": "62aadb64c31a64adcafcce00a42cef2f122a0233",
+      "sha512": "543def6f47fbd219a0c4f3c8c5419add941b6bd99e3c5fae4b7476aaca4aac2f7ac81bf56ed1066ea75b4e283f0a85264c472dacf954d08bd2a060f11cd6b9c0"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/YJct9p8I/versions/3r3eEopb/mtrfranceaddon-forge-2.0.1%2B1.20.1.jar"
+    ],
+    "fileSize": 139822572,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate"
+  },
+  {
+    "path": "mods/BTA-forge-1.0.0-beta.3+1.20.1.jar",
+    "hashes": {
+      "sha1": "c27311784dd55ef1fa92b3e30020a5e627213f70",
+      "sha512": "2d110696a03b436ec7675cfa036f1e784039294dd2a55bba2990b2f0b1ce2784e9d60f71f68ff6b9c185e81b7baa7bc1bfcf6da01b6e157e55f97fbcd4634273"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/EohbPKqQ/versions/5qXzvF1j/BTA-forge-1.0.0-beta.3%2B1.20.1.jar"
+    ],
+    "fileSize": 59982968,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate"
+  },
+  {
+    "path": "mods/UMD0.8.0-BETA-1.20.1-FORGE.jar",
+    "hashes": {
+      "sha1": "94f9fafbeea66b186481460f8df4ac92b6eca335",
+      "sha512": "7e31be0081868321fcc7716c8ce9bf3039ce8f9910779e19d637a0fa3e910986687c63de24ecea1d322f29aecb41b0b9a51106860952d18de144d5dc59df7d58"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/xU2kcS5m/versions/YlDF6Fih/UMD0.8.0-BETA-1.20.1-FORGE.jar"
+    ],
+    "fileSize": 28639045,
+    "_requires": [],
+    "_plan": "candidate"
+  },
+  {
+    "path": "mods/filters-forge-1.1.0+1.20.1.jar",
+    "hashes": {
+      "sha1": "15c1af491c1a8b7b5fbed2c5940e0813febae3b0",
+      "sha512": "efa626433acfe3d78eb29e9ea2bb6b8f71bf2cf70d0d70ce388c9c1ea97d2b8765400cd0c2d8c49d1b801e0f3ddd57731a72f460fcc5fc8350ac9d05d5ee31ec"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/naBrvjcq/versions/RSr0ReAN/filters-forge-1.1.0%2B1.20.1.jar"
+    ],
+    "fileSize": 44516,
+    "_requires": [],
+    "_plan": "dependency"
+  },
+  {
+    "path": "mods/Tianjin-Metro-1.1.2.261117+1.20.1.jar",
+    "hashes": {
+      "sha1": "a19aa5b7ed632cddb6a5bf50c0a1951572e1ed60",
+      "sha512": "8b0c5bf4af75be8067395ad34b7830ba4c6fd13b76046d4b131e40d0eefbd5f976c8d40c789020f534b1fcb264d9acb232ea9958fe828088a1655e601f6ab14e"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/P0Pb6K4u/versions/MjwGHAtq/Tianjin-Metro-1.1.2.261117%2B1.20.1.jar"
+    ],
+    "fileSize": 13717950,
+    "_requires": [
+      "XKPAmI6u",
+      "naBrvjcq"
+    ],
+    "_plan": "candidate"
+  },
+  {
+    "path": "mods/MTR-Renfe-Addon-forge-4.0.2-hotfix.1V+1.20.1.jar",
+    "hashes": {
+      "sha1": "f93631a6672ad6bf61770693f70cd8faa00c6c54",
+      "sha512": "0d4e7df63cee0aa110be068a0cbd15085f598bce7fecdb2230d08a459f89f87099ad22424f7bc7cb1d83b50124b051c3beab6404c7fc5878e33cb8e075a97a9d"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/gRwbkBPr/versions/bEtUz09Q/MTR-Renfe-Addon-forge-4.0.2-hotfix.1V%2B1.20.1.jar"
+    ],
+    "fileSize": 5915061,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate"
+  },
+  {
+    "path": "mods/MTR-Russian-Metro-Addon-forge-4.0.0-2.0.0+1.20.1.jar",
+    "hashes": {
+      "sha1": "1b9a8db8de4363da1626ee5adf3107c01cbfa21f",
+      "sha512": "db75a2811c691280fa1c2655262ec5f00a3b9e937ae8eb019526dc8f56af08b1d12d79236ecffe97c1acbefcf9ecb0cb2d76fd81f8e622e300bf167260d934db"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/TiXnKmME/versions/3GFXeq1p/MTR-Russian-Metro-Addon-forge-4.0.0-2.0.0%2B1.20.1.jar"
+    ],
+    "fileSize": 1207272,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate"
+  },
+  {
+    "path": "mods/metro_deco-1.2.2.jar",
+    "hashes": {
+      "sha1": "4d7ffef56374d683a0d4f7fc08ae3668154707ff",
+      "sha512": "85b78cead21639426cb2792b2e02e6b249b69fe21b8cdea381a9e91ae4604f1f6dbae0bfc5950d078c1cdfd9041cd1aaf9301d6eb8db488211127d8155db510d"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/DG8yzeh9/versions/FVd9s7Jv/metro_deco-1.2.2.jar"
+    ],
+    "fileSize": 167230,
+    "_requires": [],
+    "_plan": "candidate"
+  },
+  {
+    "path": "mods/Saros-Road-Signs-Forge-1.20.1-4.17.jar",
+    "hashes": {
+      "sha1": "4bbc2078c69b727f279a2471ad57ecc63025bd2e",
+      "sha512": "acb2232baf793e3c1365d2f21df1786ee0c1d4f3294227d19fe804b4ca9d204af0a3b05a3da37bd9ca7f265fbddd8678ab0ebc1f8e8db973bc269a8f60b5da69"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/Ba3uA4qP/versions/4Txwd7ba/Saros-Road-Signs-Forge-1.20.1-4.17.jar"
+    ],
+    "fileSize": 2833455,
+    "_requires": [],
+    "_plan": "candidate"
+  },
+  {
+    "path": "resourcepacks/Eurostar_345.zip",
+    "hashes": {
+      "sha1": "a707f24a19f357483be48cd7f00c75bbbccaeed0",
+      "sha512": "0773d74a32a5f7ff11aed89e84f290dc1ce332478220e7b3348b843db97b8f71e1c5f73d38a6fee661a4e289e5b34c2c1162e124ba8b3003bba13a1ad2a36416"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/UPDr3eXr/versions/BScja9C6/Eurostar_345.zip"
+    ],
+    "fileSize": 722370,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate"
+  },
+  {
+    "path": "resourcepacks/MTR4_BR_Class_67.zip",
+    "hashes": {
+      "sha1": "ea9bcfebd8df72d227827f0748871079f0d7aef1",
+      "sha512": "eb71803507bfaa22906bccc952383807fc1feaf68c4bb82055b5d4571d5b03dcb70174e97e581b7307216ddc5111d010b0bc54601bf3825471947e55affe48b5"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/BB3nZehK/versions/hMRnrWyj/MTR4_BR_Class_67.zip"
+    ],
+    "fileSize": 44283483,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate"
+  },
+  {
+    "path": "resourcepacks/MTR_BRMark_srt_4.0_251214.zip",
+    "hashes": {
+      "sha1": "667cd0faccb3ccfafbd2be055bc32a71c4653ff2",
+      "sha512": "ee29b5465989a893e6824bd002de52977addcb4eb160c8e25088e5f210bef1576af589f827ad886f49b0a0bd40454112504bc3e1a059ef3acab20b69edaeb36c"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/1XcwZzgX/versions/FCK7gSt1/MTR_BRMark_srt_4.0_251214.zip"
+    ],
+    "fileSize": 23639258,
+    "_requires": [],
+    "_plan": "candidate"
+  },
+  {
+    "path": "resourcepacks/CWP Extension - Announcements.zip",
+    "hashes": {
+      "sha1": "cc49303bc11482107e69bdbb9271138362ebf5e1",
+      "sha512": "0c0bed0220073a5920f514dbc3ac1201850c42114eb946e0adbde33200b778975fe47dfeefbd834632a234f153d650bba9458a774f63a34409b8a1513e72111c"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/tgA4e8Ho/versions/Vo2DgCqC/CWP%20Extension%20-%20Announcements.zip"
+    ],
+    "fileSize": 5373382,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate"
   }
 ]
