@@ -160,13 +160,13 @@ public final class LaneAssembler {
                 chamber.add(p);
             }
         }
-        if (far == null) return failed((readerAtExit ? "no entry door within " : "no exit door within ") + LaneLayout.MAX_CHAMBER + " cells", LaneLayout.MAX_CHAMBER + 1);
+        if (far == null) return failed((readerAtExit ? "no entry door within " : "no exit door within ") + LaneLayout.MAX_CHAMBER + " cells", chamber.isEmpty() ? 0 : chamber.size());
         List<BlockPos> entry = readerAtExit ? far : near;
         List<BlockPos> exit = readerAtExit ? near : far;
         if (readerAtExit) java.util.Collections.reverse(chamber);   // chamber cells are listed from the entry side
         String pairing = widePairProblem(level, entry, width);
         if (pairing == null) pairing = widePairProblem(level, exit, width);
-        if (pairing != null) return failed(pairing, depth + 1);
+        if (pairing != null) return failed(pairing, 1000);
 
         // Entry cell for the layout = lowest lateral coordinate (+Z for X travel, +X for Z travel).
         BlockPos low = entry.get(0);
