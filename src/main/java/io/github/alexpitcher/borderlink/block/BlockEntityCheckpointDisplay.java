@@ -53,7 +53,7 @@ public final class BlockEntityCheckpointDisplay extends BlockEntity {
     /** The panel is wider than its block (8 units each side): keep it rendered while only that part is on screen. */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
-        return new net.minecraft.world.phys.AABB(worldPosition).inflate(1.0, 0.1, 1.0);
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(2.0, 0.1, 2.0);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState bs, BlockEntityCheckpointDisplay be) {
@@ -75,6 +75,7 @@ public final class BlockEntityCheckpointDisplay extends BlockEntity {
             for (BlockEntityGateReader r : readers) if (r.overheadCandidate().id().equals(res.id())) reader = r;
             next = reader == null ? OverheadState.FAULT : reader.overheadState();
             nextLook = reader == null ? null : reader.displayLook();
+            if (reader != null) fitToLane(level, pos, spanForLane(reader.getBlockState().getValue(BlockGateReader.WIDTH)));
         } else {
             next = res.state(OverheadState.FAULT);
         }
@@ -84,6 +85,20 @@ public final class BlockEntityCheckpointDisplay extends BlockEntity {
             look = nextLook;
             level.sendBlockUpdated(pos, getBlockState(), getBlockState(), 3);
         }
+    }
+
+    /** Panel width in columns for a lane of {@code doorsPerLine} doors per line: one door + reader fills two columns, two doors + reader three. */
+    public static int spanForLane(int doorsPerLine) {
+        return Math.min(io.github.alexpitcher.borderlink.client.OverheadGeometry.MAX_SPAN, doorsPerLine + 1);
+    }
+
+    private void fitToLane(Level level, BlockPos pos, int span) {
+        BlockState bs = getBlockState();
+        // Fit the widest safe panel, rather than expanding into another lane's sign.
+        Direction facing = bs.getValue(BlockCheckpointDisplay.FACING);
+        while (span > 1 && BlockCheckpointDisplay.overlaps(level, pos, facing, span)) span--;
+        if (!BlockCheckpointDisplay.overlaps(level, pos, facing, span) && bs.getValue(BlockCheckpointDisplay.SPAN) != span)
+            level.setBlock(pos, bs.setValue(BlockCheckpointDisplay.SPAN, span), 3);
     }
 
     @Override

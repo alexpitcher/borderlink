@@ -50,6 +50,8 @@ public class CheckpointEquipmentGameTests {
         h.startSequence()
                 .thenWaitUntil(() -> { if (lane.reader().equipmentId() == null) h.fail("gate not registered yet"); })
                 .thenExecute(() -> refresh(h, at))
+                .thenExecute(() -> { int want = BlockEntityCheckpointDisplay.spanForLane(lane.reader().getBlockState().getValue(io.github.alexpitcher.borderlink.block.BlockGateReader.WIDTH)), got = h.getBlockState(at).getValue(BlockCheckpointDisplay.SPAN);
+                    if (got != want) h.fail("a linked sign fits its lane: want " + want + " columns, got " + got); })
                 .thenExecute(() -> { if (display(h, at).state() != OverheadState.AVAILABLE) h.fail("idle lane reads available, got " + display(h, at).state()); })
                 .thenExecute(() -> lane.tap(p))
                 .thenWaitUntil(() -> { refresh(h, at); if (display(h, at).state() != OverheadState.IN_USE) h.fail("a lane processing someone reads in use, got " + display(h, at).state() + " " + lane.dbg(p)); })

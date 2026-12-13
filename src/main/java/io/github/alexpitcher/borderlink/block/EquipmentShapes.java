@@ -42,8 +42,16 @@ public final class EquipmentShapes {
             box(11.6, 14, 7.9, 12.4, 16, 8.4));
 
     private static final Map<Direction, VoxelShape> OVERHEAD = turnAll(OVERHEAD_NORTH);
+    /** The one-column panel (14 wide) lies wholly inside its own block. */
+    private static final Map<Direction, VoxelShape> OVERHEAD_1 = turnAll(Shapes.or(
+            box(1, 2.2, 7.3, 15, 14, 9.15),
+            box(3.6, 14, 7.9, 4.4, 16, 8.4),
+            box(11.6, 14, 7.9, 12.4, 16, 8.4)));
 
     public static VoxelShape overhead(Direction facing) { return OVERHEAD.get(facing); }
+
+    /** The overhead sign's shape for a panel of {@code span} columns; wider panels hang over neighbours (visual only), so the in-block part is the same. */
+    public static VoxelShape overhead(Direction facing, int span) { return span == 1 ? OVERHEAD_1.get(facing) : OVERHEAD.get(facing); }
 
     private static final Map<Direction, VoxelShape> READER = turnAll(READER_NORTH);
     private static final Map<Direction, VoxelShape> KIOSK = turnAll(KIOSK_NORTH);

@@ -32,7 +32,7 @@ import java.util.List;
  */
 public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockEntityCheckpointDisplay> {
 
-    private static final float W = OverheadGeometry.WIDTH_PX, H = OverheadGeometry.HEIGHT_PX;
+    private static final float H = OverheadGeometry.HEIGHT_PX;
     private final Font font;
 
     public RenderCheckpointDisplay(BlockEntityRendererProvider.Context ctx) {
@@ -45,6 +45,8 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
     @Override
     public void render(BlockEntityCheckpointDisplay be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Direction facing = be.getBlockState().getValue(BlockCheckpointDisplay.FACING);
+        int span = be.getBlockState().getValue(BlockCheckpointDisplay.SPAN);
+        final float W = OverheadGeometry.widthPx(span);
         OverheadState state = be.state();
         Look look = be.look();
         List<String> langs = look != null ? look.terminalLanguages() : BorderLinkConfig.terminalLanguages();
@@ -53,7 +55,7 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-((facing.toYRot() + 180) % 360))); // authored for FACING=NORTH
         pose.translate(-0.5, 0, -0.5);
-        pose.translate(OverheadGeometry.GLASS_X0 / 16, OverheadGeometry.GLASS_Y1 / 16, OverheadGeometry.GLASS_Z / 16 + 0.0006F);
+        pose.translate(OverheadGeometry.glassX0(span) / 16, OverheadGeometry.GLASS_Y1 / 16, OverheadGeometry.GLASS_Z / 16 + 0.0006F);
         float s = 1F / (16F * OverheadGeometry.PX);
         pose.scale(s, -s, s);
         Matrix4f m = pose.last().pose();
@@ -70,6 +72,14 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
         // label: the lane's first language large; the second (or, with three or more, each further one in turn) beneath it, smaller.
         // Both sizes are fixed for the sign so "Open" and "Emergency" are set alike.
         float lx = OverheadFace.labelX(H), lw = OverheadFace.labelWidth(W, H);
+        // the governing country's flag at the right-hand end (3:2, as tall as the tile): who this lane is for. Only on a linked lane with a
+        // look and only where it fits; the label gives up the width it takes.
+        float fh = ts * 0.78F, fw = fh * 1.5F;
+        if (look != null && state != OverheadState.UNLINKED && state != OverheadState.AMBIGUOUS && W >= 200F) {
+            float fx = W - OverheadFace.TILE_MARGIN - fw, fy = (H - fh) / 2F;
+            DisplayPlane.flag(px, m, look.flag(), fx, fy, fw, fh, 0.2F, full);
+            lw -= fw + OverheadFace.TILE_MARGIN * 0.9F;
+        }
         List<String> primaryWords = OverheadFace.words(k -> word(langs.get(0), k));
         List<String> secondaryWords = new ArrayList<>();
         for (int i = 1; i < langs.size(); i++) { final String code = langs.get(i); secondaryWords.addAll(OverheadFace.words(k -> word(code, k))); }
