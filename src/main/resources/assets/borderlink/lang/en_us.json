@@ -914,5 +914,6 @@
   "block.borderlink.flag_pole": "Flagstaff (decorative national flag)",
   "block.borderlink.flag_wall": "Wall Flag Bracket (decorative national flag)",
   "borderlink.display.denial.generic": "Not cleared",
-  "borderlink.denial.generic": "Not cleared."
+  "borderlink.denial.generic": "Not cleared.",
+  "borderlink.display.kiosk_action": "Get your passport"
 }

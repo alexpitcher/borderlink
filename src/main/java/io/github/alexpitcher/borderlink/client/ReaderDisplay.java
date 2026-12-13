@@ -50,7 +50,7 @@ public final class ReaderDisplay {
         String key = "borderlink.display." + name;
         if (GatePhase.OUT_OF_SERVICE.name().equals(phase) || name.equals("out_of_service")) return new View(key, BAN, AMBER, 0xFF000000 | RED, false);
         return switch (name) {
-            case "ready" -> new View(key, CONTACTLESS, CYAN, 0xFF000000 | CYAN, false);
+            case "ready" -> new View(key, PASSPORT, CYAN, 0xFF000000 | CYAN, false);
             case "please_enter" -> new View(key, ARROW_UP, GREEN, 0xFF000000 | GREEN, false);
             case "approved", "crossed" -> new View(key, CHECK, GREEN, 0xFF000000 | GREEN, false);
             case "checking" -> new View(key, CAMERA, CYAN, 0xFF000000 | AMBER, false);

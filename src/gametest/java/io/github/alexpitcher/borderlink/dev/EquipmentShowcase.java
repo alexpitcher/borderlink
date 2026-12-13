@@ -246,17 +246,31 @@ public final class EquipmentShowcase {
         tapWide(s);
     }
 
-    private static Runnable kioskLook() {
+    private static Runnable kioskLook() { return kioskLook("france"); }
+
+    private static Runnable kioskLook(String preset) {
         return () -> {
-            Country c = COUNTRIES.get("france");
+            Country c = COUNTRIES.get(preset);
             if (c == null) return;
-            var level = Minecraft.getInstance().level;
-            if (level.getBlockEntity(new BlockPos(8, Y, COMPACT_Z + 2)) instanceof io.github.alexpitcher.borderlink.block.BlockEntityPassportKiosk k) {
-                var tag = new net.minecraft.nbt.CompoundTag();
-                tag.put("look", LookNbt.write(Look.of(c)));
-                k.handleUpdateTag(tag);
-            }
+            kioskShow(Look.of(c));
         };
+    }
+
+    /** FORCED presentation: a custom country (long mixed-script name, a language with no bundled file) on the kiosk's client display. */
+    private static Runnable kioskCustom() {
+        return () -> kioskShow(new Look("Республика Аврелия 日本語 Kingdom of Extraordinarily Long Names", "XX", 0x2A6FDB, java.util.List.of("ru", "ja", "en"),
+                COUNTRIES.get("france").flag()));
+    }
+
+    private static Runnable kioskUnassigned() { return () -> kioskShow(null); }
+
+    private static void kioskShow(Look look) {
+        var level = Minecraft.getInstance().level;
+        if (level.getBlockEntity(new BlockPos(8, Y, COMPACT_Z + 2)) instanceof io.github.alexpitcher.borderlink.block.BlockEntityPassportKiosk k) {
+            var tag = new net.minecraft.nbt.CompoundTag();
+            if (look != null) tag.put("look", LookNbt.write(look));
+            k.handleUpdateTag(tag);
+        }
     }
 
     /** Real administrator closure through the same BMS ledger the dashboard uses. */
@@ -317,6 +331,22 @@ public final class EquipmentShowcase {
         for (int d : new int[]{3, 6, 10}) sc("n1_three_lanes_" + d + "m", d == 3 ? () -> setupStates(Minecraft.getInstance().getSingleplayerServer()) : () -> {}, p(10.5 - d, ey, mz), p(11.5, -58.0, mz), d == 3 ? 3500 : 1500);
         sc("n2_three_lanes_6m_next_language", () -> {}, p(4.5, ey, mz), p(11.5, -58.0, mz), 3700);
         scc("n3_kiosk_close", kioskLook(), p(5.4, -58.5, COMPACT_Z + 2.5), p(8.5, -58.9, COMPACT_Z + 2.5), 1500);
+        // screen hierarchy pass: same cameras, languages cycling (a/b/c = successive languages), kiosk and reader states
+        double[] kEye = p(6.9, -58.3, COMPACT_Z + 2.5), kTo = p(8.5, -58.5, COMPACT_Z + 2.5);
+        scc("s1_FORCED_kiosk_luxembourg_a", kioskLook("luxembourg"), kEye, kTo, 1500);
+        sc("s1_FORCED_kiosk_luxembourg_b", () -> {}, kEye, kTo, 3700);
+        sc("s1_FORCED_kiosk_luxembourg_c", () -> {}, kEye, kTo, 3700);
+        scc("s2_FORCED_kiosk_custom_a", kioskCustom(), kEye, kTo, 1500);
+        sc("s2_FORCED_kiosk_custom_b", () -> {}, kEye, kTo, 3700);
+        sc("s2_FORCED_kiosk_custom_c", () -> {}, kEye, kTo, 3700);
+        scc("s3_FORCED_kiosk_unassigned", kioskUnassigned(), kEye, kTo, 1500);
+        scc("s4_FORCED_kiosk_germany", kioskLook("germany"), kEye, kTo, 1500);
+        double[] rEye = p(8.6, -58.3, 31.5), rTo = p(10.5, -58.6, 31.5);
+        sc("s5_reader_idle_close", () -> {}, rEye, rTo, 1200);
+        scc("s6_FORCED_reader_luxembourg_a", brand("luxembourg"), rEye, rTo, 1500);
+        sc("s6_FORCED_reader_luxembourg_b", () -> {}, rEye, rTo, 3700);
+        sc("s6_FORCED_reader_luxembourg_c", () -> {}, rEye, rTo, 3700);
+        sc("s7_reader_real_refusal_close", () -> tapWideWithoutPassport(), rEye, rTo, 1300);
         sc("n4_reader_front_close", () -> {}, p(8.4, -58.5, 31.5), p(10.5, -58.7, 31.5), 1200);
         sc("n5_emergency_sign_close", () -> {}, p(8.6, -58.6, mz), p(11.5, -57.2, mz), 1200);
         scc("n6_FORCED_fault_sign_close", overhead("FAULT"), p(8.6, -58.6, wz), p(11.5, -57.2, wz), 1200);

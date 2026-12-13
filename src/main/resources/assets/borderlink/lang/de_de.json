@@ -914,5 +914,6 @@
   "block.borderlink.flag_pole": "Fahnenmast (dekorative Nationalflagge)",
   "block.borderlink.flag_wall": "Wandfahnenhalter (dekorative Nationalflagge)",
   "borderlink.display.denial.generic": "Nicht freigegeben",
-  "borderlink.denial.generic": "Nicht freigegeben."
+  "borderlink.denial.generic": "Nicht freigegeben.",
+  "borderlink.display.kiosk_action": "Pass abholen"
 }

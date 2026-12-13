@@ -29,7 +29,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class BlockDecorReader extends Block {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(3, 0, 3, 13, 15, 14.7), Block.box(1.5, 15, 5, 14.5, 24, 10.2));
 
     public BlockDecorReader(Properties properties) {
         super(properties);
@@ -48,7 +47,7 @@ public final class BlockDecorReader extends Block {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return SHAPE;
+        return EquipmentShapes.reader(state.getValue(FACING));
     }
 
     @Override

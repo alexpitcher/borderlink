@@ -914,5 +914,6 @@
   "block.borderlink.flag_pole": "Mât de drapeau (drapeau national décoratif)",
   "block.borderlink.flag_wall": "Support mural de drapeau (drapeau national décoratif)",
   "borderlink.display.denial.generic": "Non autorisé",
-  "borderlink.denial.generic": "Non autorisé."
+  "borderlink.denial.generic": "Non autorisé.",
+  "borderlink.display.kiosk_action": "Obtenez votre passeport"
 }

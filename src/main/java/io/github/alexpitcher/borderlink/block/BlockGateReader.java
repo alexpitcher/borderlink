@@ -39,7 +39,6 @@ public final class BlockGateReader extends BaseEntityBlock {
     /** Number of door leaves per door line: 1 standard, 2 accessible. Explicit so adjacent lanes stay separate. */
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty WIDTH =
             net.minecraft.world.level.block.state.properties.IntegerProperty.create("width", 1, 3);
-    private static final VoxelShape SHAPE = net.minecraft.world.phys.shapes.Shapes.or(Block.box(3, 0, 3, 13, 15, 14.7), Block.box(1.5, 15, 5, 14.5, 24, 10.2));
 
     public BlockGateReader(Properties properties) {
         super(properties);
@@ -79,7 +78,7 @@ public final class BlockGateReader extends BaseEntityBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return SHAPE;
+        return EquipmentShapes.reader(state.getValue(FACING));
     }
 
     @Override

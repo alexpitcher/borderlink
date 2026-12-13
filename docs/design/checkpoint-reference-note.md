@@ -15,6 +15,8 @@ The sandbox has web **search** (text results) but **no image browsing**: the man
 ## MTR itself as a reference (owner clarification, read after the first version of this note)
 Inspected locally in the dev dependency `mtr-4.0.5.jar` (models only, nothing copied or bundled): `pids_4_top` is a flat full-block panel 16 wide × 16 tall × **1.1 deep**; `railway_sign_middle` is 16 × 12 × **2 deep** and the `railway_sign_N` family tiles panels across **several blocks**; the `route_sign_*` and `pids_*` pieces are slabs on thin poles. So MTR's contemporary displays are very thin, wide, and sized by the block grid rather than by a monitor shell. Consequence for BorderLink: the overhead sign is now **32 × 11.6 units (two blocks wide), 1.8 deep**, matching MTR's flat-slab depth and its multi-block signage scale; the reader/kiosk heads are 2 deep. I did not view MTR in-game screenshots (no image access).
 
+Comparison recorded (screens): MTR's own displays are minimal — one large pictogram or word per face. The reader and kiosk screens now follow the same restraint: one dominant pictogram, one large instruction at a time, small header. No MTR asset, texture or code is used; MTR stays an optional integration.
+
 ## What the text sources say
 - Gates are **glass and slim**: frameless toughened glazing, "slim and ergonomic", single or multi-lane, interlock/mantrap or single door.
 - The **document check and the biometric check are separate stations** (reader outside, camera inside, or a combined one-step lane); the camera is mounted **overhead/high** on the gate or interlock, not in the passenger's way.
