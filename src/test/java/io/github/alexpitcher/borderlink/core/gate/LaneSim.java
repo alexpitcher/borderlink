@@ -53,6 +53,8 @@ final class LaneSim {
     boolean playerOnline = true;
     Zone playerZone = Zone.OTHER;
     int foreignOccupants = 0;
+    /** How many of the foreign occupants are mobs rather than players. */
+    int foreignMobs = 0;
     boolean entryBlocked, exitBlocked;
     boolean readerOk = true;
     DenialReason readerDenial = DenialReason.DOCUMENT_EXPIRED;
@@ -69,6 +71,13 @@ final class LaneSim {
     LaneSim(GateTimings timings) {
         this.timings = timings;
         this.machine = new GateMachine(timings, this::decide);
+    }
+
+    /** A lane whose reader stands inside the chamber, beside the exit line. */
+    static LaneSim chamberScan() {
+        LaneSim s = new LaneSim();
+        s.machine.setFlow(GateFlow.CHAMBER_SCAN);
+        return s;
     }
 
     private Decision decide(UUID who, UUID pass, Stage stage) {
@@ -111,14 +120,14 @@ final class LaneSim {
     Observation observe() {
         boolean present = playerOnline;
         return new Observation(present, playerZone, chamberOccupants(), entryBlocked, exitBlocked,
-                settled(entry, machine.entryTarget()), settled(exit, machine.exitTarget()));
+                settled(entry, machine.entryTarget()), settled(exit, machine.exitTarget()), chamberOccupants() - foreignMobs);
     }
 
     // ---- driving
 
     ScanResult scan() {
         int occupants = chamberOccupants();
-        ScanResult r = machine.scan(now, new ScanRequest(player, passport, UUID.randomUUID(), occupants));
+        ScanResult r = machine.scan(now, new ScanRequest(player, passport, UUID.randomUUID(), occupants, playerOnline && playerZone == Zone.CHAMBER));
         absorb();
         return r;
     }
@@ -161,7 +170,9 @@ final class LaneSim {
     /** Simulate a server restart: snapshot, rebuild from the snapshot, run recovery. Doors keep their physical state. */
     void restart() {
         GateMachine.Snapshot s = machine.snapshot();
+        GateFlow flow = machine.flow();
         machine = GateMachine.restore(s, timings, this::decide);
+        machine.setFlow(flow);
         machine.recover(now);
         absorb();
     }

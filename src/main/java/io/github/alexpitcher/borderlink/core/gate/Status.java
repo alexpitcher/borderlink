@@ -17,6 +17,7 @@ public final class Status {
     public static final String CLOSED_BY_ADMIN = "borderlink.status.closed_by_admin";
     public static final String MAINTENANCE = "borderlink.status.maintenance";
     public static final String EMERGENCY = "borderlink.status.emergency";
+    public static final String PRESENT_PASSPORT = "borderlink.status.present_passport";
     public static final String BUSY = "borderlink.status.busy";
 
     private Status() {}

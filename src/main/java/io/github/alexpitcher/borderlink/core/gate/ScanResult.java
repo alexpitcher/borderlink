@@ -12,7 +12,11 @@ public record ScanResult(Kind kind, Decision refusal) {
         BUSY,
         /** This same player already has the transaction in progress. Nothing changed. */
         IN_PROGRESS,
-        OUT_OF_SERVICE
+        OUT_OF_SERVICE,
+        /** Chamber-scan lanes: the reader only works for the passenger standing in the chamber. Nothing changed. */
+        NOT_IN_CHAMBER,
+        /** Chamber-scan lanes: the passenger is in the chamber but the entry has not finished closing yet. Nothing changed. */
+        NOT_READY
     }
 
     static ScanResult of(Kind kind) { return new ScanResult(kind, null); }

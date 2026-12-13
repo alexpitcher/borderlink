@@ -5,6 +5,7 @@ import io.github.alexpitcher.borderlink.Init;
 import io.github.alexpitcher.borderlink.config.BorderLinkConfig;
 import io.github.alexpitcher.borderlink.core.gate.DoorTarget;
 import io.github.alexpitcher.borderlink.core.gate.Effect;
+import io.github.alexpitcher.borderlink.core.gate.GateFlow;
 import io.github.alexpitcher.borderlink.core.gate.GateMachine;
 import io.github.alexpitcher.borderlink.core.gate.GatePhase;
 import io.github.alexpitcher.borderlink.core.gate.Observation;
@@ -227,6 +228,12 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     public LaneAssembler.Lane lane() { return lane; }
 
+    /** Close the open side cells of this lane with glass partitions (into empty air only). Returns how many were placed. */
+    public int sealSides() {
+        refreshLane();
+        return lane != null && level != null ? LaneSides.seal(level, lane, worldPosition) : 0;
+    }
+
     /** Operator reset (command): drop the transaction and walk occupants out through the entry side. */
     public void adminReset() {
         if (level instanceof ServerLevel sl) {
@@ -318,7 +325,12 @@ public final class BlockEntityGateReader extends BlockEntity {
                             id -> data.definitions().country(id).isPresent()), data.definitions()), false));
         }
         UUID passport = choosePassport(player);
-        if (passport != null) sl.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_PASSPORT_DOWN, 0);   // everyone nearby sees the passport go down on the pad
+        boolean inChamber = lane.layout().zoneOf(player.getX(), player.getY(), player.getZ()) == Zone.CHAMBER;
+        if (lane.flow() == GateFlow.CHAMBER_SCAN && passport == null && carriesPassport(player) && machine().phase() == GatePhase.AWAITING_PASSPORT && inChamber) {
+            // Waiting for a passport and the player has one in a pocket: say so, and keep waiting instead of refusing them.
+            player.displayClientMessage(Component.translatable("borderlink.hint.hold_passport"), true);
+            return;
+        }
         long now = sl.getGameTime();
         registerIdentity(sl); // the gate's identity must exist before any context is captured from it
         ensureRecovered(now); // a tap can arrive before this block entity's first tick
@@ -326,8 +338,13 @@ public final class BlockEntityGateReader extends BlockEntity {
         enforceOps(sl, machine(), now, data);   // a closure applies to this very tap, not only from the next tick
         boolean wasActive = machine().hasActiveTransaction();
         if (!wasActive) txMeta = BorderRecorder.metaFor(data, equipmentId, checkpointId, passport, player.getGameProfile().getName()).orElse(null);
-        ScanResult r = machine().scan(now, new ScanRequest(player.getUUID(), passport, UUID.randomUUID(), occupants(sl).size()));
+        ScanResult r = machine().scan(now, new ScanRequest(player.getUUID(), passport, UUID.randomUUID(), occupants(sl).size(), inChamber));
+        if (passport != null && r.kind() != ScanResult.Kind.NOT_IN_CHAMBER && r.kind() != ScanResult.Kind.NOT_READY) {
+            sl.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_PASSPORT_DOWN, 0);   // everyone nearby sees the passport go down on the pad
+        }
         switch (r.kind()) {
+            case NOT_IN_CHAMBER -> player.displayClientMessage(Component.translatable("borderlink.hint.scan_inside"), true);
+            case NOT_READY -> player.displayClientMessage(Component.translatable("borderlink.hint.wait_for_gate"), true);
             case BUSY -> player.displayClientMessage(Component.translatable(Status.BUSY), true);
             case OUT_OF_SERVICE -> player.displayClientMessage(Component.translatable(Status.OUT_OF_SERVICE), true);
             default -> { /* ACCEPTED/REFUSED/IN_PROGRESS are reported through effects */ }
@@ -337,6 +354,10 @@ public final class BlockEntityGateReader extends BlockEntity {
         applyEffects(sl);
         sync();
         if (passport == null && carriesPassport(player)) player.displayClientMessage(Component.translatable("borderlink.hint.hold_passport"), true);
+        if (Authorization.isAdmin(player) && lane != null) {
+            int open = LaneSides.open(sl, lane, worldPosition).size();
+            if (open > 0) player.displayClientMessage(Component.translatable("borderlink.hint.open_sides", open), false);
+        }
     }
 
     private static boolean carriesPassport(Player player) {
@@ -356,6 +377,7 @@ public final class BlockEntityGateReader extends BlockEntity {
                 getBlockState().getValue(BlockGateReader.WIDTH));
         lane = a.lane();
         laneProblem = a.problem() == null ? "" : a.problem();
+        if (lane != null) machine().setFlow(lane.flow());   // the layout decides the sequence; it is never stored
     }
 
     private void tick(ServerLevel sl) {
@@ -456,6 +478,11 @@ public final class BlockEntityGateReader extends BlockEntity {
         ServerPlayer p = sl.getServer().getPlayerList().getPlayer(placer);
         placer = null;
         if (p != null) p.displayClientMessage(EquipmentHints.forGate(a, data.definitions()), false);
+        if (lane != null && lane.flow() == GateFlow.CHAMBER_SCAN && p != null) {
+            // An administrator who has just built a chamber-reader gate gets its side walls closed for them (only into empty air).
+            int placed = LaneSides.seal(sl, lane, worldPosition);
+            if (placed > 0) p.displayClientMessage(Component.translatable("borderlink.hint.sides_sealed", placed), false);
+        }
     }
 
     private TxContext captureContext(BorderLinkData data) {
@@ -542,8 +569,10 @@ public final class BlockEntityGateReader extends BlockEntity {
         }
         boolean entryBlocked = !sl.getEntitiesOfClass(LivingEntity.class, aabb(layout.entryCell()), LaneEntityFilter::counts).isEmpty();
         boolean exitBlocked = !sl.getEntitiesOfClass(LivingEntity.class, aabb(layout.exitCell()), LaneEntityFilter::counts).isEmpty();
-        return new Observation(present, zone, occupants(sl).size(), entryBlocked, exitBlocked,
-                doorsSettled(sl, lane.entryDoors(), m.entryTarget()), doorsSettled(sl, lane.exitDoors(), m.exitTarget()));
+        List<LivingEntity> inside = occupants(sl);
+        int players = (int) inside.stream().filter(e -> e instanceof Player).count();
+        return new Observation(present, zone, inside.size(), entryBlocked, exitBlocked,
+                doorsSettled(sl, lane.entryDoors(), m.entryTarget()), doorsSettled(sl, lane.exitDoors(), m.exitTarget()), players);
     }
 
     /** True when every door block of the side is in the settled phase matching the commanded target (read from the world, not assumed). */
