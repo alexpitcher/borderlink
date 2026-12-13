@@ -116,6 +116,22 @@ def model():
         if tag == "hi":
             m.box("partition_arm_hi/top_rail", (7.3, 22.6, 0), (8.7, 23.0, 7.1), "steel")
 
+    # Partition standing on a cell edge (BlockConnecting.Offset): the wall of a gate lane is flush with the door housings, whose outer
+    # face is the cell boundary, instead of half a block away in the middle of its cell. Authored for the NORTH edge, wall running along
+    # X (centre line 0.9 from the edge: post 1.8 flush with the edge, pane 0.8 thick, rails 1.4); the blockstate turns it to the other
+    # edges. One east arm and one west arm (a turned model cannot be mirrored); only these two exist, never one towards the edge.
+    m.box("partition_core_off/foot", (6.2, 0, 0), (9.8, 0.6, 2.7), "graphite")
+    m.box("partition_core_off/post", (7.1, 0.6, 0), (8.9, 23.0, 1.8), "steel")
+    m.box("partition_core_off/cap", (6.9, 23.0, 0), (9.1, 23.5, 2.0), "graphite", {"up": "cap_top"})
+    for side, x0, x1, inner in (("e", 8.9, 16.0, "west"), ("w", 0.0, 7.1, "east")):
+        a = f"partition_arm_off_{side}"
+        m.box(f"{a}/pane", (x0, 1.2, 0.5), (x1, 22.6, 1.3), "glass", {"east": "glass_edge", "west": "glass_edge", "up": "glass_edge", "down": "glass_edge",
+                                                                      "north": "glass_edge", "south": "glass_edge", inner: None})
+        m.box(f"{a}/frost_south", (x0, 10.2, 1.3), (x1, 12.6, 1.35), "frost", {"south": "frost", "north": None, "east": None, "west": None, "up": None, "down": None})
+        m.box(f"{a}/frost_north", (x0, 10.2, 0.45), (x1, 12.6, 0.5), "frost", {"north": "frost", "south": None, "east": None, "west": None, "up": None, "down": None})
+        m.box(f"{a}/top_rail", (x0, 22.6, 0.2), (x1, 23.0, 1.6), "steel")
+        m.box(f"{a}/bottom_rail", (x0, 0.6, 0.2), (x1, 1.2, 1.6), "graphite")
+
     gui = {"rotation": [30, 225, 0], "translation": [0, -2, 0], "scale": [0.7, 0.7, 0.7]}
     disp = {"gui": gui, "ground": {"scale": [0.5, 0.5, 0.5]}, "fixed": {"rotation": [0, 180, 0], "scale": [0.6, 0.6, 0.6]},
             "thirdperson_righthand": {"scale": [0.4, 0.4, 0.4]}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.4, 0.4, 0.4]}}
@@ -127,6 +143,8 @@ def model():
         "glass_partition_arm": {"include": ["partition_arm/*"], "render_type": "minecraft:translucent"},
         **{f"glass_partition_{part}_{t}": {"include": [f"partition_{part}_{t}/*"], **({"render_type": "minecraft:translucent"} if part == "arm" else {})}
            for part in ("core", "arm") for t in ("lo", "mid", "hi")},
+        "glass_partition_core_off": {"include": ["partition_core_off/*"]},
+        **{f"glass_partition_arm_off_{t}": {"include": [f"partition_arm_off_{t}/*"], "render_type": "minecraft:translucent"} for t in ("e", "w")},
         "glass_partition_item": {"include": ["partition_core/*", "partition_arm/*"], "render_type": "minecraft:translucent", "display": disp},
     }
     return m

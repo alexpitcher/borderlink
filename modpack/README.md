@@ -115,6 +115,29 @@ sh modpack/install-extras.sh "/path/to/instance/minecraft"
 - **Create Pattern Schematics' and the rest of the 426 packs in All The Trains MTR 5.1.0**: that modpack is 9.3 GB of resource packs; only items the plan names or lists as research targets were taken
 - **Fabric-only content (All The Trains' Fabric mods, Iris, Lithium, etc.)**: not applicable to Forge 1.20.1
 
+## Server use: which files a server gets (`env` in the `.mrpack`)
+Every file in `modrinth.index.json` carries `env` (`client` and `server`, each `required` / `optional` / `unsupported`). A server installer that honours it skips every file whose
+`server` is `unsupported`. It used to be `unsupported` on every file (#39), so a server built from the pack received no mods. The client side is always `required` (this is the client
+distribution). The server side now comes from `build_mrpack.py --resolve`, in this order: an explicit `"env"` on the `pack.json` entry (with an `"env_why"`), then `unsupported` for
+resource packs (a dedicated server never loads them), then the Modrinth project's `server_side`. Modrinth `unknown` fails the resolve until an entry says what it is. The BorderLink jar
+is in `overrides/mods/` (not the index), so it goes to a server as an override.
+
+| Server side | Count | Mods |
+|---|---|---|
+| `required` | 18 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands |
+| `optional` | 6 | spark, ModernFix, FerriteCore, Chunky, JEI, MezzConfig |
+| `unsupported` | 6 | Embeddium, Oculus, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains |
+| resource packs | 34 | all `unsupported` |
+
+Four values are **not** Modrinth's, each set in `pack.json` with its reason: WorldEdit (Modrinth: unknown both sides; set required), Cloth Config (Modrinth: server optional; Building Wands' `mods.toml`
+declares it mandatory on both sides, so required), and the two Xaero mods (Modrinth: server optional; client-only here, so unsupported). Filters API stays `unsupported` on purpose: Tianjin Metro's `mods.toml`
+declares it with `side=CLIENT`. DragonLib carries its own Architectury through jar-in-jar, so none is needed alongside it.
+
+`python3 modpack/build_mrpack.py --check [file.mrpack]` (offline; run in CI) fails if any env is invalid, a resource pack is server-supported, a slug in `pack.json`'s `server_required` is not
+server-required, or, given a built `.mrpack`, its index differs from `third-party.json`.
+**Not tested:** no server was booted from this pack. The values come from Modrinth's metadata and from reading the jars' `mods.toml`; in particular MTR London Underground Trains is client-only only
+because Modrinth says so. An installer may treat `optional` as "include" or "skip"; that choice is the server builder's.
+
 ## Recommended settings on a Mac (Instance → Settings → Java; an `.mrpack` cannot carry them)
 - Memory: 1024 MB min, **6144 MB max on a 16 GB Mac** (4096 on 8 GB). Create plus MTR plus many mods needs more than vanilla.
 - JVM arguments: `-XX:+UseG1GC -XX:MaxGCPauseMillis=50 -XX:+DisableExplicitGC -XX:+ParallelRefProcEnabled -XX:G1HeapRegionSize=8M`
@@ -143,8 +166,20 @@ Linux container, software OpenGL, offline user, 6 GB heap). **This is not Prism 
 - World Tram Pack 2.0.0 is an alpha and 465 MB; JR East E131, Class 323, GWR 387 packs are tagged for other Minecraft versions on Modrinth but are MTR resource packs that
   loaded here without error.
 
+## Experimental HDR client profile (optional, not in the `.mrpack`)
+HDR output on Windows needs three more client-only jars (HDR Mod 2.5.2, Cubes Without Borders 5.0.0, Architectury API 9.2.14), `earlyWindowControl = false` in `config/fml.toml`, and an HDR-patched shaderpack. The jars
+are pinned by Modrinth version and SHA-512 in [`profiles/hdr-experimental.json`](profiles/hdr-experimental.json); `python3 -I modpack/profiles/hdr_profile.py --check "<instance>/minecraft"` verifies an instance offline.
+The shaderpack (Complementary Reimagined HDR fork) is **not** bundled: its licence forbids redistribution, so its source commit and archive hash are in the profile for a manual install. Measured findings, the Flywheel
+fallback, and the checks that still need a person looking at the screen are in [`docs/audit/hdr-shader-matrix-29.md`](../docs/audit/hdr-shader-matrix-29.md). Not part of the default pack; nothing here runs on a server.
+
+## Block atlas and client memory
+The blocks texture atlas is 16384x16384 (about 1.33 GiB of GPU memory by arithmetic). **Three mods are 68% of it**: MTR France Addon, MTR London Underground Addon and Ultra Metro Decorations, through a few very large
+sprites; the 34 train resource packs add nothing to it. A simulation, checked against ten atlas sizes the game logged, predicts the London Underground Addon alone would halve it to 16384x8192; that is not yet confirmed by a launch. Nothing
+was removed from the default pack. Measure any instance with `python3 -I modpack/tools/atlas_budget.py --instance "<instance>/minecraft" --sweep`; numbers, limits and the confirm-it procedure are in
+[`docs/audit/atlas-budget-28.md`](../docs/audit/atlas-budget-28.md). Mac and 8 GB machines are untested.
+
 ## Licences
-BorderLink: All Rights Reserved (no licence chosen). Create: Create Mod License. MTR, Station Decoration, JCM, Pattern Schematics,
+BorderLink: MIT (see repository LICENSE; third-party materials retain their own licences). Create: Create Mod License. MTR, Station Decoration, JCM, Pattern Schematics,
 FerriteCore, The Tube: MIT. WorldEdit and spark: GPL-3.0. ModernFix, Embeddium: LGPL-3.0. Xaero's World Map: all rights
 reserved. London Underground Trains: CC-BY-4.0. Oculus LGPL-3.0; Building Wands Apache-2.0; TrafficCraft GPL-3.0; World Tram Pack, Xaero's Minimap, Saro's Road Blocks and several others are all-rights-reserved or custom: check each project page before reuse. Several train packs: CC-BY-NC-SA or CC-BY-SA, IET Pack GPL-3.0. Added in this revision: JEI, MezzConfig (licence: see its Modrinth page), France/British Transport/Ultra Metro/Tianjin/Metro Deco add-ons MIT; Chunky GPL-3.0;
 Russian Metro LGPL-3.0; MTR Renfe Addon custom licence; Saro's Road Signs and the UK announcements extension all rights reserved; Eurostar 345 CC-BY-ND-4.0; Class 67 and Mark 2 CC-BY-NC-SA. Check each project page before reuse. Nothing third-party is
@@ -155,5 +190,6 @@ redistributed from this repository: the launcher downloads each file from Modrin
 python3 modpack/build_mrpack.py --resolve        # (network) pin pack.json into third-party.json; fails on any missing version
 ./gradlew build
 python3 modpack/build_mrpack.py                  # deterministic .mrpack from third-party.json and the built jar
+python3 modpack/build_mrpack.py --check modpack/BorderLink-*.mrpack   # env sanity, and that the .mrpack matches third-party.json
 ```
 Bump `PACK_VERSION` in the script for a new pack release.

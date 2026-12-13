@@ -21,7 +21,7 @@ import java.util.UUID;
  * The passport booklet: opened by right-clicking a passport. It looks like a document, not a dashboard: a cover-coloured binding with
  * visible page edges, two cream pages, edge tabs, the issuing country's colours and flag, the holder's own skin as the portrait.
  * Everything shown is the server's answer for the player's own passport; nothing is read from the item. Drawn in a fixed logical
- * space and scaled to fit, so it stays whole at any GUI scale and window size.
+ * space at one logical pixel per GUI pixel, so the player's GUI scale sets its size; it is only shrunk when the window is too small to hold it whole.
  */
 public final class PassportScreen extends Screen {
 
@@ -109,8 +109,7 @@ public final class PassportScreen extends Screen {
 
     @Override
     protected void init() {
-        float fit = Math.min(width * 0.96f / BW, height * 0.94f / BH);
-        scale = Math.max(0.5f, Math.min(3f, (float) Math.floor(fit * 4) / 4));
+        scale = io.github.alexpitcher.borderlink.client.ScreenLayout.guiFitScale(width, height, BW, BH, 0.96f, 0.94f);
         ox = Math.round((width - BW * scale) / 2f);
         oy = Math.round((height - BH * scale) / 2f);
     }

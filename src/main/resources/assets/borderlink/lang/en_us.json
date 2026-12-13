@@ -353,6 +353,7 @@
   "borderlink.bms.export.done": "Exported %s rows to %s",
   "borderlink.bms.export.failed": "Export failed: %s",
   "borderlink.bms.export.heading": "CSV export",
+  "borderlink.bms.export.open_folder": "Click to open the export folder",
   "borderlink.bms.export.help": "Exports are limited to your authorised records, written to the borderlink-exports folder of this game, and logged in the audit log.",
   "borderlink.bms.open_profile": "Open profile",
   "borderlink.bms.detail.hint": "Select a record to see its details.",

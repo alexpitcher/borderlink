@@ -1,0 +1,104 @@
+{
+  "_comment": "Experimental, client-only HDR profile for issue #29. Not in the default .mrpack. Re-pin with `hdr_profile.py --resolve`; verify an instance with `--check`.",
+  "requires_default_pack_files": [
+    "oculus 1.20.1-1.8.0",
+    "embeddium 0.3.31+mc1.20.1",
+    "cloth-config 11.1.165+forge (required by the HDR Mod)"
+  ],
+  "files": [
+    {
+      "project": "rrtt217-s-hdr-mod",
+      "version": "2.5.2-1.20.1+forge",
+      "version_id": "waFqZxfE",
+      "why": "HDR output on Windows via OpenGL-to-DXGI interop; requires earlyWindowControl=false",
+      "path": "mods/hdr_mod-forge-2.5.2-1.20.1.jar",
+      "hashes": {
+        "sha1": "60401e031e9c0af216606d364ca0f56eb0ca1b48",
+        "sha512": "1d43c788a97087cfb6c989baaa772dea3ebe5ffab49d144d538161e3f3c392ea3cba068a6384a6d3031ca3d546e01e5da7df2f87d8fd4f813c90c06fea96cfa8"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/tycXenOB/versions/waFqZxfE/hdr_mod-forge-2.5.2-1.20.1.jar"
+      ],
+      "fileSize": 1768169,
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "required_dependencies": [
+        "9s6osm5g",
+        "lhGA9TYQ"
+      ]
+    },
+    {
+      "project": "cubes-without-borders",
+      "version": "5.0.0+1.20.0.forge",
+      "version_id": "goWapNEn",
+      "why": "borderless fullscreen, as in the maintainer's working setup; whether HDR needs it in fullscreen is untested (see docs/audit/hdr-shader-matrix-29.md)",
+      "path": "mods/cwb-5.0.0+1.20.0.forge.jar",
+      "hashes": {
+        "sha1": "adbf6f2a94785168990fed5b9ac80993fd189e13",
+        "sha512": "baa15a8269a30bdb5eea53b761fd466225b27ff57890343af69a12cc70e1335f57f41257c8db730b641bafc49bd9fb926e5d476e5cfe949c3d3aaf76e7e0cb20"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/ETlrkaYF/versions/goWapNEn/cwb-5.0.0%2B1.20.0.forge.jar"
+      ],
+      "fileSize": 716234,
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "required_dependencies": []
+    },
+    {
+      "project": "architectury-api",
+      "version": "9.2.14+forge",
+      "version_id": "1MKTLiiG",
+      "why": "required by the HDR Mod",
+      "path": "mods/architectury-9.2.14-forge.jar",
+      "hashes": {
+        "sha1": "a52918a500ff421180a1cbd1a0cabee712134ec4",
+        "sha512": "cf67f2050cafa00f0bee42e6d7bef77fdb808ac4f71742f7b4d6d5c1e6ffb49561a5a252f332d2b78a9767bdb5faa284611790dba303fbdc736ae36d794f61c7"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/lhGA9TYQ/versions/1MKTLiiG/architectury-9.2.14-forge.jar"
+      ],
+      "fileSize": 580602,
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "required_dependencies": []
+    }
+  ],
+  "settings": [
+    {
+      "file": "config/fml.toml",
+      "key": "earlyWindowControl",
+      "value": false,
+      "why": "the HDR Mod crashes at start-up with Forge's early window (measured: crash report 2026-12-13 17:29:35) and then auto-disables it"
+    },
+    {
+      "file": "config/hdr_mod.toml",
+      "key": "enableHDR",
+      "value": true
+    },
+    {
+      "file": "config/oculus.properties",
+      "key": "shaderPack",
+      "value": "ComplementaryReimagined-HDR",
+      "why": "only meaningful if the shaderpack below is installed by hand"
+    }
+  ],
+  "shaderpack": {
+    "name": "Complementary Reimagined, HDR fork",
+    "source": "https://github.com/rrtt217/ComplementaryReimagined-hdr",
+    "branch": "hdr-clean",
+    "commit": "57cfcd26b72049da6800490d2ebedd0a8ec303d0",
+    "archive": "https://github.com/rrtt217/ComplementaryReimagined-hdr/archive/57cfcd26b72049da6800490d2ebedd0a8ec303d0.zip",
+    "archive_sha256": "f0e84fd8fb598ee892cbfbb7f626666532cdefeba53bbdea7ec76ec3215db11f",
+    "archive_bytes": 611303,
+    "install": "extract the CONTENTS of the archive's top folder into <instance>/minecraft/shaderpacks/ComplementaryReimagined-HDR/ (Oculus does not read the zip's nested folder)",
+    "licence": "Complementary License Agreement 1.7, which forbids redistributing the pack: documented, not bundled, not fetched by any script here",
+    "bundled": false
+  }
+}
