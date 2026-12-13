@@ -26,6 +26,14 @@ import java.util.UUID;
  *   <li>A crossing is emitted at most once per transaction and only after the passenger is seen on the exit side.</li>
  *   <li>Anything unexpected in the chamber while IDLE/OUT_OF_SERVICE opens the entry door (egress).</li>
  * </ol>
+ *
+ * <h2>Two flows</h2>
+ * {@link GateFlow#ENTRY_SCAN} (the original layout) scans at the entry and rests with both doors closed.
+ * {@link GateFlow#CHAMBER_SCAN} rests with the entry open: the passenger walks in, the entry closes behind them
+ * ({@code SECURING}), they present the passport to the reader inside ({@code AWAITING_PASSPORT}), and the checks and exit are the
+ * same as in the other flow. Rule 2 is relaxed for that one case in the one way the sequence requires: the entry may close on a
+ * lone passenger who has not been admitted yet, but only for a bounded wait ({@code AWAITING_PASSPORT} times out), and every
+ * refusal, timeout, fault, reset, closure and emergency path reopens the entry, exactly as in the other flow.
  */
 public final class GateMachine {
 
@@ -61,6 +69,8 @@ public final class GateMachine {
     private DoorTarget entryTarget = DoorTarget.CLOSED;
     private DoorTarget exitTarget = DoorTarget.CLOSED;
     private long holdUntil;
+    /** Derived from the lane's geometry by the adapter, never persisted. */
+    private GateFlow flow = GateFlow.ENTRY_SCAN;
 
     // Transient dwell counters (deliberately not persisted; they restart after a reload).
     private int chamberTicks;
@@ -76,6 +86,14 @@ public final class GateMachine {
     // ------------------------------------------------------------------ queries
 
     public GatePhase phase() { return phase; }
+
+    public GateFlow flow() { return flow; }
+
+    /** The adapter tells the machine which layout its lane has (before ticking and before any scan). */
+    public void setFlow(GateFlow flow) { this.flow = Objects.requireNonNull(flow); }
+
+    /** How long a passenger may stand in a closed chamber before presenting the passport. */
+    private int presentTimeoutTicks() { return t.admitTimeoutTicks() * 2; }
 
     public DoorTarget entryTarget() { return entryTarget; }
 
@@ -130,6 +148,7 @@ public final class GateMachine {
     /** A passenger interacts with the reader. Never throws; always leaves the machine consistent. */
     public ScanResult scan(long now, ScanRequest req) {
         if (phase == GatePhase.OUT_OF_SERVICE) return ScanResult.of(ScanResult.Kind.OUT_OF_SERVICE);
+        if (flow == GateFlow.CHAMBER_SCAN) return scanInChamber(now, req);
         if (phase != GatePhase.IDLE) {
             boolean same = txActive && req.playerId().equals(playerId);
             return ScanResult.of(same ? ScanResult.Kind.IN_PROGRESS : ScanResult.Kind.BUSY);
@@ -160,6 +179,40 @@ public final class GateMachine {
         return ScanResult.of(ScanResult.Kind.ACCEPTED);
     }
 
+    /** The reader inside the chamber: only the lone passenger standing in the closed chamber can present a passport. */
+    private ScanResult scanInChamber(long now, ScanRequest req) {
+        switch (phase) {
+            case AWAITING_PASSPORT -> { /* handled below */ }
+            case IDLE -> { return ScanResult.of(req.playerInChamber() ? ScanResult.Kind.NOT_READY : ScanResult.Kind.NOT_IN_CHAMBER); }
+            case SECURING -> { return ScanResult.of(req.playerInChamber() ? ScanResult.Kind.NOT_READY : ScanResult.Kind.BUSY); }
+            default -> {
+                boolean same = txActive && req.playerId().equals(playerId);
+                return ScanResult.of(same ? ScanResult.Kind.IN_PROGRESS : ScanResult.Kind.BUSY);
+            }
+        }
+        if (!req.playerInChamber()) return ScanResult.of(ScanResult.Kind.NOT_IN_CHAMBER);
+        if (req.chamberOccupants() != 1) return ScanResult.of(ScanResult.Kind.BUSY);   // one at a time: the passport must be this person's
+
+        Decision d = provider.decide(req.playerId(), req.passportId(), Stage.READER);
+        if (!d.approved()) {
+            // Same record and cues as a refusal at an entry reader; the person is already inside, so the entry reopens for them.
+            effects.add(new Effect.PlayCue(Effect.Cue.SCAN_REFUSED));
+            effects.add(new Effect.Notify(req.playerId(), d.reason().translationKey(), d.args(), true));
+            effects.add(new Effect.ScanRefused(req.txId(), req.playerId(), req.passportId(), d.reason()));
+            beginReturn(now, d.reason().translationKey(), d.args());
+            return new ScanResult(ScanResult.Kind.REFUSED, d);
+        }
+        txId = req.txId();
+        playerId = req.playerId();
+        passportId = d.passportId();
+        txActive = true;
+        approved = false;
+        crossingRecorded = false;
+        enter(GatePhase.PROCESSING, now, Status.CHECKING);
+        effects.add(new Effect.PlayCue(Effect.Cue.SCAN_ACCEPTED));
+        return ScanResult.of(ScanResult.Kind.ACCEPTED);
+    }
+
     /** Advance one tick. Call exactly once per server tick while the lane is loaded. */
     public void tick(long now, Observation o) {
         switch (phase) {
@@ -167,6 +220,7 @@ public final class GateMachine {
             case IDLE -> tickIdle(now, o);
             case ADMITTING -> tickAdmitting(now, o);
             case SECURING -> tickSecuring(now, o);
+            case AWAITING_PASSPORT -> tickAwaiting(now, o);
             case PROCESSING -> tickProcessing(now, o);
             case OPENING_EXIT -> {
                 if (!doorsDone(now, o)) {
@@ -259,7 +313,7 @@ public final class GateMachine {
                     beginReturn(now, Status.INTERRUPTED, List.of());
                 }
             }
-            case ADMITTING, SECURING, PROCESSING -> {
+            case ADMITTING, SECURING, AWAITING_PASSPORT, PROCESSING -> {
                 endTx(TxOutcome.INTERRUPTED);
                 beginReturn(now, Status.INTERRUPTED, List.of());
             }
@@ -279,6 +333,12 @@ public final class GateMachine {
             statusKey = Status.READY;
             statusArgs = List.of();
         }
+        if (flow == GateFlow.CHAMBER_SCAN) {
+            tickIdleChamberScan(now, o);
+            return;
+        }
+        // A lane that used to rest open (its reader was moved) is brought back to its resting state once nobody is in the way.
+        if (entryTarget == DoorTarget.OPEN && o.chamberOccupants() == 0 && !o.entryCellBlocked()) setDoors(DoorTarget.CLOSED, DoorTarget.CLOSED);
         if (o.chamberOccupants() > 0) {
             if (++occupiedTicks >= t.egressDwellTicks()) {
                 clearTx();
@@ -287,6 +347,38 @@ public final class GateMachine {
         } else {
             occupiedTicks = 0;
         }
+    }
+
+    /** Entry open and exit closed; one passenger who settles inside makes the entry close behind them. */
+    private void tickIdleChamberScan(long now, Observation o) {
+        setDoors(DoorTarget.OPEN, DoorTarget.CLOSED);
+        if (o.chamberOccupants() == 0) {
+            occupiedTicks = 0;
+            if (Status.ONE_AT_A_TIME.equals(statusKey)) { statusKey = Status.READY; statusArgs = List.of(); }
+            return;
+        }
+        if (o.chamberOccupants() > 1 || o.chamberPlayers() != 1) {
+            // Two people (or a person and a mob): the entry stays open until only one remains. Nothing closes on anybody.
+            occupiedTicks = 0;
+            if (o.chamberOccupants() > 1 && o.chamberPlayers() > 0) { statusKey = Status.ONE_AT_A_TIME; statusArgs = List.of(); }
+            return;
+        }
+        if (Status.ONE_AT_A_TIME.equals(statusKey)) { statusKey = Status.READY; statusArgs = List.of(); }
+        if (++occupiedTicks >= t.admitDwellTicks() && !o.entryCellBlocked() && entryTarget == DoorTarget.OPEN && o.entryDoorsSettled()) {
+            enter(GatePhase.SECURING, now, Status.CLOSING);
+            setDoors(DoorTarget.CLOSED, DoorTarget.CLOSED);
+        }
+    }
+
+    /** Entry closed behind a lone passenger; the reader waits for their passport. */
+    private void tickAwaiting(long now, Observation o) {
+        if (o.chamberOccupants() == 0) {   // they vanished (teleport, death, logout): reopen and reset
+            beginReturn(now, Status.READY, List.of());
+            return;
+        }
+        String want = o.chamberOccupants() > 1 ? Status.ONE_AT_A_TIME : Status.PRESENT_PASSPORT;
+        if (!want.equals(statusKey)) { statusKey = want; statusArgs = List.of(); }
+        if (now >= deadline) beginReturn(now, Status.TIMED_OUT, List.of());   // never leave anyone waiting behind a closed entry
     }
 
     private void tickAdmitting(long now, Observation o) {
@@ -327,6 +419,17 @@ public final class GateMachine {
     }
 
     private void tickSecuring(long now, Observation o) {
+        if (flow == GateFlow.CHAMBER_SCAN && !txActive) {
+            // Closing behind a passenger who has not presented anything yet.
+            if (!doorsDone(now, o)) {
+                if (doorsOverdue(now)) beginReturn(now, Status.INTERRUPTED, List.of());   // the entry never confirmed closed: do not treat it as secure
+                return;
+            }
+            if (o.chamberOccupants() == 0) { beginReturn(now, Status.READY, List.of()); return; }   // they walked back out as it closed
+            deadline = now + presentTimeoutTicks();
+            enter(GatePhase.AWAITING_PASSPORT, now, o.chamberOccupants() > 1 ? Status.ONE_AT_A_TIME : Status.PRESENT_PASSPORT);
+            return;
+        }
         if (!doorsDone(now, o)) {
             if (doorsOverdue(now)) { // the entry never confirmed closed: it must not be treated as secure
                 endTx(TxOutcome.FAULT);
@@ -404,6 +507,10 @@ public final class GateMachine {
     private void tickReturnOpen(long now, Observation o) {
         emptyTicks = o.chamberOccupants() == 0 ? emptyTicks + 1 : 0;
         if (emptyTicks >= t.clearDwellTicks() && !o.entryCellBlocked()) {
+            if (flow == GateFlow.CHAMBER_SCAN) { // the lane rests with the entry open: it is already as it should be
+                toIdle(now);
+                return;
+            }
             enter(GatePhase.RESETTING, now, statusKey);
             setDoors(DoorTarget.CLOSED, DoorTarget.CLOSED);
         }
@@ -430,7 +537,7 @@ public final class GateMachine {
     private void toIdle(long now) {
         clearTx();
         enter(GatePhase.IDLE, now, Status.READY);
-        setDoors(DoorTarget.CLOSED, DoorTarget.CLOSED);
+        setDoors(flow == GateFlow.CHAMBER_SCAN ? DoorTarget.OPEN : DoorTarget.CLOSED, DoorTarget.CLOSED);
     }
 
     private void endTx(TxOutcome outcome) { endTx(outcome, ""); }

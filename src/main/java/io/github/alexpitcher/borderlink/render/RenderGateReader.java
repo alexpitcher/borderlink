@@ -78,6 +78,7 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
 
         pose.popPose();
         drawDeck(be, facing, pose, buffers);
+        drawPassportDown(be, facing, partialTick, pose, buffers, light);
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-((facing.toYRot() + 180) % 360)));
@@ -161,6 +162,27 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
      * The scan deck's light, from the same synced state as the screen: pulsing cyan when ready, an amber sweep while checking,
      * steady green/red for the outcome, flashing red in an emergency, dim red when closed. Fixed status colours only.
      */
+    /** The passport put down on the pad: lowered flat, rests while it is read, lifted and slid back (see PassportDownAnimation). */
+    private void drawPassportDown(BlockEntityGateReader be, Direction facing, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        float age = be.passportDownAge(partialTick);
+        if (age < 0) return;
+        pose.pushPose();
+        pose.translate(0.5, 0, 0.5);
+        pose.mulPose(Axis.YP.rotationDegrees(-((facing.toYRot() + 180) % 360)));          // authored for FACING=NORTH: the traveller stands at +z
+        pose.translate(-0.5, 0, -0.5);
+        float cx = (ReaderGeometry.DECK_X0 + ReaderGeometry.DECK_X1) / 32F, cz = (ReaderGeometry.DECK_Z0 + ReaderGeometry.DECK_Z1) / 32F;
+        pose.translate(cx, ReaderGeometry.DECK_Y / 16F + 0.012F + io.github.alexpitcher.borderlink.client.PassportDownAnimation.height(age),
+                cz + io.github.alexpitcher.borderlink.client.PassportDownAnimation.slide(age));
+        pose.mulPose(Axis.XP.rotationDegrees(io.github.alexpitcher.borderlink.client.PassportDownAnimation.tilt(age)));
+        pose.mulPose(Axis.XP.rotationDegrees(-90F));                                       // the sprite lies flat, cover up
+        pose.scale(0.42F, 0.42F, 0.42F);
+        net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(
+                new net.minecraft.world.item.ItemStack(io.github.alexpitcher.borderlink.Items.PASSPORT.get()),
+                net.minecraft.world.item.ItemDisplayContext.FIXED, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
+                pose, buffers, be.getLevel(), 0);
+        pose.popPose();
+    }
+
     private void drawDeck(BlockEntityGateReader be, Direction facing, PoseStack pose, MultiBufferSource buffers) {
         ReaderDisplay.Deck deck = ReaderDisplay.deck(be.displayKey(), be.displayPhase());
         double t = System.currentTimeMillis() / 1000.0;

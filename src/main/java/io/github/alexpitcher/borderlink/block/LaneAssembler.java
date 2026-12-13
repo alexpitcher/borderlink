@@ -1,5 +1,6 @@
 package io.github.alexpitcher.borderlink.block;
 
+import io.github.alexpitcher.borderlink.core.gate.GateFlow;
 import io.github.alexpitcher.borderlink.core.geometry.LaneLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,16 +15,27 @@ import java.util.List;
  * schematic pasting, breaking and moving blocks are always re-evaluated; an incomplete or ambiguous lane yields
  * an {@link Assembly} with {@code lane == null} and a reason, and the controller then refuses admission.
  *
+ * <p>Two layouts are recognised, both with the reader beside a door line (the reader's {@code FACING} is the lane's direction of
+ * travel in both, and its scan deck faces back towards the approaching passenger):
+ *
  * <pre>
+ *   ENTRY_SCAN (the original; always tried first, so an installed gate keeps working unchanged)
  *   [reader] [door ...]  entry line, 1..3 cells wide, extending away from the reader
  *            [chamber cells: free, 2 high, 1..6 deep]
  *            [door ...]  exit line, same width and facing
+ *
+ *   CHAMBER_SCAN (the reader stands inside the checkpoint, at the exit line, facing the passenger in the chamber)
+ *            [door ...]  entry line
+ *            [chamber cells]
+ *   [reader] [door ...]  exit line
  * </pre>
+ *
+ * Side barriers (glass partitions) are never required: they are checked separately ({@link #openSides}) and only reported.
  */
 public final class LaneAssembler {
 
     public record Lane(LaneLayout layout, Direction facing, List<BlockPos> entryDoors, List<BlockPos> exitDoors,
-                       List<BlockPos> chamberCells) {
+                       List<BlockPos> chamberCells, GateFlow flow) {
         public List<BlockPos> allBlocks() {
             List<BlockPos> all = new ArrayList<>(entryDoors);
             all.addAll(exitDoors);
@@ -49,7 +61,7 @@ public final class LaneAssembler {
         List<BlockPos> out = new ArrayList<>();
         for (int k = 1; k <= Math.max(width, 1); k++) {
             BlockPos column = reader.relative(lat, k);
-            for (int i = 0; i <= LaneLayout.MAX_CHAMBER + 1; i++) {
+            for (int i = -(LaneLayout.MAX_CHAMBER + 1); i <= LaneLayout.MAX_CHAMBER + 1; i++) {   // both directions: the reader may stand at either door line
                 BlockPos p = column.relative(facing, i);
                 if (level.isLoaded(p) && isDoor(level, p, facing)) out.add(p);
             }
@@ -86,56 +98,75 @@ public final class LaneAssembler {
         return doorsOnLeft ? facing.getCounterClockWise() : facing.getClockWise();
     }
 
+    /** One attempt at a layout: its result, and how far into a chamber it got (to report the most useful problem when neither fits). */
+    private record Attempt(Assembly assembly, int progress) {}
+
     public static Assembly assemble(Level level, BlockPos reader, Direction facing, boolean doorsOnLeft, int width) {
+        Attempt entryScan = assembleFrom(level, reader, facing, doorsOnLeft, width, false);
+        if (entryScan.assembly().valid()) return entryScan.assembly();   // an installed gate is never re-interpreted
+        Attempt chamberScan = assembleFrom(level, reader, facing, doorsOnLeft, width, true);
+        if (chamberScan.assembly().valid()) return chamberScan.assembly();
+        return chamberScan.progress() > entryScan.progress() ? chamberScan.assembly() : entryScan.assembly();
+    }
+
+    /**
+     * @param readerAtExit false: the reader is beside the entry line and the chamber lies ahead of it; true: it is beside the exit
+     *                     line and the chamber lies behind it (against the direction of travel)
+     */
+    private static Attempt assembleFrom(Level level, BlockPos reader, Direction facing, boolean doorsOnLeft, int width, boolean readerAtExit) {
         Direction lat = lateral(facing, doorsOnLeft);
-        List<BlockPos> entry = new ArrayList<>();
+        Direction walk = readerAtExit ? facing.getOpposite() : facing;   // from the door line beside the reader towards the other one
+        List<BlockPos> near = new ArrayList<>();   // the door line beside the reader
         // The configured width, not "as many doors as touch", decides the line: two adjacent standard lanes look
         // exactly like one wide lane otherwise, and a reader must never adopt its neighbour's doors.
         for (int k = 1; k <= width; k++) {
             BlockPos p = reader.relative(lat, k);
-            if (!level.isLoaded(p)) return fail("chunk not loaded");
+            if (!level.isLoaded(p)) return failed("chunk not loaded", 0);
             if (!isDoor(level, p, facing)) {
-                return fail(k == 1 ? "no gate door beside the reader facing the lane direction"
-                        : "entry door line is narrower than the configured width " + width);
+                return failed(k == 1 ? "no gate door beside the reader facing the lane direction"
+                        : (readerAtExit ? "exit" : "entry") + " door line is narrower than the configured width " + width, 0);
             }
-            entry.add(p);
+            near.add(p);
         }
         int y = reader.getY();
-        for (BlockPos p : entry) if (p.getY() != y) return fail("door not level with the reader");
+        for (BlockPos p : near) if (p.getY() != y) return failed("door not level with the reader", 0);
 
         List<BlockPos> chamber = new ArrayList<>();
-        List<BlockPos> exit = null;
+        List<BlockPos> far = null;
         int depth = 0;
-        for (int i = 1; i <= LaneLayout.MAX_CHAMBER + 1 && exit == null; i++) {
+        for (int i = 1; i <= LaneLayout.MAX_CHAMBER + 1 && far == null; i++) {
             int doors = 0;
             List<BlockPos> row = new ArrayList<>();
-            for (BlockPos e : entry) {
-                BlockPos p = e.relative(facing, i);
-                if (!level.isLoaded(p)) return fail("chunk not loaded");
+            for (BlockPos e : near) {
+                BlockPos p = e.relative(walk, i);
+                if (!level.isLoaded(p)) return failed("chunk not loaded", i);
                 row.add(p);
                 if (isDoor(level, p, facing)) doors++;
             }
             if (doors == width) {
-                if (i < 2) return fail("chamber needs at least one cell between the doors");
-                exit = row;
+                if (i < 2) return failed("chamber needs at least one cell between the doors", i);
+                far = row;
                 depth = i - 1;
                 break;
             }
-            if (doors != 0) return fail("exit door line is incomplete or narrower than the entry line");
+            if (doors != 0) return failed((readerAtExit ? "entry" : "exit") + " door line is incomplete or narrower than the " + (readerAtExit ? "exit" : "entry") + " line", i);
             for (BlockPos p : row) {
                 if (!level.getBlockState(p).getCollisionShape(level, p).isEmpty()
                         || !level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()) {
                     BlockState low = level.getBlockState(p), high = level.getBlockState(p.above());
-                    return fail("chamber cell " + p.toShortString() + " is obstructed by "
-                            + (low.getCollisionShape(level, p).isEmpty() ? high.getBlock() + " above" : low.getBlock().toString()));
+                    return failed("chamber cell " + p.toShortString() + " is obstructed by "
+                            + (low.getCollisionShape(level, p).isEmpty() ? high.getBlock() + " above" : low.getBlock().toString()), i);
                 }
                 chamber.add(p);
             }
         }
-        if (exit == null) return fail("no exit door within " + LaneLayout.MAX_CHAMBER + " cells");
+        if (far == null) return failed((readerAtExit ? "no entry door within " : "no exit door within ") + LaneLayout.MAX_CHAMBER + " cells", chamber.isEmpty() ? 0 : chamber.size());
+        List<BlockPos> entry = readerAtExit ? far : near;
+        List<BlockPos> exit = readerAtExit ? near : far;
+        if (readerAtExit) java.util.Collections.reverse(chamber);   // chamber cells are listed from the entry side
         String pairing = widePairProblem(level, entry, width);
         if (pairing == null) pairing = widePairProblem(level, exit, width);
-        if (pairing != null) return fail(pairing);
+        if (pairing != null) return failed(pairing, 1000);
 
         // Entry cell for the layout = lowest lateral coordinate (+Z for X travel, +X for Z travel).
         BlockPos low = entry.get(0);
@@ -145,6 +176,9 @@ public final class LaneAssembler {
             if (a < b) low = p;
         }
         LaneLayout layout = new LaneLayout(facing.getStepX(), facing.getStepZ(), low.getX(), low.getY(), low.getZ(), depth, width);
-        return new Assembly(new Lane(layout, facing, List.copyOf(entry), List.copyOf(exit), List.copyOf(chamber)), null);
+        GateFlow flow = readerAtExit ? GateFlow.CHAMBER_SCAN : GateFlow.ENTRY_SCAN;
+        return new Attempt(new Assembly(new Lane(layout, facing, List.copyOf(entry), List.copyOf(exit), List.copyOf(chamber), flow), null), depth + 1);
     }
+
+    private static Attempt failed(String why, int progress) { return new Attempt(fail(why), progress); }
 }

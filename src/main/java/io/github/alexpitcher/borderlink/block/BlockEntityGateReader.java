@@ -5,6 +5,7 @@ import io.github.alexpitcher.borderlink.Init;
 import io.github.alexpitcher.borderlink.config.BorderLinkConfig;
 import io.github.alexpitcher.borderlink.core.gate.DoorTarget;
 import io.github.alexpitcher.borderlink.core.gate.Effect;
+import io.github.alexpitcher.borderlink.core.gate.GateFlow;
 import io.github.alexpitcher.borderlink.core.gate.GateMachine;
 import io.github.alexpitcher.borderlink.core.gate.GatePhase;
 import io.github.alexpitcher.borderlink.core.gate.Observation;
@@ -38,6 +39,7 @@ import io.github.alexpitcher.borderlink.core.policy.PolicyEngine;
 import io.github.alexpitcher.borderlink.core.policy.DenialReason;
 import io.github.alexpitcher.borderlink.core.policy.Presentation;
 import io.github.alexpitcher.borderlink.core.policy.Stage;
+import io.github.alexpitcher.borderlink.client.PassportDownAnimation;
 import io.github.alexpitcher.borderlink.item.ItemPassport;
 import io.github.alexpitcher.borderlink.persist.BorderLinkData;
 import io.github.alexpitcher.borderlink.persist.DataNbt;
@@ -226,6 +228,12 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     public LaneAssembler.Lane lane() { return lane; }
 
+    /** Close the open side cells of this lane with glass partitions (into empty air only). Returns how many were placed. */
+    public int sealSides() {
+        refreshLane();
+        return lane != null && level != null ? LaneSides.seal(level, lane, worldPosition) : 0;
+    }
+
     /** Operator reset (command): drop the transaction and walk occupants out through the entry side. */
     public void adminReset() {
         if (level instanceof ServerLevel sl) {
@@ -261,23 +269,45 @@ public final class BlockEntityGateReader extends BlockEntity {
     }
 
     /**
-     * Which of the passports a player carries to present. The held one first (main hand, off hand), then the rest of the
-     * inventory in slot order; the first that this gate would admit wins, and if none would be admitted the first one found is
-     * presented, so the refusal explains the document the person most plausibly meant. Evaluation only: nothing is consumed.
+     * The passport the player presents: the one in their hand (main hand, else off hand), and nothing else. Passports elsewhere in
+     * the inventory are never searched, so a revoked or expired passport in the hand is judged as itself and cannot be rescued by a
+     * valid one in a pocket. No passport in hand presents none: a gate that requires a document refuses, a gate that needs none
+     * (open borders) still admits, as before. Evaluation only: nothing is consumed.
      */
-    private UUID choosePassport(ServerLevel sl, BorderLinkData data, Player player) {
-        List<UUID> all = new java.util.ArrayList<>();
-        for (ItemStack s : List.of(player.getMainHandItem(), player.getOffhandItem())) ItemPassport.passportId(s).filter(id -> !all.contains(id)).ifPresent(all::add);
-        for (ItemStack s : player.getInventory().items) ItemPassport.passportId(s).filter(id -> !all.contains(id)).ifPresent(all::add);
-        if (all.size() <= 1) return all.isEmpty() ? null : all.get(0);
-        var ctx = policyContext(sl, data);
-        for (UUID id : all) {
-            if (POLICY.evaluate(Stage.CHAMBER, new Presentation(player.getUUID(), id, checkpointId), ctx).approved()) return id;
+    private UUID choosePassport(Player player) {
+        for (ItemStack s : List.of(player.getMainHandItem(), player.getOffhandItem())) {
+            var id = ItemPassport.passportId(s);
+            if (id.isPresent()) return id.get();
         }
-        return all.get(0);
+        return null;
     }
 
     private static final io.github.alexpitcher.borderlink.core.policy.PolicyEngine POLICY = new io.github.alexpitcher.borderlink.core.policy.PolicyEngine();
+
+    /** Block event: a passport is put down on the scan pad (cosmetic; carries no data, so it reveals nothing about the passport or its holder). */
+    public static final int EVENT_PASSPORT_DOWN = 1;
+    /** Client only: game time the put-down animation started, or a very old value when none runs. */
+    private long passportDownAt = Long.MIN_VALUE / 2;
+
+    @Override
+    public boolean triggerEvent(int id, int param) {
+        if (id == EVENT_PASSPORT_DOWN) {
+            if (level != null && level.isClientSide) {
+                passportDownAt = level.getGameTime();
+                level.playLocalSound(worldPosition.getX() + 0.5, worldPosition.getY() + 0.9, worldPosition.getZ() + 0.5,
+                        SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.5F, 1.1F, false);
+            }
+            return true;
+        }
+        return super.triggerEvent(id, param);
+    }
+
+    /** Client: ticks since the passport was put down (fractional with the render partial tick), or -1 when no animation runs. */
+    public float passportDownAge(float partialTick) {
+        if (level == null) return -1F;
+        float age = level.getGameTime() - passportDownAt + partialTick;
+        return age >= 0 && age <= PassportDownAnimation.TOTAL ? age : -1F;
+    }
 
     /** A player taps the reader (right-click). Server only. */
     public void tap(ServerPlayer player) {
@@ -294,7 +324,13 @@ public final class BlockEntityGateReader extends BlockEntity {
                     io.github.alexpitcher.borderlink.BorderLinkServices.equipmentTypes().assign(data.territory().map(), e,
                             id -> data.definitions().country(id).isPresent()), data.definitions()), false));
         }
-        UUID passport = choosePassport(sl, data, player);
+        UUID passport = choosePassport(player);
+        boolean inChamber = lane.layout().zoneOf(player.getX(), player.getY(), player.getZ()) == Zone.CHAMBER;
+        if (lane.flow() == GateFlow.CHAMBER_SCAN && passport == null && carriesPassport(player) && machine().phase() == GatePhase.AWAITING_PASSPORT && inChamber) {
+            // Waiting for a passport and the player has one in a pocket: say so, and keep waiting instead of refusing them.
+            player.displayClientMessage(Component.translatable("borderlink.hint.hold_passport"), true);
+            return;
+        }
         long now = sl.getGameTime();
         registerIdentity(sl); // the gate's identity must exist before any context is captured from it
         ensureRecovered(now); // a tap can arrive before this block entity's first tick
@@ -302,8 +338,13 @@ public final class BlockEntityGateReader extends BlockEntity {
         enforceOps(sl, machine(), now, data);   // a closure applies to this very tap, not only from the next tick
         boolean wasActive = machine().hasActiveTransaction();
         if (!wasActive) txMeta = BorderRecorder.metaFor(data, equipmentId, checkpointId, passport, player.getGameProfile().getName()).orElse(null);
-        ScanResult r = machine().scan(now, new ScanRequest(player.getUUID(), passport, UUID.randomUUID(), occupants(sl).size()));
+        ScanResult r = machine().scan(now, new ScanRequest(player.getUUID(), passport, UUID.randomUUID(), occupants(sl).size(), inChamber));
+        if (passport != null && r.kind() != ScanResult.Kind.NOT_IN_CHAMBER && r.kind() != ScanResult.Kind.NOT_READY) {
+            sl.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_PASSPORT_DOWN, 0);   // everyone nearby sees the passport go down on the pad
+        }
         switch (r.kind()) {
+            case NOT_IN_CHAMBER -> player.displayClientMessage(Component.translatable("borderlink.hint.scan_inside"), true);
+            case NOT_READY -> player.displayClientMessage(Component.translatable("borderlink.hint.wait_for_gate"), true);
             case BUSY -> player.displayClientMessage(Component.translatable(Status.BUSY), true);
             case OUT_OF_SERVICE -> player.displayClientMessage(Component.translatable(Status.OUT_OF_SERVICE), true);
             default -> { /* ACCEPTED/REFUSED/IN_PROGRESS are reported through effects */ }
@@ -312,6 +353,16 @@ public final class BlockEntityGateReader extends BlockEntity {
         data.passports().touchHolderName(player.getUUID(), player.getGameProfile().getName());
         applyEffects(sl);
         sync();
+        if (passport == null && carriesPassport(player)) player.displayClientMessage(Component.translatable("borderlink.hint.hold_passport"), true);
+        if (Authorization.isAdmin(player) && lane != null) {
+            int open = LaneSides.open(sl, lane, worldPosition).size();
+            if (open > 0) player.displayClientMessage(Component.translatable("borderlink.hint.open_sides", open), false);
+        }
+    }
+
+    private static boolean carriesPassport(Player player) {
+        for (ItemStack s : player.getInventory().items) if (ItemPassport.passportId(s).isPresent()) return true;
+        return false;
     }
 
     // ------------------------------------------------------------------ tick
@@ -326,6 +377,7 @@ public final class BlockEntityGateReader extends BlockEntity {
                 getBlockState().getValue(BlockGateReader.WIDTH));
         lane = a.lane();
         laneProblem = a.problem() == null ? "" : a.problem();
+        if (lane != null) machine().setFlow(lane.flow());   // the layout decides the sequence; it is never stored
     }
 
     private void tick(ServerLevel sl) {
@@ -426,6 +478,11 @@ public final class BlockEntityGateReader extends BlockEntity {
         ServerPlayer p = sl.getServer().getPlayerList().getPlayer(placer);
         placer = null;
         if (p != null) p.displayClientMessage(EquipmentHints.forGate(a, data.definitions()), false);
+        if (lane != null && lane.flow() == GateFlow.CHAMBER_SCAN && p != null) {
+            // An administrator who has just built a chamber-reader gate gets its side walls closed for them (only into empty air).
+            int placed = LaneSides.seal(sl, lane, worldPosition);
+            if (placed > 0) p.displayClientMessage(Component.translatable("borderlink.hint.sides_sealed", placed), false);
+        }
     }
 
     private TxContext captureContext(BorderLinkData data) {
@@ -512,8 +569,10 @@ public final class BlockEntityGateReader extends BlockEntity {
         }
         boolean entryBlocked = !sl.getEntitiesOfClass(LivingEntity.class, aabb(layout.entryCell()), LaneEntityFilter::counts).isEmpty();
         boolean exitBlocked = !sl.getEntitiesOfClass(LivingEntity.class, aabb(layout.exitCell()), LaneEntityFilter::counts).isEmpty();
-        return new Observation(present, zone, occupants(sl).size(), entryBlocked, exitBlocked,
-                doorsSettled(sl, lane.entryDoors(), m.entryTarget()), doorsSettled(sl, lane.exitDoors(), m.exitTarget()));
+        List<LivingEntity> inside = occupants(sl);
+        int players = (int) inside.stream().filter(e -> e instanceof Player).count();
+        return new Observation(present, zone, inside.size(), entryBlocked, exitBlocked,
+                doorsSettled(sl, lane.entryDoors(), m.entryTarget()), doorsSettled(sl, lane.exitDoors(), m.exitTarget()), players);
     }
 
     /** True when every door block of the side is in the settled phase matching the commanded target (read from the world, not assumed). */

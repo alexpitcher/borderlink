@@ -12,10 +12,18 @@ import java.util.Objects;
  * @param chamberOccupants  every non-spectator living entity currently inside the chamber, <em>including</em> the bound player
  * @param entryCellBlocked  an entity stands in the entry door's cell, so the door must not close
  * @param exitCellBlocked   likewise for the exit door
+ * @param chamberPlayers    how many of the occupants are players (a mob wandering in must not close the entry behind it)
  */
 public record Observation(boolean boundPresent, Zone boundZone, int chamberOccupants,
                           boolean entryCellBlocked, boolean exitCellBlocked,
-                          boolean entryDoorsSettled, boolean exitDoorsSettled) {
+                          boolean entryDoorsSettled, boolean exitDoorsSettled, int chamberPlayers) {
+
+    /** Without a player count: every occupant is taken to be a player (the entry-scan flow does not use the count). */
+    public Observation(boolean boundPresent, Zone boundZone, int chamberOccupants,
+                       boolean entryCellBlocked, boolean exitCellBlocked,
+                       boolean entryDoorsSettled, boolean exitDoorsSettled) {
+        this(boundPresent, boundZone, chamberOccupants, entryCellBlocked, exitCellBlocked, entryDoorsSettled, exitDoorsSettled, chamberOccupants);
+    }
 
     /** Convenience for callers (and pure tests) that have no door feedback: doors are taken to be where they were commanded. */
     public Observation(boolean boundPresent, Zone boundZone, int chamberOccupants,
@@ -30,6 +38,7 @@ public record Observation(boolean boundPresent, Zone boundZone, int chamberOccup
     public Observation {
         Objects.requireNonNull(boundZone, "boundZone");
         if (chamberOccupants < 0) throw new IllegalArgumentException("chamberOccupants < 0");
+        if (chamberPlayers < 0 || chamberPlayers > chamberOccupants) throw new IllegalArgumentException("chamberPlayers out of range");
     }
 
     public static Observation empty() {

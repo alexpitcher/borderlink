@@ -38,19 +38,29 @@ public class BlockConnecting extends Block {
 
     private final VoxelShape[] shapes = new VoxelShape[32];   // index: bit0 N, bit1 E, bit2 S, bit3 W, bit4 = another piece above (cell-high)
     private final boolean stackable;
+    /** Glass side panels also close onto the gate equipment they run between (door housings, reader), so a lane's side wall is continuous. */
+    private final boolean joinsGateEquipment;
 
     /**
      * @param postHalf half width of the centre post in 1/16 block; @param armHalf half width of an arm; @param height collision height.
      *                 Collision is {@code height} tall (taller than a person can jump) so a barrier cannot be hopped.
      */
-    public BlockConnecting(Properties properties, double postHalf, double armHalf, double height) { this(properties, postHalf, armHalf, height, false); }
+    public BlockConnecting(Properties properties, double postHalf, double armHalf, double height) {
+        this(properties, postHalf, armHalf, height, false, false);
+    }
+
+    /** @param joinsGateEquipment true for the glass partition: its arm reaches the side of a gate door housing and the face of a reader. */
+    public BlockConnecting(Properties properties, double postHalf, double armHalf, double height, boolean joinsGateEquipment) {
+        this(properties, postHalf, armHalf, height, joinsGateEquipment, false);
+    }
 
     /**
      * @param stackable a piece taller than its cell (the glass partition) that may be stacked: with another piece directly above it
      *                  stays inside its own cell (so the two never overlap and flicker), and only the topmost piece is {@code height} tall
      */
-    public BlockConnecting(Properties properties, double postHalf, double armHalf, double height, boolean stackable) {
+    public BlockConnecting(Properties properties, double postHalf, double armHalf, double height, boolean joinsGateEquipment, boolean stackable) {
         super(properties);
+        this.joinsGateEquipment = joinsGateEquipment;
         this.stackable = stackable;
         registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false)
                 .setValue(UP, false).setValue(DOWN, false));
@@ -75,10 +85,23 @@ public class BlockConnecting extends Block {
         return neighbour.getBlock() instanceof BlockConnecting || (sturdyFace && !isExceptionForConnection(neighbour));
     }
 
+    /**
+     * The rule for one side, with the direction it points in. Beyond {@link #connectsTo}: a glass partition meets a gate door on the
+     * door's <em>side</em> (never in line with its direction of travel, where it would block the lane) and a reader on its front or
+     * back face (the chamber side wall runs into the reader). Pure, so the GameTests and unit tests can pin it.
+     */
+    public boolean connectsAt(BlockState neighbour, boolean sturdyFace, Direction dir) {
+        if (connectsTo(neighbour, sturdyFace)) return true;
+        if (!joinsGateEquipment) return false;
+        if (neighbour.getBlock() instanceof BlockGateDoor) return neighbour.getValue(BlockGateDoor.FACING).getAxis() != dir.getAxis();
+        if (neighbour.getBlock() instanceof BlockGateReader) return neighbour.getValue(BlockGateReader.FACING).getAxis() == dir.getAxis();
+        return false;
+    }
+
     private boolean connects(BlockGetter level, BlockPos pos, Direction dir) {
         BlockPos np = pos.relative(dir);
         BlockState ns = level.getBlockState(np);
-        return connectsTo(ns, ns.isFaceSturdy(level, np, dir.getOpposite()));
+        return connectsAt(ns, ns.isFaceSturdy(level, np, dir.getOpposite()), dir);
     }
 
     @Override
@@ -98,7 +121,7 @@ public class BlockConnecting extends Block {
         if (stackable && direction == Direction.DOWN) return state.setValue(DOWN, neighbour.is(this));
         BooleanProperty prop = SIDE.get(direction);
         if (prop == null) return super.updateShape(state, direction, neighbour, level, pos, neighbourPos);
-        return state.setValue(prop, connectsTo(neighbour, neighbour.isFaceSturdy(level, neighbourPos, direction.getOpposite())));
+        return state.setValue(prop, connectsAt(neighbour, neighbour.isFaceSturdy(level, neighbourPos, direction.getOpposite()), direction));
     }
 
     private static int index(BlockState s) {

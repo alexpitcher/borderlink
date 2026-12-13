@@ -1,0 +1,31 @@
+{
+  "variants": {
+    "facing=south,top=true": {
+      "model": "borderlink:block/flag_pole_top"
+    },
+    "facing=south,top=false": {
+      "model": "borderlink:block/flag_pole_mid"
+    },
+    "facing=west,top=true": {
+      "model": "borderlink:block/flag_pole_top",
+      "y": 90
+    },
+    "facing=west,top=false": {
+      "model": "borderlink:block/flag_pole_mid"
+    },
+    "facing=north,top=true": {
+      "model": "borderlink:block/flag_pole_top",
+      "y": 180
+    },
+    "facing=north,top=false": {
+      "model": "borderlink:block/flag_pole_mid"
+    },
+    "facing=east,top=true": {
+      "model": "borderlink:block/flag_pole_top",
+      "y": 270
+    },
+    "facing=east,top=false": {
+      "model": "borderlink:block/flag_pole_mid"
+    }
+  }
+}

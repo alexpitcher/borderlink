@@ -72,7 +72,24 @@ final class LaneRig {
         return st;
     }
 
+    /** True: the reader stands inside the checkpoint beside the EXIT line (the new layout); false: beside the entry line (the original). */
+    final boolean chamberReader;
+
+    /** A lane built the new way: reader beside the exit line, facing the passenger in the chamber. */
+    static LaneRig chamber(GameTestHelper h, Direction facing, int width, String checkpointId) {
+        return new LaneRig(h, facing, width, checkpointId, 0, DoorKind.STANDARD, true);
+    }
+
+    static LaneRig chamber(GameTestHelper h, Direction facing, int width, String checkpointId, DoorKind kind) {
+        return new LaneRig(h, facing, width, checkpointId, 0, kind, true);
+    }
+
     LaneRig(GameTestHelper h, Direction facing, int width, String checkpointId, int shift, DoorKind kind) {
+        this(h, facing, width, checkpointId, shift, kind, false);
+    }
+
+    LaneRig(GameTestHelper h, Direction facing, int width, String checkpointId, int shift, DoorKind kind, boolean chamberReader) {
+        this.chamberReader = chamberReader;
         this.kind = kind;
         this.shift = shift;
         this.h = h;
@@ -100,7 +117,7 @@ final class LaneRig {
             h.setBlock(rel(-2, l), doorState(kind, facing, l));
             h.setBlock(rel(1, l), doorState(kind, facing, l));
         }
-        readerRel = rel(-2, -1);
+        readerRel = rel(chamberReader ? 1 : -2, -1);
         h.setBlock(readerRel, Blocks.GATE_READER.get().defaultBlockState()
                 .setValue(BlockGateReader.FACING, facing).setValue(BlockGateReader.DOORS_LEFT, true)
                 .setValue(BlockGateReader.WIDTH, width));

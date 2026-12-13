@@ -34,7 +34,7 @@ public final class ReaderDisplay {
         if (GatePhase.OUT_OF_SERVICE.name().equals(phase) || name.equals("out_of_service") || name.equals("closed_by_admin") || name.equals("maintenance")) return new Deck(RED, DeckMode.DIM);
         if (GatePhase.EMERGENCY.name().equals(phase) || name.equals("emergency")) return new Deck(RED, DeckMode.FLASH);
         return switch (name) {
-            case "ready" -> new Deck(CYAN, DeckMode.IDLE_PULSE);
+            case "ready", "present_passport" -> new Deck(CYAN, DeckMode.IDLE_PULSE);
             case "checking" -> new Deck(AMBER, DeckMode.SWEEP);
             case "please_enter", "approved", "crossed" -> new Deck(GREEN, DeckMode.STEADY);
             case "closing", "timed_out", "one_at_a_time", "busy", "return_to_entrance", "please_exit_entrance", "interrupted" -> new Deck(AMBER, DeckMode.STEADY);
@@ -52,6 +52,7 @@ public final class ReaderDisplay {
         return switch (name) {
             case "ready" -> new View(key, PASSPORT, CYAN, 0xFF000000 | CYAN, false);
             case "please_enter" -> new View(key, ARROW_UP, GREEN, 0xFF000000 | GREEN, false);
+            case "present_passport" -> new View(key, PASSPORT, CYAN, 0xFF000000 | GREEN, false);
             case "approved", "crossed" -> new View(key, CHECK, GREEN, 0xFF000000 | GREEN, false);
             case "checking" -> new View(key, CAMERA, CYAN, 0xFF000000 | AMBER, false);
             case "closing", "timed_out" -> new View(key, HOURGLASS, AMBER, 0xFF000000 | AMBER, false);

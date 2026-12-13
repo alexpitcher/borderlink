@@ -36,7 +36,8 @@ public final class BlockEntityDecorFlag extends BlockEntity {
     /** The flagstaff's cloth flies beyond its own block: keep it rendered while only that part is on screen. */
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
-        return new net.minecraft.world.phys.AABB(worldPosition).inflate(2.1, 0.3, 2.1);
+        int extra = getBlockState().hasProperty(BlockDecorFlag.HEIGHT) ? getBlockState().getValue(BlockDecorFlag.HEIGHT) - 1 : 0;
+        return new net.minecraft.world.phys.AABB(worldPosition).expandTowards(0, extra, 0).inflate(2.1, 0.3, 2.1);
     }
 
     /** The country whose territory this flag stands in, or null (neutral cloth). */
@@ -47,6 +48,7 @@ public final class BlockEntityDecorFlag extends BlockEntity {
     }
 
     public void refresh(ServerLevel sl) {
+        if (getBlockState().getBlock() instanceof BlockDecorFlag f && !f.isWall()) FlagStack.recount(sl, worldPosition);   // heal a stack that lost or was pasted without its pieces
         BorderLinkData data = BorderLinkData.get(sl.getServer());
         Look next = data.territory().map().countryAt(EquipmentSync.dimensionOf(sl), worldPosition.getX(), worldPosition.getZ())
                 .flatMap(id -> data.definitions().country(id)).map(Look::of).orElse(null);

@@ -92,7 +92,7 @@ public final class BorderLinkCommand {
                 .then(Commands.literal("info").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {
                     if (!(c.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(c, "pos")) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader there");
                     reply(c, "checkpoint=" + (be.checkpointId().isEmpty() ? "(unbound)" : be.checkpointId()) + " phase=" + be.phase()
-                            + " lane=" + (be.lane() != null ? "ok" : "invalid: " + be.problem()));
+                            + " lane=" + (be.lane() != null ? "ok (" + be.lane().flow() + ", " + io.github.alexpitcher.borderlink.block.LaneSides.open(c.getSource().getLevel(), be.lane(), be.getBlockPos()).size() + " open side cell(s))" : "invalid: " + be.problem()));
                     return 1;
                 })))
                 .then(Commands.literal("width").then(Commands.argument("pos", BlockPosArgument.blockPos())
@@ -112,6 +112,14 @@ public final class BorderLinkCommand {
                     net.minecraft.server.level.ServerPlayer sp = c.getSource().getPlayer();
                     if (sp == null) return fail(c, "Run this as a player");
                     if (!io.github.alexpitcher.borderlink.admin.DashboardSessions.openForGate(sp, pos)) return fail(c, "You do not administer the country this gate stands in");
+                    return 1;
+                })))
+                .then(Commands.literal("sidepanels").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {
+                    if (!(c.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(c, "pos")) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader there");
+                    int placed = be.sealSides();
+                    if (be.lane() == null) return fail(c, "This lane is not valid yet: " + be.problem());
+                    int left = io.github.alexpitcher.borderlink.block.LaneSides.open(c.getSource().getLevel(), be.lane(), be.getBlockPos()).size();
+                    reply(c, "Placed " + placed + " glass side panel(s); " + left + " side cell(s) still open" + (left > 0 ? " (occupied by other blocks, another lane, or without a floor)." : "."));
                     return 1;
                 })))
                 .then(Commands.literal("reset").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {
