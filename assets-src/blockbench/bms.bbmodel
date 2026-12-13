@@ -943,7 +943,7 @@
    "allow_mirror_modeling": true,
    "from": [
     5,
-    9,
+    8.95,
     3.5
    ],
    "to": [
