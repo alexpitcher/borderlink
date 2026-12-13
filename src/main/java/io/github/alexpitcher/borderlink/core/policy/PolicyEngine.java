@@ -71,9 +71,17 @@ public final class PolicyEngine {
             return Decision.approve(doc.id(), doc.countryId(), new DecisionInfo(authRevision, "exit", null, 0));
         }
         // Entry clearance: may this nationality enter the destination, with enough validity left, and on what basis?
-        Country destination = to.get();
-        Country issuer = defs.country(doc.countryId()).orElseThrow();
-        ImmigrationPolicy policy = authPolicy;
+        return entry(to.get(), defs.country(doc.countryId()).orElseThrow(), doc, authPolicy, authRevision, ctx).decision();
+    }
+
+    /**
+     * The entry decision (may this passport's nationality enter {@code destination}, with enough validity left, and on what basis)
+     * together with the explanation steps. Shared by the gate ({@code CHAMBER} stage) and the pre-travel preview, so a preview can
+     * never say something the gate would not.
+     */
+    private record Entry(Decision decision, AccessResolver.Result access) {}
+
+    private static Entry entry(Country destination, Country issuer, PassportRecord doc, ImmigrationPolicy policy, long authRevision, Context ctx) {
         long now = ctx.nowMillis();
         List<Agreement> agreements = ctx.immigration().agreements().activeAt(now);
         AccessResolver.Result r = AccessResolver.resolve(new AccessResolver.Input(destination.id(), policy, authRevision, doc.countryId(),
@@ -82,19 +90,54 @@ public final class PolicyEngine {
         if (!r.admitted()) {
             DecisionInfo info = new DecisionInfo(authRevision, "", null, 0);
             String dest = destination.displayName();
-            return switch (r.denial()) {
+            return new Entry(switch (r.denial()) {
                 case ENTRY_NOT_PERMITTED -> Decision.deny(r.denial(), info, dest, issuer.demonym());
                 case ENTRY_RESTRICTED -> Decision.deny(r.denial(), info, dest, r.denialArgs().get(0));
                 case AUTHORIZATION_EXPIRED, AUTHORIZATION_REVOKED, AUTHORIZATION_EXHAUSTED, AUTHORIZATION_NOT_YET_VALID ->
                         Decision.deny(r.denial(), info, dest);   // the kind is in the BMS record; the message says "travel authorization" so it reads on every display
                 default -> Decision.deny(r.denial(), info, dest);
-            };
+            }, r);
         }
         long required = TimeUnits.daysToTicks(policy.minValidityDays());
         if (required > 0 && doc.expiresAtTick() - ctx.nowTick() < required) {
-            return Decision.deny(DenialReason.DOCUMENT_EXPIRES_TOO_SOON, new DecisionInfo(authRevision, "", null, 0), Integer.toString(policy.minValidityDays()));
+            return new Entry(Decision.deny(DenialReason.DOCUMENT_EXPIRES_TOO_SOON, new DecisionInfo(authRevision, "", null, 0), Integer.toString(policy.minValidityDays())), r);
         }
-        return Decision.approve(doc.id(), doc.countryId(), new DecisionInfo(authRevision, r.basis(), r.authorization(), r.stayUntil()));
+        return new Entry(Decision.approve(doc.id(), doc.countryId(), new DecisionInfo(authRevision, r.basis(), r.authorization(), r.stayUntil())), r);
+    }
+
+    /**
+     * What would happen if this passport's holder presented it at an entry checkpoint of {@code destinationId} right now, with the
+     * explanation. <b>Information only</b>: nothing is consumed or recorded, it is not a reservation, and the real gate decides
+     * again (with that moment's policy, documents and authorizations) when the passport is scanned.
+     *
+     * @param problem  the document problem (expired, revoked, replaced, unknown issuer) when the document itself is unusable, else null
+     * @param access   how the destination's policy sees this nationality (null when the document itself is unusable)
+     */
+    public record Preview(boolean admitted, DenialReason denial, List<String> denialArgs, DecisionInfo info, AccessResolver.Result access) {}
+
+    public Preview preview(PassportRecord doc, String destinationId, Context ctx) {
+        Optional<Country> dest = ctx.defs().country(destinationId);
+        if (dest.isEmpty()) return new Preview(false, DenialReason.CHECKPOINT_UNAVAILABLE, List.of(), new DecisionInfo(0, "", null, 0), null);
+        ImmigrationPolicy policy = ctx.immigration().effective(dest.get());
+        long rev = ctx.immigration().revision(dest.get().id());
+        DenialReason problem = documentProblem(doc, ctx);
+        if (problem != null) {
+            // Open borders: an unusable document does not stop anyone.
+            if (!policy.documentRequired()) return new Preview(true, null, List.of(), new DecisionInfo(rev, "open_borders", null, 0), null);
+            return new Preview(false, problem, problem == DenialReason.ISSUER_UNKNOWN ? List.of(doc.countryId()) : List.of(), new DecisionInfo(rev, "", null, 0), null);
+        }
+        Country issuer = ctx.defs().country(doc.countryId()).orElseThrow();
+        Entry e = entry(dest.get(), issuer, doc, policy, rev, ctx);
+        Decision d = e.decision();
+        return new Preview(d.approved(), d.approved() ? null : d.reason(), d.approved() ? List.<String>of() : d.args(), d.info(), e.access());
+    }
+
+    private static DenialReason documentProblem(PassportRecord doc, Context ctx) {
+        if (doc.status() == PassportStatus.REVOKED) return DenialReason.DOCUMENT_REVOKED;
+        if (doc.status() == PassportStatus.REPLACED) return DenialReason.DOCUMENT_REPLACED;
+        if (doc.isExpiredAt(ctx.nowTick())) return DenialReason.DOCUMENT_EXPIRED;
+        if (ctx.defs().country(doc.countryId()).isEmpty()) return DenialReason.ISSUER_UNKNOWN;
+        return null;
     }
 
     /** The first problem with the presented document, as a denial (null = the document is valid, held by its holder and fits the lane). */

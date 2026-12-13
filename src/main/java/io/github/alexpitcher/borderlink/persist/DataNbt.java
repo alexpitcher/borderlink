@@ -41,6 +41,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.List;
 
 /**
@@ -58,7 +59,7 @@ import java.util.List;
  */
 public final class DataNbt {
 
-    public static final int SCHEMA = 4;
+    public static final int SCHEMA = 5;
     public static final int GATE_SCHEMA = 1;
 
     private DataNbt() {}
@@ -95,6 +96,7 @@ public final class DataNbt {
         ListTag ps = new ListTag();
         for (PassportRecord p : passports.all()) ps.add(write(p));
         root.put("passports", ps);
+        root.put("passenger", writePrefs(passports.prefs()));
         ListTag cs = new ListTag();
         for (CrossingRecord c : crossings.all()) cs.add(write(c));
         root.put("crossings", cs);
@@ -159,7 +161,9 @@ public final class DataNbt {
             final BorderLedger led = ledger;
             cs = cs.stream().filter(c -> led.hasTransaction(c.txId())).toList();
         }
-        return new Loaded(PassportRegistry.of(ps), CrossingLog.of(cs), defs, territory, ledger, bms, immigration, problems, schema);
+        PassportRegistry passportRegistry = PassportRegistry.of(ps);
+        readPrefs(root.getCompound("passenger"), passportRegistry.prefs(), problems);
+        return new Loaded(passportRegistry, CrossingLog.of(cs), defs, territory, ledger, bms, immigration, problems, schema);
     }
 
     /** Upgrade chain. Add a case per schema bump; each step must be pure and idempotent. */
@@ -302,6 +306,36 @@ public final class DataNbt {
         return b;
     }
 
+    private static CompoundTag writePrefs(io.github.alexpitcher.borderlink.core.registry.PassengerPrefs prefs) {
+        CompoundTag t = new CompoundTag();
+        ListTag rs = new ListTag();
+        for (var e : prefs.allReminders().entrySet()) {
+            CompoundTag r = new CompoundTag();
+            r.put("holder", NbtUtils.createUUID(e.getKey()));
+            r.putBoolean("enabled", e.getValue().enabled());
+            r.putInt("lead_days", e.getValue().leadDays());
+            rs.add(r);
+        }
+        t.put("reminders", rs);
+        ListTag sent = new ListTag();
+        for (String k : new java.util.TreeSet<>(prefs.allSent())) sent.add(net.minecraft.nbt.StringTag.valueOf(k));
+        t.put("sent", sent);
+        return t;
+    }
+
+    private static void readPrefs(CompoundTag t, io.github.alexpitcher.borderlink.core.registry.PassengerPrefs prefs, List<String> problems) {
+        ListTag rs = t.getList("reminders", Tag.TAG_COMPOUND);
+        for (int i = 0; i < rs.size(); i++) {
+            try {
+                CompoundTag r = rs.getCompound(i);
+                prefs.restore(NbtUtils.loadUUID(require(r, "holder")), new io.github.alexpitcher.borderlink.core.registry.PassengerPrefs.Reminders(r.getBoolean("enabled"), r.getInt("lead_days")));
+            } catch (RuntimeException e) {
+                problems.add("passenger setting #" + i + " skipped: " + e.getMessage());
+            }
+        }
+        for (Tag k : t.getList("sent", Tag.TAG_STRING)) prefs.restoreSent(k.getAsString());
+    }
+
     private static CompoundTag write(PassportRecord p) {
         CompoundTag t = new CompoundTag();
         t.put("id", NbtUtils.createUUID(p.id()));
@@ -314,15 +348,25 @@ public final class DataNbt {
         t.putString("status", p.status().name());
         t.putLong("status_changed", p.statusChangedAtTick());
         t.putString("note", p.statusNote());
+        if (p.successorId() != null) t.put("successor", NbtUtils.createUUID(p.successorId()));
+        if (!p.endReason().isEmpty()) t.putString("end_reason", p.endReason());
         return t;
     }
 
     private static PassportRecord readPassport(CompoundTag t) {
+        PassportStatus status = PassportStatus.valueOf(requireString(t, "status"));
+        String note = t.getString("note");
+        UUID successor = t.contains("successor") ? NbtUtils.loadUUID(t.get("successor")) : null;
+        String reason = t.getString("end_reason");
+        if (status == PassportStatus.REPLACED && successor == null && note.startsWith("replaced by ")) {
+            // schema < 5 recorded the successor only in the note; keep that history usable without guessing anything else
+            try { successor = UUID.fromString(note.substring("replaced by ".length()).strip()); reason = PassportRecord.REISSUED; } catch (IllegalArgumentException ignored) { }
+        }
         return new PassportRecord(
                 NbtUtils.loadUUID(require(t, "id")), t.getString("serial"),
                 NbtUtils.loadUUID(require(t, "holder")), t.getString("holder_name"),
                 requireString(t, "country"), t.getLong("issued"), t.getLong("expires"),
-                PassportStatus.valueOf(requireString(t, "status")), t.getLong("status_changed"), t.getString("note"));
+                status, t.getLong("status_changed"), note, successor, reason);
     }
 
     private static CompoundTag write(CrossingRecord c) {

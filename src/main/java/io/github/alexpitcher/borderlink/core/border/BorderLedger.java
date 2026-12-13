@@ -158,6 +158,69 @@ public final class BorderLedger {
         return new Page<>(all.subList(from, Math.min(all.size(), from + q.limit())), all.size(), q.offset());
     }
 
+    // ------------------------------------------------------------------ one person's own records (holder-only)
+    //
+    // These take the person's id. They are never reachable with an id the client supplied: the caller passes the id of the
+    // authenticated player. They show completed clearances only (the stamps and statistics of a passport); refusals, interrupted
+    // and abandoned attempts belong to the authority's registers, not to a traveller's passport.
+
+    /** A completed clearance of {@code player} with a known direction, i.e. something a stamp can be made from. */
+    private static boolean stampable(BorderEvent e, UUID player) {
+        return e.outcome() == Outcome.CLEARED && e.playerId().equals(player) && e.directionKnown();
+    }
+
+    /**
+     * The person's completed clearances, newest first, one page. {@code only} limits to entries or departures (null = both).
+     * Window clamped to {@link EventQuery#MAX_LIMIT}.
+     */
+    public Page<BorderEvent> stampsOf(UUID player, Clearance only, int offset, int limit) {
+        int lim = Math.min(EventQuery.MAX_LIMIT, Math.max(1, limit)), off = Math.max(0, offset);
+        List<BorderEvent> rows = new ArrayList<>();
+        int total = 0;
+        for (Iterator<BorderEvent> it = events.descendingIterator(); it.hasNext(); ) {
+            BorderEvent e = it.next();
+            if (!stampable(e, player) || (only != null && e.clearance() != only)) continue;
+            if (total >= off && rows.size() < lim) rows.add(e);
+            total++;
+        }
+        return new Page<>(rows, total, off);
+    }
+
+    /** One of the person's own completed clearances by id (the receipt of it); empty for anyone else's, a refusal or an unknown id. */
+    public java.util.Optional<BorderEvent> receiptOf(UUID player, UUID eventId) {
+        for (Iterator<BorderEvent> it = events.descendingIterator(); it.hasNext(); ) {
+            BorderEvent e = it.next();
+            if (e.id().equals(eventId)) return e.outcome() == Outcome.CLEARED && e.playerId().equals(player) ? java.util.Optional.of(e) : java.util.Optional.empty();
+        }
+        return java.util.Optional.empty();
+    }
+
+    public TravelSummary summaryOf(UUID player) {
+        int entries = 0, departures = 0, unclassified = 0, undated = 0;
+        long first = BorderEvent.UNKNOWN_TIME, last = BorderEvent.UNKNOWN_TIME;
+        Map<String, int[]> visits = new LinkedHashMap<>();
+        Map<String, Long> visitLast = new HashMap<>();
+        for (BorderEvent e : events) {
+            if (e.outcome() != Outcome.CLEARED || !e.playerId().equals(player)) continue;
+            if (!e.hasTime()) undated++;
+            else {
+                first = first == BorderEvent.UNKNOWN_TIME ? e.epochMillisUtc() : Math.min(first, e.epochMillisUtc());
+                last = Math.max(last, e.epochMillisUtc());
+            }
+            if (!e.directionKnown()) { unclassified++; continue; }
+            if (e.clearance() == Clearance.DEPARTURE) { departures++; continue; }
+            entries++;
+            if (!e.toCountryId().isEmpty()) {
+                visits.computeIfAbsent(e.toCountryId(), k -> new int[1])[0]++;
+                if (e.hasTime()) visitLast.merge(e.toCountryId(), e.epochMillisUtc(), Math::max);
+            }
+        }
+        List<TravelSummary.Visit> visited = new ArrayList<>();
+        for (var v : visits.entrySet()) visited.add(new TravelSummary.Visit(v.getKey(), v.getValue()[0], visitLast.getOrDefault(v.getKey(), BorderEvent.UNKNOWN_TIME)));
+        visited.sort(java.util.Comparator.comparingLong(TravelSummary.Visit::lastMillis).reversed().thenComparing(TravelSummary.Visit::countryId));
+        return new TravelSummary(entries, departures, unclassified, undated, first, last, visited);
+    }
+
     public Stats stats(Scope scope, long nowMillis, int dailyDays) {
         int[] windows = {1, 7, 30};
         int[][] counts = new int[windows.length][4];

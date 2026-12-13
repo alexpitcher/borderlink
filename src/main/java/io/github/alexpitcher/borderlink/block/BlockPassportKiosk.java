@@ -135,6 +135,7 @@ public final class BlockPassportKiosk extends BaseEntityBlock {
             }
             case ALREADY_HOLDS -> player.displayClientMessage(Component.translatable("borderlink.kiosk.already_holds"), true);
             case DISABLED -> player.displayClientMessage(Component.translatable("borderlink.kiosk.disabled"), true);
+            case REVOKED -> player.displayClientMessage(Component.translatable("borderlink.pass.err.revoked", country.get().displayName()), true);
         }
     }
 }
