@@ -43,7 +43,7 @@ public class PassengerGameTests {
     @GameTest(template = "empty")
     public static void twoPlayersCannotReadOrUseEachOthersPassport(GameTestHelper h) {
         LaneRig rig = kiosk(h, AUREL);
-        ServerPlayer a = rig.player(), b = h.makeMockServerPlayerInLevel();
+        ServerPlayer a = rig.player(), b = LaneRig.mockPlayer(h);
         LaneRig.kioskOp(h, a, KIOSK, AUREL, "k_apply", new CompoundTag());
         ItemStack mine = passportOf(a).orElse(null);
         expect(h, mine != null, "player A was not issued a passport");

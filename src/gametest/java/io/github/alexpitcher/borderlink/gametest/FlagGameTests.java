@@ -23,6 +23,8 @@ public class FlagGameTests {
     private static final BlockPos BASE = new BlockPos(1, 2, 1);
 
     private static void stand(GameTestHelper h, Direction facing) {
+        // earlier lane tests may have left their invisible gravel ceiling (y 8) in this volume: clear the whole column the staff can use
+        for (int y = 1; y <= FlagStack.MAX_HEIGHT + 1; y++) h.setBlock(BASE.above(y), net.minecraft.world.level.block.Blocks.AIR);
         h.setBlock(BASE.below(), net.minecraft.world.level.block.Blocks.STONE);
         h.setBlock(BASE, Blocks.FLAG_POLE.get().defaultBlockState().setValue(BlockDecorFlag.FACING, facing));
     }
@@ -38,7 +40,7 @@ public class FlagGameTests {
     @GameTest(template = "empty")
     public static void flagstaffGrowsToTheMaximumAndStops(GameTestHelper h) {
         stand(h, Direction.EAST);
-        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        ServerPlayer p = LaneRig.mockPlayer(h);
         for (int i = 0; i < 12; i++) grow(h, p);
         expect(h, height(h) == FlagStack.MAX_HEIGHT, "height " + height(h));
         for (int i = 1; i < FlagStack.MAX_HEIGHT; i++) {
@@ -54,7 +56,7 @@ public class FlagGameTests {
     @GameTest(template = "empty")
     public static void somethingInTheWayStopsGrowthWithoutRemovingIt(GameTestHelper h) {
         stand(h, Direction.SOUTH);
-        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        ServerPlayer p = LaneRig.mockPlayer(h);
         h.setBlock(BASE.above(2), net.minecraft.world.level.block.Blocks.STONE);
         grow(h, p);
         grow(h, p);
@@ -67,7 +69,7 @@ public class FlagGameTests {
     @GameTest(template = "empty")
     public static void shrinkingAndBreakingKeepTheStackHonest(GameTestHelper h) {
         stand(h, Direction.NORTH);
-        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        ServerPlayer p = LaneRig.mockPlayer(h);
         for (int i = 0; i < 5; i++) grow(h, p);
         expect(h, height(h) == 6, "height " + height(h));
         shrink(h, p);
@@ -87,7 +89,7 @@ public class FlagGameTests {
     @GameTest(template = "empty")
     public static void losingTheSupportTakesTheWholeStack(GameTestHelper h) {
         stand(h, Direction.WEST);
-        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        ServerPlayer p = LaneRig.mockPlayer(h);
         for (int i = 0; i < 3; i++) grow(h, p);
         h.setBlock(BASE.below(), net.minecraft.world.level.block.Blocks.AIR);
         for (int i = 0; i <= 3; i++) expect(h, h.getBlockState(BASE.above(i)).isAir(), "cell " + i + " should be empty, is " + h.getBlockState(BASE.above(i)));
@@ -97,7 +99,7 @@ public class FlagGameTests {
     @GameTest(template = "empty")
     public static void aStaleHeightCannotDeleteAnUnrelatedBlock(GameTestHelper h) {
         stand(h, Direction.SOUTH);
-        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        ServerPlayer p = LaneRig.mockPlayer(h);
         // a half-pasted flagstaff: the base claims 8 blocks but none of its pieces exist, and other blocks stand where they would be
         h.setBlock(BASE, h.getBlockState(BASE).setValue(BlockDecorFlag.HEIGHT, FlagStack.MAX_HEIGHT));
         h.setBlock(BASE.above(7), net.minecraft.world.level.block.Blocks.STONE);
@@ -112,7 +114,7 @@ public class FlagGameTests {
     @GameTest(template = "empty")
     public static void theStackSurvivesTheStateRoundTripUsedBySaving(GameTestHelper h) {
         stand(h, Direction.EAST);
-        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        ServerPlayer p = LaneRig.mockPlayer(h);
         for (int i = 0; i < 4; i++) grow(h, p);
         for (int i = 0; i <= 4; i++) {
             BlockState s = h.getBlockState(BASE.above(i));

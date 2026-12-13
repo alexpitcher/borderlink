@@ -227,6 +227,14 @@ final class LaneRig {
      * {@code ServerLevel#getEntity}.
      */
     ServerPlayer player() {
+        ServerPlayer sp = mockPlayer(h);
+        Vec3 v = feet(-4, -1);
+        sp.moveTo(v.x, v.y, v.z);
+        return sp;
+    }
+
+    /** A survival player with a real (embedded) connection, so anything that sends it a packet or a message works; {@code makeMockServerPlayerInLevel} has none. */
+    static ServerPlayer mockPlayer(GameTestHelper h) {
         var level = h.getLevel();
         var server = level.getServer();
         var profile = new com.mojang.authlib.GameProfile(UUID.randomUUID(), "mock" + (++mockCounter));
@@ -235,7 +243,7 @@ final class LaneRig {
         new io.netty.channel.embedded.EmbeddedChannel(conn);
         sp.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(server, conn, sp);
         sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-        Vec3 v = feet(-4, -1);
+        Vec3 v = Vec3.atBottomCenterOf(h.absolutePos(BlockPos.ZERO));
         sp.moveTo(v.x, v.y, v.z);
         level.addNewPlayer(sp);
         return sp;
