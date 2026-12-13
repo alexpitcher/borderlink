@@ -65,9 +65,10 @@ own skin service (no BorderLink network call). All text is localised en/fr/de.
 ## Correctness rules added after independent review
 
 - **Durable completion.** A completed crossing is committed to the ledger and the compatibility crossing log together
-  (`BorderRecorder.commitCleared`, ledger first) and saved with one flush before any notification. On load, a crossing-log
-  row whose transaction is absent from the ledger is restored as a CLEARED event (time unknown) and reported; the ledger is
-  idempotent by transaction id, so recovery can never append INTERRUPTED for a transaction that already cleared.
+  (`BorderRecorder.commitCleared`, ledger first) and saved with one flush before any notification. From schema 3 the ledger
+  is the single authority: on load the crossing log is reconciled *to* it (a log row whose transaction the ledger no longer
+  holds is dropped), so retention eviction is never undone by a restart. Only schema < 3 saves import the old log into the
+  ledger. The ledger is idempotent by transaction id, so recovery can never append INTERRUPTED for a transaction that cleared.
 - **Context captured at acceptance.** Passport id, equipment id, checkpoint and authority are captured when a tap is accepted,
   persisted with the gate (`tx_meta`) and carried on `TransactionEnded`. Closure, reset or fault of an occupied lane, and
   recovery after a reload, write one terminal event from that context. A gate with a different equipment id (a copied block)
@@ -76,8 +77,10 @@ own skin service (no BorderLink network call). All text is localised en/fr/de.
 - **Visitor register.** Status is the last *cleared* entry or departure per (authority, player); refusals and interruptions do not
   replace it. Date/name/search filters apply after the status is derived. It is not a live location and legacy/retention gaps
   can make history incomplete.
-- **Unknown provenance.** Legacy rows whose checkpoint no longer matches the recorded journey get an empty authority: visible
-  to global administrators only, never counted as entry/departure, direction shown as "Unknown".
+- **Unknown provenance.** The old crossing record has no authority or clearance, and today's checkpoint definition cannot
+  establish them (the same journey can switch from departure to arrival control under one id). Every migrated legacy row
+  therefore has an empty authority: visible to global administrators only, never counted as entry/departure, direction
+  shown as "Unknown".
 - **Revoke** returns the same failure for a nonexistent passport and one the actor may not administer.
 
 ## Known limitations / rejected alternatives

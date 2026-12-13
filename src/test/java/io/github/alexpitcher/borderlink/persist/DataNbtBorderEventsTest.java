@@ -68,8 +68,8 @@ class DataNbtBorderEventsTest {
         assertTrue(first.legacy());
         assertEquals("Alice", first.playerName());
         assertEquals(p.serial(), first.passportSerial());
-        assertEquals("x:fr", first.authorityCountryId());
-        assertEquals(Clearance.ENTRY, first.clearance());
+        assertEquals("", first.authorityCountryId(), "legacy rows never inherit today's checkpoint authority");
+        assertFalse(first.directionKnown());
         var orphan = l.ledger().all().get(1);
         assertEquals("", orphan.playerName());
         assertEquals("", orphan.authorityCountryId(), "unknown checkpoint: the authority is not guessed (global administrators only)");
@@ -109,22 +109,44 @@ class DataNbtBorderEventsTest {
         assertEquals("x:fr", e.toCountryId());
     }
 
-    @Test void aCrossingMissingFromTheLedgerIsRestoredOnLoadAndTheLedgerIsNeverBehind() {
+    @Test void theSameJourneyWithTheAuthorityFlippedIsStillUnknownProvenance() {
         var passports = new PassportRegistry();
         var log = new CrossingLog();
-        UUID tx = UUID.randomUUID();
-        log.add(new CrossingRecord(tx, UUID.randomUUID(), UUID.randomUUID(), "x:cp", "x:de", "x:fr", 7L), Retention.UNLIMITED);
-        // schema 3 with a ledger that lacks the crossing (a crash between the two stores, or an older build)
-        CompoundTag saved = DataNbt.write(passports, log, defs(), new TerritoryState(), new BorderLedger(), new BmsState());
-        var loaded = DataNbt.read(saved);
-        assertEquals(1, loaded.ledger().size());
-        assertTrue(loaded.ledger().hasTransaction(tx));
-        assertEquals(Outcome.CLEARED, loaded.ledger().all().get(0).outcome());
-        assertFalse(loaded.problems().isEmpty(), "the repair is reported, not silent");
-        // and an interrupted attempt recovery would write for the same transaction is ignored
-        var interrupted = new BorderEvent(UUID.randomUUID(), tx, "", Clearance.ENTRY, Outcome.INTERRUPTED, "server_restart", UUID.randomUUID(), "x", null, "", "", "x:fr", "x:cp", "", null, "x:de", "x:fr", 5L, false);
-        assertFalse(loaded.ledger().add(interrupted, BorderLedger.Retention.UNLIMITED, 5L));
-        // loading again changes nothing
-        assertEquals(loaded.ledger().all(), DataNbt.read(DataNbt.write(loaded.passports(), loaded.crossings(), defs(), new TerritoryState(), loaded.ledger(), new BmsState())).ledger().all());
+        log.add(new CrossingRecord(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "x:cp", "x:de", "x:fr", 7L), Retention.UNLIMITED);
+        // today the SAME journey x:de -> x:fr is run by x:de (a departure checkpoint) instead of x:fr
+        var flipped = defs().withCheckpoint(new Checkpoint("x:cp", "Gare", "x:de", "x:fr", "x:de", java.util.Set.of(), true));
+        CompoundTag v2 = DataNbt.write(passports, log, flipped);
+        v2.putInt("schema", 2);
+        v2.remove("ledger");
+        var e = DataNbt.read(v2).ledger().all().get(0);
+        assertEquals("", e.authorityCountryId());
+        assertFalse(e.directionKnown());
+    }
+
+    @Test void aCrossingTheLedgerNoLongerHoldsIsNotResurrectedAndTheLogFollowsTheLedger() {
+        var passports = new PassportRegistry();
+        var log = new CrossingLog();
+        var ledger = new BorderLedger();
+        UUID player = UUID.randomUUID();
+        UUID entryTx = UUID.randomUUID(), departTx = UUID.randomUUID();
+        log.add(new CrossingRecord(entryTx, UUID.randomUUID(), player, "x:cp", "x:de", "x:fr", 7L), Retention.UNLIMITED);
+        log.add(new CrossingRecord(departTx, UUID.randomUUID(), player, "x:cp", "x:fr", "x:de", 8L), Retention.UNLIMITED);
+        // small retention: entry, later departure, then refusals that evict the oldest events
+        ledger.add(ev(entryTx, Clearance.ENTRY, Outcome.CLEARED, player, 1_000L), new BorderLedger.Retention(3, 0), 0);
+        ledger.add(ev(departTx, Clearance.DEPARTURE, Outcome.CLEARED, player, 2_000L), new BorderLedger.Retention(3, 0), 0);
+        for (int i = 0; i < 3; i++) ledger.add(ev(UUID.randomUUID(), Clearance.ENTRY, Outcome.REFUSED, player, 3_000L + i), new BorderLedger.Retention(3, 0), 0);
+        assertFalse(ledger.hasTransaction(entryTx), "retention must have evicted the entry");
+        var before = ledger.all();
+
+        var back = DataNbt.read(DataNbt.write(passports, log, defs(), new TerritoryState(), ledger, new BmsState()));
+        assertEquals(before, back.ledger().all(), "no resurrected event, same order");
+        assertFalse(back.ledger().hasTransaction(entryTx));
+        assertTrue(back.problems().isEmpty(), back.problems().toString());
+        assertFalse(back.crossings().contains(entryTx), "the compatibility log is reconciled to the ledger");
+    }
+
+    private static BorderEvent ev(UUID tx, Clearance c, Outcome o, UUID player, long time) {
+        return new BorderEvent(UUID.randomUUID(), tx, "", c, o, o == Outcome.CLEARED ? "" : "document_expired", player, "p", UUID.randomUUID(),
+                "S", "x:fr", "x:fr", "x:cp", "Gare", null, "x:de", "x:fr", time, false);
     }
 }

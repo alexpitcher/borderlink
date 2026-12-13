@@ -136,16 +136,16 @@ public final class DataNbt {
                 try { events.add(readEvent(el.getCompound(i))); } catch (RuntimeException e) { problems.add("border event #" + i + " skipped: " + e.getMessage()); }
             }
             ledger = BorderLedger.of(events);
-            // A completed crossing is committed to the ledger and the old log together, but a save written by an older build (or a crash
-            // between the two stores) can hold one without the other. The old log is a projection: bring the ledger up to it, never
-            // the other way round. Idempotent by transaction id, so an interrupted attempt recorded for the same transaction cannot coexist.
-            int repaired = 0;
-            for (BorderEvent e : importLegacy(cs, ps, defs)) if (ledger.add(e, BorderLedger.Retention.UNLIMITED, 0)) repaired++;
-            if (repaired > 0) problems.add(repaired + " completed crossing(s) were missing from the border ledger and were restored from the crossing log (time unknown)");
+            // From schema 3 the ledger is the single authority. The old crossing log is a compatibility projection that is
+            // reconciled TO it (below): a crossing the ledger no longer holds (retention expired it, by design) is never resurrected.
         } else {
             ledger = BorderLedger.of(importLegacy(cs, ps, defs));   // schema < 3: see importLegacy
         }
         BmsState bms = readBms(root.getCompound("bms"), problems);
+        if (schema >= 3) {
+            final BorderLedger led = ledger;
+            cs = cs.stream().filter(c -> led.hasTransaction(c.txId())).toList();
+        }
         return new Loaded(PassportRegistry.of(ps), CrossingLog.of(cs), defs, territory, ledger, bms, problems, schema);
     }
 
@@ -173,15 +173,13 @@ public final class DataNbt {
         List<BorderEvent> out = new ArrayList<>();
         for (CrossingRecord c : crossings) {
             PassportRecord p = byId.get(c.passportId());
-            // The old record stores where the traveller went from and to, but not who governed the checkpoint or which kind of clearance
-            // it was; those came from the checkpoint definition of the day. Use today's definition only if it still describes the same
-            // journey. Otherwise the provenance is unknown: no authority (global administrators only) and no direction is claimed.
-            var cp = defs.checkpoint(c.checkpointId()).filter(k -> k.fromCountryId().equals(c.fromCountryId()) && k.toCountryId().equals(c.toCountryId()));
-            Clearance cl = cp.map(Checkpoint::clearance).orElse(Clearance.ENTRY);
-            String authority = cp.map(Checkpoint::authorityCountryId).orElse("");
-            out.add(new BorderEvent(c.txId(), c.txId(), "", cl, Outcome.CLEARED, "", c.holderId(), p == null ? "" : p.holderName(),
-                    c.passportId(), p == null ? "" : p.serial(), p == null ? "" : p.countryId(), authority, c.checkpointId(),
-                    cp.map(Checkpoint::displayName).orElse(""), null, c.fromCountryId(), c.toCountryId(), BorderEvent.UNKNOWN_TIME, true));
+            // The old record stores where the traveller went from and to, but NOT who governed the checkpoint or which kind of
+            // clearance it was. Today's checkpoint definition cannot establish that (the same journey can change from a
+            // departure checkpoint to an arrival checkpoint under the same id), so the provenance is unknown: no authority
+            // (global administrators only), no direction claimed, no checkpoint name copied.
+            out.add(new BorderEvent(c.txId(), c.txId(), "", Clearance.ENTRY, Outcome.CLEARED, "", c.holderId(), p == null ? "" : p.holderName(),
+                    c.passportId(), p == null ? "" : p.serial(), p == null ? "" : p.countryId(), "", c.checkpointId(),
+                    "", null, c.fromCountryId(), c.toCountryId(), BorderEvent.UNKNOWN_TIME, true));
         }
         return out;
     }
