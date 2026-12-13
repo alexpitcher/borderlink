@@ -1,12 +1,10 @@
 # Checkpoint cohesion pass: four adjacent chamber-layout lanes (real dev client)
 
 `before_*` / `after_*` pairs of the same camera positions (dev-only `EquipmentShowcase` scene set `bank`: four adjacent lanes built with the
-real `LaneAssembler`, readers inside the chamber, side panels placed by `BlockEntityGateReader.sealSides()`, pitch 2 so neighbours share one
-glass wall; software GL, 1280x720). Command: `BL_SCENES=bank BL_BANK_KIND=0 ... ./gradlew runClient -Pequipment` (see docs/guides/testing.md).
+real `LaneAssembler`, readers inside the chamber, side panels placed by `BlockEntityGateReader.sealSides()`, pitch 2; software GL, 1280x720). Command: `BL_SCENES=bank BL_BANK_KIND=0 ... ./gradlew runClient -Pequipment` (see docs/guides/testing.md).
 
 What changed (visual only, `scripts/design/slim_pass.py` on the Blockbench sources, then `scripts/export_assets.py`):
-- Glass partition: 1.2 px steel post (was 1.8) with no foot plate, 0.5 px pane (was 0.8), thin rails, frost band removed, pane texels a pale
-  ~27% alpha tint (was a 80% alpha teal).
+- Glass partition: **not changed** (it remains its own block; only the gates and reader are restyled). The `after_` frames were re-shot on current main; the `before_` frames predate it, so their partitions differ from main's.
 - Gate housings (standard, compact, premium, wide): 40% shallower along the lane, front/back ribs removed, cap overhang trimmed to the post,
   indicator lenses follow.
 - Reader: slimmer plinth, cabinet and deck; the head/screen and the deck-pad overlay are untouched.
