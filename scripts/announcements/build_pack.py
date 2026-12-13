@@ -113,29 +113,50 @@ def write_json_files(manifest):
     open(os.path.join(ROOT, "manifest.json"), "a").write("\n")
 
 
+def decode(path):
+    """Decodes an Ogg to mono 16-bit PCM with ffmpeg and returns (samples, sample_rate, channels) from ffprobe."""
+    probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_name,channels,sample_rate", "-of", "json", path], capture_output=True, text=True, check=True)
+    st = json.loads(probe.stdout)["streams"][0]
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "s16le", "-ac", "1", "-"], capture_output=True, check=True).stdout
+    return struct.unpack("<%dh" % (len(raw) // 2), raw), int(st["sample_rate"]), int(st["channels"]), st["codec_name"]
+
+
 def check():
+    """Validates the committed pack from the audio files themselves (ffmpeg/ffprobe are required; nothing is trusted from the manifest)."""
+    import hashlib
     problems = []
+    for tool in ("ffmpeg", "ffprobe"):
+        if subprocess.run(["which", tool], capture_output=True).returncode != 0:
+            print("FAIL: " + tool + " is required for the pack check"); return 1
     man = json.load(open(os.path.join(ROOT, "manifest.json"), encoding="utf-8"))
     snds = json.load(open(os.path.join(ROOT, "assets", NS, "sounds.json"), encoding="utf-8"))
     if json.load(open(os.path.join(ROOT, "pack.mcmeta")))["pack"]["pack_format"] != 15:
         problems.append("pack_format must be 15 for Minecraft 1.20.1")
-    for c in man["clips"]:
-        path = os.path.join(ROOT, c["file"])
-        if not os.path.isfile(path) or not open(path, "rb").read(4) == b"OggS": problems.append("missing or not Ogg: " + c["file"])
-        if not 0.6 <= c["duration_s"] <= 1.1: problems.append(f"{c['id']} duration outside 0.6-1.1 s")
-        if c["peak_dbfs"] > -1.0: problems.append(f"{c['id']} peak above -1 dBFS")
-        key = c["id"].split(":", 1)[1]
-        if key not in snds: problems.append("not in sounds.json: " + c["id"])
-    if len(man["clips"]) != len(CHIMES): problems.append("manifest does not list every country")
-    rms = [c["rms_dbfs"] for c in man["clips"]]
-    if max(rms) - min(rms) > 1.0: problems.append("clips differ in level by more than 1 dB")
-    if subprocess.run(["which", "ffprobe"], capture_output=True).returncode == 0:
-        for c in man["clips"]:
-            out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,channels,sample_rate:format=duration", "-of", "json", os.path.join(ROOT, c["file"])], capture_output=True, text=True)
-            info = json.loads(out.stdout)
-            s = info["streams"][0]
-            if s["codec_name"] != "vorbis" or s["channels"] != 1: problems.append(f"{c['file']} is not mono Vorbis")
-            if not 0.6 <= float(info["format"]["duration"]) <= 1.15: problems.append(f"{c['file']} decoded duration {info['format']['duration']}")
+    expected = {f"{NS}:chime.{cc}" for cc in CHIMES}
+    ids = [c["id"] for c in man["clips"]]
+    if len(ids) != len(set(ids)) or set(ids) != expected: problems.append(f"manifest ids must be exactly {sorted(expected)}, got {sorted(ids)}")
+    if set(snds) != {i.split(":", 1)[1] for i in expected}: problems.append("sounds.json events must be exactly the seven chimes: " + str(sorted(snds)))
+    levels, hashes = [], set()
+    for event, body in snds.items():
+        for entry in body["sounds"]:
+            ns, _, rel = entry["name"].partition(":")
+            path = os.path.join(ROOT, "assets", ns, "sounds", rel + ".ogg")
+            if ns != NS or not os.path.isfile(path): problems.append(f"sounds.json event {event} points to a missing file: {entry['name']}"); continue
+            data = open(path, "rb").read()
+            if data[:4] != b"OggS": problems.append(path + " is not Ogg"); continue
+            hashes.add(hashlib.sha256(data).hexdigest())
+            pcm, rate, ch, codec = decode(path)
+            dur = len(pcm) / rate
+            peak = 20 * math.log10(max(1, max(abs(x) for x in pcm)) / 32768)
+            rms = 20 * math.log10(max(1e-9, math.sqrt(sum(x * x for x in pcm) / len(pcm))) / 32768)
+            levels.append(rms)
+            if codec != "vorbis" or ch != 1 or rate not in (44100, 48000): problems.append(f"{path}: {codec} {ch}ch {rate} Hz (need mono Vorbis 44.1/48 kHz)")
+            if not 0.6 <= dur <= 1.1: problems.append(f"{path}: decoded duration {dur:.2f}s outside 0.6-1.1 s")
+            if peak > -1.0: problems.append(f"{path}: decoded peak {peak:.1f} dBFS above -1 dBFS")
+            m = next((c for c in man["clips"] if c["id"] == f"{NS}:{event}"), None)
+            if m and (abs(m["peak_dbfs"] - peak) > 0.6 or abs(m["rms_dbfs"] - rms) > 0.6): problems.append(f"{path}: manifest levels disagree with the decoded audio")
+    if len(hashes) != len(CHIMES): problems.append("the seven chime files are not all distinct")
+    if levels and max(levels) - min(levels) > 1.0: problems.append("decoded clips differ in level by more than 1 dB")
     for p in problems: print("FAIL:", p)
     print("announcement pack OK" if not problems else f"{len(problems)} problem(s)")
     return 1 if problems else 0
