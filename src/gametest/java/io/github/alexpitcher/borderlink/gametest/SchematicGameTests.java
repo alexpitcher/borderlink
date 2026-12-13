@@ -54,6 +54,12 @@ public class SchematicGameTests {
         java.util.UUID originalId = original.equipmentId();
         if (originalId == null) { h.fail("the original has no identity"); return; }
 
+        ScopeGameTests.govern(h, t, "borderlink_example:borealis");
+        var cfg = io.github.alexpitcher.borderlink.admin.TerritoryService.configureGate(t.data, TerritoryGameTests.ADMIN, originalId,
+                io.github.alexpitcher.borderlink.core.territory.Direction.ARRIVAL, "borderlink_example:aurelia", "", io.github.alexpitcher.borderlink.core.territory.LaneMode.ALL, 1L);
+        if (!cfg.ok()) { h.fail("could not configure the original: " + cfg.failure()); return; }
+        h.startSequence().thenIdle(10).thenExecute(() -> {
+        if (original.checkpointId().isEmpty() || !original.autoBound()) { h.fail("the original did not get a generated checkpoint: '" + original.checkpointId() + "'"); return; }
         BlockPos lo = h.absolutePos(new BlockPos(0, Y, 1)), hi = h.absolutePos(new BlockPos(5, Y + 4, 6));
         Vec3i size = new Vec3i(hi.getX() - lo.getX() + 1, hi.getY() - lo.getY() + 1, hi.getZ() - lo.getZ() + 1);
         StructureTemplate template = new StructureTemplate();
@@ -64,12 +70,12 @@ public class SchematicGameTests {
         BlockPos pos = at.offset(h.absolutePos(new BlockPos(6, Y, 6)).getX() - box.minX(), 0, h.absolutePos(new BlockPos(6, Y, 6)).getZ() - box.minZ());
         // the pasted lane must stay clear of the original: it lands in x 6.., z 6..
         template.placeInWorld(h.getLevel(), pos, pos, settings, h.getLevel().getRandom(), 2);
-
-        h.startSequence().thenIdle(15).thenExecute(() -> {
+        }).thenIdle(15).thenExecute(() -> {
             List<BlockEntityGateReader> all = readers(h);
             if (all.size() != 2) { h.fail("expected the original and one pasted reader, found " + all.size()); return; }
             BlockEntityGateReader copy = all.get(0) == h.getLevel().getBlockEntity(built.reader()) ? all.get(1) : all.get(0);
             String what = variant + "/" + layout + " " + rot + " " + mirror;
+            if (!copy.checkpointId().isEmpty() && copy.checkpointId().equals(original.checkpointId())) h.fail(what + ": the pasted gate kept the original's generated checkpoint " + copy.checkpointId());
             if (copy.equipmentId() == null || copy.equipmentId().equals(originalId)) h.fail(what + ": the pasted reader shares the original's identity");
             if (original.equipmentId() == null || !original.equipmentId().equals(originalId)) h.fail(what + ": the original lost its identity");
             if (original.lane() == null) h.fail(what + ": pasting broke the original lane: " + original.problem());

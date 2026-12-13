@@ -38,7 +38,7 @@ public class ScopeGameTests {
     private static final String HOME = "borderlink_example:borealis", OTHER = "borderlink_example:aurelia";
 
     /** The volume (and a margin) belongs to {@code country}; anything older there is cleared first (the local test world persists). */
-    private static void govern(GameTestHelper h, TerminalRig t, String country) {
+    static void govern(GameTestHelper h, TerminalRig t, String country) {
         BlockPos lo = h.absolutePos(new BlockPos(-2, 0, -2)), hi = h.absolutePos(new BlockPos(12, 10, 12));
         Rect rect = Rect.ofCorners(lo.getX(), lo.getZ(), hi.getX(), hi.getZ());
         String dim = EquipmentSync.dimensionOf(h.getLevel());
