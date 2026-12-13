@@ -143,6 +143,7 @@ final class TransitLayers {
         @Override public String note() {
             String n = map.stations().isEmpty() ? "" : Integer.toString(map.stations().size());
             if (DistantTiles.tooWide() && !DistantTiles.unavailable()) n += (n.isEmpty() ? "" : " · ") + net.minecraft.client.resources.language.I18n.get("borderlink.dash.layer.zoom_for_distant");
+            if (DistantTiles.partial() && !DistantTiles.unavailable()) n += (n.isEmpty() ? "" : " · ") + net.minecraft.client.resources.language.I18n.get("borderlink.dash.layer.partial_distant");
             return n;
         }
 

@@ -483,5 +483,6 @@
   "borderlink.display.maintenance": "Maintenance",
   "borderlink.bms.travellers": "%s voyageurs",
   "borderlink.bms.clearance.unknown": "Inconnu",
-  "borderlink.dash.layer.zoom_for_distant": "zoomez pour les lignes lointaines"
+  "borderlink.dash.layer.zoom_for_distant": "zoomez pour les lignes lointaines",
+  "borderlink.dash.layer.partial_distant": "réseaux lointains incomplets"
 }

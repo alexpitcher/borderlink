@@ -34,7 +34,7 @@ no countries here.)
 
 ## Automated tests
 `DistantTilesCoreTest` (grid, radius, covering order, limiter, merge de-duplication, empty-rail safety) and `TileCodecTest`
-(round trip, caps, truncation, hostile counts/enums, message round trips) run in `./gradlew test`.
+(round trip, caps, truncation, hostile counts/enums, message round trips; a route segment of 401 and 5000 points, an over-long rail, and a worst-case tile of 400 widest-name stations, 300 routes with 200 stops, 2500 rails and full-width coordinates, asserted within the 1 MiB transport limit and flagged partial) run in `./gradlew test`.
 
 ## Not verified (be explicit)
 - **Dedicated server:** not run. The server path (`MtrTiles` → MTR `get_data`) was exercised only on the integrated server.
@@ -42,4 +42,5 @@ no countries here.)
 - Other MTR major versions than 4.0.5: not tested (they report `unavailable`).
 - Far railway is created by the harness through `update_data`; a naturally built large network was not tried, so tile size
   behaviour at the caps is covered by codec tests, not by a real big network.
+- The "distant railways incomplete" note (shown when a tile in view was simplified, cut for size, or failed to load) is covered by the codec tests for the flag; it was not captured in a screenshot because the harness network never exceeds the caps.
 - Distant-tile layer is client-side visual only; nothing here affects crossings.

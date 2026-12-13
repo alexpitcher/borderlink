@@ -4,6 +4,8 @@ import io.github.alexpitcher.borderlink.core.dashboard.TransitMap;
 import io.github.alexpitcher.borderlink.core.territory.Rect;
 import java.util.ArrayList;
 import java.util.List;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 
 /**
@@ -21,51 +23,105 @@ public final class TileCodec {
 
     private TileCodec() {}
 
+    /**
+     * Hard limit on the encoded tile. Forge 1.20.1 sends a clientbound custom payload as ONE packet and vanilla refuses a payload
+     * over 1 MiB ({@code ClientboundCustomPayloadPacket.MAX_PAYLOAD_SIZE = 1048576}); the rest of the message (cell, status, dimension
+     * name, channel header) is far below {@link #ENVELOPE_RESERVE}. Items that would not fit are left out and the tile is flagged.
+     */
+    public static final int MAX_BYTES = 1_048_576 - 8192, ENVELOPE_RESERVE = 8192;
+
     public static void write(FriendlyByteBuf b, TransitMap m) {
-        int budget = MAX_TOTAL_POINTS;
-        boolean cut = m.stations().size() > MAX_STATIONS || m.routes().size() > MAX_ROUTES || m.rails().size() > MAX_RAILS;
-        List<TransitMap.Station> stations = m.stations().subList(0, Math.min(MAX_STATIONS, m.stations().size()));
-        b.writeBoolean(false);                      // placeholder for "truncated", fixed below via a second pass
-        int flagIndex = b.writerIndex() - 1;
-        b.writeVarInt(stations.size());
-        for (TransitMap.Station s : stations) {
-            b.writeVarLong(s.id());
-            b.writeUtf(cap(s.name()), MAX_NAME);
-            b.writeInt(s.colour());
-            Rect r = s.bounds();
-            b.writeVarInt(r.minX()); b.writeVarInt(r.minZ()); b.writeVarInt(r.maxX()); b.writeVarInt(r.maxZ());
-        }
-        List<TransitMap.Route> routes = new ArrayList<>();
-        for (TransitMap.Route r : m.routes()) {
-            if (routes.size() >= MAX_ROUTES) break;
-            int pts = 0;
-            for (var p : r.path()) pts += p.size();
-            if (r.path().size() > MAX_SEGMENTS || r.stationIds().size() > MAX_STOPS || pts > budget) { cut = true; continue; }
-            budget -= pts;
-            routes.add(r);
-        }
-        b.writeVarInt(routes.size());
-        for (TransitMap.Route r : routes) {
-            b.writeVarLong(r.id());
-            b.writeUtf(cap(r.name()), MAX_NAME);
-            b.writeInt(r.colour());
-            b.writeVarInt(r.stationIds().size());
-            for (long id : r.stationIds()) b.writeVarLong(id);
-            b.writeVarInt(r.path().size());
-            for (int i = 0; i < r.path().size(); i++) {
-                b.writeByte(r.accuracy().get(i).ordinal());
-                line(b, r.path().get(i));
+        int[] budget = {MAX_TOTAL_POINTS};
+        boolean[] cut = {m.stations().size() > MAX_STATIONS || m.routes().size() > MAX_ROUTES || m.rails().size() > MAX_RAILS};
+        int[] used = {1 + 3 * 5};                   // flag + the three section counts at their widest
+        List<ByteBuf> stations = new ArrayList<>(), routes = new ArrayList<>(), rails = new ArrayList<>();
+        try {
+            for (TransitMap.Station s : m.stations()) {
+                if (stations.size() >= MAX_STATIONS) break;
+                ByteBuf x = Unpooled.buffer(64);
+                FriendlyByteBuf f = new FriendlyByteBuf(x);
+                f.writeVarLong(s.id());
+                f.writeUtf(cap(s.name()), MAX_NAME);
+                f.writeInt(s.colour());
+                Rect r = s.bounds();
+                f.writeVarInt(r.minX()); f.writeVarInt(r.minZ()); f.writeVarInt(r.maxX()); f.writeVarInt(r.maxZ());
+                if (!admit(x, used, stations, cut)) break;
             }
+            for (TransitMap.Route r : m.routes()) {
+                if (routes.size() >= MAX_ROUTES) break;
+                if (r.path().size() > MAX_SEGMENTS || r.stationIds().size() > MAX_STOPS) { cut[0] = true; continue; }
+                // every polyline is fitted to MAX_POINTS (the reader's bound) BEFORE it is counted or written
+                List<TransitMap.Polyline> fitted = new ArrayList<>();
+                int pts = 0;
+                for (TransitMap.Polyline p : r.path()) {
+                    TransitMap.Polyline q = fit(p, cut);
+                    fitted.add(q);
+                    pts += q.size();
+                }
+                if (pts > budget[0]) { cut[0] = true; continue; }
+                ByteBuf x = Unpooled.buffer(256);
+                FriendlyByteBuf f = new FriendlyByteBuf(x);
+                f.writeVarLong(r.id());
+                f.writeUtf(cap(r.name()), MAX_NAME);
+                f.writeInt(r.colour());
+                f.writeVarInt(r.stationIds().size());
+                for (long id : r.stationIds()) f.writeVarLong(id);
+                f.writeVarInt(fitted.size());
+                for (int i = 0; i < fitted.size(); i++) {
+                    f.writeByte(r.accuracy().get(i).ordinal());
+                    line(f, fitted.get(i));
+                }
+                if (!admit(x, used, routes, cut)) continue;
+                budget[0] -= pts;
+            }
+            for (TransitMap.Rail r : m.rails()) {
+                if (rails.size() >= MAX_RAILS) break;
+                TransitMap.Polyline q = fit(r.line(), cut);
+                if (q.size() > budget[0]) { cut[0] = true; continue; }
+                ByteBuf x = Unpooled.buffer(32);
+                FriendlyByteBuf f = new FriendlyByteBuf(x);
+                f.writeByte(r.kind().ordinal());
+                line(f, q);
+                if (!admit(x, used, rails, cut)) continue;
+                budget[0] -= q.size();
+            }
+            b.writeBoolean(cut[0]);
+            section(b, stations);
+            section(b, routes);
+            section(b, rails);
+        } finally {
+            for (List<ByteBuf> l : List.of(stations, routes, rails)) for (ByteBuf x : l) x.release();
         }
-        List<TransitMap.Rail> rails = new ArrayList<>();
-        for (TransitMap.Rail r : m.rails()) {
-            if (rails.size() >= MAX_RAILS || r.line().size() > MAX_POINTS || r.line().size() > budget) { cut = true; continue; }
-            budget -= r.line().size();
-            rails.add(r);
+    }
+
+    /** Keep the item if the tile stays within {@link #MAX_BYTES}; otherwise release it and mark the tile partial. */
+    private static boolean admit(ByteBuf item, int[] used, List<ByteBuf> into, boolean[] cut) {
+        if (used[0] + item.readableBytes() > MAX_BYTES - ENVELOPE_RESERVE) { item.release(); cut[0] = true; return false; }
+        used[0] += item.readableBytes();
+        into.add(item);
+        return true;
+    }
+
+    private static void section(FriendlyByteBuf b, List<ByteBuf> items) {
+        b.writeVarInt(items.size());
+        for (ByteBuf x : items) b.writeBytes(x, x.readerIndex(), x.readableBytes());
+    }
+
+    /**
+     * A polyline the reader will accept: at most {@link #MAX_POINTS} points, keeping the first and last point and an even sample
+     * of the rest (the shape is simplified, never extended). Marks the tile partial when it had to.
+     */
+    static TransitMap.Polyline fit(TransitMap.Polyline p, boolean[] cut) {
+        int n = p.size();
+        if (n <= MAX_POINTS) return p;
+        cut[0] = true;
+        double[] xs = new double[MAX_POINTS], zs = new double[MAX_POINTS];
+        for (int i = 0; i < MAX_POINTS; i++) {
+            int src = (int) Math.round(i * (n - 1) / (double) (MAX_POINTS - 1));
+            xs[i] = p.x(src);
+            zs[i] = p.z(src);
         }
-        b.writeVarInt(rails.size());
-        for (TransitMap.Rail r : rails) { b.writeByte(r.kind().ordinal()); line(b, r.line()); }
-        b.setBoolean(flagIndex, cut);
+        return new TransitMap.Polyline(xs, zs);
     }
 
     public static Tile read(FriendlyByteBuf b, String dimension) {

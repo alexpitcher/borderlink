@@ -483,5 +483,6 @@
   "borderlink.display.maintenance": "Maintenance",
   "borderlink.bms.travellers": "%s travellers",
   "borderlink.bms.clearance.unknown": "Unknown",
-  "borderlink.dash.layer.zoom_for_distant": "zoom in for distant railways"
+  "borderlink.dash.layer.zoom_for_distant": "zoom in for distant railways",
+  "borderlink.dash.layer.partial_distant": "distant railways incomplete"
 }

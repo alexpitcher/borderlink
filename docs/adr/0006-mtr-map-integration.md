@@ -66,7 +66,11 @@ MTR a hard dependency. MTR's name and data formats are acknowledged here and in 
   It never loads chunks and never touches MTR's server or client data.
   Limits: only players who can open the dashboard may ask; one request in flight and at least 1 s between requests per player;
   the server answers only for the player's own dimension and a valid grid cell; wire caps (400 stations, 300 routes, 2500 rails,
-  96 segments per route, 400 points per line, 60000 points total, names 160 chars) and a `truncated` flag; at most 6 cells in view,
+  96 segments per route, 400 points per line, 60000 points total, names 160 chars) applied symmetrically: the writer simplifies any
+  line (route segments and rails alike) over 400 points to 400, keeping the first and last point, which is also the reader's limit;
+  and a hard encoded-size budget of 1 MiB minus 8 KiB (Forge 1.20.1 sends the tile as one custom payload and vanilla refuses payloads
+  over 1,048,576 bytes), items that do not fit are left out. Anything simplified or left out sets the `truncated` flag, which the
+  map shows as "distant railways incomplete" in the Stations note; at most 6 cells in view,
   beyond that the map asks the user to zoom in. Status codes: ok, busy, denied, unavailable (no MTR / wrong version), failed;
   denied/unavailable stop further requests for the session. Verified in a real client against the integrated server
   (`-Pdistant`, see `docs/evidence/distant-mtr/`); **not** verified on a dedicated server or with two clients.

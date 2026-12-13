@@ -20,13 +20,13 @@ public final class DistantTiles {
     static final long REFRESH_MILLIS = 60_000, RETRY_MILLIS = 10_000, GAP_MILLIS = 1_100, PENDING_TIMEOUT = 25_000;
     static final int MAX_CELLS_IN_VIEW = 6, KEEP = 24;
 
-    private record Entry(TransitMap map, long at, boolean failed) {}
+    private record Entry(TransitMap map, long at, boolean failed, boolean partial) {}
 
     private static final Map<Long, Entry> CACHE = new LinkedHashMap<>(32, 0.75f, true);
     private static String dimension = "";
     private static long pendingKey = Long.MIN_VALUE, pendingSince, lastSent, version;
     private static boolean unavailable;
-    private static boolean tooWide;
+    private static boolean tooWide, partialInView;
     private static boolean enabled = true;
 
     /** For the dev showcase only: switch the tiles off to take a "before" picture. */
@@ -41,6 +41,12 @@ public final class DistantTiles {
 
     /** True while the view is too wide for tiles to be requested ("zoom in to load distant railways"). */
     public static synchronized boolean tooWide() { return tooWide; }
+
+    /**
+     * True when a tile covering the current view was cut to fit (the server's picture was bigger than the packet allows, or a long
+     * line was simplified) or could not be loaded, so the railways drawn there may be incomplete.
+     */
+    public static synchronized boolean partial() { return partialInView; }
 
     public static synchronized List<TransitMap> tiles() {
         List<TransitMap> out = new ArrayList<>();
@@ -62,6 +68,9 @@ public final class DistantTiles {
         List<int[]> cells = TileGrid.covering(view.toWorldX(view.viewX()), view.toWorldZ(view.viewY()),
                 view.toWorldX(view.viewX() + view.viewWidth()), view.toWorldZ(view.viewY() + view.viewHeight()), view.centreX(), view.centreZ(), MAX_CELLS_IN_VIEW);
         tooWide = cells.isEmpty();
+        boolean part = false;
+        for (int[] c : cells) { Entry e = CACHE.get(TileGrid.key(c[0], c[1])); if (e != null && e.partial()) part = true; }
+        partialInView = part;
         if (pendingKey != Long.MIN_VALUE && now - pendingSince > PENDING_TIMEOUT) pendingKey = Long.MIN_VALUE;
         if (pendingKey != Long.MIN_VALUE || now - lastSent < GAP_MILLIS) return;
         for (int[] c : cells) {
@@ -81,9 +90,9 @@ public final class DistantTiles {
         if (key == pendingKey) pendingKey = Long.MIN_VALUE;
         if (!m.dimension().equals(dimension) || !enabled) return;      // answered for a dimension the map has left
         switch (m.status()) {
-            case TileService.OK -> { CACHE.put(key, new Entry(m.tile().map(), System.currentTimeMillis(), false)); trim(); version++; }
+            case TileService.OK -> { CACHE.put(key, new Entry(m.tile().map(), System.currentTimeMillis(), false, m.tile().truncated())); trim(); version++; }
             case TileService.BUSY -> { }                    // asked too soon: the next frame asks again
-            case TileService.FAILED -> { CACHE.put(key, new Entry(TransitMap.EMPTY, System.currentTimeMillis(), true)); trim(); }
+            case TileService.FAILED -> { CACHE.put(key, new Entry(TransitMap.EMPTY, System.currentTimeMillis(), true, true)); trim(); }
             default -> unavailable = true;                  // no railway mod on the server, or not allowed
         }
     }
