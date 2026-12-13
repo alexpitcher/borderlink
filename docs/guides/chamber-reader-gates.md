@@ -21,3 +21,17 @@ Glass partitions now join door housings (on their sides) and the reader. `/borde
 
 ## Migration
 Move an old reader from beside the entry line to beside the exit line to switch a gate over; nothing else changes. No data format changed.
+
+## Building a lane in one click
+
+The **Checkpoint Builder** (creative tab, operators and country administrators) places a complete lane: doors, the reader on the
+correct side, glass side panels and an overhead indicator.
+
+1. Hold it and face the way passengers will walk.
+2. Right-click in the air to choose *Standard* or *Accessible*, the layout (reader at the exit, the current layout, or at the entry,
+   the original one), the length between the doors (1-6) and which side the reader stands on.
+3. Aim at a floor cell and look at the outline: cyan are doors, amber the reader, light blue the side panels, purple the indicator,
+   green the chamber. **Red** means something is in the way (the action bar says what and where); nothing is ever overwritten.
+4. Right-click. The lane is registered and numbered in its facility straight away; choose its direction in the dashboard once.
+
+Where you may build follows where you may administer: a country administrator can build only in their own country.
