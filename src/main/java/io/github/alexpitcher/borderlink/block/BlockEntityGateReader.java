@@ -762,11 +762,12 @@ public final class BlockEntityGateReader extends BlockEntity {
     public CompoundTag getUpdateTag() {
         CompoundTag t = new CompoundTag();
         if (syncLook != null) t.put("look", LookNbt.write(syncLook));
-        t.putString("status", syncKey);
+        // Everyone tracking the block receives this: a refusal is public only as "not cleared" (see PublicStatus); the passenger gets the reason privately.
+        t.putString("status", io.github.alexpitcher.borderlink.core.gate.PublicStatus.key(syncKey));
         t.putString("phase", syncPhase);
         t.putString("title", syncTitle);
         var l = new net.minecraft.nbt.ListTag();
-        for (String a : syncArgs) l.add(net.minecraft.nbt.StringTag.valueOf(a));
+        for (String a : io.github.alexpitcher.borderlink.core.gate.PublicStatus.args(syncKey, syncArgs)) l.add(net.minecraft.nbt.StringTag.valueOf(a));
         t.put("args", l);
         return t;
     }

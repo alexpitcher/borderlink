@@ -198,4 +198,22 @@ public class CheckpointEquipmentGameTests {
         if (!tag.contains("look")) h.fail("the look is synchronised to clients");
         h.succeed();
     }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void readerBroadcastsRefusalOnlyAsNotCleared(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, "borderlink_example:aurelia_citizens_only");
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis"); // not a citizen: refused with the country named in the arguments
+        lane.moveTo(p, -4, 0);
+        h.startSequence()
+                .thenExecute(() -> lane.tap(p))
+                .thenWaitUntil(() -> { if (!lane.reader().displayKey().startsWith("borderlink.denial.")) h.fail("server keeps the real refusal, got " + lane.reader().displayKey()); })
+                .thenExecute(() -> {
+                    var tag = lane.reader().getUpdateTag();
+                    if (!tag.getString("status").equals("borderlink.denial.generic")) h.fail("broadcast status must be generic, was " + tag.getString("status"));
+                    if (!tag.getList("args", 8).isEmpty()) h.fail("broadcast must carry no refusal arguments: " + tag.get("args"));
+                    if (tag.toString().toLowerCase().contains("borealis") && !tag.contains("look")) h.fail("no country detail outside the look: " + tag);
+                })
+                .thenSucceed();
+    }
 }
