@@ -924,5 +924,8 @@
   "borderlink.hint.scan_inside": "Walk into the gate first, then present your passport to the reader inside.",
   "borderlink.hint.wait_for_gate": "Please wait: the entrance is closing behind you.",
   "borderlink.hint.open_sides": "This gate has %s open side cell(s) beside its chamber. Run /borderlink gate sidepanels <reader position> to close them with glass panels.",
-  "borderlink.hint.sides_sealed": "Closed the gate's sides with %s glass panel(s)."
+  "borderlink.hint.sides_sealed": "Closed the gate's sides with %s glass panel(s).",
+  "borderlink.overhead.category.all": "All passports",
+  "borderlink.overhead.category.country": "%s passports",
+  "borderlink.overhead.category.group": "Selected passports"
 }

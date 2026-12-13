@@ -38,7 +38,7 @@ class OverheadFaceTest {
             OverheadFace.Tile t = OverheadFace.tile(s);
             assertTrue(OverheadFace.contrast(t.glyph(), t.tile()) >= 4.5, s + " glyph/tile contrast " + OverheadFace.contrast(t.glyph(), t.tile()));
         }
-        for (int panel : new int[] {OverheadFace.NAVY, OverheadFace.FRENCH, OverheadFace.GERMAN}) {
+        for (int panel : new int[] {OverheadFace.NAVY, OverheadFace.FRENCH, OverheadFace.GERMAN, OverheadFace.GB_PANEL, OverheadFace.AT_PANEL, OverheadFace.BE_PANEL, OverheadFace.IE_PANEL, OverheadFace.LU_PANEL}) {
             assertTrue(OverheadFace.contrast(OverheadFace.PRIMARY_TEXT, panel) >= 7.0);
             assertTrue(OverheadFace.contrast(OverheadFace.SECONDARY_TEXT, panel) >= 7.0, "secondary " + OverheadFace.contrast(OverheadFace.SECONDARY_TEXT, panel));
         }
@@ -60,7 +60,16 @@ class OverheadFaceTest {
         assertEquals(OverheadFace.FRENCH, OverheadFace.panel("fr"));
         assertEquals(OverheadFace.GERMAN, OverheadFace.panel("DE"));
         assertEquals(OverheadFace.NAVY, OverheadFace.panel(null));
-        assertEquals(OverheadFace.NAVY, OverheadFace.panel("GB"));
+        assertEquals(OverheadFace.GB_PANEL, OverheadFace.panel("GB"));
+        // the bundled presets use alpha-3 codes; they must reach the same palette as alpha-2 (a silent mismatch once left every preset neutral)
+        assertEquals(OverheadFace.FRENCH, OverheadFace.panel("FRA"));
+        assertEquals(OverheadFace.GERMAN, OverheadFace.panel("DEU"));
+        assertEquals(OverheadFace.GB_PANEL, OverheadFace.panel("GBR"));
+        assertEquals(OverheadFace.AT_PANEL, OverheadFace.panel("AUT"));
+        assertEquals(OverheadFace.BE_PANEL, OverheadFace.panel("BEL"));
+        assertEquals(OverheadFace.IE_PANEL, OverheadFace.panel("IRL"));
+        assertEquals(OverheadFace.LU_PANEL, OverheadFace.panel("LUX"));
+        assertEquals(OverheadFace.NAVY, OverheadFace.panel("XXX"));
     }
 
     private static Font barlow() throws Exception {
@@ -147,5 +156,56 @@ class OverheadFaceTest {
         assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_X1, io.github.alexpitcher.borderlink.client.OverheadGeometry.glassX1(2), 1e-4);
         assertEquals(2, io.github.alexpitcher.borderlink.block.BlockEntityCheckpointDisplay.spanForLane(1));
         assertEquals(3, io.github.alexpitcher.borderlink.block.BlockEntityCheckpointDisplay.spanForLane(2));
+    }
+
+    // ---- category + lane number plan
+
+    private static final java.util.function.Function<String, Float> SIX_PX = t -> 6F * t.length();
+
+    @Test
+    void aCategoryLineIsOnlyShownWhereItIsLegibleAndDropsLaneThenIconThenCategory() {
+        float H = OverheadGeometry.HEIGHT_PX;
+        List<String> titles = List.of("UK passports", "Passeports UK");
+        // three columns: everything fits
+        var wide = OverheadFace.plan(OverheadGeometry.widthPx(3), H, true, true, true, SIX_PX, titles);
+        assertTrue(wide.category() && wide.icon() && wide.lane());
+        assertTrue(wide.titleScale() >= OverheadFace.MIN_TITLE_SCALE);
+        // two columns: a long title forces the lane number out first, and a longer one the icon, before the category itself
+        var mid = OverheadFace.plan(OverheadGeometry.widthPx(2), H, true, true, true, SIX_PX, List.of("Passeports - Aurelia"));
+        assertTrue(!mid.lane() || mid.category(), "lane never survives without the category");
+        var squeezed = OverheadFace.plan(OverheadGeometry.widthPx(2), H, true, true, true, t -> 10F * t.length(), titles);
+        assertTrue(squeezed.category() && !squeezed.icon() && !squeezed.lane(), "the lane number and icon go before the category: " + squeezed);
+        var tight = OverheadFace.plan(OverheadGeometry.widthPx(2), H, true, true, true, t -> 20F * t.length(), titles);
+        assertFalse(tight.category(), "a title that cannot be set legibly is dropped, not shrunk: " + tight);
+        assertFalse(tight.icon() || tight.lane());
+        // one column: no category
+        assertFalse(OverheadFace.plan(OverheadGeometry.widthPx(1), H, true, true, true, t -> 12F * t.length(), titles).category());
+        // nothing wanted: the original label geometry
+        var none = OverheadFace.plan(OverheadGeometry.widthPx(2), H, false, true, true, SIX_PX, titles);
+        assertFalse(none.category());
+        assertEquals(OverheadFace.labelX(H), none.labelX(), 0.001);
+        // every region stays inside the panel and never overlaps its neighbour
+        for (int span = 2; span <= 3; span++) {
+            float W = OverheadGeometry.widthPx(span);
+            var p = OverheadFace.plan(W, H, true, true, true, SIX_PX, List.of("All passports", "Tous passeports"));
+            assertTrue(p.category());
+            assertTrue(p.labelX() + p.labelW() <= (p.lane() ? p.laneX() : W) + 0.01F, "label overlaps the lane box");
+            if (p.icon()) assertTrue(p.iconX() + p.iconW() < p.labelX());
+            if (p.lane()) assertTrue(p.laneX() + p.laneW() <= W);
+        }
+    }
+
+    @Test
+    void categoryTitlesExistInEveryLanguageAndFitOneLineAtALegibleSize() throws Exception {
+        Font f = barlow();
+        FontRenderContext ctx = new FontRenderContext(null, RenderingHints.VALUE_TEXT_ANTIALIAS_ON, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+        java.util.function.Function<String, Float> width = t -> (float) f.getStringBounds(t, ctx).getWidth();
+        for (String code : new String[] {"en_us", "fr_fr", "de_de"}) {
+            Map<String, String> l = lang(code);
+            for (String k : new String[] {"all", "country", "group"}) assertTrue(l.containsKey("borderlink.overhead.category." + k), code + " lacks category." + k);
+            List<String> titles = List.of(l.get("borderlink.overhead.category.all"), l.get("borderlink.overhead.category.country").replace("%s", "United Kingdom"), l.get("borderlink.overhead.category.group"));
+            var p = OverheadFace.plan(OverheadGeometry.widthPx(3), OverheadGeometry.HEIGHT_PX, true, true, true, width, titles);
+            assertTrue(p.category(), code + " titles must fit a three-column sign: " + p);
+        }
     }
 }

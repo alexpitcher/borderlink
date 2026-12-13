@@ -1,6 +1,7 @@
 package io.github.alexpitcher.borderlink.block;
 
 import io.github.alexpitcher.borderlink.BlockEntityTypes;
+import io.github.alexpitcher.borderlink.core.gate.OverheadInfo;
 import io.github.alexpitcher.borderlink.core.gate.OverheadLink;
 import io.github.alexpitcher.borderlink.core.gate.OverheadState;
 import io.github.alexpitcher.borderlink.core.model.Look;
@@ -37,6 +38,7 @@ public final class BlockEntityCheckpointDisplay extends BlockEntity {
     private OverheadState state = OverheadState.UNLINKED;
     private Look look;
     private String linkReason = "";
+    private OverheadInfo info = OverheadInfo.NONE;
 
     public BlockEntityCheckpointDisplay(BlockPos pos, BlockState blockState) {
         super(BlockEntityTypes.CHECKPOINT_DISPLAY.get(), pos, blockState);
@@ -46,6 +48,9 @@ public final class BlockEntityCheckpointDisplay extends BlockEntity {
 
     /** The governing authority's presentation for a linked lane, else null (neutral display in the default languages). */
     public Look look() { return look; }
+
+    /** Passport category and lane number of the linked lane (NONE when unlinked: a stale or ambiguous link never shows another lane's). */
+    public OverheadInfo info() { return info; }
 
     /** Installer-facing note for an unlinked/ambiguous display (server side only; not synchronised). */
     public String linkReason() { return linkReason; }
@@ -70,19 +75,22 @@ public final class BlockEntityCheckpointDisplay extends BlockEntity {
         OverheadLink.Result res = OverheadLink.resolve(pos.getX(), pos.getY(), pos.getZ(), -travel.getStepX(), -travel.getStepZ(), candidates);
         OverheadState next;
         Look nextLook = null;
+        OverheadInfo nextInfo = OverheadInfo.NONE;
         if (res.kind() == OverheadLink.Kind.LINKED) {
             BlockEntityGateReader reader = null;
             for (BlockEntityGateReader r : readers) if (r.overheadCandidate().id().equals(res.id())) reader = r;
             next = reader == null ? OverheadState.FAULT : reader.overheadState();
             nextLook = reader == null ? null : reader.displayLook();
+            nextInfo = reader == null ? OverheadInfo.NONE : reader.overheadInfo();
             if (reader != null) fitToLane(level, pos, spanForLane(reader.getBlockState().getValue(BlockGateReader.WIDTH)));
         } else {
             next = res.state(OverheadState.FAULT);
         }
         linkReason = res.reason();
-        if (next != state || !Objects.equals(nextLook, look)) {
+        if (next != state || !Objects.equals(nextLook, look) || !nextInfo.equals(info)) {
             state = next;
             look = nextLook;
+            info = nextInfo;
             level.sendBlockUpdated(pos, getBlockState(), getBlockState(), 3);
         }
     }
@@ -106,6 +114,9 @@ public final class BlockEntityCheckpointDisplay extends BlockEntity {
         CompoundTag t = new CompoundTag();
         t.putString("state", state.name());
         if (look != null) t.put("look", LookNbt.write(look));
+        if (info.category() != OverheadInfo.Category.NONE) t.putString("cat", info.category().name());
+        if (info.eligible() != null) t.put("cat_look", LookNbt.write(info.eligible()));
+        if (!info.lane().isEmpty()) t.putString("lane", info.lane());
         return t;
     }
 
@@ -128,5 +139,8 @@ public final class BlockEntityCheckpointDisplay extends BlockEntity {
             state = OverheadState.UNLINKED;
         }
         look = t.contains("look") ? LookNbt.read(t.getCompound("look")) : null;
+        OverheadInfo.Category cat;
+        try { cat = t.contains("cat") ? OverheadInfo.Category.valueOf(t.getString("cat")) : OverheadInfo.Category.NONE; } catch (IllegalArgumentException unreadable) { cat = OverheadInfo.Category.NONE; }
+        info = new OverheadInfo(cat, t.contains("cat_look") ? LookNbt.read(t.getCompound("cat_look")) : null, OverheadInfo.cleanLabel(t.getString("lane")) == null ? "" : OverheadInfo.cleanLabel(t.getString("lane")));
     }
 }
