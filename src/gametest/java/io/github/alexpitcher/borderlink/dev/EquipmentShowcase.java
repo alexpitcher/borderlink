@@ -202,6 +202,10 @@ public final class EquipmentShowcase {
         pl.getInventory().add(ItemPassport.create(r.passport().id(), country.displayName(), r.passport().serial(), r.passport().holderName()));
     }
 
+    private static void tapLane0(MinecraftServer s) {
+        if (s.overworld().getBlockEntity(new BlockPos(LX + 3, Y, 44)) instanceof BlockEntityGateReader be) be.tap(s.getPlayerList().getPlayers().get(0));
+    }
+
     private static void tapWide(MinecraftServer s) {
         if (s.overworld().getBlockEntity(new BlockPos(LX, Y, WIDE_Z + 1)) instanceof BlockEntityGateReader be) be.tap(s.getPlayerList().getPlayers().get(0));
     }
@@ -375,12 +379,29 @@ public final class EquipmentShowcase {
     /** BL_SCENES=prefix keeps only the warm-up and the scenes whose name starts with it (a quick evidence run). */
     private static void filterScenes() {
         String only = System.getenv("BL_SCENES");
-        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim") || only.equals("bank")) return;   // those build their own scene lists
+        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim") || only.equals("bank") || only.equals("chamber")) return;   // those build their own scene lists
         SCENES.removeIf(sc -> !sc.name().startsWith("e00_") && !sc.name().startsWith(only) && !sc.name().startsWith("o1_reset"));
     }
 
     private static void scenes() {
         double wz = WIDE_Z - 0.5;
+        if ("chamber".equals(System.getenv("BL_SCENES"))) {
+            // the real player stands inside lane 0's chamber (east travel; chamber cells x=11,12 at z=43; the scanner is on the +z side before the exit door at x=13)
+            double ey = -58.38;
+            sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(4500, 10)), p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
+            sc("c0_setup", () -> {
+                var srv = Minecraft.getInstance().getSingleplayerServer();
+                setupBank(srv, 0);
+                for (int x = 8; x <= 15; x++) for (int z = 41; z <= 53; z++) srv.overworld().setBlockAndUpdate(new BlockPos(x, Y + 5, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }, p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
+            sc("c1_topdown", () -> {}, p(12.0, -50.0, 43.6), p(12.0, -60.0, 43.62), 1500);
+            sc("c2_enter_chamber", () -> {}, p(11.5, ey, 43.5), p(14.0, -58.9, 43.5), 3500);
+            sc("c3_fp_forward", () -> {}, p(12.3, ey, 43.5), p(14.0, -58.9, 43.5), 1000);
+            sc("c4_fp_scanner", () -> {}, p(12.3, ey, 43.5), p(13.5, -58.9, 44.0), 1000);
+            sc("c5_tap", () -> tapLane0(Minecraft.getInstance().getSingleplayerServer()), p(12.3, ey, 43.5), p(13.5, -58.9, 44.0), 400);
+            for (int i = 6; i <= 12; i++) sc("c" + i + "_scan", () -> {}, p(12.3, ey, 43.5), p(13.5, -58.9, 44.0), 450);
+            return;
+        }
         if ("bank".equals(System.getenv("BL_SCENES"))) {
             int kind = Integer.parseInt(System.getenv().getOrDefault("BL_BANK_KIND", "0"));
             sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(2400, 10)), p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
