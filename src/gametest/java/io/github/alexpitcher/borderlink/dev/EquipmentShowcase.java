@@ -327,6 +327,13 @@ public final class EquipmentShowcase {
 
     private static void scc(String name, Runnable client, double[] eye, double[] target, int ms) { SCENES.add(new Scene(name, () -> {}, client, eye, target, ms)); }
 
+    /** BL_SCENES=prefix keeps only the warm-up and the scenes whose name starts with it (a quick evidence run). */
+    private static void filterScenes() {
+        String only = System.getenv("BL_SCENES");
+        if (only == null || only.isEmpty()) return;
+        SCENES.removeIf(sc -> !sc.name().startsWith("e00_") && !sc.name().startsWith(only) && !sc.name().startsWith("o1_reset"));
+    }
+
     private static void scenes() {
         double wz = WIDE_Z - 0.5;
         sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(2400, 10)), p(2.5, -58.3, wz + 6), p(11, -59.0, wz), 2500);
@@ -373,6 +380,13 @@ public final class EquipmentShowcase {
         // idle/real front and oblique at 3 / 6 / 10 blocks (the sign is two blocks wide, centred on x=11.5; oblique = 2.5 blocks to the side)
         sc("o9_close_front_1m", () -> {}, p(9.6, -57.1, wz), p(11.5, -56.0, wz), 500);
         sc("o1_reset", () -> BorderLinkConfig.overrideTimingsForTests(timings(2400, 10)), p(2.5, ey, wz), p(11.5, -56.0, wz), 3000);
+        // lane-width fit (span): the wide lane's sign is 3 columns, the single lanes' signs 2; all real, linked states
+        sc("w1_wide_front_5m", () -> {}, p(6.5, ey, wz), p(11.5, -56.0, wz), 1200);
+        sc("w2_wide_front_3m", () -> {}, p(8.5, ey, wz), p(11.5, -56.0, wz), 1200);
+        sc("w3_wide_oblique", () -> {}, p(6.0, -57.6, wz + 4.0), p(11.5, -57.0, wz - 1), 1200);
+        sc("w4_wide_and_single_lanes", () -> {}, p(4.0, -56.8, 26.0), p(11.5, -57.0, 25.5), 1200);
+        sc("w5_single_lane_front", () -> {}, p(6.5, ey, COMPACT_Z - 0.5), p(11.5, -56.0, COMPACT_Z - 0.5), 1200);
+        sc("w6_underside_looking_up", () -> {}, p(10.5, -59.0, wz + 3.5), p(11.5, -56.3, wz), 1200);
         for (int d : new int[]{3, 6, 10}) {
             sc("o1_front_" + d + "m_real_available", () -> {}, p(10.5 - d, ey, wz), p(11.5, -56.0, wz), 1100);
             sc("o2_oblique_" + d + "m_real_available", () -> {}, p(10.5 - d, ey, wz + 2.5 + d * 0.3), p(11.5, -56.0, wz), 1100);
@@ -465,7 +479,7 @@ public final class EquipmentShowcase {
         int t = tick - joinedAt;
         mc.options.hideGui = true;
         var server = mc.getSingleplayerServer();
-        if (t == 120) { server.execute(() -> { build(server); scenes(); built = true; }); return; }
+        if (t == 120) { server.execute(() -> { build(server); scenes(); filterScenes(); built = true; }); return; }
         if (!built || t < 240) return;
         long now = System.currentTimeMillis();
         if (sceneIdx < 0) { startScene(server, 0, now); return; }
