@@ -101,12 +101,30 @@ public final class LaneAssembler {
     /** One attempt at a layout: its result, and how far into a chamber it got (to report the most useful problem when neither fits). */
     private record Attempt(Assembly assembly, int progress) {}
 
-    public static Assembly assemble(Level level, BlockPos reader, Direction facing, boolean doorsOnLeft, int width) {
+    /** Both readings of a reader's surroundings, so the caller can tell an unambiguous lane from one that could be two different lanes. */
+    public record Readings(Assembly entryScan, Assembly chamberScan, Assembly bestFailure) {}
+
+    /**
+     * Every complete lane this reader could be the controller of: the original entry-scan reading and the chamber-scan reading, each
+     * evaluated independently. {@code bestFailure} is the more useful problem to show when neither is complete.
+     */
+    public static Readings readings(Level level, BlockPos reader, Direction facing, boolean doorsOnLeft, int width) {
         Attempt entryScan = assembleFrom(level, reader, facing, doorsOnLeft, width, false);
-        if (entryScan.assembly().valid()) return entryScan.assembly();   // an installed gate is never re-interpreted
         Attempt chamberScan = assembleFrom(level, reader, facing, doorsOnLeft, width, true);
-        if (chamberScan.assembly().valid()) return chamberScan.assembly();
-        return chamberScan.progress() > entryScan.progress() ? chamberScan.assembly() : entryScan.assembly();
+        Assembly best = chamberScan.progress() > entryScan.progress() ? chamberScan.assembly() : entryScan.assembly();
+        return new Readings(entryScan.assembly(), chamberScan.assembly(), best);
+    }
+
+    /**
+     * The geometry alone, with no knowledge of any other lane: the entry-scan reading when it is complete (an installed gate is never
+     * re-interpreted), else the chamber-scan one. A controller uses {@link #readings} and {@link
+     * io.github.alexpitcher.borderlink.core.gate.LaneResolution} so lanes built one behind another are not confused.
+     */
+    public static Assembly assemble(Level level, BlockPos reader, Direction facing, boolean doorsOnLeft, int width) {
+        Readings r = readings(level, reader, facing, doorsOnLeft, width);
+        if (r.entryScan().valid()) return r.entryScan();
+        if (r.chamberScan().valid()) return r.chamberScan();
+        return r.bestFailure();
     }
 
     /**
