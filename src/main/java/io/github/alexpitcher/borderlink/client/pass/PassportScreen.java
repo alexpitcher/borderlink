@@ -227,7 +227,7 @@ public final class PassportScreen extends Screen {
             PassUi.panel(g, x, y, w, h, fill, dark);
             Component label = Component.translatable("borderlink.pass.tab." + t.name().toLowerCase(Locale.ROOT));
             // the label runs sideways: one glyph per row would be unreadable, so tabs carry a small icon-like letter and a tooltip
-            String letter = label.getString().substring(0, 1).toUpperCase(Locale.ROOT);
+            String letter = Component.translatable("borderlink.pass.tab." + t.name().toLowerCase(Locale.ROOT) + ".short").getString();
             g.drawString(font, letter, x + (w - font.width(letter)) / 2 + (sel ? 0 : 0), y + 14, sel ? INK : PassUi.ink(fill), false);
             hot.add(new Hot(x, y, w, h, () -> { tab = t; receipt = null; }, label.getString(), "tab:" + t.name().toLowerCase(Locale.ROOT)));
             if (mx >= x && mx < x + w && my >= y && my < y + h) tip = label.getString();
@@ -236,6 +236,18 @@ public final class PassportScreen extends Screen {
     }
 
     private void text(GuiGraphics g, Component c, int x, int y, int colour) { g.drawString(font, c, x, y, colour, false); }
+
+    /** A small caption (the bilingual field names are long): shrunk to fit its width, never past it. */
+    private void label(GuiGraphics g, Component c, int x, int y, int w, int colour) {
+        int tw = font.width(c);
+        if (tw <= w) { g.drawString(font, c, x, y, colour, false); return; }
+        float s = Math.max(0.5f, (float) w / tw);
+        g.pose().pushPose();
+        g.pose().translate(x, y + (1 - s) * 4, 0);
+        g.pose().scale(s, s, 1);
+        g.drawString(font, PassUi.clip(font, c, (int) (w / s)), 0, 0, colour, false);
+        g.pose().popPose();
+    }
 
     private void clipped(GuiGraphics g, Component c, int x, int y, int w, int colour) { g.drawString(font, PassUi.clip(font, c, w), x, y, colour, false); }
 
@@ -295,11 +307,11 @@ public final class PassportScreen extends Screen {
         if (player != null) net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, player.getSkinTextureLocation(), fx, fy, 56);
         // identity block beside it
         int bx = lx + 80;
-        text(g, doc("borderlink.pass.f.holder"), bx, fy - 1, INK_DIM);
+        label(g, doc("borderlink.pass.f.holder"), bx, fy - 1, PW - 88, INK_DIM);
         clipped(g, Component.literal(p.getString("holder")), bx, fy + 9, PW - 88, INK);
-        text(g, doc("borderlink.pass.f.nationality"), bx, fy + 24, INK_DIM);
+        label(g, doc("borderlink.pass.f.nationality"), bx, fy + 24, PW - 88, INK_DIM);
         clipped(g, Component.literal(country().getString("demonym")), bx, fy + 34, PW - 88, INK);
-        text(g, doc("borderlink.pass.f.number"), bx, fy + 49, INK_DIM);
+        label(g, doc("borderlink.pass.f.number"), bx, fy + 49, PW - 88, INK_DIM);
         clipped(g, Component.literal(p.getString("serial")), bx, fy + 59, PW - 88, INK);
         // machine-readable-style lines: printed from the same fields, purely decorative
         String mrz1 = ("P<" + country().getString("code") + p.getString("holder").toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "<") + "<<<<<<<<<<<<<<<<<<<<<<<<<").substring(0, 28);
@@ -330,18 +342,20 @@ public final class PassportScreen extends Screen {
         y = field(g, rx, y, doc("borderlink.pass.f.status"), Component.empty().append(PassUi.statusText(st)).append(" · ").append(state));
         if (p.contains("successor")) y = field(g, rx, y, Component.translatable("borderlink.pass.f.successor"), Component.literal(p.getString("successor")));
         if (p.contains("predecessor")) y = field(g, rx, y, Component.translatable("borderlink.pass.f.predecessor"), Component.literal(p.getString("predecessor")));
-        wrapped(g, Component.translatable("borderlink.pass.clock_note"), rx + 8, PAGE_Y + PH - 50, PW - 16, INK_DIM, 4);
-        if (!st.equals("valid")) {
-            wrapped(g, Component.translatable(switch (st) {
+        if (st.equals("valid")) {
+            wrappedSmall(g, Component.translatable("borderlink.pass.clock_note"), rx + 8, PAGE_Y + PH - 34, PW - 16, INK_DIM, 5);
+        } else {
+            // the reason this booklet no longer travels matters more than the clock note, and the page has room for one of them
+            wrappedSmall(g, Component.translatable(switch (st) {
                 case "expired" -> "borderlink.pass.hint.expired";
                 case "replaced" -> "borderlink.pass.hint.replaced";
                 default -> "borderlink.pass.hint.revoked";
-            }), rx + 8, y + 2, PW - 16, st.equals("revoked") ? PassUi.BAD : PassUi.WARN, 4);
+            }), rx + 8, y - 2, PW - 16, st.equals("revoked") ? PassUi.BAD : PassUi.WARN, 5);
         }
     }
 
     private int field(GuiGraphics g, int px, int y, Component label, Component value) {
-        text(g, label, px + 8, y, INK_DIM);
+        label(g, label, px + 8, y, PW - 16, INK_DIM);
         clipped(g, value, px + 8, y + 9, PW - 16, INK);
         return y + 25;
     }
@@ -436,14 +450,16 @@ public final class PassportScreen extends Screen {
         if (receipt != null) receipt(g, mx, my);
     }
 
-    private void wrappedSmall(GuiGraphics g, Component c, int x, int y, int w, int colour) {
+    private void wrappedSmall(GuiGraphics g, Component c, int x, int y, int w, int colour) { wrappedSmall(g, c, x, y, w, colour, 3); }
+
+    private void wrappedSmall(GuiGraphics g, Component c, int x, int y, int w, int colour, int maxLines) {
         var pose = g.pose();
         pose.pushPose();
         pose.translate(x, y, 0);
         pose.scale(0.75f, 0.75f, 1);
         int yy = 0;
         for (var line : PassUi.wrap(font, c, (int) (w / 0.75f))) {
-            if (yy >= 24) break;
+            if (yy >= 9 * maxLines) break;
             g.drawString(font, line, 0, yy, colour, false);
             yy += 9;
         }

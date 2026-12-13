@@ -220,4 +220,37 @@ class PassengerApiTest {
         assertTrue(empty.getBoolean("unbound"));
         assertFalse(empty.contains("passports"));
     }
+
+    // ------------------------------------------------------------------ restart survival and lane guidance
+
+    @Test void renewalSurvivesARestartAndTheOldPassportStaysReplaced() {
+        PassportRecord p = apply(alice, FR, T);
+        long late = p.expiresAtTick() - 24_000L * 5;
+        PassportRecord fresh = PassengerApi.kiosk(ctx(alice, "P", late, FR), "k_renew", arg(p.id())).get(0).granted();
+        var back = io.github.alexpitcher.borderlink.persist.DataNbt.read(io.github.alexpitcher.borderlink.persist.DataNbt.write(
+                data.passports(), data.crossings(), data.definitions(), data.territory(), data.ledger(), data.bms(), data.immigration()));
+        assertEquals(PassportStatus.REPLACED, back.passports().get(p.id()).orElseThrow().status());
+        assertEquals(fresh.id(), back.passports().get(p.id()).orElseThrow().successorId());
+        assertEquals(PassportStatus.ACTIVE, back.passports().get(fresh.id()).orElseThrow().status());
+        assertEquals(2, back.passports().forHolder(alice).size(), "history is kept across a restart");
+    }
+
+    @Test void laneGuidanceNamesOnlyOpenLanesForTheTravellersNationalityAndNeverImpliesAdmission() {
+        data.setDefinitions(data.definitions().withCheckpoint(new Checkpoint("x:cp", "Gare", FR, DE, DE, java.util.Set.of(FR), false))
+                .withCheckpoint(new Checkpoint("x:cp2", "Autre", FR, DE, DE, java.util.Set.of(DE), false)));
+        var open = data.territory().equipment().register(null, io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes.GATE, "minecraft:overworld", 10, 64, 0, UUID::randomUUID);
+        var shut = data.territory().equipment().register(null, io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes.GATE, "minecraft:overworld", 20, 64, 0, UUID::randomUUID);
+        var wrong = data.territory().equipment().register(null, io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes.GATE, "minecraft:overworld", 30, 64, 0, UUID::randomUUID);
+        data.bms().setHandBound(open.id(), "x:cp");
+        data.bms().setHandBound(shut.id(), "x:cp");
+        data.bms().setHandBound(wrong.id(), "x:cp2");
+        data.bms().setOps(shut.id(), io.github.alexpitcher.borderlink.core.border.BmsState.Ops.CLOSED, "op", NOW);
+        var lanes = LaneGuide.near(data, "minecraft:overworld", 0, 0, DE, FR, LaneGuide.DEFAULT_RADIUS, LaneGuide.MAX_RESULTS);
+        assertEquals(2, lanes.size(), "the lane that does not take this nationality is not listed");
+        assertEquals(open.id(), lanes.get(0).equipment(), "open lanes come first");
+        assertTrue(lanes.get(0).open());
+        assertFalse(lanes.get(1).open(), "a closed lane is listed as closed, never as a suggestion");
+        assertTrue(LaneGuide.near(data, "minecraft:overworld", 0, 0, DE, FR, 5, 6).isEmpty(), "out of range");
+        assertTrue(LaneGuide.near(data, "minecraft:the_nether", 0, 0, DE, FR, LaneGuide.DEFAULT_RADIUS, 6).isEmpty(), "other dimension");
+    }
 }

@@ -227,7 +227,9 @@ public final class KioskScreen extends Screen {
             PassUi.panel(g, 6, y, NAV_W - 12, 24, fill, sel ? PassUi.mix(accent(), 0xFFFFFFFF, 0.3f) : EDGE);
             Component label = Component.translatable("borderlink.pass.nav." + s.name().toLowerCase(Locale.ROOT));
             int ink = sel ? PassUi.ink(accent()) : TEXT;
-            for (var line : PassUi.wrap(font, label, NAV_W - 24)) { g.drawString(font, line, 12, y + 8 - (font.width(label) > NAV_W - 24 ? 4 : 0), ink, false); break; }
+            var lines = PassUi.wrap(font, label, NAV_W - 20);
+            int n = Math.min(2, lines.size()), ly = y + (24 - 9 * n) / 2 + 1;
+            for (int i = 0; i < n; i++) g.drawString(font, lines.get(i), 12, ly + 9 * i, ink, false);
             if (phase == Phase.BROWSE) { Section ss = s; hot.add(new Hot(6, y, NAV_W - 12, 24, () -> open(ss), "borderlink.pass.nav." + ss.name().toLowerCase(Locale.ROOT))); }
             y += 28;
         }
@@ -325,7 +327,19 @@ public final class KioskScreen extends Screen {
         CompoundTag why = !canReplace && replace != null ? replace : !canRenew ? renew : null;
         Component hint = !canRenew && renew != null && !renew.getString("key").isEmpty()
                 ? Component.translatable(renew.getString("key"), PassUi.args(renew, "args")) : !canReplace && replace != null ? Component.translatable(replace.getString("key"), PassUi.args(replace, "args")) : null;
-        if (hint != null) g.drawString(font, PassUi.clip(font, hint, w - 20), x + 10, y + 46, st.equals("revoked") ? BAD : WARN, false);
+        if (hint != null) {   // up to two lines at three quarters size: the reason is long and the card height is fixed
+            var pose = g.pose();
+            pose.pushPose();
+            pose.translate(x + 10, y + 46, 0);
+            pose.scale(0.75f, 0.75f, 1);
+            int hy = 0;
+            for (var line : PassUi.wrap(font, hint, (int) ((w - 20) / 0.75f))) {
+                if (hy >= 18) break;
+                g.drawString(font, line, 0, hy, st.equals("revoked") ? BAD : WARN, false);
+                hy += 9;
+            }
+            pose.popPose();
+        }
         return y + 63;
     }
 
