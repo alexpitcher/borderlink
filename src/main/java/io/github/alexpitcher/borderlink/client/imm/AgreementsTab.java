@@ -75,7 +75,7 @@ final class AgreementsTab extends Tab {
         boolean awaitingMe = a.awaiting().contains(me) || (a.amendment() != null && !a.amendment().accepted().contains(me) && (a.amendment().terms().parties().contains(me) || a.terms().parties().contains(me)));
         boolean party = a.terms().parties().contains(me);
         if (awaitingMe && (st == Agreement.Status.PROPOSED || a.amendment() != null)) {
-            Button acc = button(Component.translatable("borderlink.imm.agreements.accept"), bx, by, bw, () -> act("accept", a));
+            Button acc = button(Component.translatable("borderlink.imm.agreements.accept"), bx, by, bw, () -> accept(a));
             bx += bw + 4;
             button(Component.translatable("borderlink.imm.agreements.decline"), bx, by, bw, () -> confirmAct("decline", a, "borderlink.imm.agreements.decline_body"));
             bx += bw + 4;
@@ -90,6 +90,14 @@ final class AgreementsTab extends Tab {
             button(Component.translatable(a.terms().parties().size() == 2 ? "borderlink.imm.agreements.cancel" : "borderlink.imm.agreements.leave"), bx, by, bw,
                     () -> confirmAct("leave", a, a.terms().parties().size() == 2 ? "borderlink.imm.agreements.cancel_body" : "borderlink.imm.agreements.leave_body"));
         }
+    }
+
+    /** Accept exactly the terms on screen: the server refuses if they have changed since, and sends the fresh view. */
+    private void accept(Agreement a) {
+        CompoundTag t = new CompoundTag();
+        t.putUUID("id", a.id());
+        t.putString("digest", a.pendingDigest());
+        s.send("accept", t);
     }
 
     private void act(String op, Agreement a) {

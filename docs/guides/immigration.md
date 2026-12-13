@@ -42,6 +42,7 @@ permits — one direction or both), dates. Then, from the list:
   **Decline**, **Withdraw** (your own proposal), **Revise**, **Amend**, **Cancel**, **Leave** (immediate and one-sided: the others keep the
   provisions that do not involve you);
 - an amendment needs everyone's acceptance again; the current terms apply meanwhile.
+- **Accept applies to the terms you were looking at.** If they were revised or amended after you opened them, the accept is refused with a notice and the screen refreshes; read the new terms and accept again.
 
 ### Issued
 All authorizations your country issued (active, expired, revoked, exhausted), a **revoke** with a reason, **grant residence** to a

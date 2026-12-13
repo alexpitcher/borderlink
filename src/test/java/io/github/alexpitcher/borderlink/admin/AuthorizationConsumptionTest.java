@@ -87,4 +87,39 @@ class AuthorizationConsumptionTest {
         assertEquals(2, a.used());
         assertFalse(a.usableAt(T0 + 10));
     }
+
+    @Test void anUnlimitedAuthorizationIsNotRecountedByReloadingMoreThanKeepTxEntries() {
+        Authorization unlimited = new Authorization(UUID.randomUUID(), AuthKind.TOURIST_VISA, "x:fr", player, "Alice", "x:de", T0, T0, T0 + 30 * DAY, 14, 0, 0, List.of(), 0, "", "", 1);
+        data.immigration().authorizations().add(unlimited);
+        int n = Authorization.KEEP_TX + 40;
+        for (int i = 0; i < n; i++) {
+            UUID tx = UUID.randomUUID();
+            var e = BorderRecorder.build(meta, tx, player, passport, meta.equipmentId(), Outcome.CLEARED, "", T0 + 5 + i).withDecision(1, "authorization:tourist_visa", unlimited.id(), T0 + 14 * DAY);
+            assertTrue(BorderRecorder.commitCleared(data, new CrossingRecord(tx, passport, player, "x:cp", "x:de", "x:fr", 9L + i), Retention.UNLIMITED, e));
+        }
+        assertEquals(n, data.ledger().size(), "every entry is still in the ledger");
+        var live = data.immigration().authorizations().get(unlimited.id()).orElseThrow();
+        assertEquals(n, live.used());
+        assertEquals(Authorization.KEEP_TX, live.consumedTx().size());
+
+        // save, load, save, load again and again: nothing may change
+        var reload = DataNbt.read(DataNbt.write(data.passports(), data.crossings(), data.definitions(), data.territory(), data.ledger(), data.bms(), data.immigration()));
+        for (int round = 0; round < 3; round++) {
+            var back = reload.immigration().authorizations().get(unlimited.id()).orElseThrow();
+            assertEquals(n, back.used(), "reload " + round + " must not count the entries whose transaction ids were evicted again");
+            assertEquals(live.consumedTx(), back.consumedTx(), "and must not rotate the consumption history");
+            assertEquals(n, reload.ledger().size());
+            reload = DataNbt.read(DataNbt.write(reload.passports(), reload.crossings(), reload.definitions(), reload.territory(), reload.ledger(), reload.bms(), reload.immigration()));
+        }
+    }
+
+    @Test void onlyAnEntryClearanceConsumesAnAuthorization() {
+        // a CLEARED DEPARTURE that happens to carry an authorization id (it should not) must not use it up
+        var exitMeta = new BorderRecorder.Meta(meta.checkpointId(), meta.checkpointName(), meta.fromCountryId(), meta.toCountryId(), meta.authorityCountryId(),
+                io.github.alexpitcher.borderlink.core.model.Clearance.DEPARTURE, meta.playerName(), meta.passportSerial(), meta.passportCountryId(), meta.passportId(), meta.equipmentId());
+        UUID tx = UUID.randomUUID();
+        var e = BorderRecorder.build(exitMeta, tx, player, passport, meta.equipmentId(), Outcome.CLEARED, "", T0 + 5).withDecision(1, "authorization:tourist_visa", visa.id(), T0 + 14 * DAY);
+        BorderRecorder.commitCleared(data, new CrossingRecord(tx, passport, player, "x:cp", "x:de", "x:fr", 9L), Retention.UNLIMITED, e);
+        assertEquals(0, used());
+    }
 }

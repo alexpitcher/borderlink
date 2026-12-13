@@ -876,5 +876,6 @@
   "borderlink.bms.auth.reason": "Motif (obligatoire)",
   "borderlink.imm.agreements.reason.declined": "refusé par %s",
   "borderlink.imm.agreements.reason.withdrawn": "retiré par %s",
-  "borderlink.imm.agreements.reason.cancelled": "annulé par %s"
+  "borderlink.imm.agreements.reason.cancelled": "annulé par %s",
+  "borderlink.imm.err.stale_terms": "Les conditions ont changé depuis que vous les avez ouvertes. L'accord a été actualisé; relisez-le puis acceptez à nouveau."
 }

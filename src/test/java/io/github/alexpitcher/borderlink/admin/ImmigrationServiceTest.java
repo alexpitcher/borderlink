@@ -15,6 +15,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ImmigrationServiceTest {
+    static String dig(BorderLinkData d, UUID id) { return d.immigration().agreements().get(id).map(io.github.alexpitcher.borderlink.core.immigration.Agreement::pendingDigest).orElse(""); }
+
     static final String FR = "x:fr", UK = "x:uk", DE = "x:de";
     static final long NOW = 1_800_000_000_000L, DAY = AccessResolver.DAY_MS;
     static final long TICK = 5_000;
@@ -86,15 +88,30 @@ class ImmigrationServiceTest {
 
     // ---- agreements
 
+    @Test void acceptingTermsThatChangedSinceTheyWereOpenedIsRefusedAuditedNowhereAndChangesNothing() {
+        UUID id = ImmigrationService.propose(data, frAdmin, FR, pact(), NOW).id();
+        String seen = dig(data, id);
+        var other = new io.github.alexpitcher.borderlink.core.immigration.Terms("Changed pact", pact().parties(), pact().provisions(), 0, 0);
+        assertTrue(ImmigrationService.revise(data, frAdmin, id, FR, other, NOW).ok());
+        int auditBefore = data.territory().audit().all().size();
+        var r = ImmigrationService.accept(data, ukAdmin, id, UK, seen, NOW);
+        assertFalse(r.ok());
+        assertEquals("borderlink.imm.err.stale_terms", r.key());
+        assertEquals(auditBefore, data.territory().audit().all().size(), "a refused accept is not recorded as an acceptance");
+        assertEquals(Agreement.Status.PROPOSED, data.immigration().agreements().get(id).orElseThrow().statusAt(NOW));
+        assertFalse(ImmigrationService.accept(data, ukAdmin, id, UK, "", NOW).ok(), "a request with no digest is refused");
+        assertTrue(ImmigrationService.accept(data, ukAdmin, id, UK, dig(data, id), NOW).ok());
+    }
+
     @Test void anAgreementNeedsEveryPartysOwnAdministratorsAndNoOneAcceptsForAnother() {
         var r = ImmigrationService.propose(data, frAdmin, FR, pact(), NOW);
         assertTrue(r.ok());
         UUID id = r.id();
         assertEquals(Agreement.Status.PROPOSED, data.immigration().agreements().get(id).orElseThrow().statusAt(NOW));
-        assertFalse(ImmigrationService.accept(data, frAdmin, id, UK, NOW).ok(), "the proposer cannot accept for the other country");
-        assertFalse(ImmigrationService.accept(data, nobody, id, UK, NOW).ok());
+        assertFalse(ImmigrationService.accept(data, frAdmin, id, UK, dig(data, id), NOW).ok(), "the proposer cannot accept for the other country");
+        assertFalse(ImmigrationService.accept(data, nobody, id, UK, dig(data, id), NOW).ok());
         assertEquals(Agreement.Status.PROPOSED, data.immigration().agreements().get(id).orElseThrow().statusAt(NOW));
-        var done = ImmigrationService.accept(data, ukAdmin, id, UK, NOW);
+        var done = ImmigrationService.accept(data, ukAdmin, id, UK, dig(data, id), NOW);
         assertTrue(done.ok());
         assertEquals("borderlink.imm.ok.agreement_agreed", done.key());
         assertEquals(Agreement.Status.ACTIVE, data.immigration().agreements().get(id).orElseThrow().statusAt(NOW));
@@ -103,8 +120,8 @@ class ImmigrationServiceTest {
     @Test void aThirdCountrysAdminCannotTouchAnAgreementTheyAreNotPartyToAndLearnsNothing() {
         UUID id = ImmigrationService.propose(data, frAdmin, FR, pact(), NOW).id();
         Actor deAdmin = new Actor(UUID.randomUUID(), "Deidre", false, Set.of(DE));
-        var a = ImmigrationService.accept(data, deAdmin, id, DE, NOW);
-        var b = ImmigrationService.accept(data, deAdmin, UUID.randomUUID(), DE, NOW);
+        var a = ImmigrationService.accept(data, deAdmin, id, DE, dig(data, id), NOW);
+        var b = ImmigrationService.accept(data, deAdmin, UUID.randomUUID(), DE, "", NOW);
         assertFalse(a.ok());
         assertEquals(a, b, "an agreement you are not party to looks like one that does not exist");
         assertFalse(ImmigrationService.leave(data, deAdmin, id, DE, NOW).ok());
@@ -113,7 +130,7 @@ class ImmigrationServiceTest {
 
     @Test void leavingCancelsABilateralAgreementImmediatelyAndIsAudited() {
         UUID id = ImmigrationService.propose(data, frAdmin, FR, pact(), NOW).id();
-        ImmigrationService.accept(data, ukAdmin, id, UK, NOW);
+        ImmigrationService.accept(data, ukAdmin, id, UK, dig(data, id), NOW);
         assertTrue(ImmigrationService.leave(data, ukAdmin, id, UK, NOW + 1).ok());
         assertEquals(Agreement.Status.CANCELLED, data.immigration().agreements().get(id).orElseThrow().statusAt(NOW + 2));
         assertTrue(data.territory().audit().all().stream().anyMatch(e -> e.summary().contains("left agreement")));

@@ -51,5 +51,28 @@ public record Terms(String name, Set<String> parties, List<Provision> provisions
         return s;
     }
 
+    /**
+     * A stable fingerprint of exactly what these terms say (SHA-256, hex). Computed from the content only, never from object
+     * identity or hash codes, so the client and the server get the same value for the same terms. Acceptance carries it so that
+     * an administrator can only accept the terms they were shown.
+     */
+    public String digest() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(name.length()).append(':').append(name).append('|').append(effectiveFrom).append('|').append(expiresAt).append("|P");
+        for (String x : parties) sb.append(',').append(x.length()).append(':').append(x);
+        for (Provision p : provisions) {
+            sb.append("|V").append(p.type().name()).append(',').append(p.granter().length()).append(':').append(p.granter())
+              .append(',').append(p.beneficiary().length()).append(':').append(p.beneficiary())
+              .append(',').append(p.stayDays()).append(',').append(p.transitHours());
+            for (AuthKind k : p.kinds()) sb.append(',').append(k.name());
+        }
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(h);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);   // SHA-256 is required of every Java platform
+        }
+    }
+
     public boolean sameAs(Terms o) { return Objects.equals(this, o); }
 }

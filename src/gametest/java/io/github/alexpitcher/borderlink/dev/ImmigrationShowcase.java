@@ -384,7 +384,7 @@ public final class ImmigrationShowcase {
         act("select the agreement", () -> ImmClient.admin().selectFirstAgreement());
         pause(20);
         shot("14_agreement_proposed_awaiting_borealis");
-        act("Borealis's administrator accepts (an operator acts for each party; audited)", () -> onServer(() -> { var r = io.github.alexpitcher.borderlink.admin.ImmigrationService.accept(data(), op(), VISA[0], BOR, System.currentTimeMillis()); Init.LOGGER.info("[ImmShowcase] accept ok={} {}", r.ok(), r.key()); }));
+        act("Borealis's administrator accepts (an operator acts for each party; audited)", () -> onServer(() -> { var r = io.github.alexpitcher.borderlink.admin.ImmigrationService.accept(data(), op(), VISA[0], BOR, data().immigration().agreements().get(VISA[0]).orElseThrow().pendingDigest(), System.currentTimeMillis()); Init.LOGGER.info("[ImmShowcase] accept ok={} {}", r.ok(), r.key()); }));
         act("refresh", () -> ImmClient.refresh(AUR));
         pause(40);
         shot("15_agreement_active");

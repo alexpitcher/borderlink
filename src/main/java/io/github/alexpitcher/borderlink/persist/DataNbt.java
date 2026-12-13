@@ -150,14 +150,11 @@ public final class DataNbt {
         }
         BmsState bms = readBms(root.getCompound("bms"), problems);
         ImmigrationRegistry immigration = ImmigrationNbt.read(root.getCompound("immigration"), problems);
-        // The ledger is authoritative for "this entry was completed". An authorization whose consumption was not saved with the
-        // entry (impossible through commitCleared, which saves both together, but cheap to guarantee) is brought into line here;
-        // consuming is idempotent per transaction, so repeating this on every load changes nothing.
-        for (BorderEvent e : ledger.all()) {
-            if (e.outcome() == Outcome.CLEARED && e.authorizationId() != null && e.txId() != null) {
-                immigration.authorizations().consume(e.authorizationId(), e.txId());
-            }
-        }
+        // No reconciliation replay of CLEARED events into authorizations here. The ledger and the immigration registry are saved
+        // in the same compound, and BorderRecorder.commitCleared consumes in the same in-memory step as the ledger entry, so
+        // they cannot disagree. Replaying every retained CLEARED event on load was wrong: Authorization remembers only its last
+        // KEEP_TX transaction ids, so for an unlimited authorization with more entries than that in the ledger the evicted ids
+        // looked new and were counted again on every load.
         if (schema >= 3) {
             final BorderLedger led = ledger;
             cs = cs.stream().filter(c -> led.hasTransaction(c.txId())).toList();

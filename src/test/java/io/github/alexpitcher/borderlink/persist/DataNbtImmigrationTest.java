@@ -88,18 +88,23 @@ class DataNbtImmigrationTest {
         assertEquals(1, l.immigration().agreements().size(), "the rest still loads");
     }
 
-    @Test void aClearedEntryNeverLeavesItsAuthorizationUnconsumedAfterRestart() {
+    @Test void anEntryAndItsConsumptionSavedTogetherReloadUnchangedAndLoadingNeverConsumes() {
         UUID holder = UUID.randomUUID(), tx = UUID.randomUUID();
         UUID[] id = new UUID[1];
-        var imm = populated(holder, id);          // single-entry, not yet consumed in this save...
-        var ledger = new BorderLedger();          // ...but the ledger (saved together in real life) says the entry completed
+        var imm = populated(holder, id);
+        var ledger = new BorderLedger();
         ledger.add(new BorderEvent(tx, tx, "j", Clearance.ENTRY, Outcome.CLEARED, "", holder, "Bob", UUID.randomUUID(), "S", "x:de", "x:fr", "x:cp", "Gare",
                 null, "x:de", "x:fr", T0, false, 2, "authorization:tourist_visa", id[0], T0 + 14 * DAY), BorderLedger.Retention.UNLIMITED, 0);
+        imm.authorizations().consume(id[0], tx);          // what BorderRecorder.commitCleared does in the same step as the ledger add
+        int used = imm.authorizations().get(id[0]).orElseThrow().used();
         var l = DataNbt.read(write(imm, ledger));
-        var a = l.immigration().authorizations().get(id[0]).orElseThrow();
-        assertEquals(1, a.used());
-        // loading again (and re-saving) never consumes twice
-        var l2 = DataNbt.read(write(l.immigration(), l.ledger()));
-        assertEquals(1, l2.immigration().authorizations().get(id[0]).orElseThrow().used());
+        for (int i = 0; i < 3; i++) {
+            assertEquals(used, l.immigration().authorizations().get(id[0]).orElseThrow().used(), "reload " + i);
+            l = DataNbt.read(write(l.immigration(), l.ledger()));
+        }
+        // loading does not reconcile: a ledger entry whose authorization was saved unconsumed stays as saved (the two are written
+        // together and cannot differ; replaying evicted transaction ids is what double-counted unlimited authorizations)
+        var inconsistent = DataNbt.read(write(populated(holder, new UUID[1]), ledger));
+        assertEquals(0, inconsistent.immigration().authorizations().all().stream().mapToInt(x -> x.used()).max().orElse(0));
     }
 }

@@ -129,11 +129,11 @@ public final class ImmigrationService {
     }
 
     /** One explicit acceptance, by one party, by an administrator of that party. */
-    public static Result accept(BorderLinkData data, Actor actor, UUID agreementId, String country, long nowMillis) {
+    public static Result accept(BorderLinkData data, Actor actor, UUID agreementId, String country, String reviewedDigest, long nowMillis) {
         if (administered(data, actor, country).isEmpty()) return Result.fail("denied");
         Optional<Agreement> before = data.immigration().agreements().get(agreementId);
         if (before.isEmpty() || !involves(before.get(), country)) return Result.fail("denied");
-        AgreementRegistry.Result r = data.immigration().agreements().accept(agreementId, country, nowMillis);
+        AgreementRegistry.Result r = data.immigration().agreements().accept(agreementId, country, reviewedDigest, nowMillis);
         if (!r.ok()) return new Result(false, r.key(), List.of(), null);
         audit(data, actor, nowMillis, "accepted agreement \"" + r.agreement().terms().name() + "\" for " + name(data, country)
                 + (r.nowEffective() ? " (all parties have accepted)" : ""), r.agreement().terms().parties().toArray(String[]::new));

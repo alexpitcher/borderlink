@@ -24,6 +24,9 @@ public record Agreement(UUID id, Terms terms, int revision, Set<String> accepted
 
     public enum Status { PROPOSED, SCHEDULED, ACTIVE, EXPIRED, CANCELLED, REJECTED }
 
+    /** Fingerprint of the terms currently waiting for acceptance: the pending amendment if there is one, else the proposal. */
+    public String pendingDigest() { return amendment != null ? amendment.terms().digest() : terms.digest(); }
+
     public record Amendment(Terms terms, Set<String> accepted, String proposerCountry, String proposerName, long at) {
         public Amendment {
             Objects.requireNonNull(terms, "terms");

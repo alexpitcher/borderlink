@@ -80,10 +80,17 @@ replaces it. Whether a kiosk may issue a passport to someone of another national
 - **Only a completed authorized entry consumes** (the passenger was observed on the far side; ADR 0007's CLEARED rule).
   Refusals, interruptions, abandoned admissions, resets, closures never consume.
 - Consumption happens inside `BorderRecorder.commitCleared`, only when the ledger add was *fresh* and the event carries an
-  authorization id, and is idempotent per transaction id (`consumedTx`, last 100). It is covered by the **same single
+  authorization id **and an ENTRY clearance**, and is idempotent per transaction id (`consumedTx`, last 100). It is covered by the **same single
   `BorderLinkData.flush`** that persists the CLEARED event, so the event and the consumption are written together or not at all.
-- On load, `DataNbt` reconciles: every CLEARED event with an authorization id whose transaction is not recorded as consumed is
-  consumed (idempotent). A crash between "event durable" and "consumption durable" therefore repairs itself.
+- There is **no reconciliation on load.** An earlier draft replayed every retained CLEARED event into its authorization on
+  each load; that was wrong, because `consumedTx` keeps only the last 100 ids, so for an unlimited authorization with more
+  entries than that in the ledger the evicted ids looked new and were counted again on every load (found in review). The ledger
+  and the authorization registry are saved in one compound and consumed in one in-memory step, so they cannot disagree;
+  `AuthorizationConsumptionTest` reloads a 140-entry unlimited authorization repeatedly and asserts `used` and the history never change.
+- **Acceptance is bound to the reviewed terms.** The accept request carries `Terms.digest()` (SHA-256 of the content, same on
+  client and server) of the proposal or amendment on screen; `AgreementRegistry.accept` refuses with `err.stale_terms` unless
+  it equals the digest of what is pending now (a revised proposal or a replaced amendment changes it), and the server sends the
+  fresh view back. A missing digest is refused too.
 - A policy change, revocation or expiry **before processing** applies to the fresh `PROCESSING` decision (refusal; the passenger
   is released through the entry, never trapped). **After approval nothing is applied retroactively**: the passage completes and
   the real entry is counted.

@@ -10,6 +10,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class AgreementTest {
+    static String dig(AgreementRegistry r, UUID id) { return r.get(id).map(Agreement::pendingDigest).orElse(""); }
+
 
     private final ImmFixtures w = new ImmFixtures();
     private final AgreementRegistry reg = w.imm.agreements();
@@ -33,8 +35,8 @@ class AgreementTest {
         assertEquals(Agreement.Status.PROPOSED, reg.get(id).orElseThrow().statusAt(w.nowMillis));
         assertEquals(Set.of(UK), reg.get(id).orElseThrow().awaiting(), "the proposer accepted for its own country only");
         assertTrue(reg.activeAt(w.nowMillis).isEmpty());
-        assertFalse(reg.accept(id, DE, w.nowMillis).ok(), "a non-party cannot accept");
-        assertTrue(reg.accept(id, UK, w.nowMillis).nowEffective());
+        assertFalse(reg.accept(id, DE, dig(reg, id), w.nowMillis).ok(), "a non-party cannot accept");
+        assertTrue(reg.accept(id, UK, dig(reg, id), w.nowMillis).nowEffective());
         assertEquals(Agreement.Status.ACTIVE, reg.get(id).orElseThrow().statusAt(w.nowMillis));
         assertEquals(1, reg.get(id).orElseThrow().revision());
     }
@@ -42,22 +44,22 @@ class AgreementTest {
     @Test void theProposerMustBeAPartyAndAcceptingIsIdempotent() {
         assertFalse(reg.propose(id, bilateral(ProvisionType.VISA_FREE, 0, 0), DE, "x", w.nowMillis).ok());
         reg.propose(id, bilateral(ProvisionType.VISA_FREE, 0, 0), FR, "alice", w.nowMillis);
-        assertTrue(reg.accept(id, FR, w.nowMillis).ok());
+        assertTrue(reg.accept(id, FR, dig(reg, id), w.nowMillis).ok());
         assertEquals(Set.of(UK), reg.get(id).orElseThrow().awaiting());
     }
 
     @Test void aMultilateralAgreementActivatesOnlyWhenEveryPartyHasAccepted() {
         Terms t = new Terms("Union", Set.of(FR, DE, ES), Terms.reciprocal(ProvisionType.FREE_MOVEMENT, Set.of(FR, DE, ES), 0, 0, Set.of()), 0, 0);
         reg.propose(id, t, FR, "alice", w.nowMillis);
-        assertFalse(reg.accept(id, DE, w.nowMillis).nowEffective());
+        assertFalse(reg.accept(id, DE, dig(reg, id), w.nowMillis).nowEffective());
         assertFalse(reg.get(id).orElseThrow().activeAt(w.nowMillis));
-        assertTrue(reg.accept(id, ES, w.nowMillis).nowEffective());
+        assertTrue(reg.accept(id, ES, dig(reg, id), w.nowMillis).nowEffective());
         assertTrue(reg.get(id).orElseThrow().activeAt(w.nowMillis));
     }
 
     @Test void effectiveDateAndExpiryAreRealTimeAndAreEvaluatedAtEachDecision() {
         reg.propose(id, bilateral(ProvisionType.VISA_FREE, w.nowMillis + 5 * DAY, w.nowMillis + 20 * DAY), FR, "alice", w.nowMillis);
-        reg.accept(id, UK, w.nowMillis);
+        reg.accept(id, UK, dig(reg, id), w.nowMillis);
         assertEquals(Agreement.Status.SCHEDULED, reg.get(id).orElseThrow().statusAt(w.nowMillis));
         assertEquals(Agreement.Status.ACTIVE, reg.get(id).orElseThrow().statusAt(w.nowMillis + 6 * DAY));
         assertEquals(Agreement.Status.EXPIRED, reg.get(id).orElseThrow().statusAt(w.nowMillis + 21 * DAY));
@@ -83,7 +85,7 @@ class AgreementTest {
         assertEquals(Agreement.Status.CANCELLED, reg.get(second).orElseThrow().statusAt(w.nowMillis));
         UUID third = UUID.randomUUID();
         reg.propose(third, bilateral(ProvisionType.VISA_FREE, 0, 0), FR, "alice", w.nowMillis);
-        reg.accept(third, UK, w.nowMillis);
+        reg.accept(third, UK, dig(reg, third), w.nowMillis);
         controlledBoth();
         var doc = w.passport(visitor, UK);
         assertTrue(w.entry(doc, visitor, UK, FR).approved());
@@ -95,8 +97,8 @@ class AgreementTest {
     @Test void leavingAMultilateralAgreementKeepsTheRestAmongTheOthers() {
         Terms t = new Terms("Union", Set.of(FR, DE, ES), Terms.reciprocal(ProvisionType.FREE_MOVEMENT, Set.of(FR, DE, ES), 0, 0, Set.of()), 0, 0);
         reg.propose(id, t, FR, "a", w.nowMillis);
-        reg.accept(id, DE, w.nowMillis);
-        reg.accept(id, ES, w.nowMillis);
+        reg.accept(id, DE, dig(reg, id), w.nowMillis);
+        reg.accept(id, ES, dig(reg, id), w.nowMillis);
         assertTrue(reg.leave(id, ES, "e", w.nowMillis).ok());
         Agreement a = reg.get(id).orElseThrow();
         assertEquals(Agreement.Status.ACTIVE, a.statusAt(w.nowMillis));
@@ -107,15 +109,66 @@ class AgreementTest {
         assertEquals(Agreement.Status.CANCELLED, reg.get(id).orElseThrow().statusAt(w.nowMillis), "fewer than two parties left");
     }
 
+    // ---------------------------------------------------------------- acceptance is bound to the terms that were reviewed
+
+    @Test void aProposalRevisedAfterItWasOpenedCannotBeAcceptedOnTheOldView() {
+        reg.propose(id, bilateral(ProvisionType.VISA_FREE, 0, 0), FR, "a", w.nowMillis);
+        String seen = dig(reg, id);                                         // what the UK administrator had on screen
+        assertTrue(reg.revise(id, bilateral(ProvisionType.FREE_MOVEMENT, 0, 0), FR, w.nowMillis).ok());   // the proposer changes it meanwhile
+        var stale = reg.accept(id, UK, seen, w.nowMillis);
+        assertFalse(stale.ok());
+        assertEquals("borderlink.imm.err.stale_terms", stale.key());
+        assertEquals(Agreement.Status.PROPOSED, reg.get(id).orElseThrow().statusAt(w.nowMillis), "nothing was accepted");
+        assertEquals(Set.of(UK), reg.get(id).orElseThrow().awaiting());
+        assertTrue(reg.accept(id, UK, dig(reg, id), w.nowMillis).nowEffective(), "after refreshing, the new terms can be accepted");
+        assertEquals(ProvisionType.FREE_MOVEMENT, reg.get(id).orElseThrow().terms().provisions().get(0).type());
+    }
+
+    @Test void aReplacedAmendmentCannotBeAcceptedOnTheOldView() {
+        reg.propose(id, bilateral(ProvisionType.VISA_FREE, 0, 0), FR, "a", w.nowMillis);
+        reg.accept(id, UK, dig(reg, id), w.nowMillis);
+        Terms first = new Terms("FR-UK pact", Set.of(FR, UK), Terms.reciprocal(ProvisionType.FREE_MOVEMENT, Set.of(FR, UK), 0, 0, Set.of()), 0, 0);
+        Terms second = new Terms("FR-UK pact", Set.of(FR, UK), Terms.reciprocal(ProvisionType.VISA_FREE, Set.of(FR, UK), 30, 0, Set.of()), 0, 0);
+        assertTrue(reg.amend(id, first, FR, "a", w.nowMillis).ok());
+        String seen = dig(reg, id);
+        assertTrue(reg.amend(id, second, FR, "a", w.nowMillis).ok(), "replaces the pending amendment");
+        assertEquals("borderlink.imm.err.stale_terms", reg.accept(id, UK, seen, w.nowMillis).key());
+        assertEquals(ProvisionType.VISA_FREE, reg.get(id).orElseThrow().terms().provisions().get(0).type(), "the agreed terms are untouched");
+        assertEquals(90, reg.get(id).orElseThrow().terms().provisions().get(0).stayDays());
+        assertEquals(Set.of(UK), reg.get(id).orElseThrow().awaiting());
+        assertTrue(reg.accept(id, UK, dig(reg, id), w.nowMillis).nowEffective());
+        assertEquals(30, reg.get(id).orElseThrow().terms().provisions().get(0).stayDays(), "exactly the second amendment took effect");
+    }
+
+    @Test void theDigestOfTheCurrentTermsDoesNotAcceptAPendingAmendment() {
+        reg.propose(id, bilateral(ProvisionType.VISA_FREE, 0, 0), FR, "a", w.nowMillis);
+        reg.accept(id, UK, dig(reg, id), w.nowMillis);
+        String agreed = dig(reg, id);
+        reg.amend(id, new Terms("FR-UK pact", Set.of(FR, UK), Terms.reciprocal(ProvisionType.FREE_MOVEMENT, Set.of(FR, UK), 0, 0, Set.of()), 0, 0), FR, "a", w.nowMillis);
+        assertNotEquals(agreed, dig(reg, id));
+        assertFalse(reg.accept(id, UK, agreed, w.nowMillis).ok());
+        assertFalse(reg.accept(id, UK, null, w.nowMillis).ok(), "no digest at all is refused too");
+        assertFalse(reg.accept(id, UK, "", w.nowMillis).ok());
+    }
+
+    @Test void theDigestIsContentOnlyAndSeparatesAnyChange() {
+        Terms a = bilateral(ProvisionType.VISA_FREE, 0, 0);
+        assertEquals(a.digest(), bilateral(ProvisionType.VISA_FREE, 0, 0).digest(), "same content, same digest (client and server agree)");
+        assertEquals(64, a.digest().length());
+        assertNotEquals(a.digest(), bilateral(ProvisionType.VISA_FREE, 0, 5).digest());
+        assertNotEquals(a.digest(), bilateral(ProvisionType.FREE_MOVEMENT, 0, 0).digest());
+        assertNotEquals(a.digest(), new Terms("FR-UK pact2", a.parties(), a.provisions(), 0, 0).digest());
+    }
+
     @Test void anAmendmentChangesNothingUntilEveryPartyAccepts() {
         reg.propose(id, bilateral(ProvisionType.VISA_FREE, 0, 0), FR, "a", w.nowMillis);
-        reg.accept(id, UK, w.nowMillis);
+        reg.accept(id, UK, dig(reg, id), w.nowMillis);
         Terms changed = new Terms("FR-UK pact", Set.of(FR, UK), Terms.reciprocal(ProvisionType.FREE_MOVEMENT, Set.of(FR, UK), 0, 0, Set.of()), 0, 0);
         assertTrue(reg.amend(id, changed, FR, "a", w.nowMillis).ok());
         assertEquals(ProvisionType.VISA_FREE, reg.get(id).orElseThrow().terms().provisions().get(0).type(), "the old terms keep applying");
         assertEquals(Set.of(UK), reg.get(id).orElseThrow().awaiting());
         assertFalse(reg.amend(id, reg.get(id).orElseThrow().terms(), FR, "a", w.nowMillis).ok(), "no-op amendments are refused");
-        var accepted = reg.accept(id, UK, w.nowMillis);
+        var accepted = reg.accept(id, UK, dig(reg, id), w.nowMillis);
         assertTrue(accepted.nowEffective());
         assertEquals(ProvisionType.FREE_MOVEMENT, reg.get(id).orElseThrow().terms().provisions().get(0).type());
         assertEquals(2, reg.get(id).orElseThrow().revision());
@@ -128,7 +181,7 @@ class AgreementTest {
 
     @Test void deletingACountryRemovesItFromEveryAgreement() {
         reg.propose(id, bilateral(ProvisionType.VISA_FREE, 0, 0), FR, "a", w.nowMillis);
-        reg.accept(id, UK, w.nowMillis);
+        reg.accept(id, UK, dig(reg, id), w.nowMillis);
         UUID pending = UUID.randomUUID();
         reg.propose(pending, new Terms("x", Set.of(UK, DE), Terms.reciprocal(ProvisionType.VISA_FREE, Set.of(UK, DE), 30, 0, Set.of()), 0, 0), DE, "d", w.nowMillis);
         w.imm.removeCountry(UK, w.nowMillis);
@@ -140,7 +193,7 @@ class AgreementTest {
 
     private void active(Terms t) {
         reg.propose(id, t, t.parties().iterator().next(), "x", w.nowMillis);
-        for (String p : t.parties()) reg.accept(id, p, w.nowMillis);
+        for (String p : t.parties()) reg.accept(id, p, dig(reg, id), w.nowMillis);
     }
 
     @Test void directionalProvisionsGrantOneWayOnly() {
@@ -206,7 +259,7 @@ class AgreementTest {
         UUID a = UUID.fromString("00000000-0000-0000-0000-00000000000a"), b = UUID.fromString("00000000-0000-0000-0000-00000000000b");
         for (UUID x : List.of(b, a)) {   // insertion order must not matter
             reg.propose(x, new Terms("p" + x, Set.of(FR, UK), List.of(new Provision(ProvisionType.VISA_FREE, FR, UK, x == a ? 30 : 90, 0, Set.of())), 0, 0), FR, "x", w.nowMillis);
-            reg.accept(x, UK, w.nowMillis);
+            reg.accept(x, UK, dig(reg, x), w.nowMillis);
         }
         var d = w.entry(w.passport(visitor, UK), visitor, UK, FR);
         assertTrue(d.approved());

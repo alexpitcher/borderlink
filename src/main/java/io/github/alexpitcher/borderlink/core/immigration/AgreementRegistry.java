@@ -75,10 +75,15 @@ public final class AgreementRegistry {
         return Result.ok(a, done);
     }
 
-    /** {@code country} accepts the proposal (or, when one is pending, the amendment). Idempotent. */
-    public Result accept(UUID id, String country, long nowMillis) {
+    /**
+     * {@code country} accepts the proposal (or, when one is pending, the amendment). Idempotent.
+     * @param reviewedDigest {@link Terms#digest()} of the terms the administrator was shown; if the pending terms are no longer
+     *                       those (revised, amended or replaced in the meantime) nothing is accepted and the caller refreshes
+     */
+    public Result accept(UUID id, String country, String reviewedDigest, long nowMillis) {
         Agreement a = byId.get(id);
         if (a == null) return Result.fail("borderlink.imm.err.unknown_agreement");
+        if (reviewedDigest == null || !reviewedDigest.equals(a.pendingDigest())) return Result.fail("borderlink.imm.err.stale_terms");
         if (a.amendment() != null) {
             Agreement.Amendment am = a.amendment();
             Set<String> need = new TreeSet<>(am.terms().parties());

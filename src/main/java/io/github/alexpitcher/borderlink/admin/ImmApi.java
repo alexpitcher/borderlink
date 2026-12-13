@@ -69,7 +69,7 @@ public final class ImmApi {
         ImmigrationService.Result r = switch (op) {
             case "save_policy" -> ImmigrationService.savePolicy(d, who, country, ImmigrationNbt.readPolicy(a.getCompound("policy")), a.getLong("revision"), c.nowMillis());
             case "propose" -> ImmigrationService.propose(d, who, country, ImmigrationNbt.readTerms(a.getCompound("terms")), c.nowMillis());
-            case "accept" -> ImmigrationService.accept(d, who, a.getUUID("id"), country, c.nowMillis());
+            case "accept" -> ImmigrationService.accept(d, who, a.getUUID("id"), country, a.getString("digest"), c.nowMillis());
             case "decline" -> ImmigrationService.decline(d, who, a.getUUID("id"), country, c.nowMillis());
             case "withdraw" -> ImmigrationService.withdraw(d, who, a.getUUID("id"), country, c.nowMillis());
             case "leave" -> ImmigrationService.leave(d, who, a.getUUID("id"), country, c.nowMillis());
@@ -87,7 +87,7 @@ public final class ImmApi {
         };
         List<Out> out = new ArrayList<>();
         out.add(ack(r));
-        if (r.ok() || "borderlink.imm.err.stale_policy".equals(r.key())) out.add(view(c, country));
+        if (r.ok() || "borderlink.imm.err.stale_policy".equals(r.key()) || "borderlink.imm.err.stale_terms".equals(r.key())) out.add(view(c, country));
         return out;
     }
 
