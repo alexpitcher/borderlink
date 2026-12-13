@@ -31,33 +31,43 @@ public class BlockConnecting extends Block {
     public static final BooleanProperty EAST = BooleanProperty.create("east");
     public static final BooleanProperty SOUTH = BooleanProperty.create("south");
     public static final BooleanProperty WEST = BooleanProperty.create("west");
+    /** Another piece of the same block directly above / below (only set on {@code stackable} pieces: the glass partition). */
+    public static final BooleanProperty UP = BooleanProperty.create("up");
+    public static final BooleanProperty DOWN = BooleanProperty.create("down");
     public static final Map<Direction, BooleanProperty> SIDE = Map.of(Direction.NORTH, NORTH, Direction.EAST, EAST, Direction.SOUTH, SOUTH, Direction.WEST, WEST);
 
-    private final VoxelShape[] shapes = new VoxelShape[16];   // index: bit0 N, bit1 E, bit2 S, bit3 W
+    private final VoxelShape[] shapes = new VoxelShape[32];   // index: bit0 N, bit1 E, bit2 S, bit3 W, bit4 = another piece above (cell-high)
+    private final boolean stackable;
 
     /**
      * @param postHalf half width of the centre post in 1/16 block; @param armHalf half width of an arm; @param height collision height.
      *                 Collision is {@code height} tall (taller than a person can jump) so a barrier cannot be hopped.
      */
-    public BlockConnecting(Properties properties, double postHalf, double armHalf, double height) {
+    public BlockConnecting(Properties properties, double postHalf, double armHalf, double height) { this(properties, postHalf, armHalf, height, false); }
+
+    /**
+     * @param stackable a piece taller than its cell (the glass partition) that may be stacked: with another piece directly above it
+     *                  stays inside its own cell (so the two never overlap and flicker), and only the topmost piece is {@code height} tall
+     */
+    public BlockConnecting(Properties properties, double postHalf, double armHalf, double height, boolean stackable) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false));
-        VoxelShape post = Block.box(8 - postHalf, 0, 8 - postHalf, 8 + postHalf, height, 8 + postHalf);
-        VoxelShape n = Block.box(8 - armHalf, 0, 0, 8 + armHalf, height, 8), e = Block.box(8, 0, 8 - armHalf, 16, height, 8 + armHalf);
-        VoxelShape s = Block.box(8 - armHalf, 0, 8, 8 + armHalf, height, 16), w = Block.box(0, 0, 8 - armHalf, 8, height, 8 + armHalf);
-        for (int i = 0; i < 16; i++) {
-            VoxelShape v = post;
-            if ((i & 1) != 0) v = Shapes.or(v, n);
-            if ((i & 2) != 0) v = Shapes.or(v, e);
-            if ((i & 4) != 0) v = Shapes.or(v, s);
-            if ((i & 8) != 0) v = Shapes.or(v, w);
+        this.stackable = stackable;
+        registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false)
+                .setValue(UP, false).setValue(DOWN, false));
+        for (int i = 0; i < 32; i++) {
+            double h = (i & 16) != 0 ? Math.min(16, height) : height;
+            VoxelShape v = Block.box(8 - postHalf, 0, 8 - postHalf, 8 + postHalf, h, 8 + postHalf);
+            if ((i & 1) != 0) v = Shapes.or(v, Block.box(8 - armHalf, 0, 0, 8 + armHalf, h, 8));
+            if ((i & 2) != 0) v = Shapes.or(v, Block.box(8, 0, 8 - armHalf, 16, h, 8 + armHalf));
+            if ((i & 4) != 0) v = Shapes.or(v, Block.box(8 - armHalf, 0, 8, 8 + armHalf, h, 16));
+            if ((i & 8) != 0) v = Shapes.or(v, Block.box(0, 0, 8 - armHalf, 8, h, 8 + armHalf));
             shapes[i] = v;
         }
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(NORTH, EAST, SOUTH, WEST);
+        builder.add(NORTH, EAST, SOUTH, WEST, UP, DOWN);
     }
 
     /** Pure rule, unit-tested through the GameTests: another barrier piece, or a neighbour whose face towards us is a full solid face. */
@@ -75,18 +85,24 @@ public class BlockConnecting extends Block {
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         BlockState s = defaultBlockState();
         for (var e : SIDE.entrySet()) s = s.setValue(e.getValue(), connects(ctx.getLevel(), ctx.getClickedPos(), e.getKey()));
+        if (stackable) {
+            s = s.setValue(UP, ctx.getLevel().getBlockState(ctx.getClickedPos().above()).is(this))
+                    .setValue(DOWN, ctx.getLevel().getBlockState(ctx.getClickedPos().below()).is(this));
+        }
         return s;
     }
 
     @Override
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
+        if (stackable && direction == Direction.UP) return state.setValue(UP, neighbour.is(this));
+        if (stackable && direction == Direction.DOWN) return state.setValue(DOWN, neighbour.is(this));
         BooleanProperty prop = SIDE.get(direction);
         if (prop == null) return super.updateShape(state, direction, neighbour, level, pos, neighbourPos);
         return state.setValue(prop, connectsTo(neighbour, neighbour.isFaceSturdy(level, neighbourPos, direction.getOpposite())));
     }
 
     private static int index(BlockState s) {
-        return (s.getValue(NORTH) ? 1 : 0) | (s.getValue(EAST) ? 2 : 0) | (s.getValue(SOUTH) ? 4 : 0) | (s.getValue(WEST) ? 8 : 0);
+        return (s.getValue(NORTH) ? 1 : 0) | (s.getValue(EAST) ? 2 : 0) | (s.getValue(SOUTH) ? 4 : 0) | (s.getValue(WEST) ? 8 : 0) | (s.getValue(UP) ? 16 : 0);
     }
 
     @Override

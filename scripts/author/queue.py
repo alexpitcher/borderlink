@@ -84,10 +84,37 @@ def model():
     m.box("partition_core/cap", (6.9, 23.0, 6.9), (9.1, 23.5, 9.1), "graphite", {"up": "cap_top"})
     m.box("partition_arm/pane", (7.6, 1.2, 0), (8.4, 22.6, 7.1), "glass",
           {"east": "glass_edge", "west": "glass_edge", "up": "glass_edge", "down": "glass_edge", "north": "glass_edge", "south": None})
-    m.box("partition_arm/frost_east", (8.4, 10.2, 0), (8.42, 12.6, 7.1), "frost", {"east": "frost", "north": None, "south": None, "west": None, "up": None, "down": None})
-    m.box("partition_arm/frost_west", (7.58, 10.2, 0), (7.6, 12.6, 7.1), "frost", {"west": "frost", "north": None, "south": None, "east": None, "up": None, "down": None})
+    m.box("partition_arm/frost_east", (8.4, 10.2, 0), (8.45, 12.6, 7.1), "frost", {"east": "frost", "north": None, "south": None, "west": None, "up": None, "down": None})
+    m.box("partition_arm/frost_west", (7.55, 10.2, 0), (7.6, 12.6, 7.1), "frost", {"west": "frost", "north": None, "south": None, "east": None, "up": None, "down": None})
     m.box("partition_arm/top_rail", (7.3, 22.6, 0), (8.7, 23.0, 7.1), "steel")
     m.box("partition_arm/bottom_rail", (7.3, 0.6, 0), (8.7, 1.2, 7.1), "graphite")
+
+    # Stacked partitions. A partition is 1.5 blocks tall, so a second one placed on top used to overlap the first one's upper half
+    # in the very same plane and the glass flickered (z-fighting). When another partition is directly above (`up`) and/or below
+    # (`down`) the block picks a variant that stays inside its own cell, so a stack is one continuous run with nothing coplanar:
+    #   lo  = has one above   : foot ... up to the top of its own cell (no cap, no top rail)
+    #   mid = above and below : whole cell, no foot/cap/rails
+    #   hi  = has one below   : from the cell floor up to the usual 1.5 blocks (no foot/bottom rail)
+    # The end faces that would touch the neighbour (up of lo/mid, down of mid/hi) are left out.
+    open_up, open_down = {"up": None}, {"down": None}
+    for tag, post_from, post_to, foot, cap, faces in (("lo", 0.6, 16.0, True, False, open_up), ("mid", 0.0, 16.0, False, False, {"up": None, "down": None}),
+                                                       ("hi", 0.0, 23.0, False, True, open_down)):
+        if foot:
+            m.box(f"partition_core_{tag}/foot", (6.2, 0, 6.2), (9.8, 0.6, 9.8), "graphite")
+        m.box(f"partition_core_{tag}/post", (7.1, post_from, 7.1), (8.9, post_to, 8.9), "steel", faces)
+        if cap:
+            m.box(f"partition_core_{tag}/cap", (6.9, 23.0, 6.9), (9.1, 23.5, 9.1), "graphite", {"up": "cap_top"})
+        pane_from = 1.2 if tag == "lo" else 0.0
+        pane_to = 22.6 if tag == "hi" else 16.0
+        edge = {"east": "glass_edge", "west": "glass_edge", "up": "glass_edge", "down": "glass_edge", "north": "glass_edge", "south": None}
+        edge.update(faces)
+        m.box(f"partition_arm_{tag}/pane", (7.6, pane_from, 0), (8.4, pane_to, 7.1), "glass", edge)
+        if tag == "lo":
+            m.box("partition_arm_lo/frost_east", (8.4, 10.2, 0), (8.45, 12.6, 7.1), "frost", {"east": "frost", "north": None, "south": None, "west": None, "up": None, "down": None})
+            m.box("partition_arm_lo/frost_west", (7.55, 10.2, 0), (7.6, 12.6, 7.1), "frost", {"west": "frost", "north": None, "south": None, "east": None, "up": None, "down": None})
+            m.box("partition_arm_lo/bottom_rail", (7.3, 0.6, 0), (8.7, 1.2, 7.1), "graphite")
+        if tag == "hi":
+            m.box("partition_arm_hi/top_rail", (7.3, 22.6, 0), (8.7, 23.0, 7.1), "steel")
 
     gui = {"rotation": [30, 225, 0], "translation": [0, -2, 0], "scale": [0.7, 0.7, 0.7]}
     disp = {"gui": gui, "ground": {"scale": [0.5, 0.5, 0.5]}, "fixed": {"rotation": [0, 180, 0], "scale": [0.6, 0.6, 0.6]},
@@ -98,6 +125,8 @@ def model():
         "queue_post_item": {"include": ["post_core/*", "post_arm/*"], "display": disp},
         "glass_partition_core": {"include": ["partition_core/*"]},
         "glass_partition_arm": {"include": ["partition_arm/*"], "render_type": "minecraft:translucent"},
+        **{f"glass_partition_{part}_{t}": {"include": [f"partition_{part}_{t}/*"], **({"render_type": "minecraft:translucent"} if part == "arm" else {})}
+           for part in ("core", "arm") for t in ("lo", "mid", "hi")},
         "glass_partition_item": {"include": ["partition_core/*", "partition_arm/*"], "render_type": "minecraft:translucent", "display": disp},
     }
     return m
