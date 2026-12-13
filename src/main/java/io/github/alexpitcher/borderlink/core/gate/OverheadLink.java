@@ -70,11 +70,19 @@ public final class OverheadLink {
      * @param adx,adz,bdx,bdz the directions of travel (unit axis vectors) of the two signs
      */
     public static boolean panelsOverlap(int ax, int ay, int az, int adx, int adz, int bx, int by, int bz, int bdx, int bdz) {
+        return panelsOverlap(ax, ay, az, adx, adz, 2, bx, by, bz, bdx, bdz, 2);
+    }
+
+    /** Half the body width in 1/16 units of a panel spanning {@code span} columns (14, 30, 46 wide: a 1-unit gap each side of the span). */
+    public static int halfWidthUnits(int span) { return 8 * span - 1; }
+
+    /** As above for panels of any span (1 to 3 columns): they overlap when their bodies would touch or cross. */
+    public static boolean panelsOverlap(int ax, int ay, int az, int adx, int adz, int aSpan, int bx, int by, int bz, int bdx, int bdz, int bSpan) {
         if (ay != by) return false;
         boolean alongX = adx != 0;                 // travel along x: the panel spans z (lateral), the row is the x coordinate
         if (alongX != (bdx != 0)) return false;    // perpendicular panels are not handled here
         int rowA = alongX ? ax : az, rowB = alongX ? bx : bz;
         int latA = alongX ? az : ax, latB = alongX ? bz : bx;
-        return rowA == rowB && Math.abs(latA - latB) == 1;
+        return rowA == rowB && latA != latB && 16 * Math.abs(latA - latB) < halfWidthUnits(aSpan) + halfWidthUnits(bSpan);
     }
 }

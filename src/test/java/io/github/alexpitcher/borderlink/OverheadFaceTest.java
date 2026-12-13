@@ -132,4 +132,20 @@ class OverheadFaceTest {
         assertEquals("a", OverheadLink.resolve(10, 67, 20, -1, 0, List.of(lane, next)).id());
         assertEquals(OverheadLink.Kind.UNLINKED, OverheadLink.resolve(10, 67, 21, -1, 0, List.of(lane, next)).kind(), "the overhanging wing links to nothing");
     }
+
+    @Test
+    void panelWidthsMatchTheLaneAndPlacementUsesTheirRealWidth() {
+        assertEquals(14, 2 * OverheadLink.halfWidthUnits(1));
+        assertEquals(30, 2 * OverheadLink.halfWidthUnits(2));
+        assertEquals(46, 2 * OverheadLink.halfWidthUnits(3));
+        // a three-column panel needs three columns to its neighbour (46 units half-widths 23 + 15 = 38 > 32), two columns of a one-column one
+        assertTrue(OverheadLink.panelsOverlap(10, 68, 20, 1, 0, 3, 10, 68, 22, 1, 0, 2));
+        assertFalse(OverheadLink.panelsOverlap(10, 68, 20, 1, 0, 3, 10, 68, 23, 1, 0, 2));
+        assertTrue(OverheadLink.panelsOverlap(10, 68, 20, 1, 0, 1, 10, 68, 21, 1, 0, 2));
+        assertFalse(OverheadLink.panelsOverlap(10, 68, 20, 1, 0, 1, 10, 68, 22, 1, 0, 2));
+        assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_X0, io.github.alexpitcher.borderlink.client.OverheadGeometry.glassX0(2), 1e-4);
+        assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_X1, io.github.alexpitcher.borderlink.client.OverheadGeometry.glassX1(2), 1e-4);
+        assertEquals(2, io.github.alexpitcher.borderlink.block.BlockEntityCheckpointDisplay.spanForLane(1));
+        assertEquals(3, io.github.alexpitcher.borderlink.block.BlockEntityCheckpointDisplay.spanForLane(2));
+    }
 }

@@ -35,29 +35,47 @@ def paint(seed=61):
     return s
 
 
+SPANS = (1, 2, 3)   # columns the panel spans: 1 compact, 2 (default, the original sign) a single lane, 3 a wide lane (two doors and the reader)
+
+
+def glass(span):
+    """Glass rectangle for a panel spanning ``span`` blocks, centred on its anchor block (the 2-span values equal GLASS)."""
+    half = 8 * span - 1.0 - 0.6
+    return {"x0": 8 - half, "x1": 8 + half, "y0": GLASS["y0"], "y1": GLASS["y1"], "z": GLASS["z"]}
+
+
+def _panel(m, span, prefix):
+    h = 8 * span - 1.0                         # body half width: two blocks wide less a 1-unit gap each side for span 2
+    x0, x1 = 8 - h, 8 + h
+    g = glass(span)
+    m.box(prefix + "head/shell", (x0, 2.4, 7.3), (x1, 13.4, 9.0), "graphite", {"up": "graphite"})
+    m.box(prefix + "head/glass", (g["x0"], g["y0"], 8.95), (g["x1"], g["y1"], g["z"]), "glass",
+          {"south": "glass", "north": None, "east": None, "west": None, "up": None, "down": None})
+    m.box(prefix + "head/bezel_bottom", (x0, 2.4, 9.0), (x1, 3.0, 9.15), "steel")
+    m.box(prefix + "head/bezel_top", (x0, 12.8, 9.0), (x1, 13.4, 9.15), "steel")
+    m.box(prefix + "head/bezel_left", (x0, 3.0, 9.0), (g["x0"], 12.8, 9.15), "steel")
+    m.box(prefix + "head/bezel_right", (g["x1"], 3.0, 9.0), (x1, 12.8, 9.15), "steel")
+    m.box(prefix + "head/underlip", (x0 + 0.2, 2.2, 7.5), (x1 - 0.2, 2.4, 8.8), "steel")
+    m.box(prefix + "hang/rail", (x0, 13.4, 7.7), (x1, 14.0, 8.6), "steel")
+    m.box(prefix + "hang/rod_l", (3.6, 14.0, 7.9), (4.4, 16.0, 8.4), "steel")
+    m.box(prefix + "hang/rod_r", (11.6, 14.0, 7.9), (12.4, 16.0, 8.4), "steel")
+
+
 def model():
     s = paint()
     m = Model("overhead", s)
-    m.options["note"] = "Overhead checkpoint display; the display content is drawn by RenderCheckpointDisplay onto head/glass."
-    # Concept A (owner-selected): a flat graphite body 30 x 11 x 1.7 (two blocks wide less a 1-unit gap each side), a narrow steel bezel,
-    # an aluminium top rail and two thin stainless rods up to the ceiling (a half-block-ish drop inside the anchor block; the body's
-    # underside is 2.2 units above the block floor so a 2-block-high lane clearance is kept).
-    m.box("head/shell", (-7.0, 2.4, 7.3), (23.0, 13.4, 9.0), "graphite", {"up": "graphite"})
-    g = GLASS
-    m.box("head/glass", (g["x0"], g["y0"], 8.95), (g["x1"], g["y1"], g["z"]), "glass",
-          {"south": "glass", "north": None, "east": None, "west": None, "up": None, "down": None})
-    m.box("head/bezel_bottom", (-7.0, 2.4, 9.0), (23.0, 3.0, 9.15), "steel")
-    m.box("head/bezel_top", (-7.0, 12.8, 9.0), (23.0, 13.4, 9.15), "steel")
-    m.box("head/bezel_left", (-7.0, 3.0, 9.0), (-6.4, 12.8, 9.15), "steel")
-    m.box("head/bezel_right", (22.4, 3.0, 9.0), (23.0, 12.8, 9.15), "steel")
-    m.box("head/underlip", (-6.8, 2.2, 7.5), (22.8, 2.4, 8.8), "steel")
-    m.box("hang/rail", (-7.0, 13.4, 7.7), (23.0, 14.0, 8.6), "steel")
-    m.box("hang/rod_l", (3.6, 14.0, 7.9), (4.4, 16.0, 8.4), "steel")
-    m.box("hang/rod_r", (11.6, 14.0, 7.9), (12.4, 16.0, 8.4), "steel")
+    m.options["note"] = "Overhead checkpoint display in three widths (1, 2, 3 columns); the display content is drawn by RenderCheckpointDisplay onto head/glass."
+    # Concept A (owner-selected): a flat graphite body (two blocks wide less a 1-unit gap each side for the default width), a narrow steel
+    # bezel, an aluminium top rail and two thin stainless rods up to the ceiling. The 1- and 3-column variants keep every proportion and
+    # only change the width, so a sign can match the lane it serves (1 door + reader = 2 columns, 2 doors + reader = 3 columns).
+    for span, prefix in ((1, "s1/"), (2, ""), (3, "s3/")):
+        _panel(m, span, prefix)
     gui = {"rotation": [20, 205, 0], "translation": [0, -1, 0], "scale": [0.7, 0.7, 0.7]}
+    disp = {"gui": gui, "ground": {"scale": [0.5, 0.5, 0.5]}, "fixed": {"rotation": [0, 180, 0], "scale": [0.7, 0.7, 0.7]},
+            "thirdperson_righthand": {"scale": [0.4, 0.4, 0.4]}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.4, 0.4, 0.4]}}
     m.options["outputs"] = {
-        "checkpoint_display": {"include": ["hang/*", "head/*"],
-                               "display": {"gui": gui, "ground": {"scale": [0.5, 0.5, 0.5]}, "fixed": {"rotation": [0, 180, 0], "scale": [0.7, 0.7, 0.7]},
-                                           "thirdperson_righthand": {"scale": [0.4, 0.4, 0.4]}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.4, 0.4, 0.4]}}},
+        "checkpoint_display": {"include": ["hang/*", "head/*"], "display": disp},
+        "checkpoint_display_1": {"include": ["s1/*"], "display": disp},
+        "checkpoint_display_3": {"include": ["s3/*"], "display": disp},
     }
     return m

@@ -211,6 +211,14 @@ class AssetValidationTest {
         assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_X1, glass.getAsJsonArray("to").get(0).getAsDouble(), eps);
         assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_Y1, glass.getAsJsonArray("to").get(1).getAsDouble(), eps);
         assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_Z, glass.getAsJsonArray("to").get(2).getAsDouble(), eps);
+        for (int span : new int[]{1, 3}) {
+            JsonObject g = null;
+            String file = "models/block/checkpoint_display_" + span + ".json";
+            for (JsonElement el : json(file).getAsJsonArray("elements")) if (el.getAsJsonObject().get("name").getAsString().endsWith("head/glass")) g = el.getAsJsonObject();
+            assertNotNull(g, file + " glass");
+            assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.glassX0(span), g.getAsJsonArray("from").get(0).getAsDouble(), eps);
+            assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.glassX1(span), g.getAsJsonArray("to").get(0).getAsDouble(), eps);
+        }
         JsonObject pad = null;
         for (JsonElement el : json("models/block/gate_reader.json").getAsJsonArray("elements")) {
             if (el.getAsJsonObject().get("name").getAsString().equals("deck/pad")) pad = el.getAsJsonObject();

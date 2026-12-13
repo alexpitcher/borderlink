@@ -32,7 +32,7 @@ import java.util.List;
  */
 public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockEntityCheckpointDisplay> {
 
-    private static final float W = OverheadGeometry.WIDTH_PX, H = OverheadGeometry.HEIGHT_PX;
+    private static final float H = OverheadGeometry.HEIGHT_PX;
     private final Font font;
 
     public RenderCheckpointDisplay(BlockEntityRendererProvider.Context ctx) {
@@ -45,6 +45,8 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
     @Override
     public void render(BlockEntityCheckpointDisplay be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Direction facing = be.getBlockState().getValue(BlockCheckpointDisplay.FACING);
+        int span = be.getBlockState().getValue(BlockCheckpointDisplay.SPAN);
+        final float W = OverheadGeometry.widthPx(span);
         OverheadState state = be.state();
         Look look = be.look();
         List<String> langs = look != null ? look.terminalLanguages() : BorderLinkConfig.terminalLanguages();
@@ -53,7 +55,7 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-((facing.toYRot() + 180) % 360))); // authored for FACING=NORTH
         pose.translate(-0.5, 0, -0.5);
-        pose.translate(OverheadGeometry.GLASS_X0 / 16, OverheadGeometry.GLASS_Y1 / 16, OverheadGeometry.GLASS_Z / 16 + 0.0006F);
+        pose.translate(OverheadGeometry.glassX0(span) / 16, OverheadGeometry.GLASS_Y1 / 16, OverheadGeometry.GLASS_Z / 16 + 0.0006F);
         float s = 1F / (16F * OverheadGeometry.PX);
         pose.scale(s, -s, s);
         Matrix4f m = pose.last().pose();

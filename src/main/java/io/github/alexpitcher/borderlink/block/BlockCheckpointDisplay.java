@@ -35,14 +35,18 @@ public final class BlockCheckpointDisplay extends BaseEntityBlock {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
+    /** Panel width in columns (see OverheadGeometry): set from the lane it serves once linked, or cycled by hand while unlinked. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty SPAN =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("span", io.github.alexpitcher.borderlink.client.OverheadGeometry.MIN_SPAN, io.github.alexpitcher.borderlink.client.OverheadGeometry.MAX_SPAN);
+
     public BlockCheckpointDisplay(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(SPAN, io.github.alexpitcher.borderlink.client.OverheadGeometry.DEFAULT_SPAN));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, SPAN);
     }
 
     @Override
@@ -54,8 +58,8 @@ public final class BlockCheckpointDisplay extends BaseEntityBlock {
             BlockPos other = pos.relative(facing.getClockWise(), side);
             BlockState o = ctx.getLevel().getBlockState(other);
             if (o.getBlock() instanceof BlockCheckpointDisplay && io.github.alexpitcher.borderlink.core.gate.OverheadLink.panelsOverlap(
-                    pos.getX(), pos.getY(), pos.getZ(), facing.getStepX(), facing.getStepZ(),
-                    other.getX(), other.getY(), other.getZ(), o.getValue(FACING).getStepX(), o.getValue(FACING).getStepZ())) {
+                    pos.getX(), pos.getY(), pos.getZ(), facing.getStepX(), facing.getStepZ(), io.github.alexpitcher.borderlink.client.OverheadGeometry.DEFAULT_SPAN,
+                    other.getX(), other.getY(), other.getZ(), o.getValue(FACING).getStepX(), o.getValue(FACING).getStepZ(), o.getValue(SPAN))) {
                 if (ctx.getPlayer() != null) ctx.getPlayer().displayClientMessage(net.minecraft.network.chat.Component.translatable("borderlink.hint.display_too_close"), true);
                 return null;
             }
@@ -65,7 +69,7 @@ public final class BlockCheckpointDisplay extends BaseEntityBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return EquipmentShapes.overhead(state.getValue(FACING)); // authored for NORTH, turned like the model
+        return EquipmentShapes.overhead(state.getValue(FACING), state.getValue(SPAN)); // authored for NORTH, turned like the model
     }
 
     @Override
@@ -89,6 +93,15 @@ public final class BlockCheckpointDisplay extends BaseEntityBlock {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.isShiftKeyDown() && player.getItemInHand(hand).isEmpty() && hand == InteractionHand.MAIN_HAND) {
             if (!level.isClientSide) level.setBlock(pos, state.setValue(FACING, state.getValue(FACING).getClockWise()), Block.UPDATE_ALL);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (!player.isShiftKeyDown() && player.getItemInHand(hand).isEmpty() && hand == InteractionHand.MAIN_HAND) {
+            // empty hand: choose the width by hand. A linked sign re-fits to its lane on the next refresh, so this matters while unlinked.
+            if (!level.isClientSide) {
+                int next = state.getValue(SPAN) % io.github.alexpitcher.borderlink.client.OverheadGeometry.MAX_SPAN + 1;
+                level.setBlock(pos, state.setValue(SPAN, next), Block.UPDATE_ALL);
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("borderlink.hint.display_width", next), true);
+            }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         return InteractionResult.PASS;
