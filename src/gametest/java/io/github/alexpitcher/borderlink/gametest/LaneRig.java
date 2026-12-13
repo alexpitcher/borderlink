@@ -45,7 +45,35 @@ final class LaneRig {
     /** Lane-relative origin shift along X, used to place a lane across a chunk boundary (EAST lanes only). */
     final int shift;
 
+    /** Which door block a rig builds its two door lines from. */
+    enum DoorKind { STANDARD, COMPACT, PREMIUM, WIDE }
+
+    final DoorKind kind;
+
+    LaneRig(GameTestHelper h, Direction facing, int width, String checkpointId, DoorKind kind) {
+        this(h, facing, width, checkpointId, 0, kind);
+    }
+
     LaneRig(GameTestHelper h, Direction facing, int width, String checkpointId, int shift) {
+        this(h, facing, width, checkpointId, shift, DoorKind.STANDARD);
+    }
+
+    /** The door block state for lateral cell {@code l} (0 = rightmost cell of the line; wide: l=0 is the RIGHT half, l=1 the LEFT half). */
+    static net.minecraft.world.level.block.state.BlockState doorState(DoorKind kind, Direction facing, int l) {
+        var block = switch (kind) {
+            case STANDARD -> Blocks.GATE_DOOR.get();
+            case COMPACT -> Blocks.GATE_DOOR_COMPACT.get();
+            case PREMIUM -> Blocks.GATE_DOOR_PREMIUM.get();
+            case WIDE -> Blocks.GATE_DOOR_WIDE.get();
+        };
+        var st = block.defaultBlockState().setValue(BlockGateDoor.FACING, facing);
+        if (kind == DoorKind.WIDE) st = st.setValue(io.github.alexpitcher.borderlink.block.BlockGateDoorWide.PART,
+                l == 0 ? io.github.alexpitcher.borderlink.block.DoorPart.RIGHT : io.github.alexpitcher.borderlink.block.DoorPart.LEFT);
+        return st;
+    }
+
+    LaneRig(GameTestHelper h, Direction facing, int width, String checkpointId, int shift, DoorKind kind) {
+        this.kind = kind;
         this.shift = shift;
         this.h = h;
         this.facing = facing;
@@ -69,8 +97,8 @@ final class LaneRig {
             for (int a = -4; a <= 6; a++) for (int l = -2; l <= width + 1; l++) h.setBlock(rel(a, l).below(), net.minecraft.world.level.block.Blocks.STONE);
         }
         for (int l = 0; l < width; l++) {
-            h.setBlock(rel(-2, l), Blocks.GATE_DOOR.get().defaultBlockState().setValue(BlockGateDoor.FACING, facing));
-            h.setBlock(rel(1, l), Blocks.GATE_DOOR.get().defaultBlockState().setValue(BlockGateDoor.FACING, facing));
+            h.setBlock(rel(-2, l), doorState(kind, facing, l));
+            h.setBlock(rel(1, l), doorState(kind, facing, l));
         }
         readerRel = rel(-2, -1);
         h.setBlock(readerRel, Blocks.GATE_READER.get().defaultBlockState()

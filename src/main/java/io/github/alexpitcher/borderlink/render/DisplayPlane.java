@@ -2,6 +2,11 @@ package io.github.alexpitcher.borderlink.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.alexpitcher.borderlink.core.model.Flag;
+import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import org.joml.Matrix4f;
 
 import java.util.List;
@@ -10,6 +15,19 @@ import java.util.List;
 final class DisplayPlane {
 
     private DisplayPlane() {}
+
+    /** The bundled signage typeface (assets/borderlink/font/signage.json), shared by every checkpoint screen. */
+    static final ResourceLocation SIGNAGE = new ResourceLocation("borderlink", "signage");
+
+    static Component signage(String text) { return Component.literal(text).withStyle(Style.EMPTY.withFont(SIGNAGE)); }
+
+    static FormattedCharSequence seq(String text) { return signage(text).getVisualOrderText(); }
+
+    /** The longest prefix of {@code text} that is at most {@code width} font units wide in the signage typeface. */
+    static FormattedCharSequence fit(Font font, String text, int width) {
+        return net.minecraft.locale.Language.getInstance().getVisualOrder(font.substrByWidth(signage(text), Math.max(1, width)));
+    }
+
 
     static void rect(VertexConsumer vc, Matrix4f m, float x0, float y0, float x1, float y1, float z, int argb, int light) {
         int a = argb >>> 24, r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;

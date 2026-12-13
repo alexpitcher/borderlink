@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "borderlink:block/floor_stop_line"
+    },
+    "facing=east": {
+      "model": "borderlink:block/floor_stop_line",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "borderlink:block/floor_stop_line",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "borderlink:block/floor_stop_line",
+      "y": 270
+    }
+  }
+}

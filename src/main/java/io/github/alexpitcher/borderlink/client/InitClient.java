@@ -24,6 +24,8 @@ public final class InitClient {
             BlockEntityRenderers.register(BlockEntityTypes.GATE_READER.get(), RenderGateReader::new);
             BlockEntityRenderers.register(BlockEntityTypes.PASSPORT_KIOSK.get(), io.github.alexpitcher.borderlink.render.RenderPassportKiosk::new);
             BlockEntityRenderers.register(BlockEntityTypes.GATE_DOOR.get(), RenderGateDoor::new);
+            BlockEntityRenderers.register(BlockEntityTypes.CHECKPOINT_DISPLAY.get(), io.github.alexpitcher.borderlink.render.RenderCheckpointDisplay::new);
+            BlockEntityRenderers.register(BlockEntityTypes.DECOR_FLAG.get(), io.github.alexpitcher.borderlink.render.RenderDecorFlag::new);
         });
     }
 

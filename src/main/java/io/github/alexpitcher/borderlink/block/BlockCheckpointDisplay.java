@@ -1,0 +1,106 @@
+package io.github.alexpitcher.borderlink.block;
+
+import io.github.alexpitcher.borderlink.BlockEntityTypes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The overhead checkpoint display. {@code FACING} is the direction of travel of the lane it serves, like the doors and the reader;
+ * its screen faces the approach (the opposite side). It links itself to the lane directly below it, see
+ * {@link BlockEntityCheckpointDisplay}. Sneak + empty hand turns it a quarter turn.
+ */
+public final class BlockCheckpointDisplay extends BaseEntityBlock {
+
+    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+
+    public BlockCheckpointDisplay(Properties properties) {
+        super(properties);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        Direction facing = ctx.getHorizontalDirection();
+        BlockPos pos = ctx.getClickedPos();
+        // the panel is two blocks wide: refuse a spot where it would overlap the panel of a sign one column away (two columns apart is fine)
+        for (int side = -1; side <= 1; side += 2) {
+            BlockPos other = pos.relative(facing.getClockWise(), side);
+            BlockState o = ctx.getLevel().getBlockState(other);
+            if (o.getBlock() instanceof BlockCheckpointDisplay && io.github.alexpitcher.borderlink.core.gate.OverheadLink.panelsOverlap(
+                    pos.getX(), pos.getY(), pos.getZ(), facing.getStepX(), facing.getStepZ(),
+                    other.getX(), other.getY(), other.getZ(), o.getValue(FACING).getStepX(), o.getValue(FACING).getStepZ())) {
+                if (ctx.getPlayer() != null) ctx.getPlayer().displayClientMessage(net.minecraft.network.chat.Component.translatable("borderlink.hint.display_too_close"), true);
+                return null;
+            }
+        }
+        return defaultBlockState().setValue(FACING, facing);
+    }
+
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return EquipmentShapes.overhead(state.getValue(FACING)); // authored for NORTH, turned like the model
+    }
+
+    @Override
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new BlockEntityCheckpointDisplay(pos, state);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide ? null : createTickerHelper(type, BlockEntityTypes.CHECKPOINT_DISPLAY.get(), BlockEntityCheckpointDisplay::serverTick);
+    }
+
+    @Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.isShiftKeyDown() && player.getItemInHand(hand).isEmpty() && hand == InteractionHand.MAIN_HAND) {
+            if (!level.isClientSide) level.setBlock(pos, state.setValue(FACING, state.getValue(FACING).getClockWise()), Block.UPDATE_ALL);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return InteractionResult.PASS;
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+}

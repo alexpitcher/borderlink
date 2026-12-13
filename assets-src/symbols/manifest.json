@@ -1,0 +1,999 @@
+{
+  "name": "International Railway Expansion — original station pictograms",
+  "version": "1.0",
+  "purpose": "Asset handoff, not an installable Minecraft resource pack",
+  "grid": 32,
+  "transparent_png_sizes": [
+    32,
+    64
+  ],
+  "variants": {
+    "white": "#F4F7FA",
+    "amber": "#FFB642",
+    "dark": "#182638"
+  },
+  "status_colors": {
+    "on_time": "#6DD59A",
+    "delayed": "#FFC65B",
+    "cancelled": "#EF7777",
+    "warning": "#FFC65B",
+    "approaching": "#82BFFF",
+    "boarding": "#82BFFF",
+    "platform_change": "#FFC65B",
+    "unavailable": "#B8CBDC",
+    "check": "#6DD59A",
+    "cross": "#EF7777",
+    "wait": "#FFC65B",
+    "no_entry": "#EF7777"
+  },
+  "icons": [
+    {
+      "id": "train",
+      "category": "transport",
+      "description": "Rail service or railway",
+      "source": "source-svg/train.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/train.png",
+          "64": "png/white/64/train.png"
+        },
+        "amber": {
+          "32": "png/amber/32/train.png",
+          "64": "png/amber/64/train.png"
+        },
+        "dark": {
+          "32": "png/dark/32/train.png",
+          "64": "png/dark/64/train.png"
+        }
+      }
+    },
+    {
+      "id": "departures",
+      "category": "transport",
+      "description": "Departing services",
+      "source": "source-svg/departures.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/departures.png",
+          "64": "png/white/64/departures.png"
+        },
+        "amber": {
+          "32": "png/amber/32/departures.png",
+          "64": "png/amber/64/departures.png"
+        },
+        "dark": {
+          "32": "png/dark/32/departures.png",
+          "64": "png/dark/64/departures.png"
+        }
+      }
+    },
+    {
+      "id": "arrivals",
+      "category": "transport",
+      "description": "Arriving services",
+      "source": "source-svg/arrivals.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/arrivals.png",
+          "64": "png/white/64/arrivals.png"
+        },
+        "amber": {
+          "32": "png/amber/32/arrivals.png",
+          "64": "png/amber/64/arrivals.png"
+        },
+        "dark": {
+          "32": "png/dark/32/arrivals.png",
+          "64": "png/dark/64/arrivals.png"
+        }
+      }
+    },
+    {
+      "id": "platform",
+      "category": "transport",
+      "description": "Platform or track number",
+      "source": "source-svg/platform.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/platform.png",
+          "64": "png/white/64/platform.png"
+        },
+        "amber": {
+          "32": "png/amber/32/platform.png",
+          "64": "png/amber/64/platform.png"
+        },
+        "dark": {
+          "32": "png/dark/32/platform.png",
+          "64": "png/dark/64/platform.png"
+        }
+      }
+    },
+    {
+      "id": "coaches",
+      "category": "transport",
+      "description": "Number of carriages",
+      "source": "source-svg/coaches.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/coaches.png",
+          "64": "png/white/64/coaches.png"
+        },
+        "amber": {
+          "32": "png/amber/32/coaches.png",
+          "64": "png/amber/64/coaches.png"
+        },
+        "dark": {
+          "32": "png/dark/32/coaches.png",
+          "64": "png/dark/64/coaches.png"
+        }
+      }
+    },
+    {
+      "id": "route",
+      "category": "transport",
+      "description": "Calling points and route",
+      "source": "source-svg/route.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/route.png",
+          "64": "png/white/64/route.png"
+        },
+        "amber": {
+          "32": "png/amber/32/route.png",
+          "64": "png/amber/64/route.png"
+        },
+        "dark": {
+          "32": "png/dark/32/route.png",
+          "64": "png/dark/64/route.png"
+        }
+      }
+    },
+    {
+      "id": "connection",
+      "category": "transport",
+      "description": "Connections or interchange",
+      "source": "source-svg/connection.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/connection.png",
+          "64": "png/white/64/connection.png"
+        },
+        "amber": {
+          "32": "png/amber/32/connection.png",
+          "64": "png/amber/64/connection.png"
+        },
+        "dark": {
+          "32": "png/dark/32/connection.png",
+          "64": "png/dark/64/connection.png"
+        }
+      }
+    },
+    {
+      "id": "bus",
+      "category": "transport",
+      "description": "Bus connections",
+      "source": "source-svg/bus.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/bus.png",
+          "64": "png/white/64/bus.png"
+        },
+        "amber": {
+          "32": "png/amber/32/bus.png",
+          "64": "png/amber/64/bus.png"
+        },
+        "dark": {
+          "32": "png/dark/32/bus.png",
+          "64": "png/dark/64/bus.png"
+        }
+      }
+    },
+    {
+      "id": "metro",
+      "category": "transport",
+      "description": "Metro connections",
+      "source": "source-svg/metro.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/metro.png",
+          "64": "png/white/64/metro.png"
+        },
+        "amber": {
+          "32": "png/amber/32/metro.png",
+          "64": "png/amber/64/metro.png"
+        },
+        "dark": {
+          "32": "png/dark/32/metro.png",
+          "64": "png/dark/64/metro.png"
+        }
+      }
+    },
+    {
+      "id": "taxi",
+      "category": "transport",
+      "description": "Taxi rank",
+      "source": "source-svg/taxi.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/taxi.png",
+          "64": "png/white/64/taxi.png"
+        },
+        "amber": {
+          "32": "png/amber/32/taxi.png",
+          "64": "png/amber/64/taxi.png"
+        },
+        "dark": {
+          "32": "png/dark/32/taxi.png",
+          "64": "png/dark/64/taxi.png"
+        }
+      }
+    },
+    {
+      "id": "clock",
+      "category": "status",
+      "description": "Scheduled or expected time",
+      "source": "source-svg/clock.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/clock.png",
+          "64": "png/white/64/clock.png"
+        },
+        "amber": {
+          "32": "png/amber/32/clock.png",
+          "64": "png/amber/64/clock.png"
+        },
+        "dark": {
+          "32": "png/dark/32/clock.png",
+          "64": "png/dark/64/clock.png"
+        }
+      }
+    },
+    {
+      "id": "on_time",
+      "category": "status",
+      "description": "Verified on-time service",
+      "source": "source-svg/on_time.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/on_time.png",
+          "64": "png/white/64/on_time.png"
+        },
+        "amber": {
+          "32": "png/amber/32/on_time.png",
+          "64": "png/amber/64/on_time.png"
+        },
+        "dark": {
+          "32": "png/dark/32/on_time.png",
+          "64": "png/dark/64/on_time.png"
+        },
+        "status": {
+          "32": "png/status/32/on_time.png",
+          "64": "png/status/64/on_time.png"
+        }
+      }
+    },
+    {
+      "id": "delayed",
+      "category": "status",
+      "description": "Verified delay, use with delay minutes",
+      "source": "source-svg/delayed.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/delayed.png",
+          "64": "png/white/64/delayed.png"
+        },
+        "amber": {
+          "32": "png/amber/32/delayed.png",
+          "64": "png/amber/64/delayed.png"
+        },
+        "dark": {
+          "32": "png/dark/32/delayed.png",
+          "64": "png/dark/64/delayed.png"
+        },
+        "status": {
+          "32": "png/status/32/delayed.png",
+          "64": "png/status/64/delayed.png"
+        }
+      }
+    },
+    {
+      "id": "cancelled",
+      "category": "status",
+      "description": "Explicitly cancelled service",
+      "source": "source-svg/cancelled.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/cancelled.png",
+          "64": "png/white/64/cancelled.png"
+        },
+        "amber": {
+          "32": "png/amber/32/cancelled.png",
+          "64": "png/amber/64/cancelled.png"
+        },
+        "dark": {
+          "32": "png/dark/32/cancelled.png",
+          "64": "png/dark/64/cancelled.png"
+        },
+        "status": {
+          "32": "png/status/32/cancelled.png",
+          "64": "png/status/64/cancelled.png"
+        }
+      }
+    },
+    {
+      "id": "warning",
+      "category": "status",
+      "description": "Disruption or advisory",
+      "source": "source-svg/warning.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/warning.png",
+          "64": "png/white/64/warning.png"
+        },
+        "amber": {
+          "32": "png/amber/32/warning.png",
+          "64": "png/amber/64/warning.png"
+        },
+        "dark": {
+          "32": "png/dark/32/warning.png",
+          "64": "png/dark/64/warning.png"
+        },
+        "status": {
+          "32": "png/status/32/warning.png",
+          "64": "png/status/64/warning.png"
+        }
+      }
+    },
+    {
+      "id": "information",
+      "category": "status",
+      "description": "Information or assistance",
+      "source": "source-svg/information.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/information.png",
+          "64": "png/white/64/information.png"
+        },
+        "amber": {
+          "32": "png/amber/32/information.png",
+          "64": "png/amber/64/information.png"
+        },
+        "dark": {
+          "32": "png/dark/32/information.png",
+          "64": "png/dark/64/information.png"
+        }
+      }
+    },
+    {
+      "id": "approaching",
+      "category": "status",
+      "description": "Verified approaching train",
+      "source": "source-svg/approaching.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/approaching.png",
+          "64": "png/white/64/approaching.png"
+        },
+        "amber": {
+          "32": "png/amber/32/approaching.png",
+          "64": "png/amber/64/approaching.png"
+        },
+        "dark": {
+          "32": "png/dark/32/approaching.png",
+          "64": "png/dark/64/approaching.png"
+        },
+        "status": {
+          "32": "png/status/32/approaching.png",
+          "64": "png/status/64/approaching.png"
+        }
+      }
+    },
+    {
+      "id": "boarding",
+      "category": "status",
+      "description": "Verified boarding or boarding instruction",
+      "source": "source-svg/boarding.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/boarding.png",
+          "64": "png/white/64/boarding.png"
+        },
+        "amber": {
+          "32": "png/amber/32/boarding.png",
+          "64": "png/amber/64/boarding.png"
+        },
+        "dark": {
+          "32": "png/dark/32/boarding.png",
+          "64": "png/dark/64/boarding.png"
+        },
+        "status": {
+          "32": "png/status/32/boarding.png",
+          "64": "png/status/64/boarding.png"
+        }
+      }
+    },
+    {
+      "id": "platform_change",
+      "category": "status",
+      "description": "Verified platform change",
+      "source": "source-svg/platform_change.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/platform_change.png",
+          "64": "png/white/64/platform_change.png"
+        },
+        "amber": {
+          "32": "png/amber/32/platform_change.png",
+          "64": "png/amber/64/platform_change.png"
+        },
+        "dark": {
+          "32": "png/dark/32/platform_change.png",
+          "64": "png/dark/64/platform_change.png"
+        },
+        "status": {
+          "32": "png/status/32/platform_change.png",
+          "64": "png/status/64/platform_change.png"
+        }
+      }
+    },
+    {
+      "id": "unavailable",
+      "category": "status",
+      "description": "Live feed unavailable",
+      "source": "source-svg/unavailable.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/unavailable.png",
+          "64": "png/white/64/unavailable.png"
+        },
+        "amber": {
+          "32": "png/amber/32/unavailable.png",
+          "64": "png/amber/64/unavailable.png"
+        },
+        "dark": {
+          "32": "png/dark/32/unavailable.png",
+          "64": "png/dark/64/unavailable.png"
+        },
+        "status": {
+          "32": "png/status/32/unavailable.png",
+          "64": "png/status/64/unavailable.png"
+        }
+      }
+    },
+    {
+      "id": "passport",
+      "category": "border",
+      "description": "Passport control or document required",
+      "source": "source-svg/passport.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/passport.png",
+          "64": "png/white/64/passport.png"
+        },
+        "amber": {
+          "32": "png/amber/32/passport.png",
+          "64": "png/amber/64/passport.png"
+        },
+        "dark": {
+          "32": "png/dark/32/passport.png",
+          "64": "png/dark/64/passport.png"
+        }
+      }
+    },
+    {
+      "id": "passport_scan",
+      "category": "border",
+      "description": "Present document to reader",
+      "source": "source-svg/passport_scan.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/passport_scan.png",
+          "64": "png/white/64/passport_scan.png"
+        },
+        "amber": {
+          "32": "png/amber/32/passport_scan.png",
+          "64": "png/amber/64/passport_scan.png"
+        },
+        "dark": {
+          "32": "png/dark/32/passport_scan.png",
+          "64": "png/dark/64/passport_scan.png"
+        }
+      }
+    },
+    {
+      "id": "id_card",
+      "category": "border",
+      "description": "Identity card",
+      "source": "source-svg/id_card.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/id_card.png",
+          "64": "png/white/64/id_card.png"
+        },
+        "amber": {
+          "32": "png/amber/32/id_card.png",
+          "64": "png/amber/64/id_card.png"
+        },
+        "dark": {
+          "32": "png/dark/32/id_card.png",
+          "64": "png/dark/64/id_card.png"
+        }
+      }
+    },
+    {
+      "id": "customs",
+      "category": "border",
+      "description": "Customs or baggage declaration",
+      "source": "source-svg/customs.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/customs.png",
+          "64": "png/white/64/customs.png"
+        },
+        "amber": {
+          "32": "png/amber/32/customs.png",
+          "64": "png/amber/64/customs.png"
+        },
+        "dark": {
+          "32": "png/dark/32/customs.png",
+          "64": "png/dark/64/customs.png"
+        }
+      }
+    },
+    {
+      "id": "gate",
+      "category": "border",
+      "description": "Automated control lane",
+      "source": "source-svg/gate.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/gate.png",
+          "64": "png/white/64/gate.png"
+        },
+        "amber": {
+          "32": "png/amber/32/gate.png",
+          "64": "png/amber/64/gate.png"
+        },
+        "dark": {
+          "32": "png/dark/32/gate.png",
+          "64": "png/dark/64/gate.png"
+        }
+      }
+    },
+    {
+      "id": "check",
+      "category": "status",
+      "description": "Approved / permitted",
+      "source": "source-svg/check.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/check.png",
+          "64": "png/white/64/check.png"
+        },
+        "amber": {
+          "32": "png/amber/32/check.png",
+          "64": "png/amber/64/check.png"
+        },
+        "dark": {
+          "32": "png/dark/32/check.png",
+          "64": "png/dark/64/check.png"
+        },
+        "status": {
+          "32": "png/status/32/check.png",
+          "64": "png/status/64/check.png"
+        }
+      }
+    },
+    {
+      "id": "cross",
+      "category": "status",
+      "description": "Refused / closed",
+      "source": "source-svg/cross.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/cross.png",
+          "64": "png/white/64/cross.png"
+        },
+        "amber": {
+          "32": "png/amber/32/cross.png",
+          "64": "png/amber/64/cross.png"
+        },
+        "dark": {
+          "32": "png/dark/32/cross.png",
+          "64": "png/dark/64/cross.png"
+        },
+        "status": {
+          "32": "png/status/32/cross.png",
+          "64": "png/status/64/cross.png"
+        }
+      }
+    },
+    {
+      "id": "wait",
+      "category": "status",
+      "description": "Wait / processing",
+      "source": "source-svg/wait.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/wait.png",
+          "64": "png/white/64/wait.png"
+        },
+        "amber": {
+          "32": "png/amber/32/wait.png",
+          "64": "png/amber/64/wait.png"
+        },
+        "dark": {
+          "32": "png/dark/32/wait.png",
+          "64": "png/dark/64/wait.png"
+        },
+        "status": {
+          "32": "png/status/32/wait.png",
+          "64": "png/status/64/wait.png"
+        }
+      }
+    },
+    {
+      "id": "exit",
+      "category": "wayfinding",
+      "description": "Exit / sortie / Ausgang",
+      "source": "source-svg/exit.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/exit.png",
+          "64": "png/white/64/exit.png"
+        },
+        "amber": {
+          "32": "png/amber/32/exit.png",
+          "64": "png/amber/64/exit.png"
+        },
+        "dark": {
+          "32": "png/dark/32/exit.png",
+          "64": "png/dark/64/exit.png"
+        }
+      }
+    },
+    {
+      "id": "arrow_left",
+      "category": "wayfinding",
+      "description": "Left",
+      "source": "source-svg/arrow_left.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/arrow_left.png",
+          "64": "png/white/64/arrow_left.png"
+        },
+        "amber": {
+          "32": "png/amber/32/arrow_left.png",
+          "64": "png/amber/64/arrow_left.png"
+        },
+        "dark": {
+          "32": "png/dark/32/arrow_left.png",
+          "64": "png/dark/64/arrow_left.png"
+        }
+      }
+    },
+    {
+      "id": "arrow_right",
+      "category": "wayfinding",
+      "description": "Right",
+      "source": "source-svg/arrow_right.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/arrow_right.png",
+          "64": "png/white/64/arrow_right.png"
+        },
+        "amber": {
+          "32": "png/amber/32/arrow_right.png",
+          "64": "png/amber/64/arrow_right.png"
+        },
+        "dark": {
+          "32": "png/dark/32/arrow_right.png",
+          "64": "png/dark/64/arrow_right.png"
+        }
+      }
+    },
+    {
+      "id": "arrow_up",
+      "category": "wayfinding",
+      "description": "Straight ahead or up",
+      "source": "source-svg/arrow_up.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/arrow_up.png",
+          "64": "png/white/64/arrow_up.png"
+        },
+        "amber": {
+          "32": "png/amber/32/arrow_up.png",
+          "64": "png/amber/64/arrow_up.png"
+        },
+        "dark": {
+          "32": "png/dark/32/arrow_up.png",
+          "64": "png/dark/64/arrow_up.png"
+        }
+      }
+    },
+    {
+      "id": "arrow_down",
+      "category": "wayfinding",
+      "description": "Down",
+      "source": "source-svg/arrow_down.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/arrow_down.png",
+          "64": "png/white/64/arrow_down.png"
+        },
+        "amber": {
+          "32": "png/amber/32/arrow_down.png",
+          "64": "png/amber/64/arrow_down.png"
+        },
+        "dark": {
+          "32": "png/dark/32/arrow_down.png",
+          "64": "png/dark/64/arrow_down.png"
+        }
+      }
+    },
+    {
+      "id": "arrow_up_left",
+      "category": "wayfinding",
+      "description": "Diagonal up-left",
+      "source": "source-svg/arrow_up_left.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/arrow_up_left.png",
+          "64": "png/white/64/arrow_up_left.png"
+        },
+        "amber": {
+          "32": "png/amber/32/arrow_up_left.png",
+          "64": "png/amber/64/arrow_up_left.png"
+        },
+        "dark": {
+          "32": "png/dark/32/arrow_up_left.png",
+          "64": "png/dark/64/arrow_up_left.png"
+        }
+      }
+    },
+    {
+      "id": "arrow_up_right",
+      "category": "wayfinding",
+      "description": "Diagonal up-right",
+      "source": "source-svg/arrow_up_right.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/arrow_up_right.png",
+          "64": "png/white/64/arrow_up_right.png"
+        },
+        "amber": {
+          "32": "png/amber/32/arrow_up_right.png",
+          "64": "png/amber/64/arrow_up_right.png"
+        },
+        "dark": {
+          "32": "png/dark/32/arrow_up_right.png",
+          "64": "png/dark/64/arrow_up_right.png"
+        }
+      }
+    },
+    {
+      "id": "accessible",
+      "category": "facilities",
+      "description": "Accessible route or facility",
+      "source": "source-svg/accessible.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/accessible.png",
+          "64": "png/white/64/accessible.png"
+        },
+        "amber": {
+          "32": "png/amber/32/accessible.png",
+          "64": "png/amber/64/accessible.png"
+        },
+        "dark": {
+          "32": "png/dark/32/accessible.png",
+          "64": "png/dark/64/accessible.png"
+        }
+      }
+    },
+    {
+      "id": "lift",
+      "category": "facilities",
+      "description": "Lift / elevator",
+      "source": "source-svg/lift.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/lift.png",
+          "64": "png/white/64/lift.png"
+        },
+        "amber": {
+          "32": "png/amber/32/lift.png",
+          "64": "png/amber/64/lift.png"
+        },
+        "dark": {
+          "32": "png/dark/32/lift.png",
+          "64": "png/dark/64/lift.png"
+        }
+      }
+    },
+    {
+      "id": "stairs",
+      "category": "facilities",
+      "description": "Stairs",
+      "source": "source-svg/stairs.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/stairs.png",
+          "64": "png/white/64/stairs.png"
+        },
+        "amber": {
+          "32": "png/amber/32/stairs.png",
+          "64": "png/amber/64/stairs.png"
+        },
+        "dark": {
+          "32": "png/dark/32/stairs.png",
+          "64": "png/dark/64/stairs.png"
+        }
+      }
+    },
+    {
+      "id": "escalator",
+      "category": "facilities",
+      "description": "Escalator",
+      "source": "source-svg/escalator.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/escalator.png",
+          "64": "png/white/64/escalator.png"
+        },
+        "amber": {
+          "32": "png/amber/32/escalator.png",
+          "64": "png/amber/64/escalator.png"
+        },
+        "dark": {
+          "32": "png/dark/32/escalator.png",
+          "64": "png/dark/64/escalator.png"
+        }
+      }
+    },
+    {
+      "id": "toilets",
+      "category": "facilities",
+      "description": "Toilets",
+      "source": "source-svg/toilets.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/toilets.png",
+          "64": "png/white/64/toilets.png"
+        },
+        "amber": {
+          "32": "png/amber/32/toilets.png",
+          "64": "png/amber/64/toilets.png"
+        },
+        "dark": {
+          "32": "png/dark/32/toilets.png",
+          "64": "png/dark/64/toilets.png"
+        }
+      }
+    },
+    {
+      "id": "ticket",
+      "category": "facilities",
+      "description": "Ticket office / ticketing",
+      "source": "source-svg/ticket.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/ticket.png",
+          "64": "png/white/64/ticket.png"
+        },
+        "amber": {
+          "32": "png/amber/32/ticket.png",
+          "64": "png/amber/64/ticket.png"
+        },
+        "dark": {
+          "32": "png/dark/32/ticket.png",
+          "64": "png/dark/64/ticket.png"
+        }
+      }
+    },
+    {
+      "id": "luggage",
+      "category": "facilities",
+      "description": "Left luggage / baggage",
+      "source": "source-svg/luggage.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/luggage.png",
+          "64": "png/white/64/luggage.png"
+        },
+        "amber": {
+          "32": "png/amber/32/luggage.png",
+          "64": "png/amber/64/luggage.png"
+        },
+        "dark": {
+          "32": "png/dark/32/luggage.png",
+          "64": "png/dark/64/luggage.png"
+        }
+      }
+    },
+    {
+      "id": "lounge",
+      "category": "facilities",
+      "description": "Waiting lounge / seating",
+      "source": "source-svg/lounge.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/lounge.png",
+          "64": "png/white/64/lounge.png"
+        },
+        "amber": {
+          "32": "png/amber/32/lounge.png",
+          "64": "png/amber/64/lounge.png"
+        },
+        "dark": {
+          "32": "png/dark/32/lounge.png",
+          "64": "png/dark/64/lounge.png"
+        }
+      }
+    },
+    {
+      "id": "lost_property",
+      "category": "facilities",
+      "description": "Lost property",
+      "source": "source-svg/lost_property.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/lost_property.png",
+          "64": "png/white/64/lost_property.png"
+        },
+        "amber": {
+          "32": "png/amber/32/lost_property.png",
+          "64": "png/amber/64/lost_property.png"
+        },
+        "dark": {
+          "32": "png/dark/32/lost_property.png",
+          "64": "png/dark/64/lost_property.png"
+        }
+      }
+    },
+    {
+      "id": "help_point",
+      "category": "facilities",
+      "description": "Help point",
+      "source": "source-svg/help_point.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/help_point.png",
+          "64": "png/white/64/help_point.png"
+        },
+        "amber": {
+          "32": "png/amber/32/help_point.png",
+          "64": "png/amber/64/help_point.png"
+        },
+        "dark": {
+          "32": "png/dark/32/help_point.png",
+          "64": "png/dark/64/help_point.png"
+        }
+      }
+    },
+    {
+      "id": "no_entry",
+      "category": "wayfinding",
+      "description": "No entry",
+      "source": "source-svg/no_entry.svg",
+      "png": {
+        "white": {
+          "32": "png/white/32/no_entry.png",
+          "64": "png/white/64/no_entry.png"
+        },
+        "amber": {
+          "32": "png/amber/32/no_entry.png",
+          "64": "png/amber/64/no_entry.png"
+        },
+        "dark": {
+          "32": "png/dark/32/no_entry.png",
+          "64": "png/dark/64/no_entry.png"
+        },
+        "status": {
+          "32": "png/status/32/no_entry.png",
+          "64": "png/status/64/no_entry.png"
+        }
+      }
+    }
+  ]
+}

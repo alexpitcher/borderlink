@@ -42,7 +42,6 @@ import java.util.UUID;
 public final class BlockPassportKiosk extends BaseEntityBlock {
 
     public static final DirectionProperty FACING = net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
-    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 26, 15);
 
     public BlockPassportKiosk(Properties properties) {
         super(properties);
@@ -60,7 +59,7 @@ public final class BlockPassportKiosk extends BaseEntityBlock {
     }
 
     @Override
-    public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }
+    public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return EquipmentShapes.kiosk(s.getValue(FACING)); }
 
     @Override
     public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
@@ -136,5 +135,15 @@ public final class BlockPassportKiosk extends BaseEntityBlock {
             case ALREADY_HOLDS -> player.displayClientMessage(Component.translatable("borderlink.kiosk.already_holds"), true);
             case DISABLED -> player.displayClientMessage(Component.translatable("borderlink.kiosk.disabled"), true);
         }
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 }

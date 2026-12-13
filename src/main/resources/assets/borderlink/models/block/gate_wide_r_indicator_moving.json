@@ -1,0 +1,56 @@
+{
+  "textures": {
+    "0": "borderlink:block/gate_variants",
+    "particle": "borderlink:block/gate_variants"
+  },
+  "elements": [
+    {
+      "name": "ind_wide_r_moving/r/front",
+      "from": [
+        12.4,
+        21.5,
+        15.45
+      ],
+      "to": [
+        15.5,
+        23.9,
+        15.47
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            13,
+            6,
+            16,
+            9
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "ind_wide_r_moving/r/back",
+      "from": [
+        12.4,
+        21.5,
+        2.03
+      ],
+      "to": [
+        15.5,
+        23.9,
+        2.05
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            6,
+            16,
+            9
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

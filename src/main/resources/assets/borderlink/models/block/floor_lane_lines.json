@@ -1,0 +1,33 @@
+{
+  "textures": {
+    "0": "borderlink:block/floor",
+    "particle": "borderlink:block/floor"
+  },
+  "render_type": "minecraft:cutout",
+  "elements": [
+    {
+      "name": "lane_lines/tile",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        0.25,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            5.2,
+            5,
+            10.2
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

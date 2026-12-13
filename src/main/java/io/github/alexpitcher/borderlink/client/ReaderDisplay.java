@@ -10,14 +10,37 @@ public final class ReaderDisplay {
 
     private ReaderDisplay() {}
 
-    /** Icon cells in {@code textures/screen/icons.png} (4 columns), in the order the authoring script draws them. */
+    /** Icon cells in {@code textures/screen/icons.png} (4x4 cells of the CC0 station pictogram pack, see assets-src/symbols; the names keep their old meaning: CONTACTLESS = scan prompt, CAMERA = identity check, PERSON = lane occupied, EXCLAIM = emergency exit). */
     public static final int CONTACTLESS = 0, ARROW_UP = 1, CHECK = 2, CROSS = 3, WARNING = 4, HOURGLASS = 5, CAMERA = 6,
-            PERSON = 7, ARROW_BACK = 8, BAN = 9, EXCLAIM = 10, PASSPORT = 11;
+            PERSON = 7, ARROW_BACK = 8, BAN = 9, EXCLAIM = 10, PASSPORT = 11, UNAVAILABLE = 12, ARROW_DOWN = 13, ACCESSIBLE = 14;
 
     public static final int CYAN = 0x4FC3DC, GREEN = 0x46EB78, RED = 0xFF5A52, AMBER = 0xFFBE32;
 
     /** @param displayKey lang key of the concise text; @param lamp ARGB status-lamp colour. */
     public record View(String displayKey, int icon, int accent, int lamp, boolean denial) {}
+
+    /**
+     * How the scan deck's light behaves, from the same synced state as the screen: an RGB colour and a mode. The deck uses only
+     * the fixed status colours (never a country's accent), so a national colour can't be mistaken for an operational state.
+     */
+    public enum DeckMode { IDLE_PULSE, SWEEP, STEADY, FLASH, DIM }
+
+    public record Deck(int rgb, DeckMode mode) {}
+
+    public static Deck deck(String statusKey, String phase) {
+        View v = classify(statusKey, phase);
+        String name = statusKey.startsWith("borderlink.status.") ? statusKey.substring("borderlink.status.".length()) : statusKey;
+        if (v.denial()) return new Deck(RED, DeckMode.STEADY);
+        if (GatePhase.OUT_OF_SERVICE.name().equals(phase) || name.equals("out_of_service") || name.equals("closed_by_admin") || name.equals("maintenance")) return new Deck(RED, DeckMode.DIM);
+        if (GatePhase.EMERGENCY.name().equals(phase) || name.equals("emergency")) return new Deck(RED, DeckMode.FLASH);
+        return switch (name) {
+            case "ready" -> new Deck(CYAN, DeckMode.IDLE_PULSE);
+            case "checking" -> new Deck(AMBER, DeckMode.SWEEP);
+            case "please_enter", "approved", "crossed" -> new Deck(GREEN, DeckMode.STEADY);
+            case "closing", "timed_out", "one_at_a_time", "busy", "return_to_entrance", "please_exit_entrance", "interrupted" -> new Deck(AMBER, DeckMode.STEADY);
+            default -> new Deck(CYAN, DeckMode.IDLE_PULSE);
+        };
+    }
 
     public static View classify(String statusKey, String phase) {
         if (statusKey.startsWith("borderlink.denial.")) {
@@ -27,7 +50,7 @@ public final class ReaderDisplay {
         String key = "borderlink.display." + name;
         if (GatePhase.OUT_OF_SERVICE.name().equals(phase) || name.equals("out_of_service")) return new View(key, BAN, AMBER, 0xFF000000 | RED, false);
         return switch (name) {
-            case "ready" -> new View(key, CONTACTLESS, CYAN, 0xFF000000 | CYAN, false);
+            case "ready" -> new View(key, PASSPORT, CYAN, 0xFF000000 | CYAN, false);
             case "please_enter" -> new View(key, ARROW_UP, GREEN, 0xFF000000 | GREEN, false);
             case "approved", "crossed" -> new View(key, CHECK, GREEN, 0xFF000000 | GREEN, false);
             case "checking" -> new View(key, CAMERA, CYAN, 0xFF000000 | AMBER, false);

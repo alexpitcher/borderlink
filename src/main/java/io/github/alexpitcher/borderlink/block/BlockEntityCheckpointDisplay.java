@@ -1,0 +1,117 @@
+package io.github.alexpitcher.borderlink.block;
+
+import io.github.alexpitcher.borderlink.BlockEntityTypes;
+import io.github.alexpitcher.borderlink.core.gate.OverheadLink;
+import io.github.alexpitcher.borderlink.core.gate.OverheadState;
+import io.github.alexpitcher.borderlink.core.model.Look;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * An overhead lane indicator. It stores nothing: every few ticks the server looks at which lane's cells stand directly below it
+ * ({@link OverheadLink}) and mirrors that lane's real controller state ({@link BlockEntityGateReader#overheadState()}) to clients.
+ * If it is not clearly above exactly one lane that faces it correctly, it shows an explicit "unavailable" state; it never binds to a
+ * neighbouring lane, so copying, pasting or breaking blocks can never leave it pointing at the wrong one.
+ *
+ * <p>Only the coarse public state and the governing country's presentation are synchronised: no player, passport, refusal reason or
+ * transaction detail ever reaches a display.
+ */
+public final class BlockEntityCheckpointDisplay extends BlockEntity {
+
+    /** How often the link and state are re-evaluated, in ticks. Cheap: one comparison of a few cached values per lane in range. */
+    public static final int REFRESH_TICKS = 5;
+    private static final int SEARCH_RADIUS = 10;
+
+    private OverheadState state = OverheadState.UNLINKED;
+    private Look look;
+    private String linkReason = "";
+
+    public BlockEntityCheckpointDisplay(BlockPos pos, BlockState blockState) {
+        super(BlockEntityTypes.CHECKPOINT_DISPLAY.get(), pos, blockState);
+    }
+
+    public OverheadState state() { return state; }
+
+    /** The governing authority's presentation for a linked lane, else null (neutral display in the default languages). */
+    public Look look() { return look; }
+
+    /** Installer-facing note for an unlinked/ambiguous display (server side only; not synchronised). */
+    public String linkReason() { return linkReason; }
+
+    /** The panel is wider than its block (8 units each side): keep it rendered while only that part is on screen. */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(1.0, 0.1, 1.0);
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState bs, BlockEntityCheckpointDisplay be) {
+        if (level.getGameTime() % REFRESH_TICKS != Math.floorMod(pos.asLong(), REFRESH_TICKS)) return; // spread displays over the ticks
+        be.refresh(level, pos, bs.getValue(BlockCheckpointDisplay.FACING));
+    }
+
+    /** Re-evaluate link and state now (the tick does this periodically; tests call it directly). */
+    public void refresh(Level level, BlockPos pos, Direction travel) {
+        List<BlockEntityGateReader> readers = ReaderIndex.near(level, pos, SEARCH_RADIUS);
+        List<OverheadLink.Candidate> candidates = new ArrayList<>();
+        for (BlockEntityGateReader r : readers) candidates.add(r.overheadCandidate());
+        // the screen faces the approach, i.e. opposite to the direction of travel the placement records
+        OverheadLink.Result res = OverheadLink.resolve(pos.getX(), pos.getY(), pos.getZ(), -travel.getStepX(), -travel.getStepZ(), candidates);
+        OverheadState next;
+        Look nextLook = null;
+        if (res.kind() == OverheadLink.Kind.LINKED) {
+            BlockEntityGateReader reader = null;
+            for (BlockEntityGateReader r : readers) if (r.overheadCandidate().id().equals(res.id())) reader = r;
+            next = reader == null ? OverheadState.FAULT : reader.overheadState();
+            nextLook = reader == null ? null : reader.displayLook();
+        } else {
+            next = res.state(OverheadState.FAULT);
+        }
+        linkReason = res.reason();
+        if (next != state || !Objects.equals(nextLook, look)) {
+            state = next;
+            look = nextLook;
+            level.sendBlockUpdated(pos, getBlockState(), getBlockState(), 3);
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        CompoundTag t = new CompoundTag();
+        t.putString("state", state.name());
+        if (look != null) t.put("look", LookNbt.write(look));
+        return t;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) {
+        CompoundTag tag = pkt.getTag();
+        if (tag != null) handleUpdateTag(tag);
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag t) {
+        try {
+            state = OverheadState.valueOf(t.getString("state"));
+        } catch (IllegalArgumentException unreadable) {
+            state = OverheadState.UNLINKED;
+        }
+        look = t.contains("look") ? LookNbt.read(t.getCompound("look")) : null;
+    }
+}

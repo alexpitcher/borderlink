@@ -12,11 +12,18 @@ public final class BlockEntityTypes {
     public static final DeferredRegister<BlockEntityType<?>> REGISTER = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, Init.MOD_ID);
 
     public static final RegistryObject<BlockEntityType<BlockEntityGateDoor>> GATE_DOOR = REGISTER.register("gate_door",
-            () -> BlockEntityType.Builder.of(BlockEntityGateDoor::new, Blocks.GATE_DOOR.get()).build(null));
+            () -> BlockEntityType.Builder.of(BlockEntityGateDoor::new, Blocks.GATE_DOOR.get(), Blocks.GATE_DOOR_COMPACT.get(),
+                    Blocks.GATE_DOOR_PREMIUM.get(), Blocks.GATE_DOOR_WIDE.get()).build(null));
     public static final RegistryObject<BlockEntityType<BlockEntityGateReader>> GATE_READER = REGISTER.register("gate_reader",
             () -> BlockEntityType.Builder.of(BlockEntityGateReader::new, Blocks.GATE_READER.get()).build(null));
     public static final RegistryObject<BlockEntityType<BlockEntityPassportKiosk>> PASSPORT_KIOSK = REGISTER.register("passport_kiosk",
             () -> BlockEntityType.Builder.of(BlockEntityPassportKiosk::new, Blocks.PASSPORT_KIOSK.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<io.github.alexpitcher.borderlink.block.BlockEntityCheckpointDisplay>> CHECKPOINT_DISPLAY = REGISTER.register("checkpoint_display",
+            () -> BlockEntityType.Builder.of(io.github.alexpitcher.borderlink.block.BlockEntityCheckpointDisplay::new, Blocks.CHECKPOINT_DISPLAY.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<io.github.alexpitcher.borderlink.block.BlockEntityDecorFlag>> DECOR_FLAG = REGISTER.register("decor_flag",
+            () -> BlockEntityType.Builder.of(io.github.alexpitcher.borderlink.block.BlockEntityDecorFlag::new, Blocks.FLAG_POLE.get(), Blocks.FLAG_WALL.get()).build(null));
 
     private BlockEntityTypes() {}
 }

@@ -22,4 +22,7 @@ public final class ReaderGeometry {
 
     public static final float WIDTH_PX = (GLASS_X1 - GLASS_X0) * PX;
     public static final float HEIGHT_PX = (GLASS_Y1 - GLASS_Y0) * PX;
+
+    /** The scan deck's pad on the model (units 1/16; authored for FACING=NORTH): the light overlay sits just above it. */
+    public static final float DECK_X0 = 4F, DECK_X1 = 12F, DECK_Z0 = 9.8F, DECK_Z1 = 14.1F, DECK_Y = 15.15F;
 }

@@ -1,0 +1,47 @@
+{
+  "scan_ack": {
+    "subtitle": "subtitles.borderlink.scan_ack",
+    "sounds": [
+      {
+        "name": "borderlink:scan_ack",
+        "stream": false
+      }
+    ]
+  },
+  "approved": {
+    "subtitle": "subtitles.borderlink.approved",
+    "sounds": [
+      {
+        "name": "borderlink:approved",
+        "stream": false
+      }
+    ]
+  },
+  "refused": {
+    "subtitle": "subtitles.borderlink.refused",
+    "sounds": [
+      {
+        "name": "borderlink:refused",
+        "stream": false
+      }
+    ]
+  },
+  "door_motor": {
+    "subtitle": "subtitles.borderlink.door_motor",
+    "sounds": [
+      {
+        "name": "borderlink:door_motor",
+        "stream": false
+      }
+    ]
+  },
+  "welcome": {
+    "subtitle": "subtitles.borderlink.welcome",
+    "sounds": [
+      {
+        "name": "borderlink:welcome",
+        "stream": false
+      }
+    ]
+  }
+}

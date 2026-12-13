@@ -149,8 +149,8 @@ class AssetValidationTest {
     @Test
     void screenIconsAndPixelExist() throws Exception {
         var icons = ImageIO.read(new java.io.ByteArrayInputStream(bytes("textures/screen/icons.png")));
-        assertEquals(128, icons.getWidth());
-        assertEquals(96, icons.getHeight());
+        assertEquals(512, icons.getWidth());
+        assertEquals(512, icons.getHeight());
         assertNotNull(ImageIO.read(new java.io.ByteArrayInputStream(bytes("textures/screen/pixel.png"))));
     }
 
@@ -171,7 +171,7 @@ class AssetValidationTest {
                 n++;
             }
         }
-        assertEquals(5, n, "expected gate, reader, kiosk, admin table and BMS sources");
+        assertEquals(10, n, "expected gate, gate variants, reader, kiosk, admin table, BMS, queue, floor, overhead and flag sources");
     }
 
     /** The renderer draws on the glass the model actually has: keep ReaderGeometry and gate_reader.json in step. */
@@ -195,6 +195,65 @@ class AssetValidationTest {
         assertEquals(ReaderGeometry.PIVOT_X, rot.getAsJsonArray("origin").get(0).getAsDouble(), eps);
         assertEquals(ReaderGeometry.PIVOT_Y, rot.getAsJsonArray("origin").get(1).getAsDouble(), eps);
         assertEquals(ReaderGeometry.PIVOT_Z, rot.getAsJsonArray("origin").get(2).getAsDouble(), eps);
+    }
+
+    /** The overhead renderer draws on the glass of checkpoint_display.json, and the reader's deck overlay sits on its pad. */
+    @Test
+    void overheadAndDeckGeometryMatchTheModels() throws Exception {
+        double eps = 1e-3;
+        JsonObject glass = null;
+        for (JsonElement el : json("models/block/checkpoint_display.json").getAsJsonArray("elements")) {
+            if (el.getAsJsonObject().get("name").getAsString().equals("head/glass")) glass = el.getAsJsonObject();
+        }
+        assertNotNull(glass, "head/glass element");
+        assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_X0, glass.getAsJsonArray("from").get(0).getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_Y0, glass.getAsJsonArray("from").get(1).getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_X1, glass.getAsJsonArray("to").get(0).getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_Y1, glass.getAsJsonArray("to").get(1).getAsDouble(), eps);
+        assertEquals(io.github.alexpitcher.borderlink.client.OverheadGeometry.GLASS_Z, glass.getAsJsonArray("to").get(2).getAsDouble(), eps);
+        JsonObject pad = null;
+        for (JsonElement el : json("models/block/gate_reader.json").getAsJsonArray("elements")) {
+            if (el.getAsJsonObject().get("name").getAsString().equals("deck/pad")) pad = el.getAsJsonObject();
+        }
+        assertNotNull(pad, "deck/pad element");
+        assertEquals(ReaderGeometry.DECK_X0, pad.getAsJsonArray("from").get(0).getAsDouble(), eps);
+        assertEquals(ReaderGeometry.DECK_X1, pad.getAsJsonArray("to").get(0).getAsDouble(), eps);
+        assertEquals(ReaderGeometry.DECK_Z0, pad.getAsJsonArray("from").get(2).getAsDouble(), eps);
+        assertEquals(ReaderGeometry.DECK_Z1, pad.getAsJsonArray("to").get(2).getAsDouble(), eps);
+        assertEquals(ReaderGeometry.DECK_Y, pad.getAsJsonArray("to").get(1).getAsDouble(), 0.06, "overlay must sit on the pad top");
+    }
+
+    /** Minecraft refuses to load a model whose elements leave -16..32 (the real client rejected the flag rod at x=33 once). */
+    @Test
+    void everyModelElementIsInsideMinecraftsLimits() throws Exception {
+        try (var files = Files.list(Path.of("src/main/resources/assets/borderlink/models/block"))) {
+            for (Path p : files.filter(f -> f.toString().endsWith(".json")).toList()) {
+                var doc = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+                if (!doc.has("elements")) continue;
+                for (JsonElement el : doc.getAsJsonArray("elements")) {
+                    for (String k : new String[]{"from", "to"}) for (JsonElement v : el.getAsJsonObject().getAsJsonArray(k)) {
+                        double d = v.getAsDouble();
+                        assertTrue(d >= -16 && d <= 32, p.getFileName() + " " + el.getAsJsonObject().get("name") + "." + k + " = " + d + " is outside -16..32");
+                    }
+                }
+            }
+        }
+    }
+
+    /** The flag renderer hangs the cloth where the models' rods are: the pole's flying rod spans the cloth width, the wall flag sits under its rod. */
+    @Test
+    void flagClothGeometryMatchesTheModels() throws Exception {
+        double eps = 1e-3;
+        JsonObject rod = null, wallRod = null;
+        for (JsonElement el : json("models/block/flag_pole.json").getAsJsonArray("elements")) if (el.getAsJsonObject().get("name").getAsString().equals("pole/rod_top")) rod = el.getAsJsonObject();
+        for (JsonElement el : json("models/block/flag_wall.json").getAsJsonArray("elements")) if (el.getAsJsonObject().get("name").getAsString().equals("wall/rod")) wallRod = el.getAsJsonObject();
+        assertNotNull(rod, "pole/rod_top");
+        assertNotNull(wallRod, "wall/rod");
+        assertEquals(io.github.alexpitcher.borderlink.client.FlagGeometry.POLE_X1, rod.getAsJsonArray("to").get(0).getAsDouble(), eps, "cloth ends where the rod ends");
+        assertEquals(io.github.alexpitcher.borderlink.client.FlagGeometry.POLE_Y1, rod.getAsJsonArray("to").get(1).getAsDouble(), 0.4, "cloth hangs from the rod");
+        assertEquals(io.github.alexpitcher.borderlink.client.FlagGeometry.POLE_Z, (rod.getAsJsonArray("from").get(2).getAsDouble() + rod.getAsJsonArray("to").get(2).getAsDouble()) / 2, eps, "cloth is in the rod's plane");
+        assertTrue(io.github.alexpitcher.borderlink.client.FlagGeometry.WALL_Y1 >= wallRod.getAsJsonArray("from").get(1).getAsDouble() && io.github.alexpitcher.borderlink.client.FlagGeometry.WALL_Y1 <= wallRod.getAsJsonArray("to").get(1).getAsDouble(), "wall cloth is wrapped over its rod");
+        assertTrue(io.github.alexpitcher.borderlink.client.FlagGeometry.WALL_Z >= wallRod.getAsJsonArray("from").get(2).getAsDouble() - eps && io.github.alexpitcher.borderlink.client.FlagGeometry.WALL_Z <= wallRod.getAsJsonArray("to").get(2).getAsDouble() + eps, "wall cloth is within the rod's depth");
     }
 
     /** The kiosk renderer draws on the screen the model actually has: keep KioskGeometry and passport_kiosk.json in step. */

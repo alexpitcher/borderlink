@@ -1,0 +1,81 @@
+"""Floor markings: cutout decal tiles for queue and lane guidance (safety yellow / white, language-free). One 512 px sheet with a
+5x5-unit region per marking; each tile is stretched over the whole block top. Drawn supersampled with Pillow, original shapes."""
+from PIL import Image, ImageDraw, ImageFilter
+
+from .model import Model
+from .sheet import Sheet
+
+KINDS = ["arrow", "chevrons", "stop_line", "lane_lines", "centre_dash", "wait_corners", "accessible_bay", "double_arrow", "end_bar"]
+YELLOW = (244, 196, 0, 255)
+WHITE = (240, 242, 244, 255)
+BLUE = (28, 92, 168, 255)
+
+
+def _tile(kind, n=160):
+    ss = 4
+    N = n * ss
+    img = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    u = N / 16.0   # one block pixel
+
+    def poly(pts, c):
+        d.polygon([(x * u, y * u) for x, y in pts], fill=c)
+
+    def rect(x0, y0, x1, y1, c):
+        d.rectangle([x0 * u, y0 * u, x1 * u - 1, y1 * u - 1], fill=c)
+
+    if kind == "arrow":      # points to the top of the tile (north)
+        poly([(8, 1.5), (12.6, 7.2), (9.2, 7.2), (9.2, 14.5), (6.8, 14.5), (6.8, 7.2), (3.4, 7.2)], WHITE)
+    elif kind == "double_arrow":
+        poly([(8, 0.8), (12.4, 5.6), (9.2, 5.6), (9.2, 8), (12.4, 8), (8, 12.8), (3.6, 8), (6.8, 8), (6.8, 5.6), (3.6, 5.6)], WHITE)
+    elif kind == "chevrons":
+        for y in (2.0, 6.0, 10.0):
+            poly([(8, y), (13.6, y + 3.8), (13.6, y + 5.4), (8, y + 1.6), (2.4, y + 5.4), (2.4, y + 3.8)], WHITE)
+    elif kind == "stop_line":
+        rect(0, 7.2, 16, 8.8, YELLOW)
+    elif kind == "lane_lines":
+        rect(1.2, 0, 2.8, 16, WHITE)
+        rect(13.2, 0, 14.8, 16, WHITE)
+    elif kind == "centre_dash":
+        for y in (0.5, 8.5):
+            rect(7.2, y, 8.8, y + 5, WHITE)
+    elif kind == "wait_corners":
+        for (cx, cy, sx, sy) in ((1.5, 1.5, 1, 1), (14.5, 1.5, -1, 1), (1.5, 14.5, 1, -1), (14.5, 14.5, -1, -1)):
+            rect(min(cx, cx + 5 * sx), min(cy, cy + 1.6 * sy), max(cx, cx + 5 * sx), max(cy, cy + 1.6 * sy), YELLOW)
+            rect(min(cx, cx + 1.6 * sx), min(cy, cy + 5 * sy), max(cx, cx + 1.6 * sx), max(cy, cy + 5 * sy), YELLOW)
+    elif kind == "accessible_bay":
+        rect(0.8, 0.8, 15.2, 15.2, BLUE)
+        d.rectangle([0.8 * u, 0.8 * u, 15.2 * u - 1, 15.2 * u - 1], outline=WHITE, width=int(0.8 * u))
+        from .icons import glyph
+        g = glyph("pinhead:international_wheelchair_symbol", int(11.4 * u * 1.0))
+        img.alpha_composite(g, (int(2.3 * u), int(2.3 * u)))
+    elif kind == "end_bar":
+        rect(1, 1.5, 15, 3.1, WHITE)
+        poly([(8, 5.2), (11.8, 10.5), (9.2, 10.5), (9.2, 14.8), (6.8, 14.8), (6.8, 10.5), (4.2, 10.5)], WHITE)
+    img = img.resize((n, n), Image.LANCZOS)
+    return img
+
+
+def paint():
+    s = Sheet("floor", 53, size=512)
+    cols = 3
+    for i, kind in enumerate(KINDS):
+        u, v = (i % cols) * 5.2, (i // cols) * 5.2
+        s.region(kind, u, v, 5, 5)
+        x0, y0, x1, y1 = s.box(kind)
+        s.img.paste(_tile(kind, x1 - x0), (x0, y0))
+    return s
+
+
+def model():
+    s = paint()
+    m = Model("floor", s)
+    m.options["note"] = "Floor decals: a flush 0.25 px slab per marking; the tile is stretched over the top face. Authored for FACING=NORTH (arrow points north)."
+    outs = {}
+    for kind in KINDS:
+        faces = {f: None for f in ("north", "east", "south", "west", "down")}
+        faces["up"] = kind
+        m.box(f"{kind}/tile", (0, 0, 0), (16, 0.25, 16), kind, faces)
+        outs[f"floor_{kind}"] = {"include": [f"{kind}/*"], "render_type": "minecraft:cutout"}
+    m.options["outputs"] = outs
+    return m
