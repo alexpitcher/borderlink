@@ -1061,6 +1061,7 @@
   "borderlink.overhead.emergency": "Emergency",
   "borderlink.overhead.unlinked": "No link",
   "borderlink.overhead.ambiguous": "No link",
+  "borderlink.overhead.no_entry": "No entry",
   "block.borderlink.floor_arrow": "Floor Marking: Arrow",
   "block.borderlink.floor_double_arrow": "Floor Marking: Double Arrow",
   "block.borderlink.floor_chevrons": "Floor Marking: Chevrons",

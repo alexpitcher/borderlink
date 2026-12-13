@@ -71,8 +71,15 @@ class OverheadTest {
     }
 
     @Test
-    void wrongWayRoundIsAmbiguous() {
+    void aDisplayFacingTheExitSideSaysNoEntryWhateverTheLaneState() {
         var r = OverheadLink.resolve(10, 68, 20, 1, 0, List.of(lane("a", 10, 20, 1, 0)));
+        assertEquals(OverheadLink.Kind.REAR, r.kind());
+        for (OverheadState s : OverheadState.values()) assertEquals(OverheadState.NO_ENTRY, r.state(s));
+    }
+
+    @Test
+    void aDisplayFacingAcrossTheLaneStillRefusesToGuess() {
+        var r = OverheadLink.resolve(10, 68, 20, 0, 1, List.of(lane("a", 10, 20, 1, 0)));
         assertEquals(OverheadLink.Kind.AMBIGUOUS, r.kind());
     }
 
