@@ -72,13 +72,15 @@ public final class RenderDecorFlag implements BlockEntityRenderer<BlockEntityDec
             float a = (float) i / slices, b = (float) (i + 1) / slices;
             float za = wall ? z : wave(a, time, z), zb = wall ? z : wave(b, time, z);
             float xa = x0 + (x1 - x0) * a, xb = x0 + (x1 - x0) * b;
-            // front (read from the south, +z): hoist on the left
+            // front (read from the south, +z): hoist on the left. The two faces sit 0.06 px apart so they never z-fight.
+            za += 0.03F; zb += 0.03F;
             vert(vc, m, n, xa, y1, za, a, 0, light, overlay, 0, 0, 1);
             vert(vc, m, n, xa, y0, za, a, 1, light, overlay, 0, 0, 1);
             vert(vc, m, n, xb, y0, zb, b, 1, light, overlay, 0, 0, 1);
             vert(vc, m, n, xb, y1, zb, b, 0, light, overlay, 0, 0, 1);
             // back: the mirror image, as on real cloth (a wall flag has its back against the wall)
             if (!wall) {
+                za -= 0.06F; zb -= 0.06F;
                 vert(vc, m, n, xb, y1, zb, 1 - b, 0, light, overlay, 0, 0, -1);
                 vert(vc, m, n, xb, y0, zb, 1 - b, 1, light, overlay, 0, 0, -1);
                 vert(vc, m, n, xa, y0, za, 1 - a, 1, light, overlay, 0, 0, -1);

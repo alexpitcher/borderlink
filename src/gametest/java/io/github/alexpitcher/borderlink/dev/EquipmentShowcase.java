@@ -163,6 +163,7 @@ public final class EquipmentShowcase {
             edits.add(new Edit.Add("borderlink:" + n, dim, Rect.ofCorners(22, z - 1, 24, z + 1)));
             i++;
         }
+        for (int k = 0; k < 3; k++) edits.add(new Edit.Add("borderlink:" + PRESETS[k], dim, Rect.ofCorners(28, 41 + k * 5, 29, 43 + k * 5)));
         TerritoryService.applyEdits(data, actor, data.territory().map().revision(), edits, 1L);
         i = 0;
         for (String n : PRESETS) {
