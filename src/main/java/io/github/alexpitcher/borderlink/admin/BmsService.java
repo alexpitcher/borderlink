@@ -60,7 +60,9 @@ public final class BmsService {
         if (req instanceof BmsRequest.Profile r) return profile(data, scope, r.player(), env);
         if (req instanceof BmsRequest.Passports r) return passports(data, scope, r, env);
         if (req instanceof BmsRequest.Revoke r) return revoke(data, actor, r, env);
-        if (req instanceof BmsRequest.Checkpoints) return gates(data, actor, scope, env);
+        if (req instanceof BmsRequest.Checkpoints r) return gates(data, actor, scope, env, r.offset());
+        if (req instanceof BmsRequest.FacilityOps r) return facilityOps(data, actor, r, env);
+        if (req instanceof BmsRequest.FacilityReset r) return facilityReset(data, actor, r, env);
         if (req instanceof BmsRequest.SetOps r) return setOps(data, actor, r, env);
         if (req instanceof BmsRequest.Reset r) return reset(data, actor, r, env);
         if (req instanceof BmsRequest.Authorizations r) return authorizations(data, scope, r, env);
@@ -280,7 +282,7 @@ public final class BmsService {
 
     // ------------------------------------------------------------------ checkpoints
 
-    private static BmsResponse gates(BorderLinkData data, TerritoryService.Actor actor, Scope scope, Env env) {
+    private static BmsResponse gates(BorderLinkData data, TerritoryService.Actor actor, Scope scope, Env env, int offset) {
         var counts = data.ledger().perCheckpoint(scope, env.nowMillis(), 7);
         List<BmsResponse.GateRow> rows = new ArrayList<>();
         List<String> ids = new ArrayList<>();
@@ -293,13 +295,21 @@ public final class BmsService {
             rows.add(new BmsResponse.GateRow(e.id(), cp.map(x -> x.displayName()).orElse(""), e.dimension(), e.x(), e.y(), e.z(), i.authority(), i.origin(), i.destination(),
                     i.clearance(), data.bms().opsOf(e.id()), ov.map(BmsState.Override::byName).orElse(""), ov.map(BmsState.Override::sinceMillisUtc).orElse(0L),
                     env.livePhase().apply(e), data.bms().resetPending(e.id()), c[Outcome.CLEARED.ordinal()], c[Outcome.REFUSED.ordinal()],
-                    c[Outcome.INTERRUPTED.ordinal()] + c[Outcome.ABANDONED.ordinal()]));
+                    c[Outcome.INTERRUPTED.ordinal()] + c[Outcome.ABANDONED.ordinal()],
+                    data.territory().facilities().facilityOf(e.id()).map(f -> f.id()).orElse(BmsResponse.GateRow.NO_FACILITY),
+                    data.territory().facilities().facilityOf(e.id()).map(f -> f.name()).orElse(""),
+                    data.territory().facilities().membershipOf(e.id()).map(m -> m.number()).orElse(0)));
             ids.add(i.authority()); ids.add(i.origin()); ids.add(i.destination());
         }
-        rows.sort(Comparator.comparing(BmsResponse.GateRow::name, String.CASE_INSENSITIVE_ORDER).thenComparing(g -> g.equipment().toString()));
-        boolean truncated = rows.size() > BmsResponse.Gates.MAX;
-        if (truncated) rows = new ArrayList<>(rows.subList(0, BmsResponse.Gates.MAX));
-        return new BmsResponse.Gates(rows, truncated, countryNames(data, ids));
+        // A facility's lanes sit together, in lane-number order; gates in no facility follow, by name.
+        rows.sort(Comparator.comparing((BmsResponse.GateRow g) -> g.facility().isEmpty() ? 1 : 0)
+                .thenComparing(BmsResponse.GateRow::facility, String.CASE_INSENSITIVE_ORDER)
+                .thenComparingInt(BmsResponse.GateRow::number)
+                .thenComparing(BmsResponse.GateRow::name, String.CASE_INSENSITIVE_ORDER).thenComparing(g -> g.equipment().toString()));
+        int total = rows.size();
+        int from = Math.min(Math.max(0, offset), total);
+        int to = Math.min(total, from + BmsResponse.Gates.PAGE);
+        return new BmsResponse.Gates(new ArrayList<>(rows.subList(from, to)), to < total, countryNames(data, ids), total, from);
     }
 
     /** The gate, if it is a crossing the actor may operate. */
@@ -324,6 +334,43 @@ public final class BmsService {
         String name = data.definitions().checkpoint(i.checkpointId()).map(c -> c.displayName()).orElse(r.equipment().toString());
         audit(data, actor, env, "requested a safe reset of gate " + name, i.authority());
         return BmsResponse.Ack.ok("borderlink.bms.ok.reset", name);
+    }
+
+    /** The lanes of a facility the actor sees, or null when it is unknown. Empty means none of them is operable by this actor. */
+    private static List<UUID> lanesOf(BorderLinkData data, UUID facility) {
+        return data.territory().facilities().get(facility).isPresent() ? data.territory().facilities().membersOf(facility) : null;
+    }
+
+    private static BmsResponse facilityOps(BorderLinkData data, TerritoryService.Actor actor, BmsRequest.FacilityOps r, Env env) {
+        List<UUID> lanes = lanesOf(data, r.facility());
+        if (lanes == null || lanes.isEmpty()) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_facility");
+        List<Monitored> infos = new ArrayList<>();
+        for (UUID id : lanes) {
+            Monitored i = operable(data, actor, id);
+            if (i == null) return BmsResponse.Ack.fail("borderlink.bms.err.facility_scope");   // all or nothing: never half a facility
+            infos.add(i);
+        }
+        int changed = 0;
+        for (UUID id : lanes) if (data.bms().setOps(id, r.ops(), actor.name(), env.nowMillis())) changed++;
+        if (changed == 0) return BmsResponse.Ack.fail("borderlink.bms.err.no_change");
+        String name = data.territory().facilities().get(r.facility()).map(f -> f.name()).orElse("");
+        audit(data, actor, env, "set facility " + name + " (" + lanes.size() + " lanes) to " + r.ops().name().toLowerCase(Locale.ROOT), infos.get(0).authority());
+        return BmsResponse.Ack.ok("borderlink.bms.ok.facility_ops_" + r.ops().name().toLowerCase(Locale.ROOT), name, String.valueOf(lanes.size()));
+    }
+
+    private static BmsResponse facilityReset(BorderLinkData data, TerritoryService.Actor actor, BmsRequest.FacilityReset r, Env env) {
+        List<UUID> lanes = lanesOf(data, r.facility());
+        if (lanes == null || lanes.isEmpty()) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_facility");
+        Monitored first = null;
+        for (UUID id : lanes) {
+            Monitored i = operable(data, actor, id);
+            if (i == null) return BmsResponse.Ack.fail("borderlink.bms.err.facility_scope");
+            if (first == null) first = i;
+        }
+        for (UUID id : lanes) data.bms().requestReset(id);
+        String name = data.territory().facilities().get(r.facility()).map(f -> f.name()).orElse("");
+        audit(data, actor, env, "requested a safe reset of facility " + name + " (" + lanes.size() + " lanes)", first.authority());
+        return BmsResponse.Ack.ok("borderlink.bms.ok.facility_reset", name, String.valueOf(lanes.size()));
     }
 
     // ------------------------------------------------------------------ audit, export

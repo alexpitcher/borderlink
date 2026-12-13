@@ -78,11 +78,26 @@ public sealed interface BmsResponse {
     /** @param phase live gate phase, or {@code UNLOADED} when its chunk is not loaded (never guessed) */
     record GateRow(UUID equipment, String name, String dimension, int x, int y, int z, String authority, String origin, String destination,
                    Clearance clearance, BmsState.Ops ops, String opsBy, long opsSinceMillis, String phase, boolean resetPending,
-                   int cleared7d, int refused7d, int other7d) {}
+                   int cleared7d, int refused7d, int other7d, UUID facilityId, String facility, int number) {
+        public static final UUID NO_FACILITY = new UUID(0, 0);
 
-    record Gates(List<GateRow> gates, boolean truncated, Map<String, String> countries) implements BmsResponse {
+        public GateRow(UUID equipment, String name, String dimension, int x, int y, int z, String authority, String origin, String destination,
+                       Clearance clearance, BmsState.Ops ops, String opsBy, long opsSinceMillis, String phase, boolean resetPending,
+                       int cleared7d, int refused7d, int other7d) {
+            this(equipment, name, dimension, x, y, z, authority, origin, destination, clearance, ops, opsBy, opsSinceMillis, phase, resetPending,
+                    cleared7d, refused7d, other7d, NO_FACILITY, "", 0);
+        }
+
+        public boolean inFacility() { return !NO_FACILITY.equals(facilityId); }
+    }
+
+    /** @param total every gate the viewer may see; @param offset the first row of this page. {@link #truncated} is true when more follow. */
+    record Gates(List<GateRow> gates, boolean truncated, Map<String, String> countries, int total, int offset) implements BmsResponse {
         public static final int MAX = 64;
+        /** Rows per page: under {@link #MAX} so a page always fits the codec's list limit. */
+        public static final int PAGE = 50;
         public Gates { gates = List.copyOf(gates); countries = Map.copyOf(countries); }
+        public Gates(List<GateRow> gates, boolean truncated, Map<String, String> countries) { this(gates, truncated, countries, gates.size(), 0); }
     }
 
     record AuditRow(long epochMillisUtc, String actor, String summary) {}

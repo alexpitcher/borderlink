@@ -34,7 +34,17 @@ public sealed interface BmsRequest {
 
     record Revoke(UUID passport, String note) implements BmsRequest {}
 
-    record Checkpoints() implements BmsRequest {}
+    /** One page of the gate list (see {@link BmsResponse.Gates#PAGE}); gates are ordered by facility, then lane number, so a facility's lanes sit together. */
+    record Checkpoints(int offset) implements BmsRequest {
+        public Checkpoints { offset = Math.max(0, offset); }
+        public Checkpoints() { this(0); }
+    }
+
+    /** Close, put in maintenance or reopen every lane of a facility in one action (all-or-nothing: the actor must be allowed to operate every one). */
+    record FacilityOps(UUID facility, BmsState.Ops ops) implements BmsRequest {}
+
+    /** A safe reset of every lane of a facility. */
+    record FacilityReset(UUID facility) implements BmsRequest {}
 
     record SetOps(UUID equipment, BmsState.Ops ops) implements BmsRequest {}
 

@@ -1182,5 +1182,19 @@
   "borderlink.inspect.advice.unbound": "Conseil : cette voie n'a pas encore de poste. Un administrateur choisit son sens dans le tableau de bord.",
   "borderlink.inspect.advice.stale": "Conseil : une porte était liée à un lecteur disparu ; cette voie la reprend automatiquement.",
   "borderlink.inspect.reading.entry": "  en lecteur d'entrée : %1$s",
-  "borderlink.inspect.reading.chamber": "  en lecteur de sortie : %1$s"
+  "borderlink.inspect.reading.chamber": "  en lecteur de sortie : %1$s",
+  "borderlink.bms.col.facility": "Installation",
+  "borderlink.bms.facility.close": "Fermer l'installation",
+  "borderlink.bms.facility.maintenance": "Maintenance installation",
+  "borderlink.bms.facility.reopen": "Rouvrir l'installation",
+  "borderlink.bms.facility.ops.title": "Modifier toute une installation",
+  "borderlink.bms.facility.ops.confirm.closed": "Fermer toutes les voies de %1$s ? Les personnes à l'intérieur sortent d'abord en sécurité ; rien n'est enregistré comme passage.",
+  "borderlink.bms.facility.ops.confirm.maintenance": "Mettre toutes les voies de %1$s en maintenance ? Les personnes à l'intérieur sortent d'abord en sécurité.",
+  "borderlink.bms.gate.page": "%1$s-%2$s sur %3$s",
+  "borderlink.bms.err.unknown_facility": "Cette installation n'existe plus.",
+  "borderlink.bms.err.facility_scope": "Vous ne pouvez pas exploiter toutes les voies de cette installation : rien n'a été modifié.",
+  "borderlink.bms.ok.facility_ops_closed": "Les %2$s voies de %1$s sont fermées.",
+  "borderlink.bms.ok.facility_ops_maintenance": "Les %2$s voies de %1$s sont en maintenance.",
+  "borderlink.bms.ok.facility_ops_normal": "Les %2$s voies de %1$s sont rouvertes.",
+  "borderlink.bms.ok.facility_reset": "Réinitialisation sûre demandée pour les %2$s voies de %1$s."
 }

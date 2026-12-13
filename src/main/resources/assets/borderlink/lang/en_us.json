@@ -1182,5 +1182,19 @@
   "borderlink.inspect.advice.unbound": "Tip: this lane has no checkpoint yet. An administrator chooses its direction in the dashboard.",
   "borderlink.inspect.advice.stale": "Tip: a door was marked for a reader that no longer exists; this lane takes it over automatically.",
   "borderlink.inspect.reading.entry": "  as a reader at the entry: %1$s",
-  "borderlink.inspect.reading.chamber": "  as a reader at the exit: %1$s"
+  "borderlink.inspect.reading.chamber": "  as a reader at the exit: %1$s",
+  "borderlink.bms.col.facility": "Facility",
+  "borderlink.bms.facility.close": "Close facility",
+  "borderlink.bms.facility.maintenance": "Facility maintenance",
+  "borderlink.bms.facility.reopen": "Reopen facility",
+  "borderlink.bms.facility.ops.title": "Change a whole facility",
+  "borderlink.bms.facility.ops.confirm.closed": "Close every lane of %1$s? Anyone inside a lane is let out safely first; nothing is recorded as crossed.",
+  "borderlink.bms.facility.ops.confirm.maintenance": "Put every lane of %1$s into maintenance? Anyone inside a lane is let out safely first.",
+  "borderlink.bms.gate.page": "%1$s-%2$s of %3$s",
+  "borderlink.bms.err.unknown_facility": "That facility no longer exists.",
+  "borderlink.bms.err.facility_scope": "You may not operate every lane of that facility, so nothing was changed.",
+  "borderlink.bms.ok.facility_ops_closed": "Closed all %2$s lanes of %1$s.",
+  "borderlink.bms.ok.facility_ops_maintenance": "Put all %2$s lanes of %1$s into maintenance.",
+  "borderlink.bms.ok.facility_ops_normal": "Reopened all %2$s lanes of %1$s.",
+  "borderlink.bms.ok.facility_reset": "Requested a safe reset of all %2$s lanes of %1$s."
 }

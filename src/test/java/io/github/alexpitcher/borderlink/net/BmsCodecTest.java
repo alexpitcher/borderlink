@@ -34,7 +34,7 @@ class BmsCodecTest {
                 .withCountry("x:fr").withPlayer("ali").withPassport("FRA").withCheckpoint("Gare");
         UUID id = UUID.randomUUID();
         for (BmsRequest r : List.of(new BmsRequest.Overview(), new BmsRequest.Events(q), new BmsRequest.Visitors(EventQuery.all(0, 10)), new BmsRequest.Profiles("al", 3, 7),
-                new BmsRequest.Profile(id), new BmsRequest.Passports("x", 2, 0, 50), new BmsRequest.Revoke(id, "lost"), new BmsRequest.Checkpoints(),
+                new BmsRequest.Profile(id), new BmsRequest.Checkpoints(100), new BmsRequest.FacilityOps(id, BmsState.Ops.MAINTENANCE), new BmsRequest.FacilityReset(id), new BmsRequest.Passports("x", 2, 0, 50), new BmsRequest.Revoke(id, "lost"), new BmsRequest.Checkpoints(),
                 new BmsRequest.SetOps(id, BmsState.Ops.MAINTENANCE), new BmsRequest.Reset(id), new BmsRequest.Audit(5, 5), new BmsRequest.Export(q, 200),
                 new BmsRequest.GetNotifications(), new BmsRequest.SetNotifications(Set.of(BmsState.NotifyKind.REFUSAL, BmsState.NotifyKind.GATE_STATE)),
                 new BmsRequest.SetNotifications(Set.of()), new BmsRequest.Close(),
@@ -56,7 +56,7 @@ class BmsCodecTest {
                 new BmsResponse.ProfileDetail(id, "Al", 1, 2, 3, 4, List.of(new BmsResponse.PassportRow(id, "S", id, "Al", "x:fr", PassportStatus.ACTIVE, 12, "")), List.of(event(false)), List.of(new BmsResponse.AuthRow(id, io.github.alexpitcher.borderlink.core.immigration.AuthKind.ETA, "x:fr", "x:uk", id, "Al", io.github.alexpitcher.borderlink.core.immigration.Authorization.Status.REVOKED, 1, 1, 5L, 99L, 30, "Op", "fraud")), List.of(new BmsResponse.AlertRow(id, "Al", "x:fr", 5L, 9L, "visa_free:group:union")), names),
                 new BmsResponse.Authorizations(new Page<>(List.of(new BmsResponse.AuthRow(id, io.github.alexpitcher.borderlink.core.immigration.AuthKind.ETA, "x:fr", "x:uk", id, "Al", io.github.alexpitcher.borderlink.core.immigration.Authorization.Status.REVOKED, 1, 1, 5L, 99L, 30, "Op", "fraud")), 1, 0), names),
                 new BmsResponse.Alerts(new Page<>(List.of(new BmsResponse.AlertRow(id, "Al", "x:fr", 5L, 9L, "visa_free:group:union")), 1, 0), names),
-                new BmsResponse.Gates(List.of(new BmsResponse.GateRow(id, "Gate", "minecraft:overworld", 1, 2, 3, "x:fr", "x:fr", "x:uk", Clearance.DEPARTURE, BmsState.Ops.CLOSED, "Op", 5L, "UNLOADED", true, 1, 2, 3)), true, names),
+                new BmsResponse.Gates(List.of(new BmsResponse.GateRow(id, "Gate", "minecraft:overworld", 1, 2, 3, "x:fr", "x:fr", "x:uk", Clearance.DEPARTURE, BmsState.Ops.CLOSED, "Op", 5L, "UNLOADED", true, 1, 2, 3, id, "North Terminal", 4)), true, names, 120, 50),
                 new BmsResponse.AuditPage(new Page<>(List.of(new BmsResponse.AuditRow(5L, "Op", "did a thing")), 1, 0)),
                 new BmsResponse.ExportChunk("a,b\r\n", 200, 500, false, true),
                 new BmsResponse.Notifications(Set.of(BmsState.NotifyKind.INTERRUPTED)),

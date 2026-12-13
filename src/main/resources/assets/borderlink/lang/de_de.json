@@ -1182,5 +1182,19 @@
   "borderlink.inspect.advice.unbound": "Tipp: diese Spur hat noch keine Grenzstelle. Ein Administrator wählt die Richtung im Dashboard.",
   "borderlink.inspect.advice.stale": "Tipp: eine Tür war für einen nicht mehr vorhandenen Leser markiert; diese Spur übernimmt sie automatisch.",
   "borderlink.inspect.reading.entry": "  als Leser am Eingang: %1$s",
-  "borderlink.inspect.reading.chamber": "  als Leser am Ausgang: %1$s"
+  "borderlink.inspect.reading.chamber": "  als Leser am Ausgang: %1$s",
+  "borderlink.bms.col.facility": "Anlage",
+  "borderlink.bms.facility.close": "Anlage schließen",
+  "borderlink.bms.facility.maintenance": "Anlage Wartung",
+  "borderlink.bms.facility.reopen": "Anlage öffnen",
+  "borderlink.bms.facility.ops.title": "Ganze Anlage ändern",
+  "borderlink.bms.facility.ops.confirm.closed": "Alle Spuren von %1$s schließen? Wer sich in einer Spur befindet, wird zuerst sicher hinausgelassen; nichts wird als Übertritt erfasst.",
+  "borderlink.bms.facility.ops.confirm.maintenance": "Alle Spuren von %1$s in Wartung setzen? Wer sich in einer Spur befindet, wird zuerst sicher hinausgelassen.",
+  "borderlink.bms.gate.page": "%1$s-%2$s von %3$s",
+  "borderlink.bms.err.unknown_facility": "Diese Anlage gibt es nicht mehr.",
+  "borderlink.bms.err.facility_scope": "Du darfst nicht alle Spuren dieser Anlage bedienen, daher wurde nichts geändert.",
+  "borderlink.bms.ok.facility_ops_closed": "Alle %2$s Spuren von %1$s geschlossen.",
+  "borderlink.bms.ok.facility_ops_maintenance": "Alle %2$s Spuren von %1$s in Wartung gesetzt.",
+  "borderlink.bms.ok.facility_ops_normal": "Alle %2$s Spuren von %1$s wieder geöffnet.",
+  "borderlink.bms.ok.facility_reset": "Sichere Zurücksetzung aller %2$s Spuren von %1$s angefordert."
 }

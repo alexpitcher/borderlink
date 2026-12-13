@@ -61,7 +61,7 @@ class BmsServiceTest {
         for (BmsRequest r : List.of(new BmsRequest.Overview(), new BmsRequest.Events(EventQuery.all(0, 10)), new BmsRequest.Visitors(EventQuery.all(0, 10)),
                 new BmsRequest.Profiles("", 0, 10), new BmsRequest.Profile(UUID.randomUUID()), new BmsRequest.Passports("", 0, 0, 10),
                 new BmsRequest.Revoke(UUID.randomUUID(), ""), new BmsRequest.Checkpoints(), new BmsRequest.SetOps(frGate, BmsState.Ops.CLOSED),
-                new BmsRequest.Reset(frGate), new BmsRequest.Audit(0, 10), new BmsRequest.Export(EventQuery.all(0, 10), 0),
+                new BmsRequest.Reset(frGate), new BmsRequest.FacilityOps(UUID.randomUUID(), BmsState.Ops.CLOSED), new BmsRequest.FacilityReset(UUID.randomUUID()), new BmsRequest.Audit(0, 10), new BmsRequest.Export(EventQuery.all(0, 10), 0),
                 new BmsRequest.SetNotifications(Set.of(BmsState.NotifyKind.REFUSAL)))) {
             var resp = ask(nobody, r);
             assertTrue(resp instanceof BmsResponse.Ack a && !a.ok() && a.key().equals("borderlink.bms.err.unauthorized"), r.toString());
@@ -284,5 +284,73 @@ class BmsServiceTest {
         assertEquals(Set.of(BmsState.NotifyKind.REFUSAL, BmsState.NotifyKind.GATE_STATE), data.bms().notificationsOf(fr.id()));
         assertEquals(Set.of(), data.bms().notificationsOf(de.id()));
         assertEquals(Set.of(BmsState.NotifyKind.REFUSAL, BmsState.NotifyKind.GATE_STATE), ((BmsResponse.Notifications) ask(fr, new BmsRequest.GetNotifications())).kinds());
+    }
+
+    private UUID facilityWith(String country, UUID... gates) {
+        var f = data.territory().facilities().create(country, OW, "Test", false, UUID::randomUUID);
+        for (UUID g : gates) data.territory().facilities().join(g, f.id());
+        return f.id();
+    }
+
+    @Test void theGateListPagesThroughEveryGateWithoutLosingOrRepeatingAny() {
+        java.util.Set<UUID> expected = new java.util.HashSet<>();
+        expected.add(frGate);
+        for (int i = 0; i < 120; i++) {
+            var g = data.territory().equipment().register(null, BuiltinEquipmentTypes.GATE, OW, 10 + (i % 80), 64, 20 + i / 80 * 3, UUID::randomUUID);
+            data.territory().equipment().update(g.withSetting(new GateSetting(Direction.DEPARTURE, DE, "", LaneMode.ALL)));
+            expected.add(g.id());
+        }
+        java.util.Set<UUID> seen = new java.util.HashSet<>();
+        int offset = 0, pages = 0;
+        while (true) {
+            var page = (BmsResponse.Gates) ask(fr, new BmsRequest.Checkpoints(offset));
+            assertEquals(121, page.total());
+            assertEquals(offset, page.offset());
+            assertTrue(page.gates().size() <= BmsResponse.Gates.PAGE);
+            for (var row : page.gates()) assertTrue(seen.add(row.equipment()), "repeated " + row.equipment());
+            pages++;
+            if (!page.truncated()) break;
+            offset += page.gates().size();
+        }
+        assertEquals(expected, seen);
+        assertEquals(3, pages);
+        assertEquals(0, ((BmsResponse.Gates) ask(fr, new BmsRequest.Checkpoints(10_000))).gates().size(), "past the end is an empty page, not an error");
+    }
+
+    @Test void aFacilitysLanesSitTogetherInNumberOrder() {
+        var a = data.territory().equipment().register(null, BuiltinEquipmentTypes.GATE, OW, 50, 64, 10, UUID::randomUUID);
+        data.territory().equipment().update(a.withSetting(new GateSetting(Direction.DEPARTURE, DE, "", LaneMode.ALL)));
+        facilityWith(FR, frGate, a.id());
+        var rows = ((BmsResponse.Gates) ask(fr, new BmsRequest.Checkpoints())).gates();
+        assertEquals("Test", rows.get(0).facility());
+        assertEquals(1, rows.get(0).number());
+        assertEquals(2, rows.get(1).number());
+    }
+
+    @Test void aWholeFacilityCanBeClosedReopenedAndResetByItsAuthorityAndAudited() {
+        var a = data.territory().equipment().register(null, BuiltinEquipmentTypes.GATE, OW, 50, 64, 10, UUID::randomUUID);
+        data.territory().equipment().update(a.withSetting(new GateSetting(Direction.DEPARTURE, DE, "", LaneMode.ALL)));
+        UUID fac = facilityWith(FR, frGate, a.id());
+        assertTrue(((BmsResponse.Ack) ask(fr, new BmsRequest.FacilityOps(fac, BmsState.Ops.CLOSED))).ok());
+        assertEquals(BmsState.Ops.CLOSED, data.bms().opsOf(frGate));
+        assertEquals(BmsState.Ops.CLOSED, data.bms().opsOf(a.id()));
+        assertTrue(((BmsResponse.Ack) ask(fr, new BmsRequest.FacilityReset(fac))).ok());
+        assertTrue(data.bms().resetPending(frGate) && data.bms().resetPending(a.id()));
+        assertTrue(((BmsResponse.Ack) ask(fr, new BmsRequest.FacilityOps(fac, BmsState.Ops.NORMAL))).ok());
+        assertEquals(BmsState.Ops.NORMAL, data.bms().opsOf(a.id()));
+        assertFalse(data.territory().audit().all().isEmpty(), "a facility-wide change is audited");
+    }
+
+    @Test void aFacilityOperationIsAllOrNothingAndNeverCrossesCountries() {
+        UUID mixed = facilityWith(FR, frGate, deGate);           // one lane run by France, one by Germany
+        var denied = (BmsResponse.Ack) ask(fr, new BmsRequest.FacilityOps(mixed, BmsState.Ops.CLOSED));
+        assertFalse(denied.ok());
+        assertEquals("borderlink.bms.err.facility_scope", denied.key());
+        assertEquals(BmsState.Ops.NORMAL, data.bms().opsOf(frGate), "not even the lane France runs is changed");
+        assertEquals(BmsState.Ops.NORMAL, data.bms().opsOf(deGate));
+        assertFalse(((BmsResponse.Ack) ask(fr, new BmsRequest.FacilityReset(mixed))).ok());
+        assertFalse(data.bms().resetPending(frGate));
+        assertTrue(((BmsResponse.Ack) ask(server, new BmsRequest.FacilityOps(mixed, BmsState.Ops.CLOSED))).ok(), "an operator may");
+        assertEquals("borderlink.bms.err.unknown_facility", ((BmsResponse.Ack) ask(server, new BmsRequest.FacilityOps(UUID.randomUUID(), BmsState.Ops.CLOSED))).key());
     }
 }
