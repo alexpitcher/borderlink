@@ -35,3 +35,12 @@ correct side, glass side panels and an overhead indicator.
 4. Right-click. The lane is registered and numbered in its facility straight away; choose its direction in the dashboard once.
 
 Where you may build follows where you may administer: a country administrator can build only in their own country.
+
+## Finding out what is wrong: the Checkpoint Inspector
+
+Right-click any door, reader, side panel or overhead indicator with the **Checkpoint Inspector** (creative tab). It prints, in chat:
+which lane the piece belongs to; the lane's facility and number, identity, governing country and checkpoint; its layout, width and
+length; each door and who owns it; whether the side walls are closed; how many indicators hang above it; and, for every fault, the
+reason and what to change (a missing or narrow door line, an obstructed chamber, an unpaired accessible door, a reader that could
+belong to two lanes, a door another reader already operates). A door no reader reaches, or a piece that two lanes could claim, is
+named as such. It changes nothing and is limited to operators and administrators of the country the lane stands in.

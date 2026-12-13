@@ -447,7 +447,7 @@ public final class BlockEntityGateReader extends BlockEntity {
     }
 
     /** True when {@code door} is one this controller's geometry reaches (whatever the state of its lane). */
-    boolean reaches(BlockPos door) {
+    public boolean reaches(BlockPos door) {
         return candidateDoors().contains(door);
     }
 
@@ -493,6 +493,53 @@ public final class BlockEntityGateReader extends BlockEntity {
             return "a door of this lane already belongs to the lane controlled by the reader at " + o.holder().toShortString()
                     + " (each door has one lane: separate the two lanes, or remove one reader)";
         return "its doors are in use by another lane";
+    }
+
+    /** What a builder needs to know about this lane right now; read-only, evaluated fresh (never trusts the cached lane). */
+    public record Diagnosis(boolean valid, GateFlow flow, int width, int depth, String problem, String entryProblem, String chamberProblem,
+                            java.util.List<DoorReport> doors, java.util.List<BlockPos> openSides, int displays, boolean ambiguous) {}
+
+    /** One door of the lane and who owns it: {@code ownedBy} is this reader's position, another reader's, or null for nobody. */
+    public record DoorReport(BlockPos pos, boolean entry, LaneResolution.Owner owner, BlockPos holder) {}
+
+    public Diagnosis diagnose(ServerLevel sl) {
+        BlockState st = getBlockState();
+        int width = st.getValue(BlockGateReader.WIDTH);
+        LaneAssembler.Readings rd = LaneAssembler.readings(sl, worldPosition, st.getValue(BlockGateReader.FACING), st.getValue(BlockGateReader.DOORS_LEFT), width);
+        var entryOwners = owners(sl, rd.entryScan());
+        var chamberOwners = owners(sl, rd.chamberScan());
+        var choice = LaneResolution.chooseLayout(rd.entryScan().valid(), rd.chamberScan().valid(), free(entryOwners), free(chamberOwners), layoutPin, legacyLayout);
+        boolean ambiguous = choice.kind() == LaneResolution.Kind.AMBIGUOUS;
+        LaneAssembler.Lane shown = null;
+        String problem;
+        switch (choice.kind()) {
+            case LAYOUT -> { shown = (choice.layout() == GateFlow.ENTRY_SCAN ? rd.entryScan() : rd.chamberScan()).lane(); problem = ""; }
+            case AMBIGUOUS -> problem = "this reader could serve the lane ahead of it or the lane behind it";
+            case BLOCKED -> problem = blockedProblem(free(entryOwners) ? chamberOwners : (rd.entryScan().valid() ? entryOwners : chamberOwners));
+            default -> {   // a reader that has worked before is judged by the layout it had: that is the lane its builder meant
+                LaneAssembler.Assembly meant = layoutPin == null ? rd.bestFailure() : (layoutPin == GateFlow.ENTRY_SCAN ? rd.entryScan() : rd.chamberScan());
+                problem = meant.problem() == null ? "" : meant.problem();
+            }
+        }
+        java.util.List<DoorReport> doors = new ArrayList<>();
+        java.util.List<BlockPos> open = new ArrayList<>();
+        int displays = 0;
+        if (shown != null) {
+            for (BlockPos d : shown.entryDoors()) { var o = ownerOf(sl, d); doors.add(new DoorReport(d, true, o.state(), o.holder())); }
+            for (BlockPos d : shown.exitDoors()) { var o = ownerOf(sl, d); doors.add(new DoorReport(d, false, o.state(), o.holder())); }
+            open = LaneSides.open(sl, shown, worldPosition);
+            java.util.Set<Long> cols = new java.util.HashSet<>();
+            for (BlockPos c : shown.allBlocks()) cols.add(BlockPos.asLong(c.getX(), 0, c.getZ()));
+            for (long col : cols) {
+                BlockPos base = new BlockPos(BlockPos.getX(col), shown.entryDoors().get(0).getY(), BlockPos.getZ(col));
+                for (int dy = io.github.alexpitcher.borderlink.core.gate.OverheadLink.MIN_ABOVE_FLOOR; dy <= io.github.alexpitcher.borderlink.core.gate.OverheadLink.MAX_ABOVE_FLOOR; dy++) {
+                    if (sl.isLoaded(base.above(dy)) && sl.getBlockState(base.above(dy)).getBlock() instanceof BlockCheckpointDisplay) displays++;
+                }
+            }
+        }
+        return new Diagnosis(shown != null, shown == null ? null : shown.flow(), width, shown == null ? 0 : shown.chamberCells().size() / Math.max(1, width),
+                problem == null ? "" : problem, rd.entryScan().problem() == null ? "" : rd.entryScan().problem(),
+                rd.chamberScan().problem() == null ? "" : rd.chamberScan().problem(), doors, open, displays, ambiguous);
     }
 
     /** Evaluate the lane now (identity, ownership, layout) instead of at the next tick: used right after a prefab was built. */
