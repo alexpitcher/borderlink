@@ -229,7 +229,8 @@ public final class DashboardScreen extends Screen {
     /** Opened from a gate reader: show that gate on the map and go straight to its setup screen. */
     void focusGate(net.minecraft.core.BlockPos pos) {
         for (EquipmentInfo e : model.snapshot().equipment()) {
-            if (e.type().endsWith(":gate") && e.x() == pos.getX() && e.y() == pos.getY() && e.z() == pos.getZ()) {
+            if (minecraft.level != null && e.dimension().equals(minecraft.level.dimension().location().toString())
+                    && e.type().endsWith(":gate") && e.x() == pos.getX() && e.y() == pos.getY() && e.z() == pos.getZ()) {
                 model.setDimension(e.dimension());
                 map.centreOn(e.x() + 0.5, e.z() + 0.5);
                 onEquipmentClicked(e);
