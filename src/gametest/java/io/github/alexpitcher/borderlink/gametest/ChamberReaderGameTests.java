@@ -237,9 +237,173 @@ public class ChamberReaderGameTests {
             // the door is to the glass's side (north/south for east travel); the reader is ahead of it along the lane
             if (!glass.connectsAt(doorState, false, Direction.NORTH) || !glass.connectsAt(doorState, false, Direction.SOUTH)) h.fail("glass must meet a door housing at its side");
             if (glass.connectsAt(doorState, false, Direction.EAST) || glass.connectsAt(doorState, false, Direction.WEST)) h.fail("glass never closes onto a door's lane axis");
-            if (!glass.connectsAt(readerState, false, Direction.EAST) || !glass.connectsAt(readerState, false, Direction.WEST)) h.fail("glass must run into the reader");
+            // The reader faces EAST (travel); its screen and scan deck face WEST. A piece ahead of it (east of it) has the reader to its
+            // west and joins the front; a piece behind it (west) has the reader to its east and must stop short of the screen.
+            if (!glass.connectsAt(readerState, false, Direction.WEST)) h.fail("glass ahead of the reader must run into its front");
+            if (glass.connectsAt(readerState, false, Direction.EAST)) h.fail("glass must never run into the reader's screen face");
+            if (glass.connectsAt(readerState, false, Direction.NORTH) || glass.connectsAt(readerState, false, Direction.SOUTH)) h.fail("glass never joins a reader's side");
             if (post.connectsAt(doorState, false, Direction.NORTH) || post.connectsAt(readerState, false, Direction.EAST)) h.fail("queue posts stay decorative");
         }).thenSucceed();
+    }
+
+    /** The AABB of a cell's collision shape in world space. */
+    private static net.minecraft.world.phys.AABB worldBox(GameTestHelper h, BlockPos rel) {
+        BlockPos abs = h.absolutePos(rel);
+        return h.getLevel().getBlockState(abs).getCollisionShape(h.getLevel(), abs).bounds().move(abs);
+    }
+
+    /**
+     * Reported from play: the auto-built side wall of a chamber-reader gate ran into the middle of the reader's screen and hid it. The
+     * wall now ends one post short of the screen. It must still seal (the gap to the reader is narrower than a player, 0.6) and must
+     * not touch the reader.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void sideWallStopsShortOfTheReadersScreenButStillSeals(GameTestHelper h) {
+        LaneRig lane = LaneRig.chamber(h, Direction.EAST, 1, BOR_TO_AUR);
+        h.startSequence().thenIdle(3).thenExecute(() -> {
+            lane.reader().sealSides();
+            BlockPos behind = lane.rel(0, -1);   // the cell on the screen side of the reader (the chamber side)
+            var st = h.getBlockState(behind);
+            if (!(st.getBlock() instanceof BlockConnecting)) h.fail("the cell beside the screen still gets a glass post: " + st);
+            if (st.getValue(BlockConnecting.EAST)) h.fail("the wall must not run into the reader's screen: " + st);
+            if (!st.getValue(BlockConnecting.WEST)) h.fail("the wall still joins its own run: " + st);
+            var wall = worldBox(h, behind);
+            var reader = worldBox(h, lane.readerRel);
+            double gap = reader.minX - wall.maxX;   // EAST travel: the screen side is the reader's west face
+            if (gap <= 0) h.fail("the wall touches or overlaps the reader (gap " + gap + ")");
+            if (gap >= 0.6) h.fail("a player (0.6 wide) could slip between the wall end and the reader (gap " + gap + ")");
+            if (!LaneSides.open(h.getLevel(), lane.reader().lane(), h.absolutePos(lane.readerRel)).isEmpty()) h.fail("no side cell may stay open");
+        }).thenSucceed();
+    }
+
+    /** A wall built before the rule changed still has the old arm into the screen; sealing again repairs it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void sealingAgainRepairsAnOldWallThatRanIntoTheScreen(GameTestHelper h) {
+        LaneRig lane = LaneRig.chamber(h, Direction.EAST, 1, BOR_TO_AUR);
+        h.startSequence().thenIdle(3).thenExecute(() -> {
+            lane.reader().sealSides();
+            BlockPos behind = lane.rel(0, -1);
+            h.setBlock(behind, h.getBlockState(behind).setValue(BlockConnecting.EAST, true));   // the saved state of an older wall
+            if (!h.getBlockState(behind).getValue(BlockConnecting.EAST)) h.fail("test premise: the stale arm is set");
+            lane.reader().sealSides();
+            if (h.getBlockState(behind).getValue(BlockConnecting.EAST)) h.fail("sealing again must drop the arm into the screen");
+        }).thenSucceed();
+    }
+
+    /** The other layout (reader beside the entry line, chamber ahead of it): the wall still runs into the reader's front, which has no screen. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void sideWallStillJoinsTheFrontOfAnEntryScanReader(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        h.startSequence().thenIdle(3).thenExecute(() -> {
+            lane.reader().sealSides();
+            var ahead = h.getBlockState(lane.rel(-1, -1));   // the cell ahead of the reader
+            if (!(ahead.getBlock() instanceof BlockConnecting)) h.fail("glass ahead of the reader: " + ahead);
+            if (!ahead.getValue(BlockConnecting.WEST)) h.fail("the wall joins the reader's front: " + ahead);
+        }).thenSucceed();
+    }
+
+    /**
+     * Smallest sideways distance (across the lane, EAST travel: Z) between the wall piece at {@code wallRel} and the door housings of the
+     * door cell at {@code doorRel}, over the housing boxes that lie beside the wall along the lane. Open-door shape = the housings only.
+     */
+    private static double housingGap(GameTestHelper h, BlockPos wallRel, BlockPos doorRel) {
+        BlockPos w = h.absolutePos(wallRel), d = h.absolutePos(doorRel);
+        var wall = h.getLevel().getBlockState(w).getCollisionShape(h.getLevel(), w).move(w.getX(), w.getY(), w.getZ());
+        var housings = io.github.alexpitcher.borderlink.block.GateStyle.STANDARD.openShape(io.github.alexpitcher.borderlink.block.DoorPart.SINGLE, Direction.EAST).move(d.getX(), d.getY(), d.getZ());
+        double best = Double.MAX_VALUE;
+        for (var a : wall.toAabbs()) for (var b : housings.toAabbs()) {
+            // The stub arm of an old centred wall runs across the lane into the housing, so it always touches: the gap the report was
+            // about is the one along the wall, between the housing and the post and the arms that run with the lane.
+            if (a.maxZ - a.minZ > a.maxX - a.minX + 1e-9) continue;
+            if (a.maxX <= b.minX || b.maxX <= a.minX) continue;   // not beside each other along the lane
+            best = Math.min(best, Math.max(0, Math.max(a.minZ - b.maxZ, b.minZ - a.maxZ)));
+        }
+        return best;
+    }
+
+    /**
+     * Reported from play, and left open by the design pass (#40): the auto-built glass stood in the middle of its cell, half a block
+     * away from the door housings, whose outer face is the cell boundary. It now stands on the lane's edge of the cell: flush.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void sealedGlassStandsFlushAgainstTheDoorHousings(GameTestHelper h) {
+        LaneRig lane = LaneRig.chamber(h, Direction.EAST, 1, BOR_TO_AUR);
+        h.startSequence().thenIdle(3).thenExecute(() -> {
+            // before: a centred piece is 0.4 block off the housings (the premise: this is the gap the report was about)
+            BlockPos probe = lane.rel(-2, 1);
+            h.setBlock(probe, Blocks.GLASS_PARTITION.get());
+            double before = housingGap(h, probe, lane.rel(-2, 0));
+            if (before < 0.3) h.fail("test premise: a centred panel is about 0.4 block from the housings, was " + before);
+            lane.reader().sealSides();
+            for (BlockPos wall : new BlockPos[]{lane.rel(-2, 1), lane.rel(-2, -1), lane.rel(1, 1)}) {
+                var st = h.getBlockState(wall);
+                if (!st.is(Blocks.GLASS_PARTITION.get())) h.fail("expected a glass panel at " + wall + ", found " + st);
+            }
+            double a = housingGap(h, lane.rel(-2, 1), lane.rel(-2, 0)), b = housingGap(h, lane.rel(-2, -1), lane.rel(-2, 0)), c = housingGap(h, lane.rel(1, 1), lane.rel(1, 0));
+            if (a > 1e-6 || b > 1e-6 || c > 1e-6) h.fail("the glass must touch the housings, gaps in blocks: " + a + ", " + b + ", " + c);
+        }).thenSucceed();
+    }
+
+    /** Every panel of a sealed lane stands against the lane, runs only along the wall (no stub arm towards the housings) and the run stays closed. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void sealedPanelsStandOnTheLaneEdgeAndRunAlongTheWall(GameTestHelper h) {
+        LaneRig lane = LaneRig.chamber(h, Direction.EAST, 1, BOR_TO_AUR);
+        h.startSequence().thenIdle(3).thenExecute(() -> {
+            lane.reader().sealSides();
+            var lanePos = lane.reader().lane();
+            var readerAbs = h.absolutePos(lane.readerRel);
+            int glass = 0;
+            for (BlockPos c : LaneSides.cells(lanePos, readerAbs)) {
+                var st = h.getLevel().getBlockState(c);
+                if (!st.is(Blocks.GLASS_PARTITION.get())) continue;
+                glass++;
+                Direction towards = LaneSides.towardLane(lanePos, c);
+                if (st.getValue(BlockConnecting.OFFSET).dir() != towards) h.fail("panel at " + c + " must stand on the lane's edge (" + towards + "): " + st);
+                if (st.getValue(BlockConnecting.NORTH) || st.getValue(BlockConnecting.SOUTH)) h.fail("no stub arm across the lane at " + c + ": " + st);
+            }
+            if (glass < 5) h.fail("expected a wall of panels, found " + glass);
+            if (!LaneSides.open(h.getLevel(), lanePos, readerAbs).isEmpty()) h.fail("no side cell may stay open");
+            if (reachable(h, lane, -4, -1, 0)) h.fail("the lane edge wall still seals the chamber");
+        }).thenSucceed();
+    }
+
+    /** Walls built before the flush state (centred, with a stub arm into the housing) are moved to the lane edge by sealing again. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void sealingAgainMovesAnOldCentredWallToTheLaneEdge(GameTestHelper h) {
+        LaneRig lane = LaneRig.chamber(h, Direction.EAST, 1, BOR_TO_AUR);
+        h.startSequence().thenIdle(3).thenExecute(() -> {
+            lane.reader().sealSides();
+            BlockPos wall = lane.rel(-2, 1);   // beside the entry door line
+            h.setBlock(wall, h.getBlockState(wall).setValue(BlockConnecting.OFFSET, BlockConnecting.Offset.NONE).setValue(BlockConnecting.SOUTH, true));
+            if (h.getBlockState(wall).getValue(BlockConnecting.OFFSET) != BlockConnecting.Offset.NONE) h.fail("test premise: the old wall is centred");
+            lane.reader().sealSides();
+            var st = h.getBlockState(wall);
+            if (st.getValue(BlockConnecting.OFFSET) != BlockConnecting.Offset.SOUTH) h.fail("the old wall moves to the lane edge: " + st);
+            if (st.getValue(BlockConnecting.SOUTH)) h.fail("the stub arm into the housing is gone: " + st);
+        }).thenSucceed();
+    }
+
+    /** A stack is drawn from the centred models, so putting a panel on top of a flush one resets it (and the stack is not left invisible). */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void stackingOnAFlushPanelResetsItToTheCentredVariant(GameTestHelper h) {
+        BlockPos p = new BlockPos(2, 2, 2);
+        h.setBlock(p, Blocks.GLASS_PARTITION.get().defaultBlockState().setValue(BlockConnecting.OFFSET, BlockConnecting.Offset.NORTH));
+        h.setBlock(p.above(), Blocks.GLASS_PARTITION.get());
+        if (h.getBlockState(p).getValue(BlockConnecting.OFFSET) != BlockConnecting.Offset.NONE) h.fail("stacking resets the offset: " + h.getBlockState(p));
+        if (!h.getBlockState(p).getValue(BlockConnecting.UP)) h.fail("stack joins: " + h.getBlockState(p));
+        h.succeed();
+    }
+
+    /** Pasting a rotated or mirrored schematic turns the edge a panel stands on with it. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aFlushPanelTurnsItsEdgeWithRotationAndMirror(GameTestHelper h) {
+        var north = Blocks.GLASS_PARTITION.get().defaultBlockState().setValue(BlockConnecting.OFFSET, BlockConnecting.Offset.NORTH);
+        if (north.rotate(net.minecraft.world.level.block.Rotation.CLOCKWISE_90).getValue(BlockConnecting.OFFSET) != BlockConnecting.Offset.EAST) h.fail("clockwise 90: north -> east");
+        if (north.rotate(net.minecraft.world.level.block.Rotation.CLOCKWISE_180).getValue(BlockConnecting.OFFSET) != BlockConnecting.Offset.SOUTH) h.fail("180: north -> south");
+        if (north.rotate(net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90).getValue(BlockConnecting.OFFSET) != BlockConnecting.Offset.WEST) h.fail("counter-clockwise 90: north -> west");
+        if (north.mirror(net.minecraft.world.level.block.Mirror.LEFT_RIGHT).getValue(BlockConnecting.OFFSET) != BlockConnecting.Offset.SOUTH) h.fail("left-right mirror flips north/south");
+        if (north.mirror(net.minecraft.world.level.block.Mirror.FRONT_BACK).getValue(BlockConnecting.OFFSET) != BlockConnecting.Offset.NORTH) h.fail("front-back mirror leaves north");
+        h.succeed();
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)

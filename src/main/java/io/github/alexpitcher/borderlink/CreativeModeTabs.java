@@ -13,6 +13,7 @@ public final class CreativeModeTabs {
             .title(Component.translatable("itemGroup.borderlink.main"))
             .icon(() -> Items.GATE_READER.get().getDefaultInstance())
             .displayItems((params, out) -> {
+                out.accept(Items.CHECKPOINT_BUILDER.get());
                 out.accept(Items.GATE_DOOR.get());
                 out.accept(Items.GATE_DOOR_COMPACT.get());
                 out.accept(Items.GATE_DOOR_PREMIUM.get());

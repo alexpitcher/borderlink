@@ -142,10 +142,9 @@ public final class BlockGateReader extends BaseEntityBlock {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide) {
-            // Best effort even when the lane is already invalid: nobody may be left behind closed doors.
-            for (BlockPos d : LaneAssembler.findDoors(level, pos, state.getValue(FACING), state.getValue(DOORS_LEFT), state.getValue(WIDTH))) {
-                BlockGateDoor.setTarget(level, d, true, 1);
-            }
+            // Best effort even when the lane is already invalid: nobody may be left behind closed doors. Only this controller's own doors
+            // (and doors nobody else could be operating) are opened: a neighbouring lane in line with this one is none of its business.
+            if (level instanceof net.minecraft.server.level.ServerLevel sl0 && level.getBlockEntity(pos) instanceof BlockEntityGateReader be) be.onControllerRemoved(sl0);
             if (level instanceof net.minecraft.server.level.ServerLevel sl) EquipmentSync.unregisterAt(sl, pos);
         }
         super.onRemove(state, level, pos, newState, moving);

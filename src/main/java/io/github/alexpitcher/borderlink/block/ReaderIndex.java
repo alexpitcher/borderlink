@@ -33,5 +33,12 @@ public final class ReaderIndex {
         return out;
     }
 
+    /** The loaded controller of {@code level} with this equipment id, or null (never loaded, unloaded, or removed). */
+    public static BlockEntityGateReader find(Level level, java.util.UUID equipmentId) {
+        if (equipmentId == null) return null;
+        for (BlockEntityGateReader r : LOADED) if (r.getLevel() == level && !r.isRemoved() && equipmentId.equals(r.equipmentId())) return r;
+        return null;
+    }
+
     public static int size() { return LOADED.size(); }
 }

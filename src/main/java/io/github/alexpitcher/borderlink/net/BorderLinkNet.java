@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  */
 public final class BorderLinkNet {
 
-    private static final String PROTOCOL = "7";
+    private static final String PROTOCOL = "8";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Init.MOD_ID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -58,6 +58,23 @@ public final class BorderLinkNet {
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(10, WelcomeMessage.class, WelcomeMessage::write, WelcomeMessage::read, BorderLinkNet::onWelcome,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(11, BuilderRequestMessage.class, BuilderRequestMessage::write, BuilderRequestMessage::read, BorderLinkNet::onBuilderRequest,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    }
+
+    /** Client to server: one change to the held checkpoint builder's lane. The server re-reads the held item and believes nothing else. */
+    public record BuilderRequestMessage(String op) {
+        public void write(FriendlyByteBuf b) { b.writeUtf(op, 16); }
+
+        public static BuilderRequestMessage read(FriendlyByteBuf b) { return new BuilderRequestMessage(b.readUtf(16)); }
+    }
+
+    private static void onBuilderRequest(BuilderRequestMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ServerPlayer sender = ctx.get().getSender();
+        ctx.get().enqueueWork(() -> {
+            if (sender != null) io.github.alexpitcher.borderlink.admin.PrefabService.configure(sender, m.op());
+        });
+        ctx.get().setPacketHandled(true);
     }
 
     public static void send(ServerPlayer player, PassMessage message) {

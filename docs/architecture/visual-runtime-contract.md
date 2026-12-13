@@ -56,7 +56,7 @@ Wide-lane (accessible) variant without central piers, queue rails/signage (#9), 
 `ReaderDisplay.deck(statusKey, phase)`: ready = pulsing cyan, checking = amber sweep, approved/please-enter = steady green, refusal = steady red, closed/out of service = dim red, emergency = flashing red. Drawn by `RenderGateReader` over `deck/pad` (`ReaderGeometry.DECK_*`).
 
 ## Connected and inert blocks
-`queue_post`, `glass_partition` (auto-connect N/E/S/W to each other and to sturdy faces, rotate/mirror), `floor_<kind>` ×9 (0.25 px decal, `facing`, needs a sturdy floor), `decor_gate_reader` (no block entity; reports "decorative"). None registers equipment or records events.
+`queue_post`, `glass_partition` (auto-connect N/E/S/W to each other and to sturdy faces, rotate/mirror; the `offset` state stands it on a cell edge, which gate lanes use so the glass is flush with the door housings), `floor_<kind>` ×9 (0.25 px decal, `facing`, needs a sturdy floor), `decor_gate_reader` (no block entity; reports "decorative"). None registers equipment or records events.
 
 ## Decorative flags
 `flag_pole` (freestanding) and `flag_wall` (bracket); `facing` = side the cloth is read from. Cloth geometry in `client/FlagGeometry` (checked against the models). Flag comes from the territory the block stands in.

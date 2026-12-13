@@ -8,6 +8,7 @@ import io.github.alexpitcher.borderlink.core.gate.Effect;
 import io.github.alexpitcher.borderlink.core.gate.GateFlow;
 import io.github.alexpitcher.borderlink.core.gate.GateMachine;
 import io.github.alexpitcher.borderlink.core.gate.GatePhase;
+import io.github.alexpitcher.borderlink.core.gate.LaneResolution;
 import io.github.alexpitcher.borderlink.core.gate.Observation;
 import io.github.alexpitcher.borderlink.core.gate.ScanRequest;
 import io.github.alexpitcher.borderlink.core.border.BmsState;
@@ -108,6 +109,12 @@ public final class BlockEntityGateReader extends BlockEntity {
     // Transient diagnostics + client display (synced).
     private String laneProblem = "";
     private LaneAssembler.Lane lane;
+    /** The layout this reader resolved to last time; breaks a tie when its surroundings could be read as two different lanes. Persisted. */
+    private GateFlow layoutPin;
+    /** True for a reader loaded from data written before layouts were remembered: an installed gate keeps its original (entry-scan) reading. */
+    private boolean legacyLayout;
+    /** The door cells this controller has claimed (null until the first resolution after loading). Transient. */
+    private java.util.Set<BlockPos> claimed;
     private String syncKey = Status.READY, syncPhase = GatePhase.IDLE.name(), syncTitle = "";
     /** How the governing country presents itself on this gate's display (null: not governed, so the generic display). Synced. */
     private Look syncLook;
@@ -169,18 +176,33 @@ public final class BlockEntityGateReader extends BlockEntity {
      */
     public io.github.alexpitcher.borderlink.core.gate.OverheadInfo overheadInfo() {
         if (!(level instanceof ServerLevel sl) || lane == null) return io.github.alexpitcher.borderlink.core.gate.OverheadInfo.NONE;
-        var defs = BorderLinkData.get(sl.getServer()).definitions();
-        String label = laneLabel;
-        if (!label.isEmpty()) {
+        var data = BorderLinkData.get(sl.getServer());
+        var defs = data.definitions();
+        String label = effectiveLabel(data);
+        if (!laneLabel.isEmpty()) {   // an administrator's own label is checked against the lanes it could be confused with; automatic numbers are unique by construction
+            UUID mine = facilityOf(data);
             for (BlockEntityGateReader other : ReaderIndex.near(level, worldPosition, 96)) {
-                if (other != this && !other.isRemoved() && label.equals(other.laneLabel) && checkpointId.equals(other.checkpointId)) { label = ""; break; }
+                if (other == this || other.isRemoved() || !label.equals(other.effectiveLabel(data))) continue;
+                UUID theirs = other.facilityOf(data);
+                if (mine != null && theirs != null ? mine.equals(theirs) : checkpointId.equals(other.checkpointId)) { label = ""; break; }
             }
         }
         var cp = defs.checkpoint(checkpointId).orElse(null);
         boolean documentRequired = cp != null && defs.country(cp.authorityCountryId())
-                .map(country -> BorderLinkData.get(sl.getServer()).immigration().effective(country).documentRequired()).orElse(false);
+                .map(country -> data.immigration().effective(country).documentRequired()).orElse(false);
         return io.github.alexpitcher.borderlink.core.gate.OverheadInfo.of(cp,
                 id -> defs.country(id).map(Look::of).orElse(null), label, documentRequired);
+    }
+
+    /** The lane number this lane shows: the administrator's own label if set, else its number in its facility ("" when it has neither). */
+    public String effectiveLabel(BorderLinkData data) {
+        if (!laneLabel.isEmpty()) return laneLabel;
+        return equipmentId == null ? "" : data.territory().facilities().membershipOf(equipmentId).map(m -> Integer.toString(m.number())).orElse("");
+    }
+
+    /** The facility this lane belongs to, or null. */
+    public UUID facilityOf(BorderLinkData data) {
+        return equipmentId == null ? null : data.territory().facilities().membershipOf(equipmentId).map(io.github.alexpitcher.borderlink.core.territory.FacilityRegistry.Membership::facility).orElse(null);
     }
 
     /** What the public overhead indicator shows for this lane right now, from the controller's real, synchronised phase and status. */
@@ -414,13 +436,139 @@ public final class BlockEntityGateReader extends BlockEntity {
         if (level instanceof ServerLevel sl) be.tick(sl);
     }
 
+    /** Who owns a door, as seen from this controller; {@code holder} is where the owning controller stands when it is another one. */
+    private record DoorOwner(LaneResolution.Owner state, BlockPos holder) {}
+
+    /** The doors a controller could be operating: every door of its facing in its door columns (valid lane or not). */
+    private java.util.List<BlockPos> candidateDoors() {
+        BlockState st = getBlockState();
+        return LaneAssembler.findDoors(level, worldPosition, st.getValue(BlockGateReader.FACING), st.getValue(BlockGateReader.DOORS_LEFT), st.getValue(BlockGateReader.WIDTH));
+    }
+
+    /** Candidates plus doors this controller claimed earlier (they stay its own after a reconfiguration moved its geometry away from them). */
+    private java.util.Set<BlockPos> everyDoorOfMine() {
+        java.util.Set<BlockPos> all = new java.util.LinkedHashSet<>(candidateDoors());
+        if (claimed != null) all.addAll(claimed);
+        return all;
+    }
+
+    /** True when {@code door} is one this controller's geometry reaches (whatever the state of its lane). */
+    boolean reaches(BlockPos door) {
+        return candidateDoors().contains(door);
+    }
+
+    private DoorOwner ownerOf(ServerLevel sl, BlockPos door) {
+        if (!(sl.getBlockEntity(door) instanceof BlockEntityGateDoor d) || d.owner() == null) return new DoorOwner(LaneResolution.Owner.NONE, null);
+        UUID owner = d.owner();
+        if (owner.equals(equipmentId)) return new DoorOwner(LaneResolution.Owner.ME, worldPosition);
+        BlockEntityGateReader live = ReaderIndex.find(sl, owner);
+        if (live != null) return live.reaches(door) ? new DoorOwner(LaneResolution.Owner.OTHER_LIVE, live.getBlockPos()) : new DoorOwner(LaneResolution.Owner.STALE, null);
+        // Not a loaded controller. If the registry puts it somewhere that cannot reach this door, the record is stale (a pasted copy, a replaced controller).
+        BorderLinkData data = BorderLinkData.get(sl.getServer());
+        Equipment at = data.territory().equipment().get(owner).orElse(null);
+        if (at == null || !at.dimension().equals(EquipmentSync.dimensionOf(sl))
+                || Math.abs(at.x() - door.getX()) > LaneLayoutLimits.REACH || Math.abs(at.z() - door.getZ()) > LaneLayoutLimits.REACH || at.y() != door.getY()) {
+            return new DoorOwner(LaneResolution.Owner.STALE, null);
+        }
+        BlockPos spot = new BlockPos(at.x(), at.y(), at.z());
+        // A loaded chunk with no loaded controller of that identity means it is gone; an unloaded one cannot be inspected yet.
+        return sl.isLoaded(spot) ? new DoorOwner(LaneResolution.Owner.STALE, null) : new DoorOwner(LaneResolution.Owner.UNKNOWN, spot);
+    }
+
+    private static final class LaneLayoutLimits {
+        /** A controller can only operate doors within its lane footprint: chamber depth plus both door lines, and a little lateral room. */
+        static final int REACH = io.github.alexpitcher.borderlink.core.geometry.LaneLayout.MAX_CHAMBER + 3;
+    }
+
+    private java.util.List<DoorOwner> owners(ServerLevel sl, LaneAssembler.Assembly a) {
+        java.util.List<DoorOwner> out = new ArrayList<>();
+        if (!a.valid()) return out;
+        for (BlockPos d : a.lane().entryDoors()) out.add(ownerOf(sl, d));
+        for (BlockPos d : a.lane().exitDoors()) out.add(ownerOf(sl, d));
+        return out;
+    }
+
+    private static boolean free(java.util.List<DoorOwner> owners) {
+        for (DoorOwner o : owners) if (o.state() == LaneResolution.Owner.OTHER_LIVE || o.state() == LaneResolution.Owner.UNKNOWN) return false;
+        return true;
+    }
+
+    private static String blockedProblem(java.util.List<DoorOwner> owners) {
+        for (DoorOwner o : owners) if (o.state() == LaneResolution.Owner.UNKNOWN) return "chunk not loaded";
+        for (DoorOwner o : owners) if (o.state() == LaneResolution.Owner.OTHER_LIVE)
+            return "a door of this lane already belongs to the lane controlled by the reader at " + o.holder().toShortString()
+                    + " (each door has one lane: separate the two lanes, or remove one reader)";
+        return "its doors are in use by another lane";
+    }
+
+    /** Evaluate the lane now (identity, ownership, layout) instead of at the next tick: used right after a prefab was built. */
+    void settleNow() { refreshLane(); }
+
     private void refreshLane() {
-        LaneAssembler.Assembly a = LaneAssembler.assemble(level, getBlockPos(),
-                getBlockState().getValue(BlockGateReader.FACING), getBlockState().getValue(BlockGateReader.DOORS_LEFT),
-                getBlockState().getValue(BlockGateReader.WIDTH));
-        lane = a.lane();
-        laneProblem = a.problem() == null ? "" : a.problem();
-        if (lane != null) machine().setFlow(lane.flow());   // the layout decides the sequence; it is never stored
+        if (!(level instanceof ServerLevel sl)) return;
+        registerIdentity(sl);
+        BlockState st = getBlockState();
+        LaneAssembler.Readings rd = LaneAssembler.readings(level, worldPosition, st.getValue(BlockGateReader.FACING),
+                st.getValue(BlockGateReader.DOORS_LEFT), st.getValue(BlockGateReader.WIDTH));
+        java.util.List<DoorOwner> entryOwners = owners(sl, rd.entryScan()), chamberOwners = owners(sl, rd.chamberScan());
+        var choice = LaneResolution.chooseLayout(rd.entryScan().valid(), rd.chamberScan().valid(), free(entryOwners), free(chamberOwners), layoutPin, legacyLayout);
+        LaneAssembler.Assembly chosen = null;
+        String problem;
+        switch (choice.kind()) {
+            case LAYOUT -> { chosen = choice.layout() == GateFlow.ENTRY_SCAN ? rd.entryScan() : rd.chamberScan(); problem = ""; }
+            case AMBIGUOUS -> problem = "this reader could serve the lane ahead of it or the lane behind it: it stands beside a door line with a complete lane on both sides"
+                    + " (leave more than " + io.github.alexpitcher.borderlink.core.geometry.LaneLayout.MAX_CHAMBER + " cells between lanes built in line, or finish the other lane's reader so its doors have an owner)";
+            case BLOCKED -> problem = blockedProblem(free(entryOwners) ? chamberOwners : (rd.entryScan().valid() ? entryOwners : chamberOwners));
+            default -> problem = rd.bestFailure().problem() == null ? "" : rd.bestFailure().problem();
+        }
+        lane = chosen == null ? null : chosen.lane();
+        laneProblem = problem;
+        if (lane != null) {
+            machine().setFlow(lane.flow());   // the layout decides the sequence; it is remembered only to settle an ambiguity
+            claim(sl, lane);
+            if (layoutPin != lane.flow()) { layoutPin = lane.flow(); setChanged(); }
+        }
+    }
+
+    /** Take ownership of this lane's doors, and let go of doors this controller owned that are no longer part of it. Idempotent. */
+    private void claim(ServerLevel sl, LaneAssembler.Lane l) {
+        java.util.Set<BlockPos> now = new java.util.LinkedHashSet<>();
+        for (BlockPos d : l.entryDoors()) now.add(d);
+        for (BlockPos d : l.exitDoors()) now.add(d);
+        for (BlockPos d : now) if (sl.getBlockEntity(d) instanceof BlockEntityGateDoor door) door.setOwner(equipmentId);
+        if (!now.equals(claimed)) {
+            // reconfigured (or first resolution since loading): doors this controller owned and no longer uses go back to nobody
+            for (BlockPos d : everyDoorOfMine()) {
+                if (!now.contains(d) && sl.getBlockEntity(d) instanceof BlockEntityGateDoor door && equipmentId != null && equipmentId.equals(door.owner())) door.setOwner(null);
+            }
+            claimed = now;
+        }
+    }
+
+    /** May this controller drive {@code door}? Only its own, or one nobody could dispute (no other controller's geometry reaches it). */
+    private boolean mayOperate(ServerLevel sl, BlockPos door) {
+        return switch (ownerOf(sl, door).state()) {
+            case ME -> true;
+            case NONE, STALE -> uncontested(door);
+            case OTHER_LIVE, UNKNOWN -> false;
+        };
+    }
+
+    private boolean uncontested(BlockPos door) {
+        for (BlockEntityGateReader r : ReaderIndex.near(level, door, 10)) if (r != this && r.reaches(door)) return false;
+        return true;
+    }
+
+    /**
+     * The controller is being removed: open the doors it was operating so nobody is left behind them, and release ownership.
+     * It never touches a door another lane owns, however close.
+     */
+    void onControllerRemoved(ServerLevel sl) {
+        for (BlockPos p : everyDoorOfMine()) {
+            if (!mayOperate(sl, p)) continue;
+            BlockGateDoor.setTarget(sl, p, true, 1);
+            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d && equipmentId != null && equipmentId.equals(d.owner())) d.setOwner(null);
+        }
     }
 
     private void tick(ServerLevel sl) {
@@ -565,11 +713,11 @@ public final class BlockEntityGateReader extends BlockEntity {
         }
     }
 
-    /** Fail safe for broken geometry: open every door we can find so nobody is trapped. Idempotent. */
+    /** Fail safe for broken geometry: open every door this lane owns so nobody is trapped. Idempotent; never touches another lane's doors. */
     private void failOpen(ServerLevel sl) {
         int t = BorderLinkConfig.timings().doorTicks();
-        for (BlockPos p : LaneAssembler.findDoors(sl, worldPosition, getBlockState().getValue(BlockGateReader.FACING),
-                getBlockState().getValue(BlockGateReader.DOORS_LEFT), getBlockState().getValue(BlockGateReader.WIDTH))) {
+        for (BlockPos p : everyDoorOfMine()) {
+            if (!mayOperate(sl, p)) continue;
             BlockGateDoor.setTarget(sl, p, true, t);
             BlockGateDoor.settleIfStuck(sl, p);
         }
@@ -787,6 +935,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         if (!laneLabel.isEmpty()) tag.putString("lane_label", laneLabel);
         tag.putBoolean("auto_bound", autoBound);
         if (equipmentId != null) tag.putUUID("equipment", equipmentId);
+        if (layoutPin != null) tag.putString("layout", layoutPin.name());
         if (txMeta != null) {
             CompoundTag m = new CompoundTag();
             m.putString("cp", txMeta.checkpointId()); m.putString("cp_name", txMeta.checkpointName());
@@ -809,6 +958,10 @@ public final class BlockEntityGateReader extends BlockEntity {
                 : io.github.alexpitcher.borderlink.core.gate.OverheadInfo.cleanLabel(tag.getString("lane_label"));
         autoBound = tag.getBoolean("auto_bound") && !checkpointId.isEmpty();
         equipmentId = tag.hasUUID("equipment") ? tag.getUUID("equipment") : null;
+        layoutPin = null;
+        try { if (tag.contains("layout")) layoutPin = GateFlow.valueOf(tag.getString("layout")); } catch (IllegalArgumentException unreadable) { /* resolved again */ }
+        legacyLayout = layoutPin == null;
+        claimed = null;
         txMeta = null;
         if (tag.contains("tx_meta")) {
             CompoundTag m = tag.getCompound("tx_meta");

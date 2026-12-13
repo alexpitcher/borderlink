@@ -20,6 +20,12 @@ public final class BlockEntityGateDoor extends BlockEntity {
     /** The governing country's accent colour (0xRRGGBB) pushed by the lane's controller, or -1 for none. Cosmetic and synced to clients only; never persisted. */
     private int accent = -1;
 
+    /**
+     * The lane controller (its equipment id) that owns this door, or null. A door has at most one owner, so a lane can only ever open
+     * or close its own doors. Persisted; never sent to clients. See {@link io.github.alexpitcher.borderlink.core.gate.LaneResolution}.
+     */
+    private java.util.UUID owner;
+
     public BlockEntityGateDoor(BlockPos pos, BlockState state) {
         super(BlockEntityTypes.GATE_DOOR.get(), pos, state);
     }
@@ -36,6 +42,27 @@ public final class BlockEntityGateDoor extends BlockEntity {
     }
 
     public int accent() { return accent; }
+
+    public java.util.UUID owner() { return owner; }
+
+    /** Server: record (or with null release) the owning controller. Marks the chunk dirty only when it changes. */
+    public void setOwner(java.util.UUID id) {
+        if (java.util.Objects.equals(owner, id)) return;
+        owner = id;
+        setChanged();
+    }
+
+    @Override
+    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag) {
+        super.saveAdditional(tag);
+        if (owner != null) tag.putUUID("owner", owner);
+    }
+
+    @Override
+    public void load(net.minecraft.nbt.CompoundTag tag) {
+        super.load(tag);
+        owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+    }
 
     /** Server: the lane's controller tells this door whose accent to show. Syncs only when it changes. */
     public void setAccent(int rgb) {

@@ -92,6 +92,7 @@ public final class BorderLinkCommand {
                 .then(Commands.literal("info").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {
                     if (!(c.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(c, "pos")) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader there");
                     reply(c, "checkpoint=" + (be.checkpointId().isEmpty() ? "(unbound)" : be.checkpointId()) + " phase=" + be.phase()
+                            + " facility=" + facilityText(c.getSource().getServer(), be)
                             + " lane=" + (be.lane() != null ? "ok (" + be.lane().flow() + ", " + io.github.alexpitcher.borderlink.block.LaneSides.open(c.getSource().getLevel(), be.lane(), be.getBlockPos()).size() + " open side cell(s))" : "invalid: " + be.problem()));
                     return 1;
                 })))
@@ -211,6 +212,15 @@ public final class BorderLinkCommand {
 
     private static void reply(CommandContext<CommandSourceStack> c, String s) {
         c.getSource().sendSuccess(() -> Component.literal(s), false);
+    }
+
+    /** "Name #number" for a gate in a facility, else "(none)": the visible identity of a lane. */
+    private static String facilityText(net.minecraft.server.MinecraftServer server, BlockEntityGateReader be) {
+        var data = io.github.alexpitcher.borderlink.persist.BorderLinkData.get(server);
+        var id = be.equipmentId();
+        if (id == null) return "(not registered yet)";
+        return data.territory().facilities().membershipOf(id)
+                .flatMap(m -> data.territory().facilities().get(m.facility()).map(f -> f.name() + " #" + m.number())).orElse("(none)");
     }
 
     private static int fail(CommandContext<CommandSourceStack> c, String s) {
