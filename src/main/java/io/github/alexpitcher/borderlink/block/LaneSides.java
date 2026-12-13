@@ -51,6 +51,30 @@ public final class LaneSides {
         return out;
     }
 
+    /**
+     * The edge of a side cell that touches the lane. The glass stands on that edge (flush with the door housings, whose outer
+     * face is the cell boundary) instead of in the middle of the cell, half a block away from them.
+     */
+    public static Direction towardLane(LaneAssembler.Lane lane, BlockPos cell) {
+        boolean alongX = lane.facing().getAxis() == Direction.Axis.X;
+        int lo = Integer.MAX_VALUE;
+        for (BlockPos d : lane.entryDoors()) lo = Math.min(lo, alongX ? d.getZ() : d.getX());
+        Direction positive = alongX ? Direction.SOUTH : Direction.EAST;   // the side cell below lo lies on the negative side of the lane
+        return (alongX ? cell.getZ() : cell.getX()) < lo ? positive : positive.getOpposite();
+    }
+
+    /** The glass partition in its place against the lane: flush edge, and the arms it has with its neighbours. */
+    private static BlockState flush(Level level, LaneAssembler.Lane lane, BlockPos p, BlockState s) {
+        if (s.is(io.github.alexpitcher.borderlink.Blocks.GLASS_PARTITION.get()) && !s.getValue(BlockConnecting.UP) && !s.getValue(BlockConnecting.DOWN)) {
+            s = s.setValue(BlockConnecting.OFFSET, BlockConnecting.Offset.of(towardLane(lane, p)));   // a stack stays centred (see BlockConnecting.Offset)
+        }
+        for (Direction d : BlockConnecting.SIDE.keySet()) {
+            BlockPos np = p.relative(d);
+            s = s.updateShape(d, level.getBlockState(np), level, p, np);
+        }
+        return s;
+    }
+
     /** True when a person cannot walk or jump through this cell: a partition, a gate's own equipment, or other blocks that stand at least as tall as a fence. */
     public static boolean closed(Level level, BlockPos p) {
         BlockState s = level.getBlockState(p);
@@ -91,18 +115,15 @@ public final class LaneSides {
             level.setBlock(p, glass.defaultBlockState(), 2);
             placed.add(p);
         }
-        // Resolve the connections in one pass, now that every neighbour exists (a block placed first would not yet see the next).
-        // Partitions that were already there are resolved again too: their saved connections may predate a change to the join rules
-        // (a wall built before it still runs into a reader's screen until something next to it updates).
+        // Resolve the connections in one pass, now that every neighbour exists (a block placed first would not yet see the next), and
+        // stand each panel on the lane's edge of its cell. Partitions that were already there are resolved again too: a wall built
+        // before a change to the join or placement rules keeps its saved state (it would still run into a reader's screen, or stand
+        // half a block off the housings) until something next to it updates.
         List<BlockPos> resolve = new ArrayList<>(placed);
         for (BlockPos p : cells(lane, reader)) if (!placed.contains(p) && level.isLoaded(p) && level.getBlockState(p).getBlock() instanceof BlockConnecting) resolve.add(p);
         for (BlockPos p : resolve) {
             BlockState before = level.getBlockState(p);
-            BlockState s = before;
-            for (Direction d : BlockConnecting.SIDE.keySet()) {
-                BlockPos np = p.relative(d);
-                s = s.updateShape(d, level.getBlockState(np), level, p, np);
-            }
+            BlockState s = flush(level, lane, p, before);
             if (s != before || placed.contains(p)) level.setBlock(p, s, 3);
         }
         return placed.size();

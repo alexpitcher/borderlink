@@ -3,7 +3,8 @@
     {
       "when": {
         "up": "false",
-        "down": "false"
+        "down": "false",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_core"
@@ -12,7 +13,8 @@
     {
       "when": {
         "up": "true",
-        "down": "false"
+        "down": "false",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_core_lo"
@@ -21,7 +23,8 @@
     {
       "when": {
         "up": "true",
-        "down": "true"
+        "down": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_core_mid"
@@ -30,7 +33,8 @@
     {
       "when": {
         "up": "false",
-        "down": "true"
+        "down": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_core_hi"
@@ -40,7 +44,8 @@
       "when": {
         "up": "false",
         "down": "false",
-        "north": "true"
+        "north": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm"
@@ -50,7 +55,8 @@
       "when": {
         "up": "true",
         "down": "false",
-        "north": "true"
+        "north": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm_lo"
@@ -60,7 +66,8 @@
       "when": {
         "up": "true",
         "down": "true",
-        "north": "true"
+        "north": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm_mid"
@@ -70,7 +77,8 @@
       "when": {
         "up": "false",
         "down": "true",
-        "north": "true"
+        "north": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm_hi"
@@ -80,7 +88,8 @@
       "when": {
         "up": "false",
         "down": "false",
-        "east": "true"
+        "east": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm",
@@ -91,7 +100,8 @@
       "when": {
         "up": "true",
         "down": "false",
-        "east": "true"
+        "east": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm_lo",
@@ -102,7 +112,8 @@
       "when": {
         "up": "true",
         "down": "true",
-        "east": "true"
+        "east": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm_mid",
@@ -113,7 +124,8 @@
       "when": {
         "up": "false",
         "down": "true",
-        "east": "true"
+        "east": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm_hi",
@@ -124,7 +136,8 @@
       "when": {
         "up": "false",
         "down": "false",
-        "south": "true"
+        "south": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm",
@@ -135,7 +148,8 @@
       "when": {
         "up": "true",
         "down": "false",
-        "south": "true"
+        "south": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm_lo",
@@ -146,7 +160,8 @@
       "when": {
         "up": "true",
         "down": "true",
-        "south": "true"
+        "south": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm_mid",
@@ -157,7 +172,8 @@
       "when": {
         "up": "false",
         "down": "true",
-        "south": "true"
+        "south": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm_hi",
@@ -168,7 +184,8 @@
       "when": {
         "up": "false",
         "down": "false",
-        "west": "true"
+        "west": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm",
@@ -179,7 +196,8 @@
       "when": {
         "up": "true",
         "down": "false",
-        "west": "true"
+        "west": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm_lo",
@@ -190,7 +208,8 @@
       "when": {
         "up": "true",
         "down": "true",
-        "west": "true"
+        "west": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm_mid",
@@ -201,10 +220,124 @@
       "when": {
         "up": "false",
         "down": "true",
-        "west": "true"
+        "west": "true",
+        "offset": "none"
       },
       "apply": {
         "model": "borderlink:block/glass_partition_arm_hi",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset": "north"
+      },
+      "apply": {
+        "model": "borderlink:block/glass_partition_core_off"
+      }
+    },
+    {
+      "when": {
+        "offset": "north",
+        "east": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/glass_partition_arm_off_e"
+      }
+    },
+    {
+      "when": {
+        "offset": "north",
+        "west": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/glass_partition_arm_off_w"
+      }
+    },
+    {
+      "when": {
+        "offset": "east"
+      },
+      "apply": {
+        "model": "borderlink:block/glass_partition_core_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset": "east",
+        "south": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/glass_partition_arm_off_e",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset": "east",
+        "north": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/glass_partition_arm_off_w",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset": "south"
+      },
+      "apply": {
+        "model": "borderlink:block/glass_partition_core_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset": "south",
+        "west": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/glass_partition_arm_off_e",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset": "south",
+        "east": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/glass_partition_arm_off_w",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset": "west"
+      },
+      "apply": {
+        "model": "borderlink:block/glass_partition_core_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset": "west",
+        "north": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/glass_partition_arm_off_e",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset": "west",
+        "south": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/glass_partition_arm_off_w",
         "y": 270
       }
     }

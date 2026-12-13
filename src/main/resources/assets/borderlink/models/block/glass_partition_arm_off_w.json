@@ -1,0 +1,255 @@
+{
+  "textures": {
+    "0": "borderlink:block/queue",
+    "particle": "borderlink:block/queue"
+  },
+  "render_type": "minecraft:translucent",
+  "elements": [
+    {
+      "name": "partition_arm_off_w/pane",
+      "from": [
+        0,
+        1.2,
+        0.5
+      ],
+      "to": [
+        7.1,
+        22.6,
+        1.3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            3,
+            13,
+            4
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            12,
+            3,
+            13,
+            4
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            12,
+            3,
+            13,
+            4
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            12,
+            3,
+            13,
+            4
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            12,
+            3,
+            13,
+            4
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "partition_arm_off_w/frost_south",
+      "from": [
+        0,
+        10.2,
+        1.3
+      ],
+      "to": [
+        7.1,
+        12.6,
+        1.35
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            6,
+            5,
+            12,
+            8
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "partition_arm_off_w/frost_north",
+      "from": [
+        0,
+        10.2,
+        0.45
+      ],
+      "to": [
+        7.1,
+        12.6,
+        0.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            5,
+            12,
+            8
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "partition_arm_off_w/top_rail",
+      "from": [
+        0,
+        22.6,
+        0.2
+      ],
+      "to": [
+        7.1,
+        23,
+        1.6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            5,
+            0.4
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1.4,
+            0.4
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            5,
+            0.4
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1.4,
+            0.4
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            5,
+            1.4
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            5,
+            1.4
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "partition_arm_off_w/bottom_rail",
+      "from": [
+        0,
+        0.6,
+        0.2
+      ],
+      "to": [
+        7.1,
+        1.2,
+        1.6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            0,
+            9,
+            0.6
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            6.4,
+            0.6
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            5,
+            0,
+            9,
+            0.6
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            5,
+            0,
+            6.4,
+            0.6
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            5,
+            0,
+            9,
+            1.4
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            5,
+            0,
+            9,
+            1.4
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}
