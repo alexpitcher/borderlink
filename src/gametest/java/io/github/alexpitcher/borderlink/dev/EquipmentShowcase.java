@@ -313,7 +313,7 @@ public final class EquipmentShowcase {
         String[] cps = {"showcase:to_france", "showcase:to_united_kingdom", "showcase:to_germany", "showcase:to_ireland"};
         // four adjacent e-gate assemblies, each placed by the one-item placer exactly as a player would (pitch 3: two wall columns per lane)
         for (int k = 0; k < 4; k++) {
-            int z = 43 + 3 * k;
+            int z = 43 + Integer.parseInt(System.getenv().getOrDefault("BL_PITCH", "3")) * k;   // 2 = the minimum pitch with shared dividers
             BlockPos reader = io.github.alexpitcher.borderlink.item.ItemEGateAssembly.place(level, new BlockPos(LX, Y, z), f, 1);
             ((BlockEntityGateReader) level.getBlockEntity(reader)).bind(cps[k]);
             level.setBlockAndUpdate(new BlockPos(LX + 1, Y + 4, z), Blocks.CHECKPOINT_DISPLAY.get().defaultBlockState().setValue(BlockCheckpointDisplay.FACING, f));
@@ -384,12 +384,26 @@ public final class EquipmentShowcase {
     /** BL_SCENES=prefix keeps only the warm-up and the scenes whose name starts with it (a quick evidence run). */
     private static void filterScenes() {
         String only = System.getenv("BL_SCENES");
-        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim") || only.equals("bank") || only.equals("chamber") || only.equals("doors")) return;   // those build their own scene lists
+        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim") || only.equals("bank") || only.equals("chamber") || only.equals("doors") || only.equals("dividers")) return;   // those build their own scene lists
         SCENES.removeIf(sc -> !sc.name().startsWith("e00_") && !sc.name().startsWith(only) && !sc.name().startsWith("o1_reset"));
     }
 
     private static void scenes() {
         double wz = WIDE_Z - 0.5;
+        if ("dividers".equals(System.getenv("BL_SCENES"))) {
+            // four lanes at pitch 2 (BL_PITCH=2): roof removed for the top-down, then eye-level frames of the shared dividers
+            sc("v0_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(70, 16)), p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
+            sc("v1_setup", () -> {
+                var srv = Minecraft.getInstance().getSingleplayerServer();
+                setupBank(srv, 0);
+                for (int x = 8; x <= 15; x++) for (int z = 41; z <= 53; z++) srv.overworld().setBlockAndUpdate(new BlockPos(x, Y + 5, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }, p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
+            sc("v2_topdown", () -> {}, p(12.0, -48.0, 46.5), p(12.0, -60.0, 46.55), 1500);
+            sc("v3_oblique_entry", () -> {}, p(6.5, -57.6, 41.0), p(11.5, -59.0, 46.0), 1200);
+            sc("v4_oblique_exit", () -> {}, p(18.5, -57.6, 41.0), p(12.5, -59.0, 46.0), 1200);
+            sc("v5_chamber_view", () -> {}, p(11.8, -58.38, 44.5), p(12.5, -59.0, 45.6), 1200);
+            return;
+        }
         if ("doors".equals(System.getenv("BL_SCENES"))) {
             // the real player walks lane 2 (Germany): approach, entry opens, chamber, entry closes, scan, exit opens. Camera = the player's own eyes, looking along the lane.
             double ey = -58.38;

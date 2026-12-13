@@ -299,6 +299,42 @@ def model():
     pod("scan_w", False)
     pod("scan_e", True)
 
+    # --------------------------------------------------------------------------------------------- shared dividers (lanes at the minimum pitch)
+    # One wall column serves the lane on its left (the scanner side, authored with the lane at x = 0) and the lane on its right (lane at x = 16): a full
+    # block-wide housing that keeps both lane faces flush, both status lines and the same materials as the single-sided pieces.
+    def led_lines(prefix):
+        lf = dict(hide)
+        lf["west"] = "led"
+        m.box(f"{prefix}/led_w", (-0.03, 2.3, 0), (0, 2.9, 16), "led", lf)
+        rf = dict(hide)
+        rf["east"] = "led"
+        m.box(f"{prefix}/led_e", (16, 2.3, 0), (16.03, 2.9, 16), "led", rf)
+
+    def div_end(prefix, z0, z1, cz0, cz1):
+        led_lines(prefix)
+        m.box(f"{prefix}/plinth", (0, 0, 0), (16, PLINTH_H, 16), "graphite")
+        m.box(f"{prefix}/tower", (0, PLINTH_H, z0), (16, CAP_Y0, z1), "steel")
+        m.box(f"{prefix}/tower_cap", (0, CAP_Y0, cz0), (16, CAP_Y1, cz1), "graphite")
+
+    div_end("div_entry", 0.8, 16.0, 0.6, 16.0)        # wall frame, travel +z (like the entry wall piece)
+    div_end("div_tower", 0.8, 16.0, 0.6, 16.0)        # reader frame: the shared reader's housing tower
+
+    led_lines("div_mid")
+    m.box("div_mid/plinth", (0, 0, 0), (16, PLINTH_H, 16), "graphite")
+    m.box("div_mid/lip", (6.0, PLINTH_H, 0), (10.0, PLINTH_H + 0.5, 16), "steel")
+    gf = {f: "glass" for f in ("east", "west")}
+    gf.update({f: "glass_edge" for f in ("north", "south", "up", "down")})
+    m.box("div_mid/glass", (7.7, PLINTH_H + 0.5, 0), (8.3, 21.6, 16), "glass", gf)
+    m.box("div_mid/rail", (6.5, 21.6, 0), (9.5, CAP_Y0, 16), "steel")
+
+    # the scanner piece of a divider: the pod (lane on the left) plus the solid back that closes the column for the lane on its right
+    rf = dict(hide)
+    rf["east"] = "led"
+    m.box("div_scan_fill/led_e", (16, 2.3, 0), (16.03, 2.9, 16), "led", rf)
+    m.box("div_scan_fill/plinth", (12.2, 0, 0), (16, PLINTH_H, 16), "graphite")
+    m.box("div_scan_fill/body", (12.2, PLINTH_H, 0), (16, CAP_Y0, 16), "steel")
+    m.box("div_scan_fill/cap", (12.4, CAP_Y0, 0), (16, CAP_Y1, 16), "graphite")
+
     gui = {"rotation": [30, 225, 0], "translation": [0, -2.5, 0], "scale": [0.55, 0.55, 0.55]}
     display = {"gui": gui, "ground": {"scale": [0.4, 0.4, 0.4]}, "fixed": {"rotation": [0, 180, 0], "scale": [0.5, 0.5, 0.5]},
                "thirdperson_righthand": {"scale": [0.3, 0.3, 0.3]}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.35, 0.35, 0.35]}}
@@ -311,6 +347,10 @@ def model():
         "gate_reader_booth_right": {"include": ["console_r/*"]},
         "egate_wall_scan_west": {"include": ["scan_w/*"]},
         "egate_wall_scan_east": {"include": ["scan_e/*"]},
+        "egate_wall_div_entry": {"include": ["div_entry/*"]},
+        "egate_wall_div_mid": {"include": ["div_mid/*"], "render_type": "minecraft:translucent"},
+        "egate_wall_div_scan": {"include": ["scan_w/*", "div_scan_fill/*"]},
+        "gate_reader_booth_shared": {"include": ["div_tower/*"]},
     }
     for part in ("entry", "mid", "exit"):
         for sd in ("l", "r"):
