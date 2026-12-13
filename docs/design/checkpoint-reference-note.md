@@ -12,6 +12,9 @@ The sandbox has web **search** (text results) but **no image browsing**: the man
 - UK Border Force ePassport gates and PARAFE at Paris Gare du Nord / St Pancras (usage, process; no design detail): <https://www.gov.uk/government/news/first-uk-epassport-gates-opened-in-paris>, <https://www.eurostar.com/uk-en/travel-info/your-trip/entry-exit-system>, <https://www.immigration.interieur.gouv.fr/en/limmigration-en-france/circulation-aux-frontieres/fast-track-crossing-at-external-borders-parafe>
 - Heathrow ePassport gates: <https://www.gov.uk/government/news/new-egates-at-heathrow-airport-signal-future-of-expedited-travel> (only the search snippet was available; no manufacturer or lane-indicator details were found).
 
+## MTR itself as a reference (owner clarification, read after the first version of this note)
+Inspected locally in the dev dependency `mtr-4.0.5.jar` (models only, nothing copied or bundled): `pids_4_top` is a flat full-block panel 16 wide × 16 tall × **1.1 deep**; `railway_sign_middle` is 16 × 12 × **2 deep** and the `railway_sign_N` family tiles panels across **several blocks**; the `route_sign_*` and `pids_*` pieces are slabs on thin poles. So MTR's contemporary displays are very thin, wide, and sized by the block grid rather than by a monitor shell. Consequence for BorderLink: the overhead sign is now **32 × 11.6 units (two blocks wide), 1.8 deep**, matching MTR's flat-slab depth and its multi-block signage scale; the reader/kiosk heads are 2 deep. I did not view MTR in-game screenshots (no image access).
+
 ## What the text sources say
 - Gates are **glass and slim**: frameless toughened glazing, "slim and ergonomic", single or multi-lane, interlock/mantrap or single door.
 - The **document check and the biometric check are separate stations** (reader outside, camera inside, or a combined one-step lane); the camera is mounted **overhead/high** on the gate or interlock, not in the passenger's way.
@@ -21,7 +24,7 @@ The sandbox has web **search** (text results) but **no image browsing**: the man
 ## Design principles taken for BorderLink  **[judgement, consistent with the above]**
 1. **One restrained material family**: dark graphite + brushed steel + clear glass; colour only where it carries meaning (status, one national hairline). → reader, kiosk, gate housings, partition.
 2. **Slim, tablet-like displays** on a short stem, narrow bezel, camera in the bezel; the interaction surface (document pad) is a **flush** dark plane in the pedestal top, not a raised box. → reader and kiosk remodel.
-3. **Lane status is read from far away**: a wide flat overhead panel, a bold symbol *and* one large word (never colour alone), language alternation instead of several tiny translations. → overhead sign 1.5× wider (24 × 9.4 units), Barlow SemiBold.
+3. **Lane status is read from far away**: a wide flat overhead panel, a bold symbol *and* one large word (never colour alone), language alternation instead of several tiny translations. → overhead sign two blocks wide (32 × 11.6 units), Barlow SemiBold.
 4. **Few, quiet details**: no vents, screws, labels or ornamental panel lines on the visible faces; seams as hairlines. → texture clean-ups.
 5. **Pedestrian scale**: the pedestal column is about a 6-unit-wide, 14-unit-high pillar so the reader sits at hand height with an angled display; the flagstaff reaches nearly two blocks so cloth is above head height.
 

@@ -76,7 +76,7 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
         DisplayPlane.rect(px, m, 0, 0, 3F, H, 0.1F, 0xFF000000 | rgb, light0);
 
         // symbol block (left): bold geometric status symbols (arrow, cross, hourglass, warning, slash), never colour alone
-        float size = H * 0.56F, ix = H * 0.2F, iy = (H - size) / 2F;
+        float size = H * 0.62F, ix = H * 0.2F, iy = (H - size) / 2F;
         symbol(px, m, state, ix, iy, size, 0xFF000000 | rgb, light0);
 
         // words: the lane's first language large, a second one small beneath it; further languages take turns on the second line
@@ -86,7 +86,7 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
         int n = Math.max(1, langs.size());
         int cur = n == 1 ? 0 : (int) ((System.currentTimeMillis() / 3500L) % n);
         String shown = word(langs.get(cur), key);
-        float sc1 = Math.min(H * 0.46F / CAP, tw / Math.max(1F, width(shown)));
+        float sc1 = Math.min(H * 0.58F / CAP, tw / Math.max(1F, width(shown)));
         drawText(pose, buffers, shown, tx, (H - sc1 * LINE) / 2F - (n > 1 ? H * 0.06F : 0F), sc1, 0xFFFFFFFF);
         if (n > 1) for (int i = 0; i < Math.min(n, 4); i++) {
             DisplayPlane.rect(px, m, tx + i * 8F, H - 11F, tx + i * 8F + 5F, H - 7.5F, 0.4F, i == cur ? 0xFFE6EDF2 : 0xFF3A4650, light0);
