@@ -269,8 +269,8 @@ final class RegisterPane extends Pane {
 
     private int row(GuiGraphics g, int dx, int ly, int dw, String labelKey, Component value) {
         var font = s.font();
-        g.drawString(font, Component.translatable(labelKey), dx + 6, ly, Palette.TEXT_DIM, false);
-        int lw = Math.min(70, dw / 3);
+        int lw = Math.min(82, dw * 2 / 5);
+        g.drawString(font, Fmt.clip(font, Component.translatable(labelKey), lw - 4), dx + 6, ly, Palette.TEXT_DIM, false);
         g.drawString(font, Fmt.clip(font, value, dw - lw - 12), dx + 6 + lw, ly, Palette.TEXT, false);
         return ly + 11;
     }
