@@ -66,7 +66,7 @@ class AssetValidationTest {
         }
         // gate_door: 4 facings x 4 phases; reader: 4 facings x 2 sides x 3 widths; kiosk: 4 facings
         assertEquals(16, json("blockstates/gate_door.json").getAsJsonObject("variants").size());
-        assertEquals(24, json("blockstates/gate_reader.json").getAsJsonObject("variants").size());
+        assertEquals(48, json("blockstates/gate_reader.json").getAsJsonObject("variants").size());
         assertEquals(4, json("blockstates/passport_kiosk.json").getAsJsonObject("variants").size());
     }
 
@@ -171,7 +171,7 @@ class AssetValidationTest {
                 n++;
             }
         }
-        assertEquals(11, n, "expected gate, gate variants, reader, kiosk, admin table, BMS, passport, queue, floor, overhead and flag sources");
+        assertEquals(12, n, "expected e-gate booth, gate, gate variants, reader, kiosk, admin table, BMS, passport, queue, floor, overhead and flag sources");
     }
 
     /** The renderer draws on the glass the model actually has: keep ReaderGeometry and gate_reader.json in step. */

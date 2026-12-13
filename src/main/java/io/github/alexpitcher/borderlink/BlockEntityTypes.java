@@ -12,7 +12,7 @@ public final class BlockEntityTypes {
     public static final DeferredRegister<BlockEntityType<?>> REGISTER = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, Init.MOD_ID);
 
     public static final RegistryObject<BlockEntityType<BlockEntityGateDoor>> GATE_DOOR = REGISTER.register("gate_door",
-            () -> BlockEntityType.Builder.of(BlockEntityGateDoor::new, Blocks.GATE_DOOR.get(), Blocks.GATE_DOOR_COMPACT.get(),
+            () -> BlockEntityType.Builder.of(BlockEntityGateDoor::new, Blocks.GATE_DOOR.get(), Blocks.GATE_DOOR_COMPACT.get(), Blocks.GATE_DOOR_BOOTH.get(),
                     Blocks.GATE_DOOR_PREMIUM.get(), Blocks.GATE_DOOR_WIDE.get()).build(null));
     public static final RegistryObject<BlockEntityType<BlockEntityGateReader>> GATE_READER = REGISTER.register("gate_reader",
             () -> BlockEntityType.Builder.of(BlockEntityGateReader::new, Blocks.GATE_READER.get()).build(null));

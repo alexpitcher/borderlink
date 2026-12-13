@@ -30,6 +30,17 @@ public final class BlockEntityGateDoor extends BlockEntity {
         super(BlockEntityTypes.GATE_DOOR.get(), pos, state);
     }
 
+    /** The lane's {@link GateLed} mode, pushed by the controller; cosmetic, synced, never persisted. */
+    private int led = GateLed.AUTO;
+
+    public int led() { return led; }
+
+    public void setLed(int mode) {
+        if (mode == led) return;
+        led = mode;
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
     public int accent() { return accent; }
 
     public java.util.UUID owner() { return owner; }
@@ -64,6 +75,7 @@ public final class BlockEntityGateDoor extends BlockEntity {
     public net.minecraft.nbt.CompoundTag getUpdateTag() {
         var t = new net.minecraft.nbt.CompoundTag();
         t.putInt("accent", accent);
+        t.putInt("led", led);
         return t;
     }
 
@@ -81,6 +93,7 @@ public final class BlockEntityGateDoor extends BlockEntity {
     @Override
     public void handleUpdateTag(net.minecraft.nbt.CompoundTag tag) {
         accent = tag.contains("accent") ? tag.getInt("accent") : -1;
+        led = tag.getInt("led");
     }
 
     /**

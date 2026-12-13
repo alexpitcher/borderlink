@@ -63,6 +63,26 @@ public final class EquipmentShapes {
     /** The north-authored reader shape (for tests). */
     public static VoxelShape readerNorth() { return READER_NORTH; }
 
+    /**
+     * The booth console is now only the controller's exit-end housing tower (3 px thick, against the lane-facing edge, FACING=NORTH with the lane on
+     * the west side); the scanner sits in the wall piece before it ({@link BlockEGateWall.Part#SCAN}). The east-side lane mirrors it.
+     */
+    private static final VoxelShape BOOTH_NORTH_LEFT = box(0, 0, 0, 3, 24, 16);
+    private static final VoxelShape BOOTH_NORTH_RIGHT = mirrorX(BOOTH_NORTH_LEFT);
+    private static final Map<Direction, VoxelShape> BOOTH_LEFT = turnAll(BOOTH_NORTH_LEFT);
+    private static final Map<Direction, VoxelShape> BOOTH_RIGHT = turnAll(BOOTH_NORTH_RIGHT);
+
+    /** The booth console's shape; {@code doorsLeft} says the lane is on the reader's left (west for NORTH). */
+    public static VoxelShape readerBooth(Direction facing, boolean doorsLeft) { return (doorsLeft ? BOOTH_LEFT : BOOTH_RIGHT).get(facing); }
+
+    public static VoxelShape readerBoothNorth(boolean doorsLeft) { return doorsLeft ? BOOTH_NORTH_LEFT : BOOTH_NORTH_RIGHT; }
+
+    private static VoxelShape mirrorX(VoxelShape s) {
+        VoxelShape out = Shapes.empty();
+        for (AABB b : s.toAabbs()) out = Shapes.or(out, Shapes.box(1 - b.maxX, b.minY, b.minZ, 1 - b.minX, b.maxY, b.maxZ));
+        return out.optimize();
+    }
+
     private static Map<Direction, VoxelShape> turnAll(VoxelShape north) {
         Map<Direction, VoxelShape> m = new EnumMap<>(Direction.class);
         for (Direction d : Direction.Plane.HORIZONTAL) m.put(d, turn(north, d));
