@@ -3,9 +3,6 @@ package io.github.alexpitcher.borderlink.block;
 import io.github.alexpitcher.borderlink.admin.Authorization;
 import io.github.alexpitcher.borderlink.admin.EquipmentHints;
 import io.github.alexpitcher.borderlink.admin.EquipmentSync;
-import io.github.alexpitcher.borderlink.core.model.Country;
-import io.github.alexpitcher.borderlink.core.registry.Issuance;
-import io.github.alexpitcher.borderlink.item.ItemPassport;
 import io.github.alexpitcher.borderlink.persist.BorderLinkData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,13 +28,10 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Optional;
-import java.util.UUID;
 
 /**
- * Self-service passport kiosk bound to an issuing country. Right-click issues a passport to the player or, if the
- * player already holds an active one for that country, replaces it (the old record becomes permanently invalid, so a
- * lost or duplicated item cannot be used). Prototype interaction; the full touchscreen UI is issue #4.
+ * Self-service passport kiosk bound to an issuing country. Right-click opens the self-service terminal
+ * ({@code PassengerSessions}): apply, renew, replace a lost passport, apply for visas and ETAs, check what a journey needs.
  */
 public final class BlockPassportKiosk extends BaseEntityBlock {
 
@@ -94,47 +88,16 @@ public final class BlockPassportKiosk extends BaseEntityBlock {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level.getBlockEntity(pos) instanceof BlockEntityPassportKiosk be && player instanceof ServerPlayer sp && level instanceof ServerLevel sl) {
-            issue(sl, be, sp);
+            BorderLinkData data = BorderLinkData.get(sl.getServer());
+            String country = be.effectiveCountryId(sl);
+            if (data.definitions().country(country).isEmpty()) {
+                sp.displayClientMessage(Component.translatable("borderlink.kiosk.unbound"), true);
+                if (Authorization.isAdmin(sp)) sp.displayClientMessage(EquipmentHints.forKiosk(be.assignment(sl), data.definitions()), false);
+            } else {
+                io.github.alexpitcher.borderlink.admin.PassengerSessions.openKiosk(sp, pos, country);
+            }
         }
         return InteractionResult.CONSUME;
-    }
-
-    static void issue(ServerLevel sl, BlockEntityPassportKiosk be, ServerPlayer player) {
-        BorderLinkData data = BorderLinkData.get(sl.getServer());
-        Optional<Country> country = data.definitions().country(be.effectiveCountryId(sl));
-        if (country.isEmpty()) {
-            player.displayClientMessage(Component.translatable("borderlink.kiosk.unbound"), true);
-            if (Authorization.isAdmin(player)) player.displayClientMessage(EquipmentHints.forKiosk(be.assignment(sl), data.definitions()), false);
-            return;
-        }
-        boolean hasActive = data.passports().activeFor(player.getUUID(), country.get().id()).isPresent();
-        // First use issues; using it again while holding the item is a no-op message; sneaking replaces ("lost passport").
-        boolean replace = hasActive && player.isShiftKeyDown();
-        // A traveller (holding any passport, or already a citizen here) gets the travel-authorization screen of this country.
-        // Sneaking while holding one's own passport still replaces a lost one; an empty hand still issues the first passport.
-        if (!replace && (hasActive || ItemPassport.passportId(player.getMainHandItem()).isPresent())) {
-            io.github.alexpitcher.borderlink.admin.ImmSessions.openKiosk(player, be.getBlockPos(), country.get().id());
-            return;
-        }
-        var issued = io.github.alexpitcher.borderlink.admin.CitizenshipService.issue(data, country.get(), player.getUUID(),
-                player.getGameProfile().getName(), sl.getGameTime(), System.currentTimeMillis(), replace, UUID.randomUUID());
-        if (issued.result() == null) {
-            // The country's citizenship rules say no: tell the person exactly why (they can act on it), never "denied".
-            player.displayClientMessage(Component.translatable(issued.eligibility().key(), issued.eligibility().args().toArray()), false);
-            return;
-        }
-        Issuance.Result r = issued.result();
-        switch (r.outcome()) {
-            case ISSUED, REPLACED -> {
-                BorderLinkData.flush(sl.getServer());
-                ItemStack stack = ItemPassport.create(r.passport().id(), country.get().displayName(), r.passport().serial(), r.passport().holderName());
-                if (!player.getInventory().add(stack)) player.drop(stack, false);
-                player.displayClientMessage(Component.translatable(r.outcome() == Issuance.Outcome.ISSUED
-                        ? "borderlink.kiosk.issued" : "borderlink.kiosk.replaced", country.get().displayName(), r.passport().serial()), false);
-            }
-            case ALREADY_HOLDS -> player.displayClientMessage(Component.translatable("borderlink.kiosk.already_holds"), true);
-            case DISABLED -> player.displayClientMessage(Component.translatable("borderlink.kiosk.disabled"), true);
-        }
     }
 
     @Override

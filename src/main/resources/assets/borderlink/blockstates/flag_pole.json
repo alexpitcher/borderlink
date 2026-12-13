@@ -1,18 +1,123 @@
 {
   "variants": {
-    "facing=south": {
+    "facing=south,height=1": {
       "model": "borderlink:block/flag_pole"
     },
-    "facing=west": {
+    "facing=south,height=2": {
+      "model": "borderlink:block/flag_pole_base"
+    },
+    "facing=south,height=3": {
+      "model": "borderlink:block/flag_pole_base"
+    },
+    "facing=south,height=4": {
+      "model": "borderlink:block/flag_pole_base"
+    },
+    "facing=south,height=5": {
+      "model": "borderlink:block/flag_pole_base"
+    },
+    "facing=south,height=6": {
+      "model": "borderlink:block/flag_pole_base"
+    },
+    "facing=south,height=7": {
+      "model": "borderlink:block/flag_pole_base"
+    },
+    "facing=south,height=8": {
+      "model": "borderlink:block/flag_pole_base"
+    },
+    "facing=west,height=1": {
       "model": "borderlink:block/flag_pole",
       "y": 90
     },
-    "facing=north": {
+    "facing=west,height=2": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 90
+    },
+    "facing=west,height=3": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 90
+    },
+    "facing=west,height=4": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 90
+    },
+    "facing=west,height=5": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 90
+    },
+    "facing=west,height=6": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 90
+    },
+    "facing=west,height=7": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 90
+    },
+    "facing=west,height=8": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 90
+    },
+    "facing=north,height=1": {
       "model": "borderlink:block/flag_pole",
       "y": 180
     },
-    "facing=east": {
+    "facing=north,height=2": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 180
+    },
+    "facing=north,height=3": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 180
+    },
+    "facing=north,height=4": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 180
+    },
+    "facing=north,height=5": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 180
+    },
+    "facing=north,height=6": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 180
+    },
+    "facing=north,height=7": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 180
+    },
+    "facing=north,height=8": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 180
+    },
+    "facing=east,height=1": {
       "model": "borderlink:block/flag_pole",
+      "y": 270
+    },
+    "facing=east,height=2": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 270
+    },
+    "facing=east,height=3": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 270
+    },
+    "facing=east,height=4": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 270
+    },
+    "facing=east,height=5": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 270
+    },
+    "facing=east,height=6": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 270
+    },
+    "facing=east,height=7": {
+      "model": "borderlink:block/flag_pole_base",
+      "y": 270
+    },
+    "facing=east,height=8": {
+      "model": "borderlink:block/flag_pole_base",
       "y": 270
     }
   }

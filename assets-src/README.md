@@ -8,6 +8,7 @@ embedded texture sheet. Open them in [Blockbench](https://www.blockbench.net/) (
 | `gate.bbmodel` | `gate_door` (static housings), `gate_door_display` (item/GUI: housings + leaves), `gate_leaf_l`, `gate_leaf_r` (animated by the client renderer), `gate_indicator_open/closed/moving` (lit lenses) | `textures/block/gate.png` (256²) |
 | `reader.bbmodel` | `gate_reader` | `textures/block/reader.png` (128²) |
 | `kiosk.bbmodel` | `passport_kiosk` | `textures/block/kiosk.png` (128²) |
+| `passport.bbmodel` | `passport` (booklet body, drawn by `PassportItemRenderer`; elements carry tint indices 0 cover / 1 foil / 2 ribbon) | `textures/block/passport.png` (128²) |
 | `bms.bbmodel` | `bms` (Border Management System workstation) | `textures/block/bms.png` (128²) |
 
 Element names are `group/part` (e.g. `housing_l/post`, `leaf_r/pane`, `head/glass`); each runtime model is a set of name

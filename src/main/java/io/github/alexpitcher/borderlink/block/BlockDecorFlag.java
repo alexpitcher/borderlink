@@ -3,7 +3,12 @@ package io.github.alexpitcher.borderlink.block;
 import io.github.alexpitcher.borderlink.BlockEntityTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.Level;
@@ -30,18 +35,20 @@ import org.jetbrains.annotations.Nullable;
 public final class BlockDecorFlag extends BaseEntityBlock {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    /** Blocks of a freestanding flagstaff (1 = the original single block). Always re-derived from the pieces that stand ({@link FlagStack#recount}); a wall flag keeps 1. */
+    public static final IntegerProperty HEIGHT = IntegerProperty.create("height", 1, FlagStack.MAX_HEIGHT);
     private final boolean wall;
 
     public BlockDecorFlag(Properties properties, boolean wall) {
         super(properties);
         this.wall = wall;
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.SOUTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.SOUTH).setValue(HEIGHT, 1));
     }
 
     public boolean isWall() { return wall; }
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING); }
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING, HEIGHT); }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
@@ -80,6 +87,18 @@ public final class BlockDecorFlag extends BaseEntityBlock {
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return wall ? net.minecraft.world.phys.shapes.Shapes.empty() : getShape(state, level, pos, ctx);
+    }
+
+    @Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return wall ? InteractionResult.PASS : useStack(level, pos, player, hand);
+    }
+
+    /** Empty main hand: taller; sneaking: shorter. A held item (placing a block against the pole, say) keeps its normal behaviour. */
+    static InteractionResult useStack(Level level, BlockPos base, Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        if (!level.isClientSide) FlagStack.resize(level, base, player, !player.isShiftKeyDown());
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

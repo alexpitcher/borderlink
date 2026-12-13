@@ -21,8 +21,8 @@ class NetworkRegistrationTest {
 
     /** The registered ids, in file order, with their message classes. Update BOTH lists and PROTOCOL when a message is added. */
     private static final List<String> EXPECTED = List.of("0 DashboardMessage", "1 RequestMessage", "2 BmsRequestMessage", "3 BmsMessage",
-            "4 ImmRequestMessage", "5 ImmMessage", "6 TileRequestMessage", "7 TileMessage", "10 WelcomeMessage");
-    private static final String EXPECTED_PROTOCOL = "6";
+            "4 ImmRequestMessage", "5 ImmMessage", "6 TileRequestMessage", "7 TileMessage", "8 PassRequestMessage", "9 PassMessage", "10 WelcomeMessage");
+    private static final String EXPECTED_PROTOCOL = "7";
 
     @Test
     void idsAreUniqueAndStable() throws Exception {
@@ -30,7 +30,7 @@ class NetworkRegistrationTest {
         Matcher m = Pattern.compile("registerMessage\\((\\d+),\\s*(\\w+)\\.class").matcher(src);
         List<String> found = new ArrayList<>();
         while (m.find()) found.add(m.group(1) + " " + m.group(2));
-        assertEquals(EXPECTED, found, "message ids changed: bump PROTOCOL and update this test deliberately (ids 8 and 9 are reserved for the passenger booklet work)");
+        assertEquals(EXPECTED, found, "message ids changed: bump PROTOCOL and update this test deliberately");
         assertEquals(found.size(), found.stream().map(s -> s.split(" ")[0]).distinct().count(), "duplicate message id");
     }
 

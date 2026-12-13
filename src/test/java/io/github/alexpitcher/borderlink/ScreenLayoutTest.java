@@ -32,6 +32,36 @@ class ScreenLayoutTest {
         for (String l : f.lines()) assertTrue(m.width(l) * f.scale() <= w + 1e-3F, what + ": line '" + l + "' is " + m.width(l) * f.scale() + " wide, box " + w);
     }
 
+    /** The passport booklet and the kiosk follow the player's GUI scale: bigger GUI scale, bigger on the monitor; never enlarged to fill the window. */
+    @Test
+    void bookletAndKioskFollowTheGuiScaleInsteadOfFillingTheWindow() {
+        int[][] logical = {{372, 226}, {392, 232}};   // PassportScreen.BW/BH, KioskScreen.W/H
+        float[][] margin = {{0.96F, 0.94F}, {0.97F, 0.95F}};
+        int[][] monitors = {{1920, 1080}, {2560, 1440}, {3840, 2160}, {1366, 768}};
+        for (int k = 0; k < logical.length; k++) for (int[] mon : monitors) {
+            for (int gui = Math.min(mon[0] / 320, mon[1] / 240); gui >= 1; gui--) {   // every GUI scale vanilla offers: the GUI must stay at least 320x240
+                int gw = mon[0] / gui, gh = mon[1] / gui;
+                float s = ScreenLayout.guiFitScale(gw, gh, logical[k][0], logical[k][1], margin[k][0], margin[k][1]);
+                assertTrue(s <= 1F, "never enlarged: " + s);
+                assertTrue(s >= 0.5F, "never below 0.5: " + s);
+                if (s >= 1F) assertEquals(1F, s, "when it fits, it is drawn at the GUI scale itself");
+                else {
+                    assertTrue(logical[k][0] * s <= gw * margin[k][0] + 1e-3F, "shrunk booklet is inside the GUI width at gui scale " + gui + " on " + mon[0]);
+                    assertTrue(logical[k][1] * s <= gh * margin[k][1] + 1e-3F, "shrunk booklet is inside the GUI height at gui scale " + gui + " on " + mon[0]);
+                }
+            }
+        }
+        // the reported case: 2560x1440 at GUI scale 3 used to draw the booklet at 1.75x on top of the GUI scale (76% of the screen width); now 1x (44%)
+        assertEquals(1F, ScreenLayout.guiFitScale(2560 / 3, 1440 / 3, 372, 226, 0.96F, 0.94F));
+        // halving the GUI scale halves the booklet on the monitor, which the old fill-the-window rule did not do
+        float at4 = 372 * ScreenLayout.guiFitScale(3840 / 4, 2160 / 4, 372, 226, 0.96F, 0.94F) * 4;
+        float at2 = 372 * ScreenLayout.guiFitScale(3840 / 2, 2160 / 2, 372, 226, 0.96F, 0.94F) * 2;
+        assertEquals(at4 / 2, at2, 1e-3F);
+        // a GUI too small for it shrinks it in quarter steps, then stops at 0.5
+        assertEquals(0.75F, ScreenLayout.guiFitScale(320, 200, 372, 226, 0.96F, 0.94F));
+        assertEquals(0.5F, ScreenLayout.guiFitScale(100, 60, 372, 226, 0.96F, 0.94F));
+    }
+
     @Test
     void textThatFitsIsNotCutAndKeepsWholeWords() {
         ScreenLayout.Fit f = ScreenLayout.fit(FIXED, "Scan passport", 60, 30, 9, 1.4F, 0.6F, 3);

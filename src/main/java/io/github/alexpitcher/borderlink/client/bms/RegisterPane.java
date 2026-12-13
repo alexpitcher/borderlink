@@ -221,7 +221,16 @@ final class RegisterPane extends Pane {
             Files.createDirectories(dir);
             Path file = dir.resolve("bms-" + kind.name().toLowerCase(java.util.Locale.ROOT) + "-" + DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").format(LocalDateTime.now(ZoneOffset.UTC)) + ".csv");
             Files.writeString(file, "﻿" + text, StandardCharsets.UTF_8);   // BOM so spreadsheets read the accents correctly
-            s.say(Component.translatable(capped ? "borderlink.bms.export.done_capped" : "borderlink.bms.export.done", c.total(), "borderlink-exports/" + file.getFileName()), true);
+            // Like a screenshot: an underlined, clickable name in chat. It opens the folder (the file would open a spreadsheet app).
+            // The path is built here from the game directory, never taken from the server.
+            Component where = Component.literal("borderlink-exports/" + file.getFileName())
+                    .withStyle(st -> st.withUnderlined(true)
+                            .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.OPEN_FILE, dir.toAbsolutePath().toString()))
+                            .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
+                                    Component.translatable("borderlink.bms.export.open_folder"))));
+            Component done = Component.translatable(capped ? "borderlink.bms.export.done_capped" : "borderlink.bms.export.done", c.total(), where);
+            s.say(done, true);   // the screen's status line (not clickable)
+            net.minecraft.client.Minecraft.getInstance().gui.getChat().addMessage(done);   // chat keeps it, with the link, after the screen closes
             lastExport = file;
         } catch (IOException e) {
             s.say(Component.translatable("borderlink.bms.export.failed", e.getMessage() == null ? "" : e.getMessage()), false);

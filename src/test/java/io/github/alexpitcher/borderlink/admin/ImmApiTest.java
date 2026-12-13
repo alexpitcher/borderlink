@@ -33,8 +33,6 @@ class ImmApiTest {
 
     ImmApi.Ctx admin(Actor who) { return new ImmApi.Ctx(data, who, NOW, TICK, "", id -> Optional.empty(), List.of()); }
 
-    ImmApi.Ctx kiosk(Actor who, String country) { return new ImmApi.Ctx(data, who, NOW, TICK, country, id -> Optional.of(who.name()), List.of(who.id())); }
-
     static CompoundTag body(String country) { CompoundTag t = new CompoundTag(); t.putString("country", country); return t; }
 
     static String key(List<ImmApi.Out> out) {
@@ -100,44 +98,5 @@ class ImmApiTest {
         CompoundTag other = p.copy();
         other.putString("country", UK);
         assertFalse(ImmApi.admin(admin(frAdmin), "preview", other).get(0).body().getBoolean("valid"));
-    }
-
-    @Test void aKioskIssuesOnlyForItsOwnCountryAndOnlyOnTheCallersOwnPassport() {
-        data.immigration().save(data.definitions().country(FR).orElseThrow(), ImmigrationPolicy.preset(Preset.CONTROLLED_IMMIGRATION, FR), NOW, "setup");
-        UUID tess = traveller.id();
-        var passport = data.passports().issue(UUID.randomUUID(), tess, "Tess", data.definitions().country(DE).orElseThrow(), TICK).orElseThrow();
-        var elsewhere = data.passports().issue(UUID.randomUUID(), UUID.randomUUID(), "Someone", data.definitions().country(DE).orElseThrow(), TICK).orElseThrow();
-
-        CompoundTag mine = new CompoundTag();
-        mine.putString("kind", "TOURIST_VISA");
-        mine.putUUID("passport", passport.id());
-        assertEquals("borderlink.imm.ok.authorization_issued", key(ImmApi.kiosk(kiosk(traveller, FR), "k_apply", mine)));
-        var held = data.immigration().authorizations().forHolder(tess);
-        assertEquals(1, held.size());
-        assertEquals(FR, held.get(0).issuerCountryId());
-        assertEquals(DE, held.get(0).nationalityId());
-
-        CompoundTag theirs = new CompoundTag();
-        theirs.putString("kind", "TOURIST_VISA");
-        theirs.putUUID("passport", elsewhere.id());
-        var refused = ImmApi.kiosk(kiosk(traveller, FR), "k_apply", theirs);
-        assertTrue(key(refused).startsWith("borderlink.imm.err."), "another person's passport is refused: " + key(refused));
-        assertEquals(1, data.immigration().authorizations().size(), "nothing was issued for the other passport");
-
-        CompoundTag garbage = new CompoundTag();
-        garbage.putString("kind", "NOT_A_KIND");
-        assertEquals("borderlink.imm.err.bad_request", key(ImmApi.kiosk(kiosk(traveller, FR), "k_apply", garbage)));
-    }
-
-    @Test void theKioskViewListsOnlyTheCallersOwnUsablePassportsAndAuthorizations() {
-        var tessPassport = data.passports().issue(UUID.randomUUID(), traveller.id(), "Tess", data.definitions().country(DE).orElseThrow(), TICK).orElseThrow();
-        data.passports().issue(UUID.randomUUID(), UUID.randomUUID(), "Someone", data.definitions().country(UK).orElseThrow(), TICK).orElseThrow();
-        var view = ImmApi.kiosk(kiosk(traveller, FR), "k_view", new CompoundTag()).get(0).body();
-        assertEquals(FR, view.getString("country"));
-        var pps = view.getList("passports", 10);
-        assertEquals(1, pps.size());
-        assertEquals(tessPassport.id(), pps.getCompound(0).getUUID("id"));
-        var empty = ImmApi.kiosk(kiosk(traveller, "x:nowhere"), "k_view", new CompoundTag()).get(0).body();
-        assertEquals("", empty.getString("country"), "a kiosk whose country is gone shows nothing");
     }
 }

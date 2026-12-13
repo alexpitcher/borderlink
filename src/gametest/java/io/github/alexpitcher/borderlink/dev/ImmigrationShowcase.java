@@ -334,10 +334,14 @@ public final class ImmigrationShowcase {
             var st = server().overworld().getBlockState(KIOSK);
             st.use(server().overworld(), p, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(KIOSK), Direction.SOUTH, KIOSK, false));
         }));
-        until("the travel authorization screen opens", 300, () -> ImmClient.kiosk() != null && mc().screen == ImmClient.kiosk());
-        pause(40);
+        until("the passenger terminal opens", 300, () -> io.github.alexpitcher.borderlink.client.pass.PassClient.kiosk() != null && mc().screen == io.github.alexpitcher.borderlink.client.pass.PassClient.kiosk());
+        pause(20);
+        act("open Visas and ETAs", () -> io.github.alexpitcher.borderlink.client.pass.PassClient.kiosk().press("borderlink.pass.nav.visas"));
+        pause(30);
         shot("12_kiosk_travel_authorization_offers");
-        act("apply for a tourist visa", () -> pressAny("borderlink.imm.kiosk.apply"));
+        act("apply for a tourist visa", () -> io.github.alexpitcher.borderlink.client.pass.PassClient.kiosk().press("borderlink.pass.k.apply"));
+        pause(15);
+        act("confirm", () -> io.github.alexpitcher.borderlink.client.pass.PassClient.kiosk().press("borderlink.pass.k.confirm"));
         pause(60);
         check("the visa exists, is single-entry and was issued to the real player for his Borealis nationality", () -> {
             var l = data().immigration().authorizations().forHolder(player().getUUID());

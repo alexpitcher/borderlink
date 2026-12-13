@@ -26,14 +26,14 @@ import java.util.UUID;
  * administrator of something), still in that dimension within reach, and that the block is still there. Rate limited.
  *
  * <p>The admin screens are opened from the country dashboard the player already has open (they are part of it); the kiosk screen
- * from a passport kiosk, and issues authorizations of the kiosk's own country only.
+ * (The passenger kiosk and the passport booklet are {@code PassengerSessions}.)
  */
 public final class ImmSessions {
 
     static final double MAX_DISTANCE = 24.0;
     static final int MAX_PER_SECOND = 20;
 
-    private enum Context { ADMIN, KIOSK }
+    private enum Context { ADMIN }
 
     private record Session(Context context, ResourceKey<Level> dimension, BlockPos pos, String kioskCountry, long windowStart, int inWindow) {
         Session counted(long now) {
@@ -54,13 +54,6 @@ public final class ImmSessions {
         send(player, ImmMessage.Kind.OPEN_ADMIN, ImmApi.view(ctx(player, Context.ADMIN, ""), countryId).body());
     }
 
-    /** From a passport kiosk bound to {@code countryId}. */
-    public static void openKiosk(ServerPlayer player, BlockPos pos, String countryId) {
-        ServerLevel level = player.serverLevel();
-        SESSIONS.put(player.getUUID(), new Session(Context.KIOSK, level.dimension(), pos, countryId, level.getGameTime(), 0));
-        send(player, ImmMessage.Kind.OPEN_KIOSK, ImmApi.kiosk(ctx(player, Context.KIOSK, countryId), "k_view", new CompoundTag()).get(0).body());
-    }
-
     public static void close(UUID player) { SESSIONS.remove(player); }
 
     public static void clear() { SESSIONS.clear(); }
@@ -75,12 +68,12 @@ public final class ImmSessions {
         s = s.counted(level.getGameTime());
         SESSIONS.put(player.getUUID(), s);
         if (s.inWindow() > MAX_PER_SECOND) { send(player, ImmMessage.Kind.ACK, tooFast()); return; }
-        if (s.context() == Context.ADMIN && !Authorization.actor(player).any()) { end(player, "borderlink.imm.err.unauthorized"); return; }
+        if (!Authorization.actor(player).any()) { end(player, "borderlink.imm.err.unauthorized"); return; }
         if (!level.dimension().equals(s.dimension()) || player.distanceToSqr(Vec3.atCenterOf(s.pos())) > MAX_DISTANCE * MAX_DISTANCE) { end(player, "borderlink.imm.err.too_far"); return; }
-        var block = s.context() == Context.ADMIN ? Blocks.COUNTRY_ADMIN.get() : Blocks.PASSPORT_KIOSK.get();
+        var block = Blocks.COUNTRY_ADMIN.get();
         if (!level.isLoaded(s.pos()) || !level.getBlockState(s.pos()).is(block)) { end(player, "borderlink.imm.err.block_gone"); return; }
         ImmApi.Ctx ctx = ctx(player, s.context(), s.kioskCountry());
-        List<ImmApi.Out> out = s.context() == Context.ADMIN ? ImmApi.admin(ctx, op, args) : ImmApi.kiosk(ctx, op, args);
+        List<ImmApi.Out> out = ImmApi.admin(ctx, op, args);
         boolean changed = false;
         for (ImmApi.Out o : out) {
             if (o.kind() == ImmApi.Kind.ACK && o.body().getBoolean("ok")) changed = true;
@@ -93,8 +86,7 @@ public final class ImmSessions {
     private static ImmApi.Ctx ctx(ServerPlayer player, Context context, String kioskCountry) {
         var server = player.getServer();
         BorderLinkData data = BorderLinkData.get(server);
-        var actor = context == Context.ADMIN ? Authorization.actor(player)
-                : new TerritoryService.Actor(player.getUUID(), player.getGameProfile().getName(), false, java.util.Set.of());   // a traveller is never an administrator here
+        var actor = Authorization.actor(player);
         List<UUID> online = server.getPlayerList().getPlayers().stream().map(ServerPlayer::getUUID).toList();
         return new ImmApi.Ctx(data, actor, System.currentTimeMillis(), player.serverLevel().getGameTime(), kioskCountry,
                 id -> Optional.ofNullable(server.getPlayerList().getPlayer(id)).map(p -> p.getGameProfile().getName()), online);

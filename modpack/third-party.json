@@ -7,14 +7,15 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/XKPAmI6u/versions/R05lh1Ys/MTR-forge-4.0.5%2B1.20.1.jar"
     ],
     "fileSize": 84608102,
     "_requires": [],
-    "_plan": "baseline"
+    "_plan": "baseline",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/create-1.20.1-6.0.8.jar",
@@ -24,14 +25,15 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/LNytGWDc/versions/8amzvn9x/create-1.20.1-6.0.8.jar"
     ],
     "fileSize": 19170905,
     "_requires": [],
-    "_plan": "baseline"
+    "_plan": "baseline",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/MSD-forge-1.20.1-4.0.5-1.4.5.jar",
@@ -41,7 +43,7 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/AM3NyLOZ/versions/HW6Mmnny/MSD-forge-1.20.1-4.0.5-1.4.5.jar"
@@ -50,7 +52,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "planned"
+    "_plan": "planned",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/JCM-forge-2.3.0+1.20.1.jar",
@@ -60,7 +63,7 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/lQqKCDhg/versions/rVuzvd0A/JCM-forge-2.3.0%2B1.20.1.jar"
@@ -69,7 +72,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "planned"
+    "_plan": "planned",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/create_pattern_schematics-1.3.3.jar",
@@ -79,7 +83,7 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/cpqKG67r/versions/Rfwgb1aK/create_pattern_schematics-1.3.3.jar"
@@ -88,7 +92,8 @@
     "_requires": [
       "LNytGWDc"
     ],
-    "_plan": "planned"
+    "_plan": "planned",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/worldedit-mod-7.2.15.jar",
@@ -98,14 +103,15 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/1u6JkXh5/versions/Wrlqaul6/worldedit-mod-7.2.15.jar"
     ],
     "fileSize": 5825402,
     "_requires": [],
-    "_plan": "planned"
+    "_plan": "planned",
+    "_env_source": "pack.json"
   },
   {
     "path": "mods/spark-1.10.53-forge.jar",
@@ -115,14 +121,15 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "optional"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/l6YH9Als/versions/4FXHDE9F/spark-1.10.53-forge.jar"
     ],
     "fileSize": 3114590,
     "_requires": [],
-    "_plan": "planned"
+    "_plan": "planned",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/modernfix-forge-5.28.9+mc1.20.1.jar",
@@ -132,14 +139,15 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "optional"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/nmDcB62a/versions/bN1zN6sT/modernfix-forge-5.28.9%2Bmc1.20.1.jar"
     ],
     "fileSize": 1045690,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/ferritecore-6.0.1-forge.jar",
@@ -149,14 +157,15 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "optional"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/uXXizFIs/versions/DG5Fn9Sz/ferritecore-6.0.1-forge.jar"
     ],
     "fileSize": 123034,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/embeddium-0.3.31+mc1.20.1.jar",
@@ -173,7 +182,8 @@
     ],
     "fileSize": 1320675,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/xaeroworldmap-forge-1.20.1-1.47.0.jar",
@@ -190,7 +200,8 @@
     ],
     "fileSize": 1429424,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "pack.json"
   },
   {
     "path": "mods/MTR-London-Underground-Addon-forge-2.2.4+1.20.1.jar",
@@ -200,7 +211,7 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/jrAXj11W/versions/5mA7Y5hH/MTR-London-Underground-Addon-forge-2.2.4%2B1.20.1.jar"
@@ -209,7 +220,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/MTR-London-Underground-Trains-forge-1.0.5-beta.3+1.20.1.jar",
@@ -228,7 +240,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "resourcepacks/IET Pack v1.0.zip",
@@ -247,7 +260,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/BR_Class_373_TGV_TMST_MTR4.zip",
@@ -266,7 +280,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/Class 180 MTR4.zip",
@@ -285,7 +300,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/mtr4_great_british_railways_387_pack_hotfix.zip",
@@ -302,7 +318,8 @@
     ],
     "fileSize": 1444375,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/Manchester_MetroLink_M5000.zip",
@@ -319,7 +336,8 @@
     ],
     "fileSize": 132207898,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/Modular Tram Tracks.zip",
@@ -336,7 +354,8 @@
     ],
     "fileSize": 1491734,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "mods/mezz_config-1.20.1-forge-0.7.3.jar",
@@ -346,14 +365,15 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "optional"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/7tEfOcA7/versions/eqVRAF1i/mezz_config-1.20.1-forge-0.7.3.jar"
     ],
     "fileSize": 387068,
     "_requires": [],
-    "_plan": "dependency"
+    "_plan": "dependency",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/jei-1.20.1-forge-15.75.0.244.jar",
@@ -363,7 +383,7 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "optional"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/u6dRKJwZ/versions/8v3RFqan/jei-1.20.1-forge-15.75.0.244.jar"
@@ -372,7 +392,8 @@
     "_requires": [
       "7tEfOcA7"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/Chunky-1.3.146.jar",
@@ -382,14 +403,15 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "optional"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/fALzjamp/versions/4FTDk9wv/Chunky-1.3.146.jar"
     ],
     "fileSize": 341451,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/mtrfranceaddon-forge-2.0.1+1.20.1.jar",
@@ -399,7 +421,7 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/YJct9p8I/versions/3r3eEopb/mtrfranceaddon-forge-2.0.1%2B1.20.1.jar"
@@ -408,7 +430,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/UMD0.8.0-BETA-1.20.1-FORGE.jar",
@@ -418,14 +441,15 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/xU2kcS5m/versions/YlDF6Fih/UMD0.8.0-BETA-1.20.1-FORGE.jar"
     ],
     "fileSize": 28639045,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/filters-forge-1.1.0+1.20.1.jar",
@@ -442,7 +466,8 @@
     ],
     "fileSize": 44516,
     "_requires": [],
-    "_plan": "dependency"
+    "_plan": "dependency",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/Tianjin-Metro-1.1.2.261117+1.20.1.jar",
@@ -452,7 +477,7 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/P0Pb6K4u/versions/MjwGHAtq/Tianjin-Metro-1.1.2.261117%2B1.20.1.jar"
@@ -462,7 +487,8 @@
       "XKPAmI6u",
       "naBrvjcq"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/MTR-Renfe-Addon-forge-4.0.2-hotfix.1V+1.20.1.jar",
@@ -472,7 +498,7 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/gRwbkBPr/versions/bEtUz09Q/MTR-Renfe-Addon-forge-4.0.2-hotfix.1V%2B1.20.1.jar"
@@ -481,7 +507,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/MTR-Russian-Metro-Addon-forge-4.0.0-2.0.0+1.20.1.jar",
@@ -491,7 +518,7 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/TiXnKmME/versions/3GFXeq1p/MTR-Russian-Metro-Addon-forge-4.0.0-2.0.0%2B1.20.1.jar"
@@ -500,7 +527,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/metro_deco-1.2.2.jar",
@@ -510,14 +538,15 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/DG8yzeh9/versions/FVd9s7Jv/metro_deco-1.2.2.jar"
     ],
     "fileSize": 167230,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/Saros-Road-Signs-Forge-1.20.1-4.17.jar",
@@ -527,14 +556,15 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/Ba3uA4qP/versions/4Txwd7ba/Saros-Road-Signs-Forge-1.20.1-4.17.jar"
     ],
     "fileSize": 2833455,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "resourcepacks/Eurostar_345.zip",
@@ -553,7 +583,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/MTR4_BR_Class_67.zip",
@@ -572,7 +603,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/MTR_BRMark_srt_4.0_251214.zip",
@@ -589,7 +621,8 @@
     ],
     "fileSize": 23639258,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/CWP Extension - Announcements.zip",
@@ -608,7 +641,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "mods/dragonlib-3.0.29+mc1.20.1-forge.jar",
@@ -618,14 +652,15 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/sbIsGaOV/versions/uTj9SemI/dragonlib-3.0.29%2Bmc1.20.1-forge.jar"
     ],
     "fileSize": 2631747,
     "_requires": [],
-    "_plan": "dependency"
+    "_plan": "dependency",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/cloth-config-11.1.165-forge.jar",
@@ -635,14 +670,15 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/9s6osm5g/versions/XDxq18VI/cloth-config-11.1.165-forge.jar"
     ],
     "fileSize": 1182234,
     "_requires": [],
-    "_plan": "dependency"
+    "_plan": "dependency",
+    "_env_source": "pack.json"
   },
   {
     "path": "mods/oculus-mc1.20.1-1.8.0.jar",
@@ -661,7 +697,8 @@
     "_requires": [
       "sk9rgfiA"
     ],
-    "_plan": "optional"
+    "_plan": "optional",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/trafficcraft-forge-1.20.1-1.2.0-beta.3.jar",
@@ -671,7 +708,7 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/Y1PXWvWn/versions/gP9yGq7h/trafficcraft-forge-1.20.1-1.2.0-beta.3.jar"
@@ -680,7 +717,8 @@
     "_requires": [
       "sbIsGaOV"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/BuildingWands_3.3.4_release_forge_1.20.1.jar",
@@ -690,7 +728,7 @@
     },
     "env": {
       "client": "required",
-      "server": "unsupported"
+      "server": "required"
     },
     "downloads": [
       "https://cdn.modrinth.com/data/XkisZUfp/versions/1IPjNzOj/BuildingWands_3.3.4_release_forge_1.20.1.jar"
@@ -699,41 +737,8 @@
     "_requires": [
       "9s6osm5g"
     ],
-    "_plan": "candidate"
-  },
-  {
-    "path": "mods/prebeta_trafficraft-1.1.0-forge-1.20.1.jar",
-    "hashes": {
-      "sha1": "487fc8bd9ae323f097ab1beaa065b37267f872c6",
-      "sha512": "6fcd810b4e81567011a3115c3c31e9cde7ce2897562f36b82b9f1672a71d6ff690df32b778ca819fff7d0d4ec873e488f28134b560ab1cba778c73a267b138fb"
-    },
-    "env": {
-      "client": "required",
-      "server": "unsupported"
-    },
-    "downloads": [
-      "https://cdn.modrinth.com/data/uwuSk5jT/versions/qw3aTGAt/prebeta_trafficraft-1.1.0-forge-1.20.1.jar"
-    ],
-    "fileSize": 686667,
-    "_requires": [],
-    "_plan": "candidate"
-  },
-  {
-    "path": "mods/Terralith_1.20.x_v2.5.4.jar",
-    "hashes": {
-      "sha1": "79e1409b8db4ce86df9d6d6730f09c4bd8860a30",
-      "sha512": "885e171d8b34aae7e142f082d0364285ec5a8e8342f11c60d341f7a94083d5a42c4e30612fe4f9f64d57b484396a3dff3a224e2a2497d4ced8d22f2ad6cd561d"
-    },
-    "env": {
-      "client": "required",
-      "server": "unsupported"
-    },
-    "downloads": [
-      "https://cdn.modrinth.com/data/8oi3bsk5/versions/WeYhEb5d/Terralith_1.20.x_v2.5.4.jar"
-    ],
-    "fileSize": 3156901,
-    "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "modrinth"
   },
   {
     "path": "mods/xaerominimap-forge-1.20.1-26.6.0.jar",
@@ -750,7 +755,8 @@
     ],
     "fileSize": 2196194,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "pack.json"
   },
   {
     "path": "resourcepacks/mtr4_great_western_railway_class_387.zip",
@@ -769,7 +775,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/BR Class 323.zip",
@@ -786,7 +793,8 @@
     ],
     "fileSize": 40709664,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/MetroLink_t68.zip",
@@ -805,7 +813,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/WTP 2.0.0 alpha-5.zip",
@@ -824,7 +833,8 @@
     "_requires": [
       "XKPAmI6u"
     ],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/JR_East_E131_Series_v1.5.zip",
@@ -841,7 +851,8 @@
     ],
     "fileSize": 12193050,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/BR_Class390_MTR4.zip",
@@ -858,7 +869,8 @@
     ],
     "fileSize": 113103794,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/UKSigns v4.0 beta-1.0.zip",
@@ -875,7 +887,8 @@
     ],
     "fileSize": 4622734,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/World_PIDS-Pack-200.zip",
@@ -892,7 +905,8 @@
     ],
     "fileSize": 789828,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/MTR_srteuropean_continental_base_4.0_260327.zip",
@@ -909,7 +923,8 @@
     ],
     "fileSize": 21857276,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/e5_shinkansen_exterior_test.zip",
@@ -926,7 +941,8 @@
     ],
     "fileSize": 9664737,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/DEWON-N700_&_Kamome-4.0-MTR4.zip",
@@ -943,7 +959,8 @@
     ],
     "fileSize": 2839079,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/SCR Class 730 MTR4 3.0.zip",
@@ -960,7 +977,8 @@
     ],
     "fileSize": 5377655,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/Class 720 Greater Anglia - Skywalker_6517.zip",
@@ -977,7 +995,8 @@
     ],
     "fileSize": 16969504,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/Class 720 C2C - Skywalker_6517.zip",
@@ -994,7 +1013,8 @@
     ],
     "fileSize": 15357014,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/Class 777.zip",
@@ -1011,7 +1031,8 @@
     ],
     "fileSize": 342620,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/BR_Class_350.zip",
@@ -1028,7 +1049,8 @@
     ],
     "fileSize": 10333821,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/MTR4_BR_Class360_srt_260823.zip",
@@ -1045,7 +1067,8 @@
     ],
     "fileSize": 5485917,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/class_345_official_release (May24).zip",
@@ -1062,7 +1085,8 @@
     ],
     "fileSize": 13514569,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/London_Underground_345.zip",
@@ -1079,7 +1103,8 @@
     ],
     "fileSize": 1082925,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/London Underground Piccadilly Line 2024 Tube Stock (New Tube For London)-Skywalker_6517 - Version 2.zip",
@@ -1096,7 +1121,8 @@
     ],
     "fileSize": 1144692,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/DLR_B90_Stock_trains_04.zip",
@@ -1113,7 +1139,8 @@
     ],
     "fileSize": 557147,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/smb112x's CAF Urbos 3 Pack.zip",
@@ -1130,7 +1157,8 @@
     ],
     "fileSize": 3128448,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/Thadanorka Cargo Pack.zip",
@@ -1147,7 +1175,8 @@
     ],
     "fileSize": 3510913,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   },
   {
     "path": "resourcepacks/American Heavy Freight Pack.zip",
@@ -1164,6 +1193,7 @@
     ],
     "fileSize": 1754192,
     "_requires": [],
-    "_plan": "candidate"
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   }
 ]

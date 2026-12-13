@@ -22,10 +22,15 @@ public final class PassportRegistry {
 
     private final Map<UUID, PassportRecord> byId = new LinkedHashMap<>();
     private Runnable onChange = () -> {};
+    private final PassengerPrefs prefs = new PassengerPrefs();
 
     public void setChangeListener(Runnable listener) {
         this.onChange = listener == null ? () -> {} : listener;
+        prefs.setChangeListener(this.onChange);
     }
+
+    /** Holder-private settings and reminders already sent. */
+    public PassengerPrefs prefs() { return prefs; }
 
     public static PassportRegistry of(Collection<PassportRecord> records) {
         PassportRegistry r = new PassportRegistry();
@@ -81,9 +86,28 @@ public final class PassportRegistry {
         if (byId.containsKey(newId)) return Optional.empty();
         for (PassportRecord r : forHolder(holderId)) {
             if (r.status() == PassportStatus.ACTIVE && r.countryId().equals(country.id())) {
-                byId.put(r.id(), r.withStatus(PassportStatus.REPLACED, nowTick, "replaced by " + newId));
+                byId.put(r.id(), r.supersededBy(newId, PassportRecord.REISSUED, nowTick));
             }
         }
+        PassportRecord rec = create(newId, holderId, holderName, country, nowTick);
+        byId.put(rec.id(), rec);
+        onChange.run();
+        return Optional.of(rec);
+    }
+
+    /**
+     * Renewal or replacement of one named passport, as a single in-memory step (one change notification, so one save): the old
+     * record becomes {@link PassportStatus#REPLACED} pointing at its successor and a fresh ACTIVE record is issued. It only
+     * happens if {@code oldId} is still this holder's ACTIVE passport and the new id is unused, so a repeated or racing request finds
+     * nothing to supersede and issues nothing (no duplicate valid credential). The old record is kept as history.
+     *
+     * @param reason {@link PassportRecord#RENEWED} or {@link PassportRecord#LOST}
+     */
+    public Optional<PassportRecord> supersede(UUID oldId, UUID newId, UUID holderId, String holderName, Country country, String reason, long nowTick) {
+        PassportRecord old = byId.get(oldId);
+        if (old == null || old.status() != PassportStatus.ACTIVE || !old.holderId().equals(holderId) || !old.countryId().equals(country.id())) return Optional.empty();
+        if (byId.containsKey(newId)) return Optional.empty();
+        byId.put(old.id(), old.supersededBy(newId, reason, nowTick));
         PassportRecord rec = create(newId, holderId, holderName, country, nowTick);
         byId.put(rec.id(), rec);
         onChange.run();

@@ -1,0 +1,137 @@
+{
+  "textures": {
+    "0": "borderlink:block/queue",
+    "particle": "borderlink:block/queue"
+  },
+  "elements": [
+    {
+      "name": "partition_core_hi/post",
+      "from": [
+        7.1,
+        0,
+        7.1
+      ],
+      "to": [
+        8.9,
+        23,
+        8.9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1.8,
+            5
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1.8,
+            5
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1.8,
+            5
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1.8,
+            5
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1.8,
+            1.8
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "partition_core_hi/cap",
+      "from": [
+        6.9,
+        23,
+        6.9
+      ],
+      "to": [
+        9.1,
+        23.5,
+        9.1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            0,
+            7.2,
+            0.5
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            7.2,
+            0.5
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            5,
+            0,
+            7.2,
+            0.5
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            5,
+            0,
+            7.2,
+            0.5
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            14.2,
+            2.2
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            5,
+            0,
+            7.2,
+            2.2
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

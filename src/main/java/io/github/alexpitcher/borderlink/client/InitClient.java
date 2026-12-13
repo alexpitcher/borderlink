@@ -33,6 +33,14 @@ public final class InitClient {
     @SubscribeEvent
     public static void onRegisterModels(ModelEvent.RegisterAdditional event) {
         RenderGateDoor.MODELS.forEach(event::register);
+        event.register(io.github.alexpitcher.borderlink.client.render.PassportItemRenderer.BODY);
+    }
+
+    /** The passport's cover, foil and ribbon are one model tinted from the stack's cosmetic data. */
+    @SubscribeEvent
+    public static void onItemColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
+        event.register((stack, tintIndex) -> 0xFF000000 | io.github.alexpitcher.borderlink.item.PassportLook.of(stack).tint(tintIndex),
+                io.github.alexpitcher.borderlink.Items.PASSPORT.get());
     }
 
     @SubscribeEvent

@@ -98,14 +98,14 @@ public final class BmsService {
     }
 
     /** What the BMS needs to know about one monitored gate. @param checkpointId the checkpoint its events are recorded under */
-    private record Monitored(String checkpointId, String authority, String origin, String destination, io.github.alexpitcher.borderlink.core.model.Clearance clearance) {}
+    record Monitored(String checkpointId, String authority, String origin, String destination, io.github.alexpitcher.borderlink.core.model.Clearance clearance) {}
 
     /**
      * A gate that is a border crossing run by an authority the viewer may see, or null. Two ways to be one: bound by the territory
      * system (classified from the map), or bound by hand to a known checkpoint (the gate reports that binding; the checkpoint
      * says who runs it). A hand-bound gate is never reclassified from the map, matching how the gate itself behaves.
      */
-    private static Monitored gateInfo(BorderLinkData data, Equipment e, Scope scope) {
+    static Monitored gateInfo(BorderLinkData data, Equipment e, Scope scope) {
         if (!e.type().equals(BuiltinEquipmentTypes.GATE)) return null;
         String bound = data.bms().handBoundCheckpoint(e.id());
         Monitored m = null;

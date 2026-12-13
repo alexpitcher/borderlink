@@ -42,11 +42,17 @@ public final class CitizenshipService {
                     .anyMatch(a -> a.kind() == AuthKind.RESIDENCE && a.issuerCountryId().equals(countryId) && a.usableAt(nowMillis));
             if (!resident) return Eligibility.no("residents_only", country.displayName());
         }
-        for (PassportRecord p : data.passports().forHolder(holder)) {
-            if (p.status() != PassportStatus.ACTIVE || p.isExpiredAt(nowTick) || p.countryId().equals(countryId)) continue;
-            if (!rules.mayAlsoHold(p.countryId())) {
-                String other = data.definitions().country(p.countryId()).map(Country::demonym).orElse(p.countryId());
+        // Nationality is not document validity: an EXPIRED passport is still a nationality (it can be renewed), so it counts here.
+        for (var held : io.github.alexpitcher.borderlink.core.registry.Documents.nationalities(data.passports(), holder, nowTick)) {
+            if (held.countryId().equals(countryId)) continue;
+            if (!rules.mayAlsoHold(held.countryId())) {
+                String other = data.definitions().country(held.countryId()).map(Country::demonym).orElse(held.countryId());
                 return Eligibility.no("other_nationality", country.displayName(), other);
+            }
+            // and the other way round: the country the person already belongs to may not allow a second nationality
+            Country heldCountry = data.definitions().country(held.countryId()).orElse(null);
+            if (heldCountry != null && !data.immigration().effective(heldCountry).citizenship().mayAlsoHold(countryId)) {
+                return Eligibility.no("held_forbids", heldCountry.displayName(), country.demonym());
             }
         }
         return Eligibility.yes();

@@ -48,8 +48,6 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | Oculus shaders (needs Embeddium) | `oculus-mc1.20.1-1.8.0.jar` | optional | 2.9 MB |
 | TrafficCraft (beta) | `trafficcraft-forge-1.20.1-1.2.0-beta.3.jar` | candidate | 4.8 MB |
 | Building Wands | `BuildingWands_3.3.4_release_forge_1.20.1.jar` | candidate | 1.8 MB |
-| CityCraft (all rights reserved) | `prebeta_trafficraft-1.1.0-forge-1.20.1.jar` | candidate | 0.7 MB |
-| Terralith terrain (MTR European Project; affects new world generation only) | `Terralith_1.20.x_v2.5.4.jar` | candidate | 3.2 MB |
 | Xaero's Minimap (MTR European Project) | `xaerominimap-forge-1.20.1-26.6.0.jar` | candidate | 2.2 MB |
 
 ### Mods only on CurseForge (installed by `install-extras.sh`)
@@ -106,6 +104,7 @@ sh modpack/install-extras.sh "/path/to/instance/minecraft"
 | American Heavy Freight Pack: heavy freight | `American Heavy Freight Pack.zip` | candidate |
 
 ### Deliberately not included
+- **Terralith 2.5.4**: optional terrain generation; the #31 client A/B test reproduced broken Superflat with it enabled. Keep it disabled for flat worlds; do not remove from existing Terralith worlds without backup and migration assessment.
 - **DEWON-TGV_Duplex_PBKA_2.0.zip and DEWON-TGV_M-1.2-MTR4.zip** (removed in #25): every vehicle in them (89 + 23 ids) is also defined by the pinned MTR France Addon 2.0.1, which ships the same TGVs repackaged into `tgv_duplex/` and `tgv_m/` folders. Same ids, names and models; only file paths and the BVE sound base differ. Both together produced 112 `MTR Vehicle resource contains duplicated id` warnings. All 1,312 model/texture/properties references of those 112 definitions resolve inside the France Addon jar, so removing the packs loses no id and no file it needs. Not compared in game: the sound base differs (`tgv` in the addon vs `tgv_duplex` / `tgv_m` in the packs), and one Duplex livery uses a differently named texture file.
 - **`[MTR 4] Metro 777.zip`** (removed in #25): defines the same 5 `class_777_*` ids as `Class 777.zip` at the same file paths, but 14 of its 15 files differ (different models, textures and properties), so it is a different build of the same train, not a copy. With both enabled MTR may take a definition from one and the files from the other. `Class 777.zip` is kept because it declares `pack_format` 15 (what 1.20.1 expects; the Metro build declares 22 and had to be force-listed in `incompatibleResourcePacks`). That choice is not based on how the two look; to prefer the Metro build instead, swap which entry is in `pack.json`.
 - **CityMod**: tested: on its own it overflows the block texture atlas (32768x16384, over the 16384 limit) in this pack and crashes the client at startup; the plan also asks for one coherent road palette
@@ -115,6 +114,29 @@ sh modpack/install-extras.sh "/path/to/instance/minecraft"
 - **Simple Voice Chat, Sound Physics Remastered**: multiplayer/audio extras; no value in local single-player (Simple Voice Chat is all-rights-reserved)
 - **Create Pattern Schematics' and the rest of the 426 packs in All The Trains MTR 5.1.0**: that modpack is 9.3 GB of resource packs; only items the plan names or lists as research targets were taken
 - **Fabric-only content (All The Trains' Fabric mods, Iris, Lithium, etc.)**: not applicable to Forge 1.20.1
+
+## Server use: which files a server gets (`env` in the `.mrpack`)
+Every file in `modrinth.index.json` carries `env` (`client` and `server`, each `required` / `optional` / `unsupported`). A server installer that honours it skips every file whose
+`server` is `unsupported`. It used to be `unsupported` on every file (#39), so a server built from the pack received no mods. The client side is always `required` (this is the client
+distribution). The server side now comes from `build_mrpack.py --resolve`, in this order: an explicit `"env"` on the `pack.json` entry (with an `"env_why"`), then `unsupported` for
+resource packs (a dedicated server never loads them), then the Modrinth project's `server_side`. Modrinth `unknown` fails the resolve until an entry says what it is. The BorderLink jar
+is in `overrides/mods/` (not the index), so it goes to a server as an override.
+
+| Server side | Count | Mods |
+|---|---|---|
+| `required` | 18 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands |
+| `optional` | 6 | spark, ModernFix, FerriteCore, Chunky, JEI, MezzConfig |
+| `unsupported` | 6 | Embeddium, Oculus, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains |
+| resource packs | 34 | all `unsupported` |
+
+Four values are **not** Modrinth's, each set in `pack.json` with its reason: WorldEdit (Modrinth: unknown both sides; set required), Cloth Config (Modrinth: server optional; Building Wands' `mods.toml`
+declares it mandatory on both sides, so required), and the two Xaero mods (Modrinth: server optional; client-only here, so unsupported). Filters API stays `unsupported` on purpose: Tianjin Metro's `mods.toml`
+declares it with `side=CLIENT`. DragonLib carries its own Architectury through jar-in-jar, so none is needed alongside it.
+
+`python3 modpack/build_mrpack.py --check [file.mrpack]` (offline; run in CI) fails if any env is invalid, a resource pack is server-supported, a slug in `pack.json`'s `server_required` is not
+server-required, or, given a built `.mrpack`, its index differs from `third-party.json`.
+**Not tested:** no server was booted from this pack. The values come from Modrinth's metadata and from reading the jars' `mods.toml`; in particular MTR London Underground Trains is client-only only
+because Modrinth says so. An installer may treat `optional` as "include" or "skip"; that choice is the server builder's.
 
 ## Recommended settings on a Mac (Instance → Settings → Java; an `.mrpack` cannot carry them)
 - Memory: 1024 MB min, **6144 MB max on a 16 GB Mac** (4096 on 8 GB). Create plus MTR plus many mods needs more than vanilla.
@@ -140,14 +162,14 @@ Linux container, software OpenGL, offline user, 6 GB heap). **This is not Prism 
 - Create's Flywheel fell back to its vanilla renderer in the container because software Mesa lacks the GLSL it needs; macOS may do the same. Unverified on a Mac.
 - Not tested: Prism import, `install-extras.sh` on macOS (it ran and verified hashes on Linux only), any Mac or Apple Silicon run, trains running on a built
   line, each fleet pack's trains and doors, performance and TPS (the full set is heavy: memory use on 8 GB Macs is a real risk), shaders (Oculus loads but
-  no shader pack was tried), Terralith terrain in a *new* world, audio.
+  no shader pack was tried), optional terrain generation in a *new* world, audio.
 - World Tram Pack 2.0.0 is an alpha and 465 MB; JR East E131, Class 323, GWR 387 packs are tagged for other Minecraft versions on Modrinth but are MTR resource packs that
   loaded here without error.
 
 ## Licences
 BorderLink: All Rights Reserved (no licence chosen). Create: Create Mod License. MTR, Station Decoration, JCM, Pattern Schematics,
 FerriteCore, The Tube: MIT. WorldEdit and spark: GPL-3.0. ModernFix, Embeddium: LGPL-3.0. Xaero's World Map: all rights
-reserved. London Underground Trains: CC-BY-4.0. Oculus LGPL-3.0; Building Wands Apache-2.0; TrafficCraft GPL-3.0; CityCraft, World Tram Pack, Xaero's Minimap, Saro's Road Blocks and several others are all-rights-reserved or custom: check each project page before reuse. Several train packs: CC-BY-NC-SA or CC-BY-SA, IET Pack GPL-3.0. Added in this revision: JEI, MezzConfig (licence: see its Modrinth page), France/British Transport/Ultra Metro/Tianjin/Metro Deco add-ons MIT; Chunky GPL-3.0;
+reserved. London Underground Trains: CC-BY-4.0. Oculus LGPL-3.0; Building Wands Apache-2.0; TrafficCraft GPL-3.0; World Tram Pack, Xaero's Minimap, Saro's Road Blocks and several others are all-rights-reserved or custom: check each project page before reuse. Several train packs: CC-BY-NC-SA or CC-BY-SA, IET Pack GPL-3.0. Added in this revision: JEI, MezzConfig (licence: see its Modrinth page), France/British Transport/Ultra Metro/Tianjin/Metro Deco add-ons MIT; Chunky GPL-3.0;
 Russian Metro LGPL-3.0; MTR Renfe Addon custom licence; Saro's Road Signs and the UK announcements extension all rights reserved; Eurostar 345 CC-BY-ND-4.0; Class 67 and Mark 2 CC-BY-NC-SA. Check each project page before reuse. Nothing third-party is
 redistributed from this repository: the launcher downloads each file from Modrinth.
 
@@ -156,5 +178,6 @@ redistributed from this repository: the launcher downloads each file from Modrin
 python3 modpack/build_mrpack.py --resolve        # (network) pin pack.json into third-party.json; fails on any missing version
 ./gradlew build
 python3 modpack/build_mrpack.py                  # deterministic .mrpack from third-party.json and the built jar
+python3 modpack/build_mrpack.py --check modpack/BorderLink-*.mrpack   # env sanity, and that the .mrpack matches third-party.json
 ```
 Bump `PACK_VERSION` in the script for a new pack release.

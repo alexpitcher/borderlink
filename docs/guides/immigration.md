@@ -57,6 +57,16 @@ ETA, nothing) and offers exactly those. The authorization is issued at once and 
 are used up **only when you have actually passed through the gate**. A refusal tells you what to do (for example "get an ETA at
 a kiosk of that country"), never why in terms of anyone's private data.
 
+### Your passport booklet and the self-service terminal
+- **Right-click the passport** to open the booklet: Identity, Visas, Travel stamps (completed entries/departures only; a refusal or an
+  unseen departure leaves no stamp), Statistics and Settings. Only the holder's own records are ever shown; a copied or someone
+  else's passport opens nothing. Click a stamp for the in-game receipt of that crossing.
+- **Right-click a Passport Kiosk** (empty hand, or holding a passport) for the terminal: apply for your first passport, **renew** within 30 in-game
+  days of expiry, **report lost** (the old booklet is cancelled for good, history and visas carry over), apply for visas and ETAs,
+  **check a journey** (what you would need, and the nearest open lanes that take your nationality) and read a country's requirements.
+  A preview is advice: the gate decides again when you scan.
+- Expiry reminders are private, once per stage, and can be turned off in the booklet's Settings.
+
 ## Border Management (BMS)
 - **Entries / Refusals / …**: select a row to see the **policy revision** and **basis** of the decision and the authorization it used.
 - **Visas & stays**: authorizations of your countries; **Revoke** (reason required). The second view lists **possible

@@ -98,21 +98,22 @@ public class DataGameTests {
         ((BlockEntityPassportKiosk) h.getBlockEntity(kiosk)).bind("borderlink_example:aurelia");
         ServerPlayer p = rig.player();
 
-        h.useBlock(kiosk, p);
+        String aurelia = "borderlink_example:aurelia";
+        LaneRig.kioskOp(h, p, kiosk, aurelia, "k_apply", new net.minecraft.nbt.CompoundTag());
         var held = p.getInventory().items.stream().filter(s -> ItemPassport.passportId(s).isPresent()).toList();
-        expect(h, held.size() == 1, "first use issues exactly one passport, got " + held.size());
+        expect(h, held.size() == 1, "first apply issues exactly one passport, got " + held.size());
         UUID first = ItemPassport.passportId(held.get(0)).orElseThrow();
         expect(h, rig.data.passports().get(first).orElseThrow().holderId().equals(p.getUUID()), "bound to the player's UUID");
 
-        h.useBlock(kiosk, p);
+        LaneRig.kioskOp(h, p, kiosk, aurelia, "k_apply", new net.minecraft.nbt.CompoundTag());
         long count = p.getInventory().items.stream().filter(s -> ItemPassport.passportId(s).isPresent()).count();
-        expect(h, count == 1, "using the kiosk again must not hand out a duplicate, got " + count);
+        expect(h, count == 1, "applying again must not hand out a duplicate, got " + count);
 
-        p.setShiftKeyDown(true);
-        h.useBlock(kiosk, p);
-        p.setShiftKeyDown(false);
+        net.minecraft.nbt.CompoundTag lost = new net.minecraft.nbt.CompoundTag();
+        lost.putUUID("passport", first);
+        LaneRig.kioskOp(h, p, kiosk, aurelia, "k_replace", lost);
         expect(h, rig.data.passports().get(first).orElseThrow().status() == PassportStatus.REPLACED, "old passport must be replaced");
-        expect(h, rig.data.passports().activeFor(p.getUUID(), "borderlink_example:aurelia").isPresent(), "a new active passport exists");
+        expect(h, rig.data.passports().activeFor(p.getUUID(), aurelia).isPresent(), "a new active passport exists");
         h.succeed();
     }
 

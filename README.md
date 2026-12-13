@@ -8,8 +8,8 @@ BorderLink brings international travel to Minecraft transport networks. Build co
 
 ## Features
 
-- **Passports and kiosks:** In-game travel documents and self-service issuance.
-- **Automated e-gates:** Two-door passenger lanes with document checks, approval or refusal, and safe return on rejection.
+- **Passports and kiosks:** In-game travel documents, right-click passport booklet with visas and travel stamps, self-service issuance, renewal and lost-document replacement.
+- **Automated e-gates:** Two-door passenger lanes with document checks inside the chamber, approval or refusal, and safe return on rejection.
 - **Country administration:** Configure fictional countries, territories and checkpoints through in-game administration tools.
 - **Immigration policy:** Passport control, visa-free travel, visas, electronic travel authorizations (ETAs), nationality groups and international agreements.
 - **Border Management System:** Search crossing records and passports, manage checkpoints, revoke documents and export scoped records to CSV.
@@ -25,6 +25,7 @@ BorderLink is designed for multiplayer and creative-mode transport worlds. Decis
 | Mod loader | Forge 47.4.28 |
 | Java | 17 |
 | Minecraft Transit Railway | Optional, 4.0.5 for Forge 1.20.1 |
+| Create | Optional compatibility target, 6.0.8 |
 
 MTR is not required for core BorderLink functionality. Other Minecraft versions and loaders are not currently advertised as supported.
 
