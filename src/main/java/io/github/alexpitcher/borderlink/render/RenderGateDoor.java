@@ -9,6 +9,7 @@ import io.github.alexpitcher.borderlink.block.BlockGateDoor;
 import io.github.alexpitcher.borderlink.block.DoorPart;
 import io.github.alexpitcher.borderlink.block.DoorPhase;
 import io.github.alexpitcher.borderlink.block.GateStyle;
+import io.github.alexpitcher.borderlink.block.GateLed;
 import io.github.alexpitcher.borderlink.config.BorderLinkConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -86,7 +87,7 @@ public final class RenderGateDoor implements BlockEntityRenderer<BlockEntityGate
         var mm = Minecraft.getInstance().getModelManager();
         var renderer = Minecraft.getInstance().getBlockRenderer().getModelRenderer();
         String stateName = phase == DoorPhase.OPEN ? "open" : phase == DoorPhase.CLOSED ? "closed" : "moving";
-        BakedModel lit = mm.getModel(model(indicatorModel(style, part, stateName)));
+        BakedModel lit = style == GateStyle.BOOTH ? null : mm.getModel(model(indicatorModel(style, part, stateName)));
 
         pose.pushPose();
         // Models are authored for FACING=NORTH; the blockstate rotates them clockwise by this many degrees.
@@ -104,11 +105,49 @@ public final class RenderGateDoor implements BlockEntityRenderer<BlockEntityGate
         }
 
         // Indicators are emissive: full brightness regardless of the surrounding light.
-        renderer.renderModel(pose.last(), buffers.getBuffer(Sheets.solidBlockSheet()), null, lit, 1F, 1F, 1F,
-                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+        if (lit != null) {
+            renderer.renderModel(pose.last(), buffers.getBuffer(Sheets.solidBlockSheet()), null, lit, 1F, 1F, 1F,
+                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+        } else {
+            ledStrips(pose, buffers, be.led(), phase);
+        }
 
         if (be.accent() >= 0) accentStripes(pose, buffers, style, part, be.accent(), light);
         pose.popPose();
+    }
+
+    /**
+     * The booth's status LED: a slim, flush, emissive strip in the dark channel on each pier's front and back, with a faint halo. Colour and pulse
+     * come from {@link GateLed} (green passage, amber occupied/processing with a gentle pulse while the passport is checked, red closed/refused).
+     */
+    private static void ledStrips(PoseStack pose, MultiBufferSource buffers, int mode, DoorPhase phase) {
+        GateLed.Colour c = GateLed.colour(mode, phase);
+        float k = c.pulse() ? GateLed.pulse(System.currentTimeMillis()) : 1F;
+        int rgb = c.rgb();
+        VertexConsumer vc = buffers.getBuffer(RenderType.text(RenderGateReader.PIXEL));
+        pose.pushPose();
+        pose.scale(1F / 16, 1F / 16, 1F / 16);
+        Matrix4f m = pose.last().pose();
+        for (boolean mirror : new boolean[]{false, true}) {
+            for (boolean front : new boolean[]{true, false}) {
+                float z = front ? 15.285F : 0.715F, zh = front ? 15.272F : 0.728F;
+                strip(vc, m, mirror, 0.45F, 1.55F, 6.4F, 21.1F, zh, rgb, (int) (46 * k));      // halo
+                strip(vc, m, mirror, 0.85F, 1.15F, 7.0F, 20.5F, z, rgb, (int) (255 * k));       // core
+            }
+        }
+        pose.popPose();
+    }
+
+    private static void strip(VertexConsumer vc, Matrix4f m, boolean mirror, float x0, float x1, float y0, float y1, float z, int rgb, int a) {
+        float a0 = mirror ? 16 - x1 : x0, a1 = mirror ? 16 - x0 : x1;
+        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF, l = LightTexture.FULL_BRIGHT;
+        for (int side = 0; side < 2; side++) {   // both windings: visible from either side of the face
+            float xa = side == 0 ? a0 : a1, xb = side == 0 ? a1 : a0;
+            vc.vertex(m, xa, y0, z).color(r, g, b, a).uv(0, 0).uv2(l).endVertex();
+            vc.vertex(m, xa, y1, z).color(r, g, b, a).uv(0, 1).uv2(l).endVertex();
+            vc.vertex(m, xb, y1, z).color(r, g, b, a).uv(1, 1).uv2(l).endVertex();
+            vc.vertex(m, xb, y0, z).color(r, g, b, a).uv(1, 0).uv2(l).endVertex();
+        }
     }
 
     private static String indicatorModel(GateStyle style, DoorPart part, String state) {

@@ -81,7 +81,7 @@ public final class BlockGateReader extends BaseEntityBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return EquipmentShapes.reader(state.getValue(FACING));
+        return state.getValue(BOOTH) ? EquipmentShapes.readerBooth(state.getValue(FACING), state.getValue(DOORS_LEFT)) : EquipmentShapes.reader(state.getValue(FACING));
     }
 
     /** Breaking the console of an e-gate assembly takes the whole assembly with it (one item back), like every other piece of it. */

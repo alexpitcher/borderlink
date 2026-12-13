@@ -130,6 +130,7 @@ public enum GateStyle {
             case WIDE -> List.of("gate_wide_leaf_l_a", "gate_wide_leaf_l_b", "gate_wide_leaf_r_a", "gate_wide_leaf_r_b",
                     "gate_wide_l_indicator_open", "gate_wide_l_indicator_closed", "gate_wide_l_indicator_moving",
                     "gate_wide_r_indicator_open", "gate_wide_r_indicator_closed", "gate_wide_r_indicator_moving");
+            case BOOTH -> List.of("gate_booth_leaf_l", "gate_booth_leaf_r");   // its status LED is drawn by the renderer (GateLed), not a baked model
             case STANDARD -> List.of("gate_leaf_l", "gate_leaf_r", "gate_indicator_open", "gate_indicator_closed", "gate_indicator_moving");
             default -> List.of(modelPrefix + "_leaf_l", modelPrefix + "_leaf_r", modelPrefix + "_indicator_open", modelPrefix + "_indicator_closed",
                     modelPrefix + "_indicator_moving");

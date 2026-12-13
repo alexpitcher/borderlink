@@ -64,6 +64,7 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-((facing.toYRot() + 180) % 360))); // model is authored for FACING=NORTH
         pose.translate(-0.5, 0, -0.5);
+        pose.translate(dx(be) / 16F, 0, 0);
         pose.translate(ReaderGeometry.PIVOT_X / 16, ReaderGeometry.PIVOT_Y / 16, ReaderGeometry.PIVOT_Z / 16);
         pose.mulPose(Axis.XP.rotationDegrees(ReaderGeometry.TILT));
 
@@ -83,6 +84,7 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-((facing.toYRot() + 180) % 360)));
         pose.translate(-0.5, 0, -0.5);
+        pose.translate(dx(be) / 16F, 0, 0);
         pose.translate(ReaderGeometry.PIVOT_X / 16, ReaderGeometry.PIVOT_Y / 16, ReaderGeometry.PIVOT_Z / 16);
         pose.mulPose(Axis.XP.rotationDegrees(ReaderGeometry.TILT));
 
@@ -170,6 +172,7 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-((facing.toYRot() + 180) % 360)));          // authored for FACING=NORTH: the traveller stands at +z
         pose.translate(-0.5, 0, -0.5);
+        pose.translate(dx(be) / 16F, 0, 0);
         float cx = (ReaderGeometry.DECK_X0 + ReaderGeometry.DECK_X1) / 32F, cz = (ReaderGeometry.DECK_Z0 + ReaderGeometry.DECK_Z1) / 32F;
         pose.translate(cx, ReaderGeometry.DECK_Y / 16F + 0.012F + io.github.alexpitcher.borderlink.client.PassportDownAnimation.height(age),
                 cz + io.github.alexpitcher.borderlink.client.PassportDownAnimation.slide(age));
@@ -181,6 +184,13 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
                 net.minecraft.world.item.ItemDisplayContext.FIXED, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
                 pose, buffers, be.getLevel(), 0);
         pose.popPose();
+    }
+
+    /** Lateral shift of the booth console's display and deck towards the lane, in 1/16 (0 for the free-standing reader). */
+    private static float dx(BlockEntityGateReader be) {
+        var st = be.getBlockState();
+        if (!st.getValue(BlockGateReader.BOOTH)) return 0F;
+        return st.getValue(BlockGateReader.DOORS_LEFT) ? ReaderGeometry.BOOTH_DX : -ReaderGeometry.BOOTH_DX;
     }
 
     private void drawDeck(BlockEntityGateReader be, Direction facing, PoseStack pose, MultiBufferSource buffers) {
@@ -196,6 +206,7 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-((facing.toYRot() + 180) % 360)));
         pose.translate(-0.5, 0, -0.5);
+        pose.translate(dx(be) / 16F, 0, 0);
         pose.scale(1F / 16, 1F / 16, 1F / 16);
         Matrix4f m = pose.last().pose();
         VertexConsumer vc = buffers.getBuffer(RenderType.text(PIXEL));

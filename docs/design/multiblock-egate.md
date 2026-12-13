@@ -75,3 +75,16 @@ a human visual review are untested. Frames: `docs/evidence/egate-booth/` (re-sho
 - **Placement is non-destructive**: every footprint cell and the cell above must be air (plants, fluids and snow are not replaced), a solid floor, within the
   world border, free of entities, and allowed for the player (`Level.mayInteract`, `Player.mayUseItemAt`). Teardown also checks `mayInteract` on every piece.
 - **Mirrored/rotated copies**: `BlockEGateWall.mirror` flips LEFT (a mirrored lane swaps sides) as well as FACING; `rotate` turns FACING.
+
+## Scanner on the housing and slim status LEDs (owner feedback on #54)
+
+- **Scanner**: the console is now the exit-end housing: a tall back pier (same steel/graphite cap as the door piers), the scan deck and the thin touchscreen
+  sit on the lane-facing edge (flush at x=0 of the console cell, mirrored for the other side). The renderer shifts display, deck, lamp and the passport
+  animation by `ReaderGeometry.BOOTH_DX` (-1.9/16) for the booth variant only; all other geometry constants, the display content and the passport animation
+  are unchanged. Collision: `EquipmentShapes.readerBooth`. The free-standing reader is unchanged.
+- **Status LEDs** (booth piers only; the modular gates keep their original indicators): the cross/tick lens models are gone; each pier has a dark slot on its
+  front and back with a flush emissive strip and a faint halo drawn by the renderer from `GateLed`: green = open/authorised, amber = moving, busy or
+  waiting, amber with a gentle pulse while the passport is being checked, red = closed, refused, out of service or emergency. The controller pushes a small
+  `led` mode to each door block entity (synced, never persisted). Overhead signs and screen pictograms are untouched, so status never relies on colour alone.
+- Verified: `GateLedTest` (colours, pulse range, console edge/mirror); real-client frames show the strips in green and red. The amber pulse itself was not
+  captured in a frame (the showcase has no scene holding a lane in "checking"); it is covered only by the unit test.

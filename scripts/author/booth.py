@@ -21,7 +21,6 @@ import os
 
 from .model import Model
 from .sheet import Sheet, shade
-from .gate import _lens
 
 ALL = ("north", "east", "south", "west", "up", "down")
 
@@ -45,9 +44,6 @@ def paint(seed=41):
     s.region("slot", 9, 2, 1, 3)
     s.region("cap_top", 10, 2, 3, 3)
     s.region("led", 13, 2, 3, 1)
-    s.region("ind_open", 13, 3, 3, 3)
-    s.region("ind_closed", 13, 6, 3, 3)
-    s.region("ind_moving", 13, 9, 3, 3)
     s.region("ind_off", 13, 12, 3, 3)
     s.region("glass", 0, 5, 4, 5.5)
     s.region("panel", 4, 5, 5, 5)
@@ -125,10 +121,8 @@ def paint(seed=41):
     for i in range(0, x1 - x0 - 4, 5):
         d.rectangle([x0 + 3 + i, y0 + 3, x0 + 4 + i, y1 - 4], fill=(10, 11, 13, 255))
     # lit lenses: tall slits (reuse the gate's symbols)
-    _lens(s, d, "ind_off", (22, 24, 28), None, "off", k)
-    _lens(s, d, "ind_open", (8, 40, 20), (70, 235, 120), "arrow_down", k)
-    _lens(s, d, "ind_closed", (46, 8, 8), (250, 70, 70), "cross", k)
-    _lens(s, d, "ind_moving", (50, 36, 6), (255, 190, 50), "chevrons", k)
+    # status LED channel: a plain dark slot; the LED itself is a flush emissive strip drawn by the renderer (GateLed)
+    s.fill_noise("ind_off", (12, 13, 16), jitter=1)
     return s
 
 
@@ -158,9 +152,9 @@ def model():
         a, c = _mirror(mirror, PIER_W - 0.02, PIER_W)
         m.box(f"{prefix}/slot", (a, 3.5, 7.4), (c, 21.4, 8.6), "slot", slot)
         b("cap", 0, PIER_W + 0.2, CAP_Y0, CAP_Y1, PIER_Z0 - 0.2, PIER_Z1 + 0.2, "graphite", {outer: None})
-        # status slit integrated in the pier's front and back (lit by the renderer over these dark lenses)
-        b("slit_front", 0.5, 1.5, 11.5, 21.0, PIER_Z1, PIER_Z1 + 0.06, "graphite", {"south": "ind_off", "north": None, "east": None, "west": None, "up": None, "down": None})
-        b("slit_back", 0.5, 1.5, 11.5, 21.0, PIER_Z0 - 0.06, PIER_Z0, "graphite", {"north": "ind_off", "south": None, "east": None, "west": None, "up": None, "down": None})
+        # status LED channel in the pier's front and back (the renderer lays a slim emissive strip in it)
+        b("slit_front", 0.6, 1.4, 6.0, 21.5, PIER_Z1, PIER_Z1 + 0.06, "graphite", {"south": "ind_off", "north": None, "east": None, "west": None, "up": None, "down": None})
+        b("slit_back", 0.6, 1.4, 6.0, 21.5, PIER_Z0 - 0.06, PIER_Z0, "graphite", {"north": "ind_off", "south": None, "east": None, "west": None, "up": None, "down": None})
 
     pier("pier_l", False)
     pier("pier_r", True)
@@ -188,14 +182,6 @@ def model():
 
     leaf("leaf_l", False)
     leaf("leaf_r", True)
-
-    # lit overlays on the slits (drawn fullbright by the renderer for the synced phase)
-    for state in ("open", "closed", "moving"):
-        for sd, mir in (("l", False), ("r", True)):
-            a, c = _mirror(mir, 0.5, 1.5)
-            f = f"ind_{state}"
-            m.box(f"ind_{state}/{sd}_front", (a, 11.5, PIER_Z1 + 0.12), (c, 21.0, PIER_Z1 + 0.14), f, {**hide, "south": f})
-            m.box(f"ind_{state}/{sd}_back", (a, 11.5, PIER_Z0 - 0.14), (c, 21.0, PIER_Z0 - 0.12), f, {**hide, "north": f})
 
     # =============================================================================================== side wall pieces (travel +z, wall on the left)
     def wall(part, mirror):
@@ -230,33 +216,38 @@ def model():
         wall(part, True)
 
     # =============================================================================================== touchscreen console (FACING=NORTH, lane at x=0)
-    R = ("x", -22.5, (8, 15, 9))
+    DX = -1.9                                   # ReaderGeometry.BOOTH_DX: display, deck and lamp sit on the lane-facing edge
+    R = ("x", -22.5, (8 + DX, 15, 9))
 
     def console(prefix, mirror):
+        """The exit-end housing with the scanner on its lane-facing edge: a tall back pier (same steel/cap as the door piers), a lower body under the
+        scan deck, and the thin touchscreen carried on a short neck. Everything is flush with the lane edge x=0 (mirrored for the other side)."""
         def b(name, x0, x1, y0, y1, z0, z1, region="steel", faces=None, rot=None):
             a, c = _mirror(mirror, x0, x1)
             m.box(f"{prefix}/{name}", (a, y0, z0), (c, y1, z1), region, faces, rot=rot)
 
-        outer = "east" if mirror else "west"
-        b("plinth", 0, WALL_T, 0, PLINTH_H, 0, 16, "graphite")
         lf = dict(hide)
         lf["east" if mirror else "west"] = "led"
         a, c = _mirror(mirror, -0.03, 0)
         m.box(f"{prefix}/led_line", (a, 2.3, 0), (c, 2.9, 16), "led", lf)
-        b("skirt", WALL_T, 12.8, 0, 2.2, 4.0, 14.6, "graphite")
-        b("body", WALL_T, 12.4, 2.2, 14.2, 4.4, 13.4, "steel", {"south": "panel", "north": "panel"})
-        b("deck/slab", 3.2, 12.8, 14.2, 15.0, 3.2, 14.6, "graphite")
-        # pad and glass keep the ReaderGeometry numbers: renderer overlays (passport animation) sit on exactly these
-        b("deck/pad", 4, 12, 15, 15.15, 9.8, 14.1, "graphite", {"up": "pad"})
-        b("head/neck", 6.6, 9.4, 14.2, 16.2, 7.0, 8.4, "steel")
-        b("head/shell", 1.9, 14.1, 15.6, 24.0, 8.35, 9.0, "graphite", rot=R)
-        b("head/bezel_bottom", 1.9, 14.1, 15.6, 16.3, 9, 9.2, "graphite", rot=R)
-        b("head/bezel_top", 1.9, 14.1, 22.8, 24.0, 9, 9.4, "graphite", rot=R)
-        b("head/bezel_left", 1.9, 2.3, 16.3, 22.8, 9, 9.2, "graphite", rot=R)
-        b("head/bezel_right", 13.7, 14.1, 16.3, 22.8, 9, 9.2, "graphite", rot=R)
-        b("head/glass", 2.3, 13.7, 16.3, 22.8, 9, 9.1, "screen", {**hide, "south": "screen"}, rot=R)
-        b("head/lens_housing", 6.9, 9.1, 23.1, 23.9, 9.4, 9.8, "graphite", {"south": "lens", "up": "steel"}, rot=R)
-        b("head/status_window", 11.0, 13.2, 23.45, 23.95, 9.4, 9.7, "graphite", rot=R)
+        b("plinth", 0, WALL_T, 0, PLINTH_H, 0, 16, "graphite")                         # the wall's own plinth runs on through the console
+        b("skirt", WALL_T, 11.0, 0, 2.2, 4.8, 14.6, "graphite")
+        b("back_pier", 0, 12.2, PLINTH_H, CAP_Y0, 0.8, 4.8, "steel", {"south": "panel", "north": "panel"})
+        b("back_cap", 0, 12.4, CAP_Y0, CAP_Y1, 0.6, 5.0, "graphite")
+        b("body", WALL_T, 10.6, 2.2, 14.2, 4.8, 13.2, "steel", {"south": "panel"})
+        b("body_lane", 0, WALL_T, PLINTH_H, 14.2, 4.8, 13.2, "steel")
+        b("deck/slab", 3.2 + DX, 12.8 + DX, 14.2, 15.0, 3.2, 14.6, "graphite")
+        # pad and glass keep the ReaderGeometry numbers (shifted by BOOTH_DX): renderer overlays and the passport animation sit on exactly these
+        b("deck/pad", 4 + DX, 12 + DX, 15, 15.15, 9.8, 14.1, "graphite", {"up": "pad"})
+        b("head/neck", 6.6 + DX, 9.4 + DX, 14.2, 16.2, 4.8, 8.4, "steel")
+        b("head/shell", 1.9 + DX, 14.1 + DX, 15.6, 24.0, 8.35, 9.0, "graphite", rot=R)
+        b("head/bezel_bottom", 1.9 + DX, 14.1 + DX, 15.6, 16.3, 9, 9.2, "graphite", rot=R)
+        b("head/bezel_top", 1.9 + DX, 14.1 + DX, 22.8, 24.0, 9, 9.4, "graphite", rot=R)
+        b("head/bezel_left", 1.9 + DX, 2.3 + DX, 16.3, 22.8, 9, 9.2, "graphite", rot=R)
+        b("head/bezel_right", 13.7 + DX, 14.1 + DX, 16.3, 22.8, 9, 9.2, "graphite", rot=R)
+        b("head/glass", 2.3 + DX, 13.7 + DX, 16.3, 22.8, 9, 9.1, "screen", {**hide, "south": "screen"}, rot=R)
+        b("head/lens_housing", 6.9 + DX, 9.1 + DX, 23.1, 23.9, 9.4, 9.8, "graphite", {"south": "lens", "up": "steel"}, rot=R)
+        b("head/status_window", 11.0 + DX, 13.2 + DX, 23.45, 23.95, 9.4, 9.7, "graphite", rot=R)
 
     console("console_l", False)
     console("console_r", True)
@@ -272,8 +263,6 @@ def model():
         "gate_reader_booth_left": {"include": ["console_l/*"], "render_type": "minecraft:translucent"},
         "gate_reader_booth_right": {"include": ["console_r/*"], "render_type": "minecraft:translucent"},
     }
-    for state in ("open", "closed", "moving"):
-        out[f"gate_booth_indicator_{state}"] = {"include": [f"ind_{state}/*"]}
     for part in ("entry", "mid", "exit"):
         for sd in ("l", "r"):
             out[f"egate_wall_{part}_{'left' if sd == 'l' else 'right'}"] = {"include": [f"wall_{part}_{sd}/*"], "render_type": "minecraft:translucent"}

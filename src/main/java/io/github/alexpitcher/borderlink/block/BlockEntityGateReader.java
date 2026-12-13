@@ -642,18 +642,19 @@ public final class BlockEntityGateReader extends BlockEntity {
     private void reconcileDoors(ServerLevel sl, GateMachine m) {
         int t = BorderLinkConfig.timings().doorTicks();
         int accent = syncLook != null ? syncLook.colour() : -1; // cosmetic only: the governing country's accent on the housings
+        int led = GateLed.mode(m.statusKey(), m.phase().name());
         boolean moved = false;
         for (BlockPos p : lane.entryDoors()) {
             moved |= BlockGateDoor.setTarget(sl, p, m.entryTarget() == DoorTarget.OPEN, t);
             BlockGateDoor.settleIfStuck(sl, p);
-            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) d.setAccent(accent);
+            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) { d.setAccent(accent); d.setLed(led); }
         }
         if (moved) motorSound(sl, lane.entryDoors().get(0), m.entryTarget() == DoorTarget.OPEN);
         moved = false;
         for (BlockPos p : lane.exitDoors()) {
             moved |= BlockGateDoor.setTarget(sl, p, m.exitTarget() == DoorTarget.OPEN, t);
             BlockGateDoor.settleIfStuck(sl, p);
-            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) d.setAccent(accent);
+            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) { d.setAccent(accent); d.setLed(led); }
         }
         if (moved) motorSound(sl, lane.exitDoors().get(0), m.exitTarget() == DoorTarget.OPEN);
     }

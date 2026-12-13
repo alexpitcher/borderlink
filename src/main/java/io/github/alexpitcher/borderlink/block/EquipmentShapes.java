@@ -63,6 +63,29 @@ public final class EquipmentShapes {
     /** The north-authored reader shape (for tests). */
     public static VoxelShape readerNorth() { return READER_NORTH; }
 
+    /**
+     * The booth console, authored for FACING=NORTH with the lane on the west side (x = 0): a tall housing at the back, the lower body under the scan
+     * deck and the thin display head, all against the lane-facing edge (see scripts/author/booth.py). The east-side lane mirrors it.
+     */
+    private static final VoxelShape BOOTH_NORTH_LEFT = Shapes.or(
+            box(0, 0, 0.8, 12.4, 24, 4.8),
+            box(0, 0, 4.8, 11, 15.3, 14.6),
+            box(0, 15, 4.8, 12.2, 23.6, 9.4));
+    private static final VoxelShape BOOTH_NORTH_RIGHT = mirrorX(BOOTH_NORTH_LEFT);
+    private static final Map<Direction, VoxelShape> BOOTH_LEFT = turnAll(BOOTH_NORTH_LEFT);
+    private static final Map<Direction, VoxelShape> BOOTH_RIGHT = turnAll(BOOTH_NORTH_RIGHT);
+
+    /** The booth console's shape; {@code doorsLeft} says the lane is on the reader's left (west for NORTH). */
+    public static VoxelShape readerBooth(Direction facing, boolean doorsLeft) { return (doorsLeft ? BOOTH_LEFT : BOOTH_RIGHT).get(facing); }
+
+    public static VoxelShape readerBoothNorth(boolean doorsLeft) { return doorsLeft ? BOOTH_NORTH_LEFT : BOOTH_NORTH_RIGHT; }
+
+    private static VoxelShape mirrorX(VoxelShape s) {
+        VoxelShape out = Shapes.empty();
+        for (AABB b : s.toAabbs()) out = Shapes.or(out, Shapes.box(1 - b.maxX, b.minY, b.minZ, 1 - b.minX, b.maxY, b.maxZ));
+        return out.optimize();
+    }
+
     private static Map<Direction, VoxelShape> turnAll(VoxelShape north) {
         Map<Direction, VoxelShape> m = new EnumMap<>(Direction.class);
         for (Direction d : Direction.Plane.HORIZONTAL) m.put(d, turn(north, d));
