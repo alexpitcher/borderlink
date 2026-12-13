@@ -27,6 +27,21 @@ public final class ScreenLayout {
 
     public static final String ELLIPSIS = "…";
 
+    /**
+     * Scale for a fixed-size logical screen (the passport booklet, the kiosk) drawn inside the GUI. It is 1: one logical pixel is one
+     * GUI pixel, so the player's own GUI scale setting decides how big the screen is on the monitor. It is only reduced, in quarter
+     * steps and never below 0.5, when the GUI is too small to hold it with the given margins; it is never enlarged. (An earlier version
+     * scaled it up to fill the window, so changing the GUI scale made no visible difference.)
+     *
+     * @param guiW GUI width in scaled pixels; @param guiH GUI height; @param logicalW logical width of the screen; @param logicalH its height;
+     * @param marginW fraction of the GUI width the screen may occupy; @param marginH fraction of the GUI height
+     */
+    public static float guiFitScale(int guiW, int guiH, int logicalW, int logicalH, float marginW, float marginH) {
+        float fit = Math.min(guiW * marginW / logicalW, guiH * marginH / logicalH);
+        if (fit >= 1F) return 1F;
+        return Math.max(0.5F, (float) Math.floor(fit * 4) / 4);
+    }
+
     public static Fit fit(Measure m, String text, float maxW, float maxH, float lineHeight, float maxScale, float minScale, int maxLines) {
         String t = text == null ? "" : text.strip();
         if (maxW <= 0 || maxH <= 0 || maxLines < 1) return new Fit(List.of(), minScale, !t.isEmpty());

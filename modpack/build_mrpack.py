@@ -4,15 +4,42 @@
     python3 modpack/build_mrpack.py --resolve   # (network) re-pin pack.json into third-party.json
     ./gradlew build                      # produces build/libs/borderlink-<version>.jar
     python3 modpack/build_mrpack.py      # writes modpack/BorderLink-<pack version>.mrpack
+    python3 modpack/build_mrpack.py --check [file.mrpack]   # offline: validate each file's env (CI); optionally that .mrpack too
 
 Third-party mods are NOT bundled: third-party.json lists exact files, URLs and SHA hashes, which the launcher downloads and
 verifies. Only the BorderLink jar and options.txt travel inside the pack. Standard library only; output is deterministic.
+
+Each file carries the mrpack `env` ({"client", "server"}: required / optional / unsupported). A server installer that honours it
+skips every file whose server value is "unsupported", so this must not be a blanket value. The client side is always "required"
+(this is the client distribution). The server side comes from, in order: an explicit `"env"` in the pack.json entry; "unsupported"
+for resource packs (a dedicated server never loads them); otherwise the Modrinth project's `server_side`. Modrinth "unknown" fails
+the resolve until pack.json says what it should be. pack.json's `server_required` lists the slugs that must be server-required;
+`--check` fails if one is not.
 """
 import hashlib, json, os, sys, zipfile
 
 PACK_VERSION = "0.1.0-alpha1"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HERE = os.path.join(ROOT, "modpack")
+ENV_VALUES = ("required", "optional", "unsupported")
+
+
+def env_for(entry, project):
+    """(env, source) for one pack.json entry. `project` is the Modrinth project JSON (None for resource packs and explicit env)."""
+    if "env" in entry:
+        env, source = dict(entry["env"]), "pack.json"
+    elif entry["kind"] == "resourcepack":
+        env, source = {"client": "required", "server": "unsupported"}, "resourcepack"
+    else:
+        name = entry.get("slug") or entry.get("path")
+        if project["client_side"] == "unsupported":
+            raise SystemExit(f"{name}: Modrinth says client_side=unsupported, so it does not belong in a client pack; add an explicit \"env\" in pack.json if it does")
+        if project["server_side"] not in ENV_VALUES:
+            raise SystemExit(f"{name}: Modrinth server_side is {project['server_side']!r}; add an explicit \"env\" in pack.json (server: required/optional/unsupported)")
+        env, source = {"client": "required", "server": project["server_side"]}, "modrinth"
+    if set(env) != {"client", "server"} or any(v not in ENV_VALUES for v in env.values()):
+        raise SystemExit(f"{entry.get('slug') or entry.get('path')}: invalid env {env!r}; need client and server, each one of {ENV_VALUES}")
+    return env, source
 
 
 def resolve():
@@ -37,9 +64,10 @@ def resolve():
             f = index_of(e["index"]).get(e["path"])
             if f is None:
                 raise SystemExit(f"{e['index']}: no file {e['path']}")
+            env, source = env_for(e, None)
             out.append({"path": f["path"], "hashes": {"sha1": f["hashes"]["sha1"], "sha512": f["hashes"]["sha512"]},
-                        "env": {"client": "required", "server": "unsupported"}, "downloads": [f["downloads"][0]], "fileSize": f["fileSize"],
-                        "_requires": [], "_plan": e["plan"]})
+                        "env": env, "downloads": [f["downloads"][0]], "fileSize": f["fileSize"],
+                        "_requires": [], "_plan": e["plan"], "_env_source": source})
             continue
         if "version_id" in e:
             vs = [get(f"https://api.modrinth.com/v2/project/{e['slug']}/version/{e['version_id']}")]
@@ -51,18 +79,58 @@ def resolve():
         v = vs[0]
         f = [x for x in v["files"] if x["primary"]][0]
         deps = [d for d in v["dependencies"] if d["dependency_type"] == "required"]
+        project = get(f"https://api.modrinth.com/v2/project/{e['slug']}") if e["kind"] == "mod" and "env" not in e else None
+        env, source = env_for(e, project)
         out.append({"path": ("mods/" if e["kind"] == "mod" else "resourcepacks/") + f["filename"],
                     "hashes": {"sha1": f["hashes"]["sha1"], "sha512": f["hashes"]["sha512"]},
-                    "env": {"client": "required", "server": "unsupported"}, "downloads": [f["url"]], "fileSize": f["size"],
-                    "_requires": [d["project_id"] for d in deps], "_plan": e["plan"]})
-    json.dump(out, open(os.path.join(HERE, "third-party.json"), "w"), indent=2)
+                    "env": env, "downloads": [f["url"]], "fileSize": f["size"],
+                    "_requires": [d["project_id"] for d in deps], "_plan": e["plan"], "_env_source": source})
+    with open(os.path.join(HERE, "third-party.json"), "w", newline="\n") as fh:   # LF and a final newline on every OS, so a re-resolve is byte-stable
+        json.dump(out, fh, indent=2)
+        fh.write("\n")
     print(f"resolved {len(out)} files; required dependencies named by Modrinth (check each is in the pack): "
           + ", ".join(sorted({d for o in out for d in o['_requires']})))
+
+
+def check(artifact=None):
+    """Offline validation (CI). Every file has a valid env; resource packs are server-unsupported; every slug in pack.json's
+    `server_required` is server-required; and, if given, a built .mrpack's index carries exactly third-party.json's files."""
+    pack = json.load(open(os.path.join(HERE, "pack.json")))
+    entries, files = pack["entries"], json.load(open(os.path.join(HERE, "third-party.json")))
+    errors = []
+    if len(entries) != len(files):
+        errors.append(f"pack.json has {len(entries)} entries but third-party.json has {len(files)} files: re-run --resolve")
+    must = set(pack.get("server_required", []))
+    seen = set()
+    for e, f in zip(entries, files):
+        env, name = f.get("env"), f["path"]
+        if not isinstance(env, dict) or set(env) != {"client", "server"} or any(v not in ENV_VALUES for v in env.values()):
+            errors.append(f"{name}: invalid env {env!r}")
+            continue
+        if name.startswith("resourcepacks/") and env["server"] != "unsupported":
+            errors.append(f"{name}: a resource pack must be server=unsupported, is {env['server']!r}")
+        if e.get("slug") in must:
+            seen.add(e["slug"])
+            if env["server"] != "required":
+                errors.append(f"{name} ({e['slug']}): listed in server_required but env.server is {env['server']!r}")
+    for slug in sorted(must - seen):
+        errors.append(f"server_required names {slug!r}, which is not a slug in pack.json entries")
+    if artifact:
+        index = json.loads(zipfile.ZipFile(artifact).read("modrinth.index.json"))
+        if index["files"] != [{k: v for k, v in f.items() if not k.startswith("_")} for f in files]:
+            errors.append(f"{artifact}: its modrinth.index.json files differ from third-party.json (stale artifact: rebuild it)")
+    if errors:
+        raise SystemExit("modpack check failed:\n  " + "\n  ".join(errors))
+    sides = {s: sum(1 for f in files if f["env"]["server"] == s) for s in ENV_VALUES}
+    print(f"modpack check ok: {len(files)} files, server side {sides}, {len(must)} server-required slugs verified" + (f"; {artifact} matches" if artifact else ""))
 
 
 def main():
     if "--resolve" in sys.argv:
         return resolve()
+    if "--check" in sys.argv:
+        rest = [a for a in sys.argv[sys.argv.index("--check") + 1:] if not a.startswith("--")]
+        return check(rest[0] if rest else None)
     jar = sys.argv[1] if len(sys.argv) > 1 else None
     if jar is None:
         props = dict(l.strip().split("=", 1) for l in open(os.path.join(ROOT, "gradle.properties")) if "=" in l and not l.startswith("#"))
