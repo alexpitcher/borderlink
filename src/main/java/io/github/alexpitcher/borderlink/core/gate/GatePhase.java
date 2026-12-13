@@ -13,6 +13,11 @@ public enum GatePhase {
     ADMITTING,
     /** Passenger inside; entry door closing. */
     SECURING,
+    /**
+     * {@link GateFlow#CHAMBER_SCAN} only: one passenger stands in the chamber behind the closed entry and has not yet presented a
+     * passport. Bounded by a timeout, after which the entry reopens.
+     */
+    AWAITING_PASSPORT,
     /** Both doors closed; identity/eligibility checks running. */
     PROCESSING,
     /** Approved; exit door opening. */

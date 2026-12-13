@@ -336,6 +336,14 @@ public final class EquipmentShowcase {
 
     private static void scenes() {
         double wz = WIDE_Z - 0.5;
+        if ("anim".equals(System.getenv("BL_SCENES"))) {
+            double[] eye = p(8.6, -57.6, WIDE_Z + 2.6), tgt = p(10.5, -58.9, WIDE_Z + 1.5);
+            sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(2400, 10)), eye, tgt, 2500);
+            sc("a0_before", () -> {}, eye, tgt, 600);
+            sc("a1_tap", () -> tapWide(Minecraft.getInstance().getSingleplayerServer()), eye, tgt, 120);
+            for (int i = 2; i <= 9; i++) sc("a" + i + "_frame", () -> {}, eye, tgt, 150);
+            return;
+        }
         sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(2400, 10)), p(2.5, -58.3, wz + 6), p(11, -59.0, wz), 2500);
         // approach series at eye height (same FOV/lighting each time): real controller states, nothing forced on the client
         double ey = -58.38;

@@ -34,11 +34,20 @@ class GateFuzzTest {
     @ValueSource(longs = {1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765, 10946,
             17711, 28657, 46368, 75025, 121393, 196418, 317811, 514229, 832040, 1346269, 2178309, 3524578, 5702887,
             9227465, 14930352, 24157817, 39088169, 63245986, 102334155, 165580141})
-    void invariantsHoldUnderRandomEvents(long seed) {
+    void invariantsHoldUnderRandomEvents(long seed) { soak(seed, GateFlow.ENTRY_SCAN); }
+
+    /** The same soak for the reader-in-the-chamber sequence (entry open at rest, closes behind the passenger, scan inside). */
+    @ParameterizedTest(name = "chamber-scan seed {0}")
+    @ValueSource(longs = {1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765, 10946,
+            17711, 28657, 46368, 75025, 121393, 196418, 317811, 514229, 832040, 1346269, 2178309, 3524578, 5702887,
+            9227465, 14930352, 24157817, 39088169, 63245986, 102334155, 165580141})
+    void invariantsHoldInTheChamberScanFlow(long seed) { soak(seed, GateFlow.CHAMBER_SCAN); }
+
+    private void soak(long seed, GateFlow flow) {
         Random rnd = new Random(seed);
         // Odd seeds: hostile (frequent disruptions). Even seeds: calm (rare disruptions, so full crossings complete).
         final double calm = seed % 2 == 0 ? 0.1 : 1.0;
-        LaneSim s = new LaneSim();
+        LaneSim s = flow == GateFlow.CHAMBER_SCAN ? LaneSim.chamberScan() : new LaneSim();
         Set<UUID> recorded = new HashSet<>();
         int seenEffects = 0;
         int sealedTicks = 0;
@@ -83,13 +92,17 @@ class GateFuzzTest {
                     && s.machine.entryTarget() == DoorTarget.CLOSED && s.machine.exitTarget() == DoorTarget.CLOSED;
             sealedTicks = sealed ? sealedTicks + 1 : 0;
             int bound = s.timings.doorTicks() + s.timings.processingTicks() + s.timings.egressDwellTicks()
-                    + s.timings.clearDwellTicks() + 20;
+                    + s.timings.clearDwellTicks() + 20
+                    // a passenger may legitimately wait behind the closed entry for the passport, but only for a bounded time
+                    + (flow == GateFlow.CHAMBER_SCAN ? 2 * s.timings.admitTimeoutTicks() + s.timings.doorTicks() : 0);
             if (sealedTicks > bound) fail("occupant sealed in for " + sealedTicks + " ticks at " + where);
 
             // 4. no leak
             boolean idleClear = p == GatePhase.IDLE && !s.entryBlocked && !s.exitBlocked;
-            idleOpenTicks = idleClear && (s.entry.state != LaneSim.DoorState.CLOSED || s.exit.state != LaneSim.DoorState.CLOSED)
-                    ? idleOpenTicks + 1 : 0;
+            boolean leaking = flow == GateFlow.CHAMBER_SCAN
+                    ? s.exit.state != LaneSim.DoorState.CLOSED                                  // at rest the entry is open, the exit never
+                    : s.entry.state != LaneSim.DoorState.CLOSED || s.exit.state != LaneSim.DoorState.CLOSED;
+            idleOpenTicks = idleClear && leaking ? idleOpenTicks + 1 : 0;
             if (idleOpenTicks > s.timings.doorTicks() + 3) fail("idle lane left a door open at " + where);
         }
         TOTAL_CROSSINGS.addAndGet(crossings);

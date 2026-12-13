@@ -917,5 +917,12 @@
   "borderlink.denial.generic": "Not cleared.",
   "borderlink.display.kiosk_action": "Get your passport",
   "borderlink.hint.display_too_close": "The overhead sign is two blocks wide: leave one empty column between neighbouring signs (place them two blocks apart).",
-  "borderlink.hint.display_width": "Sign width set to %s column(s). A sign linked to a lane fits itself to that lane."
+  "borderlink.hint.display_width": "Sign width set to %s column(s). A sign linked to a lane fits itself to that lane.",
+  "borderlink.hint.hold_passport": "Hold your passport in your hand to use the gate.",
+  "borderlink.status.present_passport": "Present your passport",
+  "borderlink.display.present_passport": "Present passport",
+  "borderlink.hint.scan_inside": "Walk into the gate first, then present your passport to the reader inside.",
+  "borderlink.hint.wait_for_gate": "Please wait: the entrance is closing behind you.",
+  "borderlink.hint.open_sides": "This gate has %s open side cell(s) beside its chamber. Run /borderlink gate sidepanels <reader position> to close them with glass panels.",
+  "borderlink.hint.sides_sealed": "Closed the gate's sides with %s glass panel(s)."
 }

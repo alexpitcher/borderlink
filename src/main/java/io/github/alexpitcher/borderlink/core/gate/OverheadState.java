@@ -29,7 +29,7 @@ public enum OverheadState {
         if (phase == null) return FAULT;
         return switch (phase) {
             case IDLE -> AVAILABLE;
-            case ADMITTING, SECURING, PROCESSING, OPENING_EXIT, EXIT_OPEN, OPENING_RETURN, RETURN_OPEN, RESETTING -> IN_USE;
+            case ADMITTING, SECURING, AWAITING_PASSPORT, PROCESSING, OPENING_EXIT, EXIT_OPEN, OPENING_RETURN, RETURN_OPEN, RESETTING -> IN_USE;
             case EMERGENCY -> EMERGENCY;
             case OUT_OF_SERVICE -> Status.CLOSED_BY_ADMIN.equals(statusKey) || Status.MAINTENANCE.equals(statusKey) ? CLOSED : FAULT;
         };

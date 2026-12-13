@@ -147,7 +147,7 @@ class ScreenLayoutTest {
                 assertInside(k, m, kioskTw, kioskH, 9, 3, code + " kiosk " + e.getKey());
             }
             // the passenger-facing instructions are short enough that nothing is ever cut
-            for (String key : new String[] {"borderlink.display.ready", "borderlink.display.denied", "borderlink.display.checking", "borderlink.display.please_enter",
+            for (String key : new String[] {"borderlink.display.ready", "borderlink.display.denied", "borderlink.display.checking", "borderlink.display.please_enter", "borderlink.display.present_passport",
                     "borderlink.display.out_of_service", "borderlink.display.emergency", "borderlink.display.kiosk_action"}) {
                 assertFalse(ScreenLayout.fit(m, l.get(key), readerTw, readerH, 9, 1.45F, 0.6F, 3).cut(), code + " reader cuts " + key);
                 assertFalse(ScreenLayout.fit(m, l.get(key), kioskTw, kioskH, 9, 1.45F, 0.6F, 3).cut(), code + " kiosk cuts " + key);

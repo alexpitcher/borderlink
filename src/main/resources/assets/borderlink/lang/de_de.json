@@ -917,5 +917,12 @@
   "borderlink.denial.generic": "Nicht freigegeben.",
   "borderlink.display.kiosk_action": "Pass abholen",
   "borderlink.hint.display_too_close": "Das Schild ist zwei Blöcke breit: lasse zwischen benachbarten Schildern eine Spalte frei (zwei Blöcke Abstand).",
-  "borderlink.hint.display_width": "Schildbreite: %s Spalte(n). Ein mit einer Spur verbundenes Schild passt sich ihr an."
+  "borderlink.hint.display_width": "Schildbreite: %s Spalte(n). Ein mit einer Spur verbundenes Schild passt sich ihr an.",
+  "borderlink.hint.hold_passport": "Halte deinen Reisepass in der Hand, um das Tor zu benutzen.",
+  "borderlink.status.present_passport": "Reisepass vorzeigen",
+  "borderlink.display.present_passport": "Pass vorzeigen",
+  "borderlink.hint.scan_inside": "Geh zuerst in das Tor und zeige dann drinnen deinen Reisepass am Leser vor.",
+  "borderlink.hint.wait_for_gate": "Bitte warten: der Eingang schließt sich hinter dir.",
+  "borderlink.hint.open_sides": "Dieses Tor hat %s offene Seitenzelle(n) neben der Kammer. Mit /borderlink gate sidepanels <Leserposition> schließt du sie mit Glaswänden.",
+  "borderlink.hint.sides_sealed": "Die Seiten des Tors wurden mit %s Glaswand/-wänden geschlossen."
 }
