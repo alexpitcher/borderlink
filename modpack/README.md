@@ -10,14 +10,14 @@ arm64 Java 17. Then run `modpack/install-extras.sh` once (see Contents) to add t
 (the plan's mode; Schematicannon works there). Skipping the script still gives a working pack; it only omits those 6 mods.
 
 ## Contents
-BorderLink jar: built from main at `84c6d75` (immigration system, distant MTR tiles). It does **not** include the passenger
+BorderLink jar: built from `claude/model-fixes` at `3538617` (main `84c6d75` plus the control-block and gate model fixes; not yet merged). It does **not** include the passenger
 booklet/terminal work (issue #8). Total third-party download is about **2.1 GB** (the `.mrpack` itself is ~1 MB), so the first
 import takes a while and the instance needs ~2.5 GB of disk.
 
 ### Mods (installed by the `.mrpack`)
 | Purpose / note | File | Plan status | Size |
 |---|---|---|---|
-| BorderLink (built from main `84c6d75`) | `borderlink-0.1.0.jar` | this repo | 0.4 MB |
+| BorderLink (`claude/model-fixes` `3538617`) | `borderlink-0.1.0.jar` | this repo | 0.4 MB |
 | Minecraft Transit Railway | `MTR-forge-4.0.5+1.20.1.jar` | baseline | 84.6 MB |
 | Create (Schematicannon) | `create-1.20.1-6.0.8.jar` | baseline | 19.2 MB |
 | Modrinth marks this file beta | `MSD-forge-1.20.1-4.0.5-1.4.5.jar` | planned | 8.0 MB |
@@ -134,7 +134,7 @@ Linux container, software OpenGL, offline user, 6 GB heap). **This is not Prism 
   lists exactly the mismatched ones under `incompatibleResourcePacks` (measured per pack, recorded in `pack.json`; listing a compatible
   pack there would drop it). (2) Nemo's Transit Expansion crashes MTR 4.0.5 at startup (it targets MTR 3) and was removed; World Tram Pack 2.0.0 is
   its MTR 4 line. (3) CityMod alone overflows the block texture atlas (32768x16384 > 16384) and crashes the client, so it is excluded.
-- Known upstream defects seen in the log (not fixed here): British Transport Addon beta has 36 broken angled block models; MTR 4.0.5 has two
+- Known upstream defects seen in the log (not fixed here): British Transit Addon was removed (see `not_included`); inventory audit of the rest: MTR Renfe Addon 92 of 169 items and MTR France Addon 69 of 281 items have broken item models or textures, Saro's Road Signs 15 of 111, TrafficCraft 5 of 70 (static audit, partly spot-checked in game); MTR 4.0.5 has two
   loot tables for items that do not exist; one mod ships a Mixin config without `minVersion`; Saro's Road Signs, Metro Deco and TrafficCraft
   reference missing tag entries; Oculus modifies Embeddium internals, so Embeddium labels the instance "tainted" (a support banner, no observed
   fault here). Saro's Road Blocks registers an item under an unexpected id (a harmless warning).
