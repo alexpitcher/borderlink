@@ -171,12 +171,12 @@ class MtrReaderAccuracyTest {
     @Test
     void thePlatformPairKeyCannotCollideTheWayAnArithmeticKeyDid() {
         // the old key was from * 31 + to: (1, 0) and (0, 31) both gave 31
-        var cache = new HashMap<MtrReader.PlatformPair, String>();
-        cache.put(new MtrReader.PlatformPair(1, 0), "a");
-        cache.put(new MtrReader.PlatformPair(0, 31), "b");
-        cache.put(new MtrReader.PlatformPair(0, 1), "reverse");
+        var cache = new HashMap<MtrNetwork.PlatformPair, String>();
+        cache.put(new MtrNetwork.PlatformPair(1, 0), "a");
+        cache.put(new MtrNetwork.PlatformPair(0, 31), "b");
+        cache.put(new MtrNetwork.PlatformPair(0, 1), "reverse");
         assertEquals(3, cache.size());
-        assertEquals("a", cache.get(new MtrReader.PlatformPair(1, 0)));
-        assertEquals(Long.MIN_VALUE, new MtrReader.PlatformPair(Long.MIN_VALUE, Long.MAX_VALUE).from());
+        assertEquals("a", cache.get(new MtrNetwork.PlatformPair(1, 0)));
+        assertEquals(Long.MIN_VALUE, new MtrNetwork.PlatformPair(Long.MIN_VALUE, Long.MAX_VALUE).from());
     }
 }

@@ -55,15 +55,25 @@ MTR a hard dependency. MTR's name and data formats are acknowledged here and in 
 ## Limits (honest)
 - MTR only sends the client the network near the player (render distance). Routes are listed for the whole dimension, but a
   line is drawn only between platforms that are loaded; the rest show as approximate. The map does not ask MTR for more.
-  **Investigated, not implemented — beyond-vicinity viewing.** MTR's own client sends `PacketRequestData(DataRequest(clientId,
-  position, radius))` about twice a second; the answer (`DataResponse`) lists the objects to keep, and the client prunes
-  everything else. Sending a request centred elsewhere through MTR's packet would therefore evict data near the player, i.e.
-  mutate MTR's client data, which BorderLink must not do. MTR's own dashboard item calls the server operation `get_data` with
-  a small radius and its own callback instead. The design chosen, not yet built: a BorderLink server packet (permission-checked,
-  radius- and rate-limited, size-capped) calls that same server operation for a bounded region, parses the response into a
-  BorderLink-owned `ClientData`, converts it with `MtrReader` into a compact `TransitMap` tile and sends only that tile in a
-  BorderLink packet; the client merges tiles with the vicinity data. This never loads chunks and never touches MTR's client data.
-  It needs a real MTR dedicated server to verify and was not attempted in this phase.
+  **Beyond-vicinity viewing — implemented as server-provided tiles.** MTR's own client sends `PacketRequestData` about
+  twice a second and prunes everything the answer does not list, so asking MTR for a far region through its packet would evict
+  data near the player, i.e. mutate MTR's client data, which BorderLink must not do. Instead the client asks the BorderLink
+  server for a **tile** (`TileRequestMessage`, 1024-block grid cell). The server — only when MTR 4.x is present — calls MTR's
+  own server operation `get_data` for a radius of 725 blocks around the cell centre (covers the cell corners), copies the answer
+  into a BorderLink-owned private `ClientData`, converts it with the pure `MtrNetwork.build` into a compact `TransitMap` and
+  sends it (`TileMessage`, `TileCodec`). The client caches tiles (LRU 24) and `TransitMerge` combines them with the vicinity
+  data (the vicinity wins for stations/routes by id; a route with more path segments wins; rails are de-duplicated by endpoint).
+  It never loads chunks and never touches MTR's server or client data.
+  Limits: only players who can open the dashboard may ask; one request in flight and at least 1 s between requests per player;
+  the server answers only for the player's own dimension and a valid grid cell; wire caps (400 stations, 300 routes, 2500 rails,
+  96 segments per route, 400 points per line, 60000 points total, names 160 chars) applied symmetrically: the writer simplifies any
+  line (route segments and rails alike) over 400 points to 400, keeping the first and last point, which is also the reader's limit;
+  and a hard encoded-size budget of 1 MiB minus 8 KiB (Forge 1.20.1 sends the tile as one custom payload and vanilla refuses payloads
+  over 1,048,576 bytes), items that do not fit are left out. Anything simplified or left out sets the `truncated` flag, which the
+  map shows as "distant railways incomplete" in the Stations note; at most 6 cells in view,
+  beyond that the map asks the user to zoom in. Status codes: ok, busy, denied, unavailable (no MTR / wrong version), failed;
+  denied/unavailable stop further requests for the session. Verified in a real client against the integrated server
+  (`-Pdistant`, see `docs/evidence/distant-mtr/`); **not** verified on a dedicated server or with two clients.
 - The MTR layers show the dimension the player is in (MTR keeps one client data set per world).
 - Only MTR 4.x was built against and tested (4.0.5). Other major versions switch the layers off with a notice.
 - Verified in a real client against a railway created through MTR's own `update_data` operation; see `docs/evidence/dashboard/`.

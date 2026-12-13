@@ -877,5 +877,7 @@
   "borderlink.imm.agreements.reason.declined": "abgelehnt von %s",
   "borderlink.imm.agreements.reason.withdrawn": "zurückgezogen von %s",
   "borderlink.imm.agreements.reason.cancelled": "gekündigt von %s",
-  "borderlink.imm.err.stale_terms": "Die Bedingungen haben sich geändert, seit Sie sie geöffnet haben. Das Abkommen wurde aktualisiert; prüfen Sie es und stimmen Sie erneut zu."
+  "borderlink.imm.err.stale_terms": "Die Bedingungen haben sich geändert, seit Sie sie geöffnet haben. Das Abkommen wurde aktualisiert; prüfen Sie es und stimmen Sie erneut zu.",
+  "borderlink.dash.layer.zoom_for_distant": "hineinzoomen für ferne Bahnnetze",
+  "borderlink.dash.layer.partial_distant": "ferne Bahnnetze unvollständig"
 }

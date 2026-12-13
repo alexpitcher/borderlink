@@ -877,5 +877,7 @@
   "borderlink.imm.agreements.reason.declined": "declined by %s",
   "borderlink.imm.agreements.reason.withdrawn": "withdrawn by %s",
   "borderlink.imm.agreements.reason.cancelled": "cancelled by %s",
-  "borderlink.imm.err.stale_terms": "The terms changed since you opened them. The agreement has been refreshed; review it and accept again."
+  "borderlink.imm.err.stale_terms": "The terms changed since you opened them. The agreement has been refreshed; review it and accept again.",
+  "borderlink.dash.layer.zoom_for_distant": "zoom in for distant railways",
+  "borderlink.dash.layer.partial_distant": "distant railways incomplete"
 }

@@ -41,9 +41,12 @@ final class MtrStage {
 
     private MtrStage() {}
 
-    private static void send(MinecraftServer server, ServerLevel level, UpdateDataRequest request) {
+    private static void send(MinecraftServer server, ServerLevel level, UpdateDataRequest request) { send(server, level, request, true); }
+
+    /** {@code push} false: MTR keeps the data on the server only, as for a railway nobody has been near (it is not sent to clients). */
+    private static void send(MinecraftServer server, ServerLevel level, UpdateDataRequest request, boolean push) {
         org.mtr.mod.Init.sendMessageC2S("update_data", new org.mtr.mapping.holder.MinecraftServer(server), new org.mtr.mapping.holder.World(level), request,
-                (UpdateDataResponse response) -> PacketUpdateData.sendDirectlyToClientDepotUpdate(new ServerWorld(level), response), UpdateDataResponse.class);
+                (UpdateDataResponse response) -> { if (push) PacketUpdateData.sendDirectlyToClientDepotUpdate(new ServerWorld(level), response); }, UpdateDataResponse.class);
     }
 
     private static Rail track(int x1, int x2, boolean platform) {
@@ -55,7 +58,10 @@ final class MtrStage {
     }
 
     /** Stations, platforms and the track between them. Call on the server thread. */
-    static void buildNetwork(MinecraftServer server) {
+    static void buildNetwork(MinecraftServer server) { buildNetwork(server, 0); }
+
+    /** The same network shifted {@code dx} blocks east (a railway far from the player). */
+    static void buildNetwork(MinecraftServer server, int dx) {
         ServerLevel level = server.overworld();
         ClientData scratch = new ClientData();
         UpdateDataRequest request = new UpdateDataRequest(scratch);
@@ -63,16 +69,16 @@ final class MtrStage {
             Station st = new Station(scratch);
             st.setName(s.name());
             st.setColor(s.colour());
-            st.setCorners(new Position(s.minX(), Y - 2, Z - 25), new Position(s.maxX(), Y + 6, Z + 25));
+            st.setCorners(new Position(s.minX() + dx, Y - 2, Z - 25), new Position(s.maxX() + dx, Y + 6, Z + 25));
             request.addStation(st);
-            request.addRail(track(s.platMin(), s.platMax(), true));
+            request.addRail(track(s.platMin() + dx, s.platMax() + dx, true));
         }
         for (int i = 0; i + 1 < STOPS.size(); i++) {
-            int from = STOPS.get(i).platMax(), to = STOPS.get(i + 1).platMin(), mid = (from + to) / 2;
+            int from = STOPS.get(i).platMax() + dx, to = STOPS.get(i + 1).platMin() + dx, mid = (from + to) / 2;
             request.addRail(track(from, mid, false));
             request.addRail(track(mid, to, false));
         }
-        send(server, level, request);
+        send(server, level, request, dx == 0);
         Init.LOGGER.info("[Showcase] MTR network sent through update_data");
     }
 
@@ -90,6 +96,16 @@ final class MtrStage {
         send(server, server.overworld(), new UpdateDataRequest(scratch).addRoute(route));
         Init.LOGGER.info("[Showcase] MTR route sent through update_data ({} platforms)", platforms.size());
         return true;
+    }
+
+    /** A route calling at the given platforms (ids learned from the server, for a railway the client does not have). */
+    static void buildRouteAt(MinecraftServer server, String name, int colour, List<Platform> platforms) {
+        ClientData scratch = new ClientData();
+        Route route = new Route(TransportMode.TRAIN, scratch);
+        route.setName(name);
+        route.setColor(colour);
+        for (Platform p : platforms) route.getRoutePlatforms().add(new RoutePlatformData(p.getId()));
+        send(server, server.overworld(), new UpdateDataRequest(scratch).addRoute(route), false);
     }
 
     /** What the client has received from MTR, for the log. */
