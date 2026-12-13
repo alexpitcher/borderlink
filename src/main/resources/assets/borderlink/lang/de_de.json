@@ -357,6 +357,7 @@
   "borderlink.bms.export.done": "%s Zeilen nach %s exportiert",
   "borderlink.bms.export.failed": "Export fehlgeschlagen: %s",
   "borderlink.bms.export.heading": "CSV-Export",
+  "borderlink.bms.export.open_folder": "Klicken, um den Exportordner zu öffnen",
   "borderlink.bms.export.help": "Exporte enthalten nur deine berechtigten Einträge, werden in den Ordner borderlink-exports dieses Spiels geschrieben und im Prüfprotokoll vermerkt.",
   "borderlink.bms.open_profile": "Profil öffnen",
   "borderlink.bms.detail.hint": "Wähle einen Eintrag aus.",
