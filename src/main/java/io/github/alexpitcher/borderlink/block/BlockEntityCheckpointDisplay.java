@@ -94,7 +94,11 @@ public final class BlockEntityCheckpointDisplay extends BlockEntity {
 
     private void fitToLane(Level level, BlockPos pos, int span) {
         BlockState bs = getBlockState();
-        if (bs.getValue(BlockCheckpointDisplay.SPAN) != span) level.setBlock(pos, bs.setValue(BlockCheckpointDisplay.SPAN, span), 3);
+        // Fit the widest safe panel, rather than expanding into another lane's sign.
+        Direction facing = bs.getValue(BlockCheckpointDisplay.FACING);
+        while (span > 1 && BlockCheckpointDisplay.overlaps(level, pos, facing, span)) span--;
+        if (!BlockCheckpointDisplay.overlaps(level, pos, facing, span) && bs.getValue(BlockCheckpointDisplay.SPAN) != span)
+            level.setBlock(pos, bs.setValue(BlockCheckpointDisplay.SPAN, span), 3);
     }
 
     @Override
