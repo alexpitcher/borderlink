@@ -173,7 +173,7 @@ class OverheadFaceTest {
         // two columns: a long title forces the lane number out first, and a longer one the icon, before the category itself
         var mid = OverheadFace.plan(OverheadGeometry.widthPx(2), H, true, true, true, SIX_PX, List.of("Passeports - Aurelia"));
         assertTrue(!mid.lane() || mid.category(), "lane never survives without the category");
-        var squeezed = OverheadFace.plan(OverheadGeometry.widthPx(2), H, true, true, true, t -> 12F * t.length(), titles);
+        var squeezed = OverheadFace.plan(OverheadGeometry.widthPx(2), H, true, true, true, t -> 10F * t.length(), titles);
         assertTrue(squeezed.category() && !squeezed.icon() && !squeezed.lane(), "the lane number and icon go before the category: " + squeezed);
         var tight = OverheadFace.plan(OverheadGeometry.widthPx(2), H, true, true, true, t -> 20F * t.length(), titles);
         assertFalse(tight.category(), "a title that cannot be set legibly is dropped, not shrunk: " + tight);

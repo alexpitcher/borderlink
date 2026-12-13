@@ -79,6 +79,13 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
         List<String> titles = new ArrayList<>();
         if (showsCategory) for (String code : langs) titles.add(categoryTitle(code, info));
         OverheadFace.Plan plan = OverheadFace.plan(W, H, showsCategory, true, hasLane, this::width, titles);
+        if (showsCategory && !plan.category() && info.category() == OverheadInfo.Category.COUNTRY && info.eligible() != null) {
+            // the country's name is too long for a legible line: fall back to its short configured code ("GBR passports"), then to the plain state label
+            titles.clear();
+            for (String code : langs) titles.add(categoryTitle(code, info, true));
+            plan = OverheadFace.plan(W, H, true, true, hasLane, this::width, titles);
+            if (!plan.category()) titles.clear();
+        }
         String key = "borderlink.overhead." + state.name().toLowerCase(java.util.Locale.ROOT);
         if (plan.category()) {
             // the status keeps its pictogram (smaller) and gets its plain word beneath it in the tile, so the label can carry the category alone
@@ -86,7 +93,7 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
             symbol(px, m, state, tx0 + (ts - n) / 2F, ty0 + ts * 0.09F, n, tile, full);
             String sw = word(langs.get(0), key);
             float ss = Math.min(0.85F, 0.9F * ts / Math.max(1F, width(sw)));
-            texts.add(new Txt(sw, tx0 + (ts - width(sw) * ss) / 2F, ty0 + ts * 0.09F + n + ts * 0.07F, ss, tile.glyph()));
+            if (ss >= 0.62F) texts.add(new Txt(sw, tx0 + (ts - width(sw) * ss) / 2F, ty0 + ts * 0.09F + n + ts * 0.07F, ss, tile.glyph()));   // a word too small to read is not drawn: the pictogram carries the state
         } else {
             symbol(px, m, state, tx0 + ts * 0.17F, ty0 + ts * 0.17F, ts * 0.66F, tile, full);
         }
@@ -102,6 +109,8 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
             List<String> lines = new ArrayList<>();
             lines.add(titles.get(0));
             if (sec >= 0) lines.add(titles.get(sec));
+            // a second language is shown only when the primary title can still be set at its full legible size beside it
+            if (lines.size() > 1 && Math.min(plan.titleScale(), (H - 2 * OverheadFace.MARGIN - OverheadFace.GAP) / (OverheadFace.LINE * 1.8F)) < 1.0F) lines.remove(1);
             int n = lines.size();
             float avail = H - 2 * OverheadFace.MARGIN - OverheadFace.GAP * (n - 1);
             float s1 = Math.min(Math.min(plan.titleScale(), avail / (OverheadFace.LINE * (1 + 0.8F * (n - 1)))), 1.7F);
@@ -196,10 +205,12 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
     }
 
     /** The category line in one language: "All passports", "<Country> passports" or "Selected passports", from the configured lane. */
-    private static String categoryTitle(String lang, OverheadInfo info) {
+    private static String categoryTitle(String lang, OverheadInfo info) { return categoryTitle(lang, info, false); }
+
+    private static String categoryTitle(String lang, OverheadInfo info, boolean shortCode) {
         return switch (info.category()) {
             case ALL -> word(lang, "borderlink.overhead.category.all");
-            case COUNTRY -> TerminalText.INSTANCE.translate(lang, "borderlink.overhead.category.country", List.of(info.eligible().name()));
+            case COUNTRY -> TerminalText.INSTANCE.translate(lang, "borderlink.overhead.category.country", List.of(shortCode ? info.eligible().code() : info.eligible().name()));
             default -> word(lang, "borderlink.overhead.category.group");
         };
     }

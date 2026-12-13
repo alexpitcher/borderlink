@@ -14,8 +14,11 @@ import java.util.function.Function;
  *
  * @param category  what the lane is configured for
  * @param eligible  the one country when {@code category == COUNTRY} (for its name and flag), else null
- * @param lane      the lane number/label, or "" when none is configured (or it is not unique)
+ * @param lane      the lane number/label, or "" when none is configured (or a loaded duplicate nearby makes it ambiguous; not a global uniqueness guarantee)
  */
+// NOTE: the category is the checkpoint's CONFIGURED passport-lane filter (eligibleNationalities), shown as wayfinding. It is not an
+// immigration guarantee: PolicyEngine may still admit an anonymous traveller on an open border when the document check fails
+// (including WRONG_LANE). This class neither reads nor changes the policy.
 public record OverheadInfo(Category category, Look eligible, String lane) {
 
     public enum Category {

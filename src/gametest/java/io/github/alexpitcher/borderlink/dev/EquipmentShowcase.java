@@ -378,11 +378,13 @@ public final class EquipmentShowcase {
                 String id = c.substring(0, 2);
                 sc("c1_" + c + "_wide_3m", bindLane(WIDE_Z, "showcase:to_" + c, "0" + n), p(7.5, eyc, wz), p(11.5, -56.0, wz), 1800);
                 sc("c2_" + c + "_wide_6m", () -> {}, p(4.5, eyc, wz), p(11.5, -56.8, wz), 900);
+                sc("c2_" + c + "_wide_10m", () -> {}, p(0.5, eyc, wz), p(11.5, -57.0, wz), 900);
             }
             // a single-door lane (two columns) at 3 and 6 m, France and UK
             sc("c3_fr_single_3m", bindLane(COMPACT_Z, "showcase:to_france", "02"), p(7.5, eyc, COMPACT_Z - 0.5), p(11.5, -56.0, COMPACT_Z - 0.5), 1800);
             sc("c3_gb_single_3m", bindLane(COMPACT_Z, "showcase:to_united_kingdom", "02"), p(7.5, eyc, COMPACT_Z - 0.5), p(11.5, -56.0, COMPACT_Z - 0.5), 1800);
             sc("c3_gb_single_6m", () -> {}, p(4.5, eyc, COMPACT_Z - 0.5), p(11.5, -56.8, COMPACT_Z - 0.5), 900);
+            sc("c3_gb_single_10m", () -> {}, p(0.5, eyc, COMPACT_Z - 0.5), p(11.5, -57.0, COMPACT_Z - 0.5), 900);
             // no lane number configured: the number is simply absent
             sc("c4_gb_wide_no_number", bindLane(WIDE_Z, "showcase:to_united_kingdom", ""), p(7.5, eyc, wz), p(11.5, -56.0, wz), 1800);
             // real non-open states keep their symbol and wording; the category decoration steps aside

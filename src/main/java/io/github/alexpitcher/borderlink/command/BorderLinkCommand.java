@@ -125,7 +125,7 @@ public final class BorderLinkCommand {
                             if (!(c.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(c, "pos")) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader there");
                             String label = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "label");
                             if (!be.setLaneLabel(label)) return fail(c, "A lane label is 1 to 3 letters or digits (for example 01 or B2).");
-                            reply(c, "Lane label set to " + be.laneLabel() + ". Its overhead sign shows it while no other gate of this checkpoint has the same label.");
+                            reply(c, "Lane label set to " + be.laneLabel() + ". Its overhead sign shows it unless another LOADED gate of this checkpoint within 96 blocks has the same label. This is only a local duplicate check, not a unique-ID registry: keep labels unique yourself.");
                             return 1;
                         }))))
                 .then(Commands.literal("sidepanels").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {

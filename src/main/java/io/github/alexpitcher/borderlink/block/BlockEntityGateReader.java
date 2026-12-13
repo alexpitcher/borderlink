@@ -146,7 +146,7 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     // ------------------------------------------------------------------ public indications (overhead display)
 
-    /** The lane number an administrator gave this gate ("" = none). Persisted with the reader; shown on its overhead sign only when unique. */
+    /** The lane number an administrator gave this gate ("" = none). Persisted with the reader; hidden on its overhead sign when a loaded duplicate is nearby (see {@link #overheadInfo()}). */
     private String laneLabel = "";
 
     public String laneLabel() { return laneLabel; }
@@ -162,8 +162,10 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     /**
      * The public wayfinding data for this lane's overhead sign: the configured passport category and the lane label. The label is
-     * withheld when another loaded gate of the same checkpoint carries the same one (a cloned reader), so a sign never shows a
-     * number that is not unambiguously this lane's.
+     * withheld when another LOADED reader of the same checkpoint within 96 blocks (and 12 vertically) carries the same one, e.g. a
+     * copied reader. This is a best-effort local check only: it does not prove global or durable uniqueness (readers that are
+     * unloaded or farther away are not seen, and a copied block keeps its label). Durable label ownership and a configuration UI
+     * belong to the gate-configuration work (issue #10).
      */
     public io.github.alexpitcher.borderlink.core.gate.OverheadInfo overheadInfo() {
         if (!(level instanceof ServerLevel sl) || lane == null) return io.github.alexpitcher.borderlink.core.gate.OverheadInfo.NONE;

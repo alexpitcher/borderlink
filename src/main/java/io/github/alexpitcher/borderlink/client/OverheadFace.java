@@ -74,7 +74,7 @@ public final class OverheadFace {
      */
     public record Plan(boolean category, boolean icon, boolean lane, float labelX, float labelW, float iconX, float iconW, float laneX, float laneW, float titleScale) {}
 
-    public static final float MIN_TITLE_SCALE = 0.72F;
+    public static final float MIN_TITLE_SCALE = 1.0F;
 
     public static Plan plan(float w, float h, boolean wantCategory, boolean wantIcon, boolean wantLane, Function<String, Float> width, List<String> titles) {
         float ts = tileSize(h);
