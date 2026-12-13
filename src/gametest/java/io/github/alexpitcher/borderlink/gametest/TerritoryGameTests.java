@@ -337,6 +337,11 @@ public class TerritoryGameTests {
                     if (!lane.reader().checkpointId().equals(BOR_TO_AUR) || lane.reader().autoBound()) h.fail("manual binding must win, got " + lane.reader().checkpointId());
                     if (lane.data.definitions().checkpoints().keySet().stream().anyMatch(AutoCheckpoints::isAuto) && lane.reader().equipmentId() != null
                             && lane.data.definitions().checkpoint(AutoCheckpoints.idFor(lane.reader().equipmentId())).isPresent()) h.fail("no generated checkpoint for a hand-bound gate");
+                    if (!lane.data.bms().handBoundCheckpoint(lane.reader().equipmentId()).equals(BOR_TO_AUR)) h.fail("the gate must report its hand binding to the BMS");
+                    var admin = new io.github.alexpitcher.borderlink.admin.TerritoryService.Actor(java.util.UUID.randomUUID(), "Op", true);
+                    var gates = (io.github.alexpitcher.borderlink.core.bms.BmsResponse.Gates) io.github.alexpitcher.borderlink.admin.BmsService.handle(lane.data, admin,
+                            new io.github.alexpitcher.borderlink.core.bms.BmsRequest.Checkpoints(), new io.github.alexpitcher.borderlink.admin.BmsService.Env(System.currentTimeMillis(), h.getLevel().getGameTime(), e -> "IDLE"));
+                    if (gates.gates().stream().noneMatch(g -> g.equipment().equals(lane.reader().equipmentId()))) h.fail("a hand-bound gate must be listed for monitoring: " + gates);
                 })
                 .thenSucceed();
     }

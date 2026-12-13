@@ -34,7 +34,9 @@ a crossing.
 ## Export
 Press **Export CSV** on a register tab. The file is written on the machine running the client to
 `<game directory>/borderlink-exports/bms-<register>-<UTC time>.csv` (UTF-8 with BOM, spreadsheet-formula-safe). Only rows you
-may see are sent; at most 5000 rows per export; the export is written to the audit log.
+may see are sent, from one stable snapshot (events arriving during the download never duplicate or skip a row); at most 5000 rows
+(newest first) per export, and the screen says when the export was capped; the export is written to the audit log.
+The CSV includes the policy revision, the basis of the decision, the authorization used and the stay-until time.
 
 ## Gates must be classified
 The checkpoint list shows gates the territory dashboard classifies as crossings (place the gate inside a country, then set

@@ -72,6 +72,15 @@ minecraft {
                 property 'borderlink.bms.phase', (project.property('bms') == '2' ? '2' : '1')
                 args '--width', '1280', '--height', '720'
             }
+            if (project.hasProperty('distant')) {
+                property 'borderlink.distant', 'true'
+                args '--width', '1280', '--height', '720'
+            }
+            if (project.hasProperty('imm')) {
+                property 'borderlink.imm', 'true'
+                property 'borderlink.imm.phase', (project.property('imm') == '2' ? '2' : '1')
+                args '--width', '1280', '--height', '720'
+            }
             if (project.hasProperty('showcase')) {
                 property 'borderlink.showcase', 'true'
                 property 'borderlink.showcase.phase', (project.property('showcase') == '2' ? '2' : '1')

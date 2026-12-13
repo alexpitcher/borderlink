@@ -178,7 +178,11 @@ class BorderLedgerTest {
         String row = Csv.row(e);
         assertTrue(row.contains("\"'=cmd|' /C calc'!A0\"") || row.contains("'=cmd|' /C calc'!A0"), row);
         assertTrue(row.contains("\"a,\"\"b\"\"\""), row);
-        assertEquals(Csv.HEADER.split(",").length, 19);
+        assertEquals(23, Csv.HEADER.split(",").length);
+        var decided = e.withDecision(4, "visa_free:group:union", UUID.fromString("00000000-0000-0000-0000-000000000009"), 1_800_000_000_000L);
+        String drow = Csv.row(decided);
+        assertTrue(drow.endsWith(",false,4,visa_free:group:union,00000000-0000-0000-0000-000000000009,2027-01-15T08:00:00Z"), drow);
+        assertTrue(row.endsWith(",false,,,,"), "an event without a decision leaves the new cells empty: " + row);
         assertTrue(Csv.document(List.of(e)).startsWith(Csv.HEADER + "\r\n"));
     }
 

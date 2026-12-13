@@ -30,6 +30,7 @@ public final class BmsState {
 
     private final Map<UUID, Override> overrides = new LinkedHashMap<>();
     private final Set<UUID> resets = new HashSet<>();
+    private final Map<UUID, String> handBound = new LinkedHashMap<>();
     private final Map<UUID, Set<NotifyKind>> notifications = new HashMap<>();
     private long stamp;
     private Runnable onChange = () -> {};
@@ -61,8 +62,31 @@ public final class BmsState {
     /** Restore from storage without notifying. */
     public void restoreOverride(UUID equipmentId, Override o) { if (o.state() != Ops.NORMAL) overrides.put(equipmentId, o); }
 
+    /**
+     * Gates bound to a checkpoint by hand (command or datapack): the territory registry cannot classify them, so the gate reports
+     * its binding here and the BMS can list and operate it like any other crossing. Persisted, so a gate in an unloaded chunk is
+     * still monitored after a restart.
+     *
+     * @param checkpointId the bound checkpoint, or empty to remove the entry (the gate is territory-bound now, or unbound)
+     * @return true when the record changed
+     */
+    public boolean setHandBound(UUID equipmentId, String checkpointId) {
+        String next = checkpointId == null ? "" : checkpointId;
+        if (next.isEmpty()) { if (handBound.remove(equipmentId) == null) return false; }
+        else if (next.equals(handBound.put(equipmentId, next))) return false;
+        onChange.run();
+        return true;
+    }
+
+    public String handBoundCheckpoint(UUID equipmentId) { return handBound.getOrDefault(equipmentId, ""); }
+
+    public Map<UUID, String> handBound() { return Map.copyOf(handBound); }
+
+    /** Restore from storage without notifying. */
+    public void restoreHandBound(UUID equipmentId, String checkpointId) { if (!checkpointId.isEmpty()) handBound.put(equipmentId, checkpointId); }
+
     public void forget(UUID equipmentId) {
-        boolean changed = overrides.remove(equipmentId) != null;
+        boolean changed = overrides.remove(equipmentId) != null | handBound.remove(equipmentId) != null;
         resets.remove(equipmentId);
         if (changed) { stamp++; onChange.run(); }
     }

@@ -36,13 +36,16 @@ public final class BorderLinkEvents {
     public static void onServerStopped(ServerStoppedEvent event) {
         io.github.alexpitcher.borderlink.admin.DashboardSessions.clear();
         io.github.alexpitcher.borderlink.admin.BmsSessions.clear();
+        io.github.alexpitcher.borderlink.admin.ImmSessions.clear();
         BorderLinkServices.stopServer();
     }
 
     @SubscribeEvent
     public static void onPlayerLoggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) io.github.alexpitcher.borderlink.admin.TileService.forget(sp);
         io.github.alexpitcher.borderlink.admin.DashboardSessions.close(event.getEntity().getUUID());
         io.github.alexpitcher.borderlink.admin.BmsSessions.close(event.getEntity().getUUID());
+        io.github.alexpitcher.borderlink.admin.ImmSessions.close(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
