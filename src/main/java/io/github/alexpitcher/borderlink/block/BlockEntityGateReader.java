@@ -38,6 +38,7 @@ import io.github.alexpitcher.borderlink.core.policy.PolicyEngine;
 import io.github.alexpitcher.borderlink.core.policy.DenialReason;
 import io.github.alexpitcher.borderlink.core.policy.Presentation;
 import io.github.alexpitcher.borderlink.core.policy.Stage;
+import io.github.alexpitcher.borderlink.client.PassportDownAnimation;
 import io.github.alexpitcher.borderlink.item.ItemPassport;
 import io.github.alexpitcher.borderlink.persist.BorderLinkData;
 import io.github.alexpitcher.borderlink.persist.DataNbt;
@@ -279,6 +280,31 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     private static final io.github.alexpitcher.borderlink.core.policy.PolicyEngine POLICY = new io.github.alexpitcher.borderlink.core.policy.PolicyEngine();
 
+    /** Block event: a passport is put down on the scan pad (cosmetic; carries no data, so it reveals nothing about the passport or its holder). */
+    public static final int EVENT_PASSPORT_DOWN = 1;
+    /** Client only: game time the put-down animation started, or a very old value when none runs. */
+    private long passportDownAt = Long.MIN_VALUE / 2;
+
+    @Override
+    public boolean triggerEvent(int id, int param) {
+        if (id == EVENT_PASSPORT_DOWN) {
+            if (level != null && level.isClientSide) {
+                passportDownAt = level.getGameTime();
+                level.playLocalSound(worldPosition.getX() + 0.5, worldPosition.getY() + 0.9, worldPosition.getZ() + 0.5,
+                        SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.5F, 1.1F, false);
+            }
+            return true;
+        }
+        return super.triggerEvent(id, param);
+    }
+
+    /** Client: ticks since the passport was put down (fractional with the render partial tick), or -1 when no animation runs. */
+    public float passportDownAge(float partialTick) {
+        if (level == null) return -1F;
+        float age = level.getGameTime() - passportDownAt + partialTick;
+        return age >= 0 && age <= PassportDownAnimation.TOTAL ? age : -1F;
+    }
+
     /** A player taps the reader (right-click). Server only. */
     public void tap(ServerPlayer player) {
         if (!(level instanceof ServerLevel sl)) return;
@@ -295,6 +321,7 @@ public final class BlockEntityGateReader extends BlockEntity {
                             id -> data.definitions().country(id).isPresent()), data.definitions()), false));
         }
         UUID passport = choosePassport(sl, data, player);
+        if (passport != null) sl.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_PASSPORT_DOWN, 0);   // everyone nearby sees the passport go down on the pad
         long now = sl.getGameTime();
         registerIdentity(sl); // the gate's identity must exist before any context is captured from it
         ensureRecovered(now); // a tap can arrive before this block entity's first tick
