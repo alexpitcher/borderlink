@@ -384,7 +384,7 @@ public final class EquipmentShowcase {
     /** BL_SCENES=prefix keeps only the warm-up and the scenes whose name starts with it (a quick evidence run). */
     private static void filterScenes() {
         String only = System.getenv("BL_SCENES");
-        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim") || only.equals("bank") || only.equals("chamber") || only.equals("lux")) return;   // those build their own scene lists
+        if (only == null || only.isEmpty() || only.equals("cat") || only.equals("anim") || only.equals("bank") || only.equals("chamber") || only.equals("lux") || only.equals("doors")) return;   // those build their own scene lists
         SCENES.removeIf(sc -> !sc.name().startsWith("e00_") && !sc.name().startsWith(only) && !sc.name().startsWith("o1_reset"));
     }
 
@@ -400,6 +400,17 @@ public final class EquipmentShowcase {
             scc("l4_reader_lux", brand("luxembourg"), rEye, rTo, 1500);
             scc("l5_kiosk_lux", kioskLook("luxembourg"), kEye, kTo, 1500);
             scc("l6_overhead_lux", brand("luxembourg"), p(7.5, -58.38, WIDE_Z - 0.5), p(11.5, -56.0, WIDE_Z - 0.5), 1500);
+            return;
+        }
+        if ("doors".equals(System.getenv("BL_SCENES"))) {
+            // the real player walks lane 2 (Germany): approach, entry opens, chamber, entry closes, scan, exit opens. Camera = the player's own eyes, looking along the lane.
+            double ey = -58.38;
+            sc("e00_warmup", () -> BorderLinkConfig.overrideTimingsForTests(timings(70, 16)), p(2.5, -58.3, 52), p(11, -59.0, 48), 2500);
+            sc("d0_setup", () -> setupBank(Minecraft.getInstance().getSingleplayerServer(), 0), p(6.5, ey, 49.5), p(14, -58.9, 49.5), 2500);
+            double[] xs = {7.5, 8.5, 9.3, 9.9, 10.5, 11.0, 11.5, 12.2};
+            for (int i = 0; i < xs.length; i++) { final double x = xs[i]; sc("d" + (i + 1) + "_walk", () -> {}, p(x, ey, 49.5), p(14, -58.9, 49.5), 700); }
+            sc("d9_tap", () -> tapLane(Minecraft.getInstance().getSingleplayerServer(), 2), p(12.2, ey, 49.5), p(14, -58.9, 49.5), 500);
+            for (int i = 10; i <= 24; i++) sc("d" + i + "_wait", () -> {}, p(12.2, ey, 49.5), p(14, -58.9, 49.5), 350);
             return;
         }
         if ("chamber".equals(System.getenv("BL_SCENES"))) {

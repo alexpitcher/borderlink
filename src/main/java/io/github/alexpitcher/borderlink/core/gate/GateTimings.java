@@ -22,7 +22,7 @@ public record GateTimings(int admitTimeoutTicks, int admitDwellTicks, int proces
                 200, // 10 s for the admitted passenger to step in
                 8,   // must stand inside for 0.4 s before the entry closes
                 60,  // 3 s of "checking"
-                10,  // door animation, 0.5 s
+                16,  // door animation, 0.8 s (long enough to read as a moving barrier)
                 5,   // must be seen beyond the exit for 0.25 s to count as crossed
                 300, // 15 s to walk out of an open exit
                 10,  // chamber must be empty 0.5 s before a door closes behind a leaver

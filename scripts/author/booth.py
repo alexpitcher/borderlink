@@ -183,7 +183,10 @@ def model():
         b("hinge_stile", HINGE, 1.7, 3, 22, 7.4, 8.6, "graphite")
         b("clamp_top", 2.6, 4.2, 19.6, 20.8, 7.5, 8.5, "steel")
         b("clamp_bottom", 2.6, 4.2, 4.2, 5.4, 7.5, 8.5, "steel")
-        b("tip_seal", 7.5, 7.95, 3, 22, 7.55, 8.45, "rubber")
+        b("tip_seal", 7.3, 7.95, 3, 22, 7.5, 8.5, "rubber")
+        # the leaf has to read as a moving part even when the pane itself is almost clear: a steel rail along its top and bottom edge
+        b("rail_top", 1.5, 7.3, 21.0, 22, 7.45, 8.55, "steel")
+        b("rail_bottom", 1.5, 7.3, 3, 4.0, 7.45, 8.55, "steel")
 
     leaf("leaf_l", False)
     leaf("leaf_r", True)
