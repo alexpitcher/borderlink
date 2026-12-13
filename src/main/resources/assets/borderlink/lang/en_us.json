@@ -507,5 +507,11 @@
   "block.borderlink.floor_centre_dash": "Floor Marking: Centre Dash",
   "block.borderlink.floor_wait_corners": "Floor Marking: Wait Here Corners",
   "block.borderlink.floor_accessible_bay": "Floor Marking: Accessible Bay",
-  "block.borderlink.floor_end_bar": "Floor Marking: End Bar"
+  "block.borderlink.floor_end_bar": "Floor Marking: End Bar",
+  "subtitles.borderlink.scan_ack": "Gate reader beeps",
+  "subtitles.borderlink.approved": "Gate approves",
+  "subtitles.borderlink.refused": "Gate refuses",
+  "subtitles.borderlink.door_motor": "Gate door moves",
+  "subtitles.borderlink.welcome": "Arrival welcome chimes",
+  "borderlink.welcome": "Welcome to %s"
 }

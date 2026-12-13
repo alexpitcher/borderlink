@@ -118,20 +118,22 @@ public class BlockGateDoor extends Block implements EntityBlock {
      * Request a target. Idempotent. Returns the state now in effect. Opening and closing both schedule their own
      * completion.
      */
-    public static void setTarget(Level level, BlockPos pos, boolean open, int doorTicks) {
+    /** @return true if this call started a movement (an open/close edge), false if the door was already there or moving that way. */
+    public static boolean setTarget(Level level, BlockPos pos, boolean open, int doorTicks) {
         BlockState s = level.getBlockState(pos);
-        if (!(s.getBlock() instanceof BlockGateDoor door)) return;
+        if (!(s.getBlock() instanceof BlockGateDoor door)) return false;
         DoorPhase p = s.getValue(PHASE);
         DoorPhase next;
         if (open) {
-            if (p == DoorPhase.OPEN || p == DoorPhase.OPENING) return;
+            if (p == DoorPhase.OPEN || p == DoorPhase.OPENING) return false;
             next = DoorPhase.OPENING;
         } else {
-            if (p == DoorPhase.CLOSED || p == DoorPhase.CLOSING) return;
+            if (p == DoorPhase.CLOSED || p == DoorPhase.CLOSING) return false;
             next = DoorPhase.CLOSING;
         }
         level.setBlock(pos, s.setValue(PHASE, next), Block.UPDATE_ALL);
         level.scheduleTick(pos, door, Math.max(1, doorTicks));
+        return true;
     }
 
     /** True if the door is in a transitional phase with no pending completion tick (lost on a reload edge case). */

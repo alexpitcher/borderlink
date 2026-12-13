@@ -18,6 +18,9 @@ import io.github.alexpitcher.borderlink.core.gate.Status;
 import io.github.alexpitcher.borderlink.core.geometry.Box;
 import io.github.alexpitcher.borderlink.core.geometry.Zone;
 import io.github.alexpitcher.borderlink.admin.Authorization;
+import io.github.alexpitcher.borderlink.BorderLinkSounds;
+import io.github.alexpitcher.borderlink.core.border.WelcomePolicy;
+import io.github.alexpitcher.borderlink.net.BorderLinkNet;
 import io.github.alexpitcher.borderlink.admin.EquipmentHints;
 import io.github.alexpitcher.borderlink.admin.EquipmentSync;
 import io.github.alexpitcher.borderlink.admin.GateBindingPlanner;
@@ -511,16 +514,26 @@ public final class BlockEntityGateReader extends BlockEntity {
     private void reconcileDoors(ServerLevel sl, GateMachine m) {
         int t = BorderLinkConfig.timings().doorTicks();
         int accent = syncLook != null ? syncLook.colour() : -1; // cosmetic only: the governing country's accent on the housings
+        boolean moved = false;
         for (BlockPos p : lane.entryDoors()) {
-            BlockGateDoor.setTarget(sl, p, m.entryTarget() == DoorTarget.OPEN, t);
+            moved |= BlockGateDoor.setTarget(sl, p, m.entryTarget() == DoorTarget.OPEN, t);
             BlockGateDoor.settleIfStuck(sl, p);
             if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) d.setAccent(accent);
         }
+        if (moved) motorSound(sl, lane.entryDoors().get(0), m.entryTarget() == DoorTarget.OPEN);
+        moved = false;
         for (BlockPos p : lane.exitDoors()) {
-            BlockGateDoor.setTarget(sl, p, m.exitTarget() == DoorTarget.OPEN, t);
+            moved |= BlockGateDoor.setTarget(sl, p, m.exitTarget() == DoorTarget.OPEN, t);
             BlockGateDoor.settleIfStuck(sl, p);
             if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) d.setAccent(accent);
         }
+        if (moved) motorSound(sl, lane.exitDoors().get(0), m.exitTarget() == DoorTarget.OPEN);
+    }
+
+    /** One motor sound per door line per movement (a real edge), never per tick; a lane restored from disk starts from the doors' actual phases, so it is silent. */
+    private void motorSound(ServerLevel sl, BlockPos at, boolean opening) {
+        if (!BorderLinkConfig.audioEnabled()) return;
+        sl.playSound(null, at, BorderLinkSounds.DOOR_MOTOR.get(), SoundSource.BLOCKS, 0.7F * BorderLinkConfig.audioVolume(), opening ? 1.0F : 0.82F);
     }
 
     // ------------------------------------------------------------------ effects
@@ -536,12 +549,14 @@ public final class BlockEntityGateReader extends BlockEntity {
                     p.sendSystemMessage(msg);
                 }
             } else if (e instanceof Effect.PlayCue c) {
-                var sound = switch (c.cue()) {
-                    case SCAN_ACCEPTED -> SoundEvents.NOTE_BLOCK_CHIME.get();
-                    case APPROVED -> SoundEvents.NOTE_BLOCK_BELL.get();
-                    case SCAN_REFUSED, REFUSED -> SoundEvents.NOTE_BLOCK_BASS.get();
-                };
-                sl.playSound(null, worldPosition, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
+                if (BorderLinkConfig.audioEnabled()) {
+                    var sound = switch (c.cue()) {
+                        case SCAN_ACCEPTED -> BorderLinkSounds.SCAN_ACK.get();
+                        case APPROVED -> BorderLinkSounds.APPROVED.get();
+                        case SCAN_REFUSED, REFUSED -> BorderLinkSounds.REFUSED.get();
+                    };
+                    sl.playSound(null, worldPosition, sound, SoundSource.BLOCKS, BorderLinkConfig.audioVolume(), 1.0F);
+                }
             } else if (e instanceof Effect.RecordCrossing rc) {
                 recordCrossing(sl, data, rc);
             } else if (e instanceof Effect.ScanRefused sr) {
@@ -593,8 +608,28 @@ public final class BlockEntityGateReader extends BlockEntity {
         var event = BorderRecorder.build(meta, rc.txId(), rc.playerId(), rc.passportId(), meta.equipmentId(), Outcome.CLEARED, "", System.currentTimeMillis());
         // Ledger and compatibility log together, then ONE durable save before anyone is told: a completed crossing survives a crash
         // (not the next world save), and never exists in one store without the other.
-        if (BorderRecorder.commitCleared(data, crossing, BorderLinkConfig.retention(), event)) BorderLinkData.flush(sl.getServer());
+        boolean fresh = BorderRecorder.commitCleared(data, crossing, BorderLinkConfig.retention(), event);
+        if (fresh) BorderLinkData.flush(sl.getServer());
         else Init.LOGGER.debug("[BorderLink] duplicate crossing {} ignored", rc.txId());
+        // Presentation only, after the durable commit: a welcome never changes what is recorded, and nothing here can fail the crossing.
+        if (WelcomePolicy.shouldWelcome(event.clearance(), event.outcome(), fresh, BorderLinkConfig.welcomeEnabled())) welcome(sl, data, rc.playerId(), ctx.to().id());
+    }
+
+    /** Greet the player who has just been cleared to enter {@code countryId}: the country's own languages first, plus a soft chime. */
+    /** Test hook: told (player, country id) whenever a welcome is issued. Null in production. */
+    public static final java.util.List<java.util.function.BiConsumer<UUID, String>> WELCOME_OBSERVERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    private void welcome(ServerLevel sl, BorderLinkData data, UUID playerId, String countryId) {
+        for (var obs : WELCOME_OBSERVERS) obs.accept(playerId, countryId);
+        try {
+            ServerPlayer p = sl.getServer().getPlayerList().getPlayer(playerId);
+            var country = data.definitions().country(countryId);
+            if (p == null || country.isEmpty()) return;
+            BorderLinkNet.send(p, new BorderLinkNet.WelcomeMessage(Look.of(country.get())));
+            if (BorderLinkConfig.audioEnabled()) p.playNotifySound(BorderLinkSounds.WELCOME.get(), SoundSource.PLAYERS, 0.8F * BorderLinkConfig.audioVolume(), 1.0F);
+        } catch (RuntimeException presentationOnly) {
+            Init.LOGGER.warn("[BorderLink] welcome for {} failed: {}", countryId, presentationOnly.toString());
+        }
     }
 
     // ------------------------------------------------------------------ persistence + sync

@@ -44,6 +44,27 @@ public final class BorderLinkNet {
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(3, BmsMessage.class, BmsMessage::write, BmsMessage::read, BorderLinkNet::onBms,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(4, WelcomeMessage.class, WelcomeMessage::write, WelcomeMessage::read, BorderLinkNet::onWelcome,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    /** Server to one client: show the national arrival welcome for the country just entered. Carries only presentation (name, languages), no identity. */
+    public record WelcomeMessage(io.github.alexpitcher.borderlink.core.model.Look look) {
+        public void write(FriendlyByteBuf b) { b.writeNbt(io.github.alexpitcher.borderlink.block.LookNbt.write(look)); }
+
+        public static WelcomeMessage read(FriendlyByteBuf b) {
+            var tag = b.readNbt();
+            return new WelcomeMessage(tag == null ? null : io.github.alexpitcher.borderlink.block.LookNbt.read(tag));
+        }
+    }
+
+    public static void send(ServerPlayer player, WelcomeMessage message) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+    }
+
+    private static void onWelcome(WelcomeMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> io.github.alexpitcher.borderlink.client.WelcomeClient.show(m.look())));
+        ctx.get().setPacketHandled(true);
     }
 
     /** Client to server: one Border Management System request. */

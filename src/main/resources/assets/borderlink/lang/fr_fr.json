@@ -507,5 +507,11 @@
   "block.borderlink.floor_centre_dash": "Marquage au sol : tiret central",
   "block.borderlink.floor_wait_corners": "Marquage au sol : angles d’attente",
   "block.borderlink.floor_accessible_bay": "Marquage au sol : emplacement accessible",
-  "block.borderlink.floor_end_bar": "Marquage au sol : barre de fin"
+  "block.borderlink.floor_end_bar": "Marquage au sol : barre de fin",
+  "subtitles.borderlink.scan_ack": "Le lecteur bipe",
+  "subtitles.borderlink.approved": "Le portique valide",
+  "subtitles.borderlink.refused": "Le portique refuse",
+  "subtitles.borderlink.door_motor": "La porte du portique bouge",
+  "subtitles.borderlink.welcome": "Carillon d’accueil",
+  "borderlink.welcome": "Bienvenue en %s"
 }

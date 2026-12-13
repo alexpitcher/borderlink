@@ -507,5 +507,11 @@
   "block.borderlink.floor_centre_dash": "Bodenmarkierung: Mittelstrich",
   "block.borderlink.floor_wait_corners": "Bodenmarkierung: Warteecken",
   "block.borderlink.floor_accessible_bay": "Bodenmarkierung: Barrierefreie Fläche",
-  "block.borderlink.floor_end_bar": "Bodenmarkierung: Endbalken"
+  "block.borderlink.floor_end_bar": "Bodenmarkierung: Endbalken",
+  "subtitles.borderlink.scan_ack": "Lesegerät piept",
+  "subtitles.borderlink.approved": "Schleuse genehmigt",
+  "subtitles.borderlink.refused": "Schleuse verweigert",
+  "subtitles.borderlink.door_motor": "Schleusentür bewegt sich",
+  "subtitles.borderlink.welcome": "Willkommensglocke",
+  "borderlink.welcome": "Willkommen in %s"
 }
