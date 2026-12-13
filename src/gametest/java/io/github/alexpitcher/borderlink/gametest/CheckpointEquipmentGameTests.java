@@ -161,4 +161,41 @@ public class CheckpointEquipmentGameTests {
         if (data.territory().equipment().size() != before) h.fail("decoration must never register as equipment");
         h.succeed();
     }
+
+    // ---- decorative flags
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void flagFollowsTerritoryAndRegistersNothing(GameTestHelper h) {
+        LaneRig.clearTestVolume(h);
+        var data = io.github.alexpitcher.borderlink.persist.BorderLinkData.get(h.getLevel().getServer());
+        var defs = new java.util.HashMap<>(data.definitions().countries());
+        defs.putAll(io.github.alexpitcher.borderlink.data.ExampleData.load().definitions().countries());
+        data.setDefinitions(new io.github.alexpitcher.borderlink.core.model.Definitions(defs, new java.util.HashMap<>(data.definitions().checkpoints())));
+        String dim = io.github.alexpitcher.borderlink.admin.EquipmentSync.dimensionOf(h.getLevel());
+        BlockPos lo = h.absolutePos(new BlockPos(1, 0, 1)), hi = h.absolutePos(new BlockPos(8, 0, 8));
+        var rect = io.github.alexpitcher.borderlink.core.territory.Rect.ofCorners(lo.getX(), lo.getZ(), hi.getX(), hi.getZ());
+        var stale = new java.util.ArrayList<io.github.alexpitcher.borderlink.core.territory.Edit>();
+        for (var r : data.territory().map().regions()) if (r.dimension().equals(dim) && r.rect().overlaps(rect)) stale.add(new io.github.alexpitcher.borderlink.core.territory.Edit.Remove(r.id()));
+        var actor = new io.github.alexpitcher.borderlink.admin.TerritoryService.Actor(new java.util.UUID(1, 2), "test-admin", true);
+        if (!stale.isEmpty()) io.github.alexpitcher.borderlink.admin.TerritoryService.applyEdits(data, actor, data.territory().map().revision(), stale, 1L);
+        int equipmentBefore = data.territory().equipment().size();
+        BlockPos pole = new BlockPos(4, LaneRig.Y, 4), wall = new BlockPos(5, LaneRig.Y, 4);
+        h.setBlock(pole.below(), net.minecraft.world.level.block.Blocks.STONE);
+        h.setBlock(pole, Blocks.FLAG_POLE.get());
+        h.setBlock(wall.below(), net.minecraft.world.level.block.Blocks.STONE);
+        h.setBlock(wall.relative(Direction.SOUTH, -1), net.minecraft.world.level.block.Blocks.STONE);
+        var level = h.getLevel();
+        var be = (io.github.alexpitcher.borderlink.block.BlockEntityDecorFlag) h.getBlockEntity(pole);
+        be.refresh(level.getLevel());
+        if (be.look() != null) h.fail("outside every country the flag is neutral, got " + be.look());
+        var res = io.github.alexpitcher.borderlink.admin.TerritoryService.applyEdits(data, actor, data.territory().map().revision(),
+                java.util.List.of(new io.github.alexpitcher.borderlink.core.territory.Edit.Add("borderlink_example:aurelia", dim, rect)), 1L);
+        if (!res.ok()) h.fail("could not draw the territory: " + res.failure() + " " + res.rejection());
+        be.refresh(level.getLevel());
+        if (be.look() == null || !be.look().code().equals(data.definitions().country("borderlink_example:aurelia").orElseThrow().code())) h.fail("inside Aurelia the flag is Aurelia's, got " + be.look());
+        if (data.territory().equipment().size() != equipmentBefore) h.fail("a decorative flag must not register as equipment");
+        var tag = be.getUpdateTag();
+        if (!tag.contains("look")) h.fail("the look is synchronised to clients");
+        h.succeed();
+    }
 }
