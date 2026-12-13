@@ -916,5 +916,6 @@
   "borderlink.display.denial.generic": "Non autorisé",
   "borderlink.denial.generic": "Non autorisé.",
   "borderlink.display.kiosk_action": "Obtenez votre passeport",
-  "borderlink.hint.display_too_close": "Le panneau est large de deux blocs : laissez une colonne libre entre deux panneaux (placez-les à deux blocs d'écart)."
+  "borderlink.hint.display_too_close": "Le panneau est large de deux blocs : laissez une colonne libre entre deux panneaux (placez-les à deux blocs d'écart).",
+  "borderlink.hint.hold_passport": "Tenez votre passeport en main pour utiliser le portique."
 }

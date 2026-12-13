@@ -1,5 +1,6 @@
 package io.github.alexpitcher.borderlink.gametest;
 
+import java.util.UUID;
 import io.github.alexpitcher.borderlink.Init;
 import io.github.alexpitcher.borderlink.block.DoorPhase;
 import io.github.alexpitcher.borderlink.core.gate.GatePhase;
@@ -111,6 +112,39 @@ public class LaneGameTests {
         h.runAfterDelay(10, () -> {
             if (lane.entry() != DoorPhase.CLOSED) h.fail("entry must stay closed without a passport");
             if (!lane.reader().displayKey().equals("borderlink.denial.no_document")) h.fail("expected no_document, was " + lane.reader().displayKey());
+            h.succeed();
+        });
+    }
+
+    /** A passport in a pocket is not presented: the gate takes the one in the hand and nothing else. */
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void passportInThePocketIsNotPresented(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        var inv = p.getInventory();
+        inv.items.set(5, inv.items.get(0)); inv.items.set(0, net.minecraft.world.item.ItemStack.EMPTY);   // moved out of the hand
+        lane.tap(p);
+        h.runAfterDelay(10, () -> {
+            if (lane.entry() != DoorPhase.CLOSED) h.fail("a passport that is only in the inventory must not open the gate");
+            if (!lane.reader().displayKey().equals("borderlink.denial.no_document")) h.fail("expected no_document, was " + lane.reader().displayKey());
+            h.succeed();
+        });
+    }
+
+    /** The revoked passport in the hand is judged as itself: a valid one in the inventory cannot rescue it (the reported bug). */
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void revokedPassportInHandIsNotRescuedByAValidOneInThePocket(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        ServerPlayer p = lane.player();
+        UUID revoked = lane.give(p, "borealis");
+        lane.data.passports().revoke(revoked, h.getLevel().getGameTime(), "test");
+        UUID valid = lane.give(p, "borealis");
+        if (valid.equals(revoked)) h.fail("test setup: a second passport was expected");
+        lane.tap(p);   // slot 0 (the hand) holds the revoked one
+        h.runAfterDelay(10, () -> {
+            if (lane.entry() != DoorPhase.CLOSED) h.fail("a revoked passport in hand must not be admitted because another passport is in the pocket");
+            if (lane.crossingsOf(p) != 0) h.fail("no crossing may be recorded");
             h.succeed();
         });
     }

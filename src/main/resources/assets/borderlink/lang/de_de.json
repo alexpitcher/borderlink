@@ -916,5 +916,6 @@
   "borderlink.display.denial.generic": "Nicht freigegeben",
   "borderlink.denial.generic": "Nicht freigegeben.",
   "borderlink.display.kiosk_action": "Pass abholen",
-  "borderlink.hint.display_too_close": "Das Schild ist zwei Blöcke breit: lasse zwischen benachbarten Schildern eine Spalte frei (zwei Blöcke Abstand)."
+  "borderlink.hint.display_too_close": "Das Schild ist zwei Blöcke breit: lasse zwischen benachbarten Schildern eine Spalte frei (zwei Blöcke Abstand).",
+  "borderlink.hint.hold_passport": "Halte deinen Reisepass in der Hand, um das Tor zu benutzen."
 }

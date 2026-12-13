@@ -261,20 +261,17 @@ public final class BlockEntityGateReader extends BlockEntity {
     }
 
     /**
-     * Which of the passports a player carries to present. The held one first (main hand, off hand), then the rest of the
-     * inventory in slot order; the first that this gate would admit wins, and if none would be admitted the first one found is
-     * presented, so the refusal explains the document the person most plausibly meant. Evaluation only: nothing is consumed.
+     * The passport the player presents: the one in their hand (main hand, else off hand), and nothing else. Passports elsewhere in
+     * the inventory are never searched, so a revoked or expired passport in the hand is judged as itself and cannot be rescued by a
+     * valid one in a pocket. No passport in hand presents none: a gate that requires a document refuses, a gate that needs none
+     * (open borders) still admits, as before. Evaluation only: nothing is consumed.
      */
-    private UUID choosePassport(ServerLevel sl, BorderLinkData data, Player player) {
-        List<UUID> all = new java.util.ArrayList<>();
-        for (ItemStack s : List.of(player.getMainHandItem(), player.getOffhandItem())) ItemPassport.passportId(s).filter(id -> !all.contains(id)).ifPresent(all::add);
-        for (ItemStack s : player.getInventory().items) ItemPassport.passportId(s).filter(id -> !all.contains(id)).ifPresent(all::add);
-        if (all.size() <= 1) return all.isEmpty() ? null : all.get(0);
-        var ctx = policyContext(sl, data);
-        for (UUID id : all) {
-            if (POLICY.evaluate(Stage.CHAMBER, new Presentation(player.getUUID(), id, checkpointId), ctx).approved()) return id;
+    private UUID choosePassport(Player player) {
+        for (ItemStack s : List.of(player.getMainHandItem(), player.getOffhandItem())) {
+            var id = ItemPassport.passportId(s);
+            if (id.isPresent()) return id.get();
         }
-        return all.get(0);
+        return null;
     }
 
     private static final io.github.alexpitcher.borderlink.core.policy.PolicyEngine POLICY = new io.github.alexpitcher.borderlink.core.policy.PolicyEngine();
@@ -294,7 +291,7 @@ public final class BlockEntityGateReader extends BlockEntity {
                     io.github.alexpitcher.borderlink.BorderLinkServices.equipmentTypes().assign(data.territory().map(), e,
                             id -> data.definitions().country(id).isPresent()), data.definitions()), false));
         }
-        UUID passport = choosePassport(sl, data, player);
+        UUID passport = choosePassport(player);
         long now = sl.getGameTime();
         registerIdentity(sl); // the gate's identity must exist before any context is captured from it
         ensureRecovered(now); // a tap can arrive before this block entity's first tick
@@ -312,6 +309,12 @@ public final class BlockEntityGateReader extends BlockEntity {
         data.passports().touchHolderName(player.getUUID(), player.getGameProfile().getName());
         applyEffects(sl);
         sync();
+        if (passport == null && carriesPassport(player)) player.displayClientMessage(Component.translatable("borderlink.hint.hold_passport"), true);
+    }
+
+    private static boolean carriesPassport(Player player) {
+        for (ItemStack s : player.getInventory().items) if (ItemPassport.passportId(s).isPresent()) return true;
+        return false;
     }
 
     // ------------------------------------------------------------------ tick

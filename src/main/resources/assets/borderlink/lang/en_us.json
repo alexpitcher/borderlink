@@ -916,5 +916,6 @@
   "borderlink.display.denial.generic": "Not cleared",
   "borderlink.denial.generic": "Not cleared.",
   "borderlink.display.kiosk_action": "Get your passport",
-  "borderlink.hint.display_too_close": "The overhead sign is two blocks wide: leave one empty column between neighbouring signs (place them two blocks apart)."
+  "borderlink.hint.display_too_close": "The overhead sign is two blocks wide: leave one empty column between neighbouring signs (place them two blocks apart).",
+  "borderlink.hint.hold_passport": "Hold your passport in your hand to use the gate."
 }
