@@ -1,16 +1,16 @@
 # Optional MTR border signs (static wayfinding)
 
-`resourcepacks/borderlink-mtr-signs/` is a plain resource pack that adds 13 bilingual French/English border signs
-to Minecraft Transit Railway 4.x's sign block (MTR's own custom-sign format, `assets/mtr/mtr_custom_resources.json`).
+`resourcepacks/borderlink-mtr-signs/` is a plain resource pack that adds 16 bilingual border signs
+to Minecraft Transit Railway 4.x's sign block (MTR 4.0.5 custom-sign format, `assets/mtr/mtr_custom_resources.json`).
 BorderLink itself does not depend on MTR or on this pack; live lane status stays on the BorderLink overhead sign.
 
-Signs: passport control (+ departure / arrival), UK / French / EU / French and EU / other / all passports,
+Signs (16): passport control (+ departure / arrival), UK Border, border control, UK / French / EU / French and EU / other / all passports, international departures / arrivals, exit, platform access, scan passport.
 border control, proceed to passport control, international departures / arrivals.
-Each exists as `fr`-first (French territory) and `en`-first (UK territory) and as a `_flipped` variant for the mirrored side.
+Each exists French-first (`_fr`), English-first with French second (`_uk`) and German-first with English second (`_de`; the German is unreviewed), each with a `_flipped` mirrored variant. Wayfinding signs (passport control, border control, departures, arrivals, exit, platform access) also come with `_straight`, `_left`, `_right` and `_down` arrows. Background navy #173A63; MTR draws the text itself (its own colour and font), so the off-white #F5F7FA applies to the icons only. Icons reuse `assets-src/symbols` (CC0) plus flags drawn by the script. Category signs refer to the fictional configured eligibility, not real law.
 
 Install: copy the folder (or a zip of its contents) into `resourcepacks/`, enable it above MTR's pack, pick the signs in MTR's sign block.
 Regenerate: `python3 scripts/mtr_signs/build_pack.py resourcepacks/borderlink-mtr-signs` (needs Pillow).
 
-Provenance: every icon is drawn by the script (flags are simple geometric redrawings; no third-party art). Text is lang strings, so it renders in MTR's own font.
+Provenance: every icon is drawn by the script (pictograms from the CC0 assets-src/symbols pack, flags simple geometric redrawings; no other third-party art). Text is lang strings, so it renders in MTR's own font.
 
 Verification status: JSON structure and field names were checked against MTR 4.0.5's own sign list; the pack has NOT been loaded in a running MTR client. Needs a human in-game check (icon sizing, text fit on long strings, flipped side).

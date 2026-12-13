@@ -84,58 +84,86 @@ def plane(up):
     return im if up else im.transpose(Image.FLIP_TOP_BOTTOM)
 
 
-def both(a, b):
+SYM = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "assets-src", "symbols", "source-svg")
+OFFWHITE = "#F5F7FA"
+
+
+def sym(name, size=128):
+    """A pictogram from assets-src/symbols (CC0, see its LICENSE.txt) rendered off-white at size x size."""
+    import cairosvg, io
+    svg = open(os.path.join(SYM, name + ".svg"), encoding="utf-8").read().replace('color="#FFFFFF"', f'color="{OFFWHITE}"')
+    return Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg.encode(), output_width=size, output_height=size))).convert("RGBA")
+
+
+def globe():
     im, d = canvas()
-    for src, ox in ((a, -34), (b, 34)):
-        s = src.resize((72, 72), Image.LANCZOS); im.alpha_composite(s, (28 + ox, 28))
+    d.ellipse([14, 14, 114, 114], outline=WHITE, width=7)
+    d.ellipse([44, 14, 84, 114], outline=WHITE, width=5)
+    d.line([14, 64, 114, 64], fill=WHITE, width=5); d.line([24, 38, 104, 38], fill=WHITE, width=4); d.line([24, 90, 104, 90], fill=WHITE, width=4)
     return im
 
 
-ICONS = {
-    "passport": passport(), "egate": egate(), "arrow": arrow(0), "uk": one_flag("uk"), "fr": one_flag("fr"), "eu": one_flag("eu"),
-    "fr_eu": two_flags("fr", "eu"), "globe": globe(), "all": both(passport(), globe()),
-    "departure": plane(True), "arrival": plane(False),
-}
+def with_arrow(base, arrow_name):
+    im = base.resize((84, 84), Image.LANCZOS)
+    out, _ = canvas(); out.alpha_composite(im, (6, 6)); out.alpha_composite(sym(arrow_name, 60), (66, 66)); return out
 
-# id, icon, (French, English): the same set exists in a French-first and an English-first order
+
+BASES = {
+    "passport": lambda: sym("passport"), "scan": lambda: sym("passport_scan"), "gate": lambda: sym("gate"), "exit": lambda: sym("exit"),
+    "platform": lambda: sym("platform"), "departures": lambda: sym("departures"), "arrivals": lambda: sym("arrivals"),
+    "uk": lambda: one_flag("uk"), "fr": lambda: one_flag("fr"), "eu": lambda: one_flag("eu"), "fr_eu": lambda: two_flags("fr", "eu"), "globe": globe,
+}
+DIRS = {"straight": "arrow_up", "left": "arrow_left", "right": "arrow_right", "down": "arrow_down"}
+
+# id, base icon, FR, EN, DE. Direction variants (straight/left/right/down) are produced for the wayfinding signs flagged True.
 SIGNS = [
-    ("passport_control", "passport", ("Contrôle des passeports", "Passport control")),
-    ("departure_passport_control", "passport", ("Contrôle des passeports au départ", "Departure passport control")),
-    ("arrival_passport_control", "passport", ("Contrôle des passeports à l'arrivée", "Arrival passport control")),
-    ("uk_passports", "uk", ("Passeports britanniques", "UK passports")),
-    ("french_passports", "fr", ("Passeports français", "French passports")),
-    ("eu_passports", "eu", ("Passeports de l'Union européenne", "EU passports")),
-    ("french_eu_passports", "fr_eu", ("Passeports français et européens", "French and EU passports")),
-    ("other_passports", "globe", ("Autres passeports", "Other passports")),
-    ("all_passports", "all", ("Tous passeports", "All passports")),
-    ("border_control", "egate", ("Contrôle aux frontières", "Border control")),
-    ("proceed_to_passport_control", "arrow", ("Dirigez-vous vers le contrôle des passeports", "Proceed to passport control")),
-    ("international_departures", "departure", ("Départs internationaux", "International departures")),
-    ("international_arrivals", "arrival", ("Arrivées internationales", "International arrivals")),
+    ("passport_control", "passport", "Contrôle des passeports", "Passport control", "Passkontrolle", True),
+    ("uk_border", "uk", "Frontière britannique", "UK Border", "Britische Grenze", False),
+    ("border_control", "gate", "Contrôle aux frontières", "Border control", "Grenzkontrolle", True),
+    ("departure_passport_control", "passport", "Contrôle des passeports au départ", "Departure passport control", "Passkontrolle bei der Ausreise", False),
+    ("arrival_passport_control", "passport", "Contrôle des passeports à l'arrivée", "Arrival passport control", "Passkontrolle bei der Einreise", False),
+    ("uk_passports", "uk", "Passeports britanniques", "UK passports", "Britische Pässe", False),
+    ("french_passports", "fr", "Passeports français", "French passports", "Französische Pässe", False),
+    ("eu_passports", "eu", "Passeports de l'Union européenne", "EU passports", "EU-Pässe", False),
+    ("french_eu_passports", "fr_eu", "Passeports français et européens", "French and EU passports", "Französische und EU-Pässe", False),
+    ("other_passports", "globe", "Autres passeports", "Other passports", "Andere Pässe", False),
+    ("all_passports", "passport", "Tous passeports", "All passports", "Alle Pässe", False),
+    ("international_departures", "departures", "Départs internationaux", "International departures", "Internationale Abfahrten", True),
+    ("international_arrivals", "arrivals", "Arrivées internationales", "International arrivals", "Internationale Ankünfte", True),
+    ("exit", "exit", "Sortie", "Exit", "Ausgang", True),
+    ("platform_access", "platform", "Accès aux quais", "Platform access", "Zugang zu den Gleisen", True),
+    ("scan_passport", "scan", "Présentez votre passeport", "Scan passport", "Reisepass scannen", False),
 ]
-BG = "173A63"   # the navy used by the overhead lane sign (C13 wayfinding navy)
+# territory orders: French territory French first, UK territory English first (French second), German territory German first
+ORDERS = {"fr": lambda fr, en, de: f"{fr}|{en}", "uk": lambda fr, en, de: f"{en}|{fr}", "de": lambda fr, en, de: f"{de}|{en}"}
+BG = "173A63"   # navy, the overhead lane sign's panel colour
 
 
 def main(out):
     root = os.path.join(out, "assets", "mtr"); tex = os.path.join(out, "assets", "borderlink_signs", "textures", "sign")
+    for d in (os.path.join(out, "assets"),):
+        if os.path.isdir(d):
+            import shutil; shutil.rmtree(d)
     os.makedirs(os.path.join(root, "lang"), exist_ok=True); os.makedirs(tex, exist_ok=True)
-    for name, im in ICONS.items(): im.save(os.path.join(tex, name + ".png"))
-    signs, lang = [], {}
-    for sid, icon, (fr, en) in SIGNS:
-        for order, text in (("fr", f"{fr}|{en}"), ("en", f"{en}|{fr}")):
-            key = f"sign.borderlink.{sid}_{order}"; lang[key] = text
-            for flipped in (False, True):
-                signs.append({"id": f"borderlink_{sid}_{order}" + ("_flipped" if flipped else ""),
-                              "textureResource": f"borderlink_signs:textures/sign/{icon}.png", "customText": key,
-                              "small": False, "flipTexture": flipped, "flipCustomText": flipped, "backgroundColor": BG})
+    signs, lang, icons = [], {}, 0
+    for sid, base, fr, en, de, directional in SIGNS:
+        variants = [("", None)] + ([(f"_{n}", a) for n, a in DIRS.items()] if directional else [])
+        for suffix, arrow in variants:
+            icon = BASES[base]() if arrow is None else with_arrow(BASES[base](), arrow)
+            icon.save(os.path.join(tex, f"{sid}{suffix}.png")); icons += 1
+            for order, make in ORDERS.items():
+                key = f"sign.borderlink.{sid}{suffix}_{order}"; lang[key] = make(fr, en, de)
+                for flipped in (False, True):
+                    signs.append({"id": f"borderlink_{sid}{suffix}_{order}" + ("_flipped" if flipped else ""),
+                                  "textureResource": f"borderlink_signs:textures/sign/{sid}{suffix}.png", "customText": key,
+                                  "small": False, "flipTexture": flipped, "flipCustomText": flipped, "backgroundColor": BG})
     json.dump({"signs": signs}, open(os.path.join(root, "mtr_custom_resources.json"), "w"), indent=2, ensure_ascii=False)
-    for code in ("en_us", "fr_fr", "de_de"):                                    # same bilingual strings in every language file
+    for code in ("en_us", "fr_fr", "de_de"):
         json.dump(lang, open(os.path.join(root, "lang", code + ".json"), "w"), indent=2, ensure_ascii=False)
     json.dump({"pack": {"pack_format": 15, "description": "BorderLink border signage for MTR (optional, original artwork)"}}, open(os.path.join(out, "pack.mcmeta"), "w"), indent=2)
-    with zipfile.ZipFile(out.rstrip("/") + ".zip", "w", zipfile.ZIP_DEFLATED) as z:
-        for dp, _, fs in os.walk(out):
-            for f in sorted(fs): z.write(os.path.join(dp, f), os.path.relpath(os.path.join(dp, f), out))
-    print(f"{len(signs)} signs, {len(ICONS)} icons -> {out}")
+    zp = out.rstrip("/") + ".zip"
+    if os.path.exists(zp): os.remove(zp)
+    print(f"{len(signs)} signs, {icons} icons -> {out}")
 
 
 if __name__ == "__main__":
