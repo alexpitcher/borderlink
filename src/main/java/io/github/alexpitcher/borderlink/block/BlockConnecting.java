@@ -87,14 +87,17 @@ public class BlockConnecting extends Block {
 
     /**
      * The rule for one side, with the direction it points in. Beyond {@link #connectsTo}: a glass partition meets a gate door on the
-     * door's <em>side</em> (never in line with its direction of travel, where it would block the lane) and a reader on its front or
-     * back face (the chamber side wall runs into the reader). Pure, so the GameTests and unit tests can pin it.
+     * door's <em>side</em> (never in line with its direction of travel, where it would block the lane) and a reader on its <em>front</em>
+     * face only: the reader's {@code FACING} is the direction of travel and its screen and scan deck face backwards, so a wall that
+     * ran into the back would stop dead in the middle of the screen. That wall ends short instead (a free post, with a gap to the
+     * reader narrower than a player). Pure, so the GameTests and unit tests can pin it.
      */
     public boolean connectsAt(BlockState neighbour, boolean sturdyFace, Direction dir) {
         if (connectsTo(neighbour, sturdyFace)) return true;
         if (!joinsGateEquipment) return false;
         if (neighbour.getBlock() instanceof BlockGateDoor) return neighbour.getValue(BlockGateDoor.FACING).getAxis() != dir.getAxis();
-        if (neighbour.getBlock() instanceof BlockGateReader) return neighbour.getValue(BlockGateReader.FACING).getAxis() == dir.getAxis();
+        // dir points from this piece to the reader, so a piece standing ahead of the reader (on its front) has dir == FACING.opposite
+        if (neighbour.getBlock() instanceof BlockGateReader) return neighbour.getValue(BlockGateReader.FACING) == dir.getOpposite();
         return false;
     }
 
