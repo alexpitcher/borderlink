@@ -267,6 +267,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         ensureRecovered(now);
         refreshLane();
         registerIdentity(sl);
+        reportBinding(sl);
         if (lane == null) {
             // Unknown geometry (or chunk not loaded): never guess. A lane that goes invalid while someone is
             // inside keeps its last door targets; the machine's own timeouts and recovery still apply on reload.
@@ -299,6 +300,20 @@ public final class BlockEntityGateReader extends BlockEntity {
         reconcileDoors(sl, m);
         sync();
         persistIfChanged();
+    }
+
+    private String reportedBinding = null;
+
+    /**
+     * Tell the BMS when this gate is bound by hand (the territory system cannot classify it), and when that stops being true.
+     * One string comparison per tick; the data is touched only when the binding changed.
+     */
+    private void reportBinding(ServerLevel sl) {
+        if (equipmentId == null) return;
+        String wanted = autoBound ? "" : checkpointId;
+        if (wanted.equals(reportedBinding)) return;
+        BorderLinkData.get(sl.getServer()).bms().setHandBound(equipmentId, wanted);
+        reportedBinding = wanted;
     }
 
     /** Give this reader its identity (and detect a copied block) on its first tick, even before its lane is complete. */

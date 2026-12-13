@@ -869,5 +869,7 @@
   "borderlink.bms.err.unknown_authorization": "Aucune autorisation de ce type dans les dossiers de vos pays.",
   "borderlink.bms.profile.overstay": "Dépassement possible : séjour autorisé en %2$s terminé le %1$s UTC ; aucun départ enregistré. Position inconnue.",
   "borderlink.bms.profile.authorizations": "Autorisations de voyage",
-  "borderlink.bms.facts.overstays": "%s dépassement(s) possible(s)"
+  "borderlink.bms.facts.overstays": "%s dépassement(s) possible(s)",
+  "borderlink.bms.export.done_capped": "Les %s lignes les plus récentes ont été exportées (d’autres correspondaient ; affinez les filtres) vers %s",
+  "borderlink.bms.err.export_expired": "Cet export ne peut plus être poursuivi. Relancez-le."
 }

@@ -278,7 +278,7 @@ public final class BmsCodec {
             b.writeByte(7);
             page(b, a.page(), (x, row) -> { x.writeLong(row.epochMillisUtc()); x.writeUtf(row.actor(), NAME); x.writeUtf(row.summary(), TEXT); });
         } else if (r instanceof BmsResponse.ExportChunk c) {
-            b.writeByte(8); b.writeUtf(c.csv(), CSV); b.writeVarInt(c.next()); b.writeVarInt(c.total()); b.writeBoolean(c.done());
+            b.writeByte(8); b.writeUtf(c.csv(), CSV); b.writeVarInt(c.next()); b.writeVarInt(c.total()); b.writeBoolean(c.done()); b.writeBoolean(c.capped());
         } else if (r instanceof BmsResponse.Notifications n) { b.writeByte(9); list(b, List.copyOf(n.kinds()), BmsCodec::writeEnum); }
         else if (r instanceof BmsResponse.Authorizations a) { b.writeByte(11); page(b, a.page(), BmsCodec::authRow); names(b, a.countries()); }
         else if (r instanceof BmsResponse.Alerts a) { b.writeByte(12); page(b, a.page(), BmsCodec::alertRow); names(b, a.countries()); }
@@ -320,7 +320,7 @@ public final class BmsCodec {
             case 11: return new BmsResponse.Authorizations(readPage(b, BmsCodec::readAuthRow), readNames(b));
             case 12: return new BmsResponse.Alerts(readPage(b, BmsCodec::readAlertRow), readNames(b));
             case 7: return new BmsResponse.AuditPage(readPage(b, x -> new BmsResponse.AuditRow(x.readLong(), x.readUtf(NAME), x.readUtf(TEXT))));
-            case 8: return new BmsResponse.ExportChunk(b.readUtf(CSV), b.readVarInt(), b.readVarInt(), b.readBoolean());
+            case 8: return new BmsResponse.ExportChunk(b.readUtf(CSV), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readBoolean());
             case 9: return new BmsResponse.Notifications(Set.copyOf(readNotifyKinds(b)));
             case 10: return new BmsResponse.Ack(b.readBoolean(), b.readUtf(ID), readList(b, 8, x -> x.readUtf(NAME)));
             default: throw new IllegalArgumentException("unknown response tag " + tag);

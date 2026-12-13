@@ -92,9 +92,12 @@ final class RegisterPane extends Pane {
         if (kind == Kind.VISITORS) passport.visible = false;
         country = s.add(Button.builder(countryLabel(), b -> { cycleCountry(); }).bounds(x + 3 * (fw + 4), fy, fw, 16).build());
         int by = y + 20;
-        period = s.add(Button.builder(periodLabel(), b -> { periodIdx = (periodIdx + 1) % PERIOD_DAYS.length; period.setMessage(periodLabel()); reload(0); }).bounds(x, by, 78, 16).build());
-        clear = s.add(Button.builder(Component.translatable("borderlink.bms.filter.clear"), b -> clearFilters()).bounds(x + 82, by, 50, 16).build());
-        export = s.add(Button.builder(Component.translatable("borderlink.bms.export"), b -> startExport()).bounds(x + 136, by, 62, 16).build());
+        // Buttons are as wide as their longest label in the current language (fr/de are longer than en); nothing is cut off.
+        int pw = 14, cw = fit(Component.translatable("borderlink.bms.filter.clear")), ew = fit(Component.translatable("borderlink.bms.export"));
+        for (int d : PERIOD_DAYS) pw = Math.max(pw, fit(Component.translatable("borderlink.bms.period.filter." + d)));
+        period = s.add(Button.builder(periodLabel(), b -> { periodIdx = (periodIdx + 1) % PERIOD_DAYS.length; period.setMessage(periodLabel()); reload(0); }).bounds(x, by, pw, 16).build());
+        clear = s.add(Button.builder(Component.translatable("borderlink.bms.filter.clear"), b -> clearFilters()).bounds(x + pw + 4, by, cw, 16).build());
+        export = s.add(Button.builder(Component.translatable("borderlink.bms.export"), b -> startExport()).bounds(x + pw + cw + 8, by, ew, 16).build());
         if (kind == Kind.VISITORS) export.visible = false;
         int py = y + h - 16;
         prev = s.add(Button.builder(Component.literal("◀"), b -> reload(Math.max(0, offset - table.capacity()))).bounds(x, py, 20, 14).build());
@@ -107,6 +110,8 @@ final class RegisterPane extends Pane {
         profile.visible = detailW > 0;
         updatePager();
     }
+
+    private int fit(Component c) { return s.font().width(c) + 12; }
 
     private EditBox box(int bx, int by, int bw, String hintKey, String value, java.util.function.Consumer<String> onChange) {
         EditBox b = new EditBox(s.font(), bx, by, bw, 16, Component.translatable(hintKey));
@@ -208,6 +213,7 @@ final class RegisterPane extends Pane {
     private void chunk(BmsResponse.ExportChunk c) {
         exportBuf.append(c.csv());
         if (!c.done()) { s.request(new BmsRequest.Export(query(0, 1), c.next())); return; }
+        boolean capped = c.capped();
         String text = exportBuf.toString();
         exportBuf = null;
         try {
@@ -215,7 +221,7 @@ final class RegisterPane extends Pane {
             Files.createDirectories(dir);
             Path file = dir.resolve("bms-" + kind.name().toLowerCase(java.util.Locale.ROOT) + "-" + DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").format(LocalDateTime.now(ZoneOffset.UTC)) + ".csv");
             Files.writeString(file, "﻿" + text, StandardCharsets.UTF_8);   // BOM so spreadsheets read the accents correctly
-            s.say(Component.translatable("borderlink.bms.export.done", c.total(), "borderlink-exports/" + file.getFileName()), true);
+            s.say(Component.translatable(capped ? "borderlink.bms.export.done_capped" : "borderlink.bms.export.done", c.total(), "borderlink-exports/" + file.getFileName()), true);
             lastExport = file;
         } catch (IOException e) {
             s.say(Component.translatable("borderlink.bms.export.failed", e.getMessage() == null ? "" : e.getMessage()), false);

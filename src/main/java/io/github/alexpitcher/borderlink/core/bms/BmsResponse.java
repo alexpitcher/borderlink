@@ -89,8 +89,8 @@ public sealed interface BmsResponse {
 
     record AuditPage(Page<AuditRow> page) implements BmsResponse {}
 
-    /** @param csv the rows of this page (with the header on the first); @param next the offset to ask for next; @param done nothing more */
-    record ExportChunk(String csv, int next, int total, boolean done) implements BmsResponse {}
+    /** @param csv the rows of this page (with the header on the first); @param next the offset to ask for next; @param done nothing more; @param capped more rows matched than one export may hold (the newest are included) */
+    record ExportChunk(String csv, int next, int total, boolean done, boolean capped) implements BmsResponse {}
 
     record Notifications(Set<BmsState.NotifyKind> kinds) implements BmsResponse {
         public Notifications { kinds = Set.copyOf(kinds); }

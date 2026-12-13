@@ -869,5 +869,7 @@
   "borderlink.bms.err.unknown_authorization": "No such authorization among your countries’ records.",
   "borderlink.bms.profile.overstay": "Possible overstay: permitted stay in %2$s ended %1$s UTC; no departure recorded. Location unknown.",
   "borderlink.bms.profile.authorizations": "Travel authorizations",
-  "borderlink.bms.facts.overstays": "%s possible overstay(s)"
+  "borderlink.bms.facts.overstays": "%s possible overstay(s)",
+  "borderlink.bms.export.done_capped": "Exported the newest %s rows (more matched; narrow the filters for the rest) to %s",
+  "borderlink.bms.err.export_expired": "That export can no longer be continued. Start it again."
 }

@@ -252,6 +252,14 @@ public final class DataNbt {
             ov.add(o);
         }
         t.put("overrides", ov);
+        ListTag hb = new ListTag();
+        for (var en : b.handBound().entrySet()) {
+            CompoundTag o = new CompoundTag();
+            o.put("equipment", NbtUtils.createUUID(en.getKey()));
+            o.putString("checkpoint", en.getValue());
+            hb.add(o);
+        }
+        t.put("hand_bound", hb);
         ListTag ns = new ListTag();
         for (var en : b.allNotifications().entrySet()) {
             CompoundTag n = new CompoundTag();
@@ -274,6 +282,13 @@ public final class DataNbt {
                 b.restoreOverride(NbtUtils.loadUUID(require(o, "equipment")),
                         new BmsState.Override(BmsState.Ops.valueOf(requireString(o, "state")), o.getString("by"), o.getLong("since")));
             } catch (RuntimeException e) { problems.add("gate override #" + i + " skipped: " + e.getMessage()); }
+        }
+        ListTag hb = t.getList("hand_bound", Tag.TAG_COMPOUND);
+        for (int i = 0; i < hb.size(); i++) {
+            try {
+                CompoundTag o = hb.getCompound(i);
+                b.restoreHandBound(NbtUtils.loadUUID(require(o, "equipment")), requireString(o, "checkpoint"));
+            } catch (RuntimeException e) { problems.add("hand-bound gate #" + i + " skipped: " + e.getMessage()); }
         }
         ListTag ns = t.getList("notifications", Tag.TAG_COMPOUND);
         for (int i = 0; i < ns.size(); i++) {

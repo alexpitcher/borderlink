@@ -869,5 +869,7 @@
   "borderlink.bms.err.unknown_authorization": "Keine solche Genehmigung in den Unterlagen deiner Länder.",
   "borderlink.bms.profile.overstay": "Mögliche Überschreitung: erlaubter Aufenthalt in %2$s endete %1$s UTC; keine Ausreise erfasst. Ort unbekannt.",
   "borderlink.bms.profile.authorizations": "Reisegenehmigungen",
-  "borderlink.bms.facts.overstays": "%s mögliche Überschreitung(en)"
+  "borderlink.bms.facts.overstays": "%s mögliche Überschreitung(en)",
+  "borderlink.bms.export.done_capped": "Die neuesten %s Zeilen exportiert (mehr passten; Filter eingrenzen) nach %s",
+  "borderlink.bms.err.export_expired": "Dieser Export kann nicht fortgesetzt werden. Starte ihn neu."
 }

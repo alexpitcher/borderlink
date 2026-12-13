@@ -87,8 +87,7 @@ public final class BmsService {
         }
         int gates = 0, closed = 0, maint = 0;
         for (Equipment e : data.territory().equipment().all()) {
-            var info = gateInfo(data, e, scope);
-            if (info == null) continue;
+            if (gateInfo(data, e, scope) == null) continue;
             gates++;
             switch (data.bms().opsOf(e.id())) { case CLOSED -> closed++; case MAINTENANCE -> maint++; default -> { } }
         }
@@ -98,12 +97,29 @@ public final class BmsService {
                 StayWatch.find(data.ledger().all(), scope, env.nowMillis(), null).size(), countries);
     }
 
-    /** A gate that is a border crossing run by an authority the viewer may see, or null. */
-    private static EquipmentInfo gateInfo(BorderLinkData data, Equipment e, Scope scope) {
+    /** What the BMS needs to know about one monitored gate. @param checkpointId the checkpoint its events are recorded under */
+    private record Monitored(String checkpointId, String authority, String origin, String destination, io.github.alexpitcher.borderlink.core.model.Clearance clearance) {}
+
+    /**
+     * A gate that is a border crossing run by an authority the viewer may see, or null. Two ways to be one: bound by the territory
+     * system (classified from the map), or bound by hand to a known checkpoint (the gate reports that binding; the checkpoint
+     * says who runs it). A hand-bound gate is never reclassified from the map, matching how the gate itself behaves.
+     */
+    private static Monitored gateInfo(BorderLinkData data, Equipment e, Scope scope) {
         if (!e.type().equals(BuiltinEquipmentTypes.GATE)) return null;
-        EquipmentInfo i = DashboardService.info(data, e);
-        if (i.status() != io.github.alexpitcher.borderlink.core.dashboard.DashboardSnapshot.Status.CROSSING) return null;
-        return scope.allowsCountry(i.authority()) ? i : null;
+        String bound = data.bms().handBoundCheckpoint(e.id());
+        Monitored m = null;
+        if (!bound.isEmpty()) {
+            var cp = data.definitions().checkpoint(bound).orElse(null);
+            if (cp != null) m = new Monitored(cp.id(), cp.authorityCountryId(), cp.fromCountryId(), cp.toCountryId(),
+                    cp.authorityCountryId().equals(cp.toCountryId()) ? io.github.alexpitcher.borderlink.core.model.Clearance.ENTRY : io.github.alexpitcher.borderlink.core.model.Clearance.DEPARTURE);
+        }
+        if (m == null) {
+            EquipmentInfo i = DashboardService.info(data, e);
+            if (i.status() != io.github.alexpitcher.borderlink.core.dashboard.DashboardSnapshot.Status.CROSSING) return null;
+            m = new Monitored(AutoCheckpoints.idFor(e.id()), i.authority(), i.origin(), i.destination(), i.clearance());
+        }
+        return scope.allowsCountry(m.authority()) ? m : null;
     }
 
     // ------------------------------------------------------------------ names
@@ -269,10 +285,10 @@ public final class BmsService {
         List<BmsResponse.GateRow> rows = new ArrayList<>();
         List<String> ids = new ArrayList<>();
         for (Equipment e : data.territory().equipment().all()) {
-            EquipmentInfo i = gateInfo(data, e, scope);
+            Monitored i = gateInfo(data, e, scope);
             if (i == null) continue;
-            var cp = data.definitions().checkpoint(AutoCheckpoints.idFor(e.id()));
-            int[] c = counts.getOrDefault(AutoCheckpoints.idFor(e.id()), new int[4]);
+            var cp = data.definitions().checkpoint(i.checkpointId());
+            int[] c = counts.getOrDefault(i.checkpointId(), new int[4]);
             var ov = data.bms().overrideOf(e.id());
             rows.add(new BmsResponse.GateRow(e.id(), cp.map(x -> x.displayName()).orElse(""), e.dimension(), e.x(), e.y(), e.z(), i.authority(), i.origin(), i.destination(),
                     i.clearance(), data.bms().opsOf(e.id()), ov.map(BmsState.Override::byName).orElse(""), ov.map(BmsState.Override::sinceMillisUtc).orElse(0L),
@@ -287,25 +303,25 @@ public final class BmsService {
     }
 
     /** The gate, if it is a crossing the actor may operate. */
-    private static EquipmentInfo operable(BorderLinkData data, TerritoryService.Actor actor, UUID equipment) {
+    private static Monitored operable(BorderLinkData data, TerritoryService.Actor actor, UUID equipment) {
         Equipment e = data.territory().equipment().get(equipment).orElse(null);
         return e == null ? null : gateInfo(data, e, scopeOf(actor));
     }
 
     private static BmsResponse setOps(BorderLinkData data, TerritoryService.Actor actor, BmsRequest.SetOps r, Env env) {
-        EquipmentInfo i = operable(data, actor, r.equipment());
+        Monitored i = operable(data, actor, r.equipment());
         if (i == null) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_gate");
         if (!data.bms().setOps(r.equipment(), r.ops(), actor.name(), env.nowMillis())) return BmsResponse.Ack.fail("borderlink.bms.err.no_change");
-        String name = data.definitions().checkpoint(AutoCheckpoints.idFor(r.equipment())).map(c -> c.displayName()).orElse(r.equipment().toString());
+        String name = data.definitions().checkpoint(i.checkpointId()).map(c -> c.displayName()).orElse(r.equipment().toString());
         audit(data, actor, env, "set gate " + name + " to " + r.ops().name().toLowerCase(Locale.ROOT), i.authority());
         return BmsResponse.Ack.ok("borderlink.bms.ok.ops_" + r.ops().name().toLowerCase(Locale.ROOT), name);
     }
 
     private static BmsResponse reset(BorderLinkData data, TerritoryService.Actor actor, BmsRequest.Reset r, Env env) {
-        EquipmentInfo i = operable(data, actor, r.equipment());
+        Monitored i = operable(data, actor, r.equipment());
         if (i == null) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_gate");
         data.bms().requestReset(r.equipment());
-        String name = data.definitions().checkpoint(AutoCheckpoints.idFor(r.equipment())).map(c -> c.displayName()).orElse(r.equipment().toString());
+        String name = data.definitions().checkpoint(i.checkpointId()).map(c -> c.displayName()).orElse(r.equipment().toString());
         audit(data, actor, env, "requested a safe reset of gate " + name, i.authority());
         return BmsResponse.Ack.ok("borderlink.bms.ok.reset", name);
     }
@@ -322,15 +338,46 @@ public final class BmsService {
         data.territory().audit().add(env.nowMillis(), actor.id(), actor.name(), "BMS: " + summary, country.isEmpty() ? List.of() : List.of(country));
     }
 
+    /**
+     * One export in progress. The first page freezes the matching rows (newest first, as the register shows them), so events arriving
+     * or being pruned while the administrator's client fetches the later pages can neither duplicate nor skip a row; every row in the
+     * file is a row that matched when the export started. Bounded by {@link #MAX_EXPORT_ROWS} per export and dropped when the last
+     * page is read, when the administrator closes the screen, or when the scope they hold changes.
+     */
+    private record ExportSnapshot(Scope scope, List<BorderEvent> rows, boolean capped) {}
+
+    private static final Map<UUID, ExportSnapshot> EXPORTS = new HashMap<>();
+
+    /** Drop an administrator's export in progress (they closed the screen or left). */
+    public static void endSession(UUID actor) { synchronized (EXPORTS) { EXPORTS.remove(actor); } }
+
+    public static void endAllSessions() { synchronized (EXPORTS) { EXPORTS.clear(); } }
+
     private static BmsResponse export(BorderLinkData data, TerritoryService.Actor actor, Scope scope, BmsRequest.Export r, Env env) {
-        List<BorderEvent> all = data.ledger().matching(scope, r.query(), MAX_EXPORT_ROWS);
-        int from = Math.min(Math.max(0, r.offset()), all.size());
-        int to = Math.min(all.size(), from + BmsRequest.EXPORT_PAGE);
-        if (from == 0) audit(data, actor, env, "exported " + all.size() + " register row(s) to CSV", actor.authorized() ? "" : actor.countries().stream().sorted().findFirst().orElse(""));
-        StringBuilder b = new StringBuilder();
-        if (from == 0) b.append(Csv.HEADER).append("\r\n");
-        for (BorderEvent e : all.subList(from, to)) b.append(Csv.row(e)).append("\r\n");
-        return new BmsResponse.ExportChunk(b.toString(), to, all.size(), to >= all.size());
+        ExportSnapshot snap;
+        synchronized (EXPORTS) {
+            if (r.offset() <= 0) {
+                List<BorderEvent> all = data.ledger().matching(scope, r.query(), MAX_EXPORT_ROWS + 1);
+                boolean capped = all.size() > MAX_EXPORT_ROWS;
+                snap = new ExportSnapshot(scope, capped ? List.copyOf(all.subList(0, MAX_EXPORT_ROWS)) : List.copyOf(all), capped);
+                EXPORTS.put(actor.id(), snap);
+                audit(data, actor, env, "exported " + snap.rows().size() + " register row(s) to CSV" + (capped ? " (capped)" : ""),
+                        actor.authorized() ? "" : actor.countries().stream().sorted().findFirst().orElse(""));
+            } else {
+                snap = EXPORTS.get(actor.id());
+                // No snapshot (the server restarted, the screen was closed, another export replaced it) or the viewer's scope changed
+                // meanwhile: say so instead of guessing where to continue.
+                if (snap == null || !snap.scope().equals(scope)) return BmsResponse.Ack.fail("borderlink.bms.err.export_expired");
+            }
+            int from = Math.min(Math.max(0, r.offset()), snap.rows().size());
+            int to = Math.min(snap.rows().size(), from + BmsRequest.EXPORT_PAGE);
+            StringBuilder b = new StringBuilder();
+            if (from == 0) b.append(Csv.HEADER).append("\r\n");
+            for (BorderEvent e : snap.rows().subList(from, to)) b.append(Csv.row(e)).append("\r\n");
+            boolean done = to >= snap.rows().size();
+            if (done) EXPORTS.remove(actor.id());
+            return new BmsResponse.ExportChunk(b.toString(), to, snap.rows().size(), done, snap.capped());
+        }
     }
 
     // ------------------------------------------------------------------ helpers

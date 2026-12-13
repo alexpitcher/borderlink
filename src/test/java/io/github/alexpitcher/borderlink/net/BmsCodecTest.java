@@ -58,7 +58,7 @@ class BmsCodecTest {
                 new BmsResponse.Alerts(new Page<>(List.of(new BmsResponse.AlertRow(id, "Al", "x:fr", 5L, 9L, "visa_free:group:union")), 1, 0), names),
                 new BmsResponse.Gates(List.of(new BmsResponse.GateRow(id, "Gate", "minecraft:overworld", 1, 2, 3, "x:fr", "x:fr", "x:uk", Clearance.DEPARTURE, BmsState.Ops.CLOSED, "Op", 5L, "UNLOADED", true, 1, 2, 3)), true, names),
                 new BmsResponse.AuditPage(new Page<>(List.of(new BmsResponse.AuditRow(5L, "Op", "did a thing")), 1, 0)),
-                new BmsResponse.ExportChunk("a,b\r\n", 200, 500, false),
+                new BmsResponse.ExportChunk("a,b\r\n", 200, 500, false, true),
                 new BmsResponse.Notifications(Set.of(BmsState.NotifyKind.INTERRUPTED)),
                 BmsResponse.Ack.ok("borderlink.bms.ok.reset", "Gate"), BmsResponse.Ack.fail("borderlink.bms.err.unauthorized"))) {
             assertEquals(r, roundTrip(r));
