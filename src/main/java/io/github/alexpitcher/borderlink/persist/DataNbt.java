@@ -21,6 +21,7 @@ import io.github.alexpitcher.borderlink.core.territory.AuditLog;
 import io.github.alexpitcher.borderlink.core.territory.CountryAdmins;
 import io.github.alexpitcher.borderlink.core.territory.Direction;
 import io.github.alexpitcher.borderlink.core.territory.Equipment;
+import io.github.alexpitcher.borderlink.core.territory.FacilityRegistry;
 import io.github.alexpitcher.borderlink.core.territory.GateSetting;
 import io.github.alexpitcher.borderlink.core.territory.LaneMode;
 import io.github.alexpitcher.borderlink.core.territory.EquipmentRegistry;
@@ -59,7 +60,7 @@ import java.util.List;
  */
 public final class DataNbt {
 
-    public static final int SCHEMA = 5;
+    public static final int SCHEMA = 6;
     public static final int GATE_SCHEMA = 1;
 
     private DataNbt() {}
@@ -168,6 +169,8 @@ public final class DataNbt {
 
     /** Upgrade chain. Add a case per schema bump; each step must be pure and idempotent. */
     static CompoundTag migrate(CompoundTag root, int from) {
+        // 5 -> 6: adds territory "facilities" and "members" (named groups of lanes and their numbers). Both optional on read
+        // (absent = no facilities), nothing rewritten; a build that predates it refuses the newer schema instead of dropping them.
         // 2 -> 3: adds "ledger" and "bms". The old crossings are imported into the ledger by read() (it needs the passports and
         // definitions), only when no ledger exists yet; nothing in the old data is rewritten or removed.
         // 1 -> 2: adds "territory" (map, equipment identities, audit) and country colour/languages/flag. Every new field is
@@ -561,6 +564,26 @@ public final class DataNbt {
             }
         }
         t.put("admins", admins);
+        ListTag facilities = new ListTag();
+        for (var f : ts.facilities().all()) {
+            CompoundTag c = new CompoundTag();
+            c.put("id", NbtUtils.createUUID(f.id()));
+            c.putString("name", f.name());
+            c.putString("country", f.country());
+            c.putString("dimension", f.dimension());
+            c.putBoolean("auto", f.auto());
+            facilities.add(c);
+        }
+        t.put("facilities", facilities);
+        ListTag members = new ListTag();
+        for (var e : ts.facilities().allMemberships().entrySet()) {
+            CompoundTag c = new CompoundTag();
+            c.put("equipment", NbtUtils.createUUID(e.getKey()));
+            c.put("facility", NbtUtils.createUUID(e.getValue().facility()));
+            c.putInt("number", e.getValue().number());
+            members.add(c);
+        }
+        t.put("members", members);
         return t;
     }
 
@@ -615,7 +638,29 @@ public final class DataNbt {
                 problems.add("administrator #" + i + " skipped: " + e.getMessage());
             }
         }
-        return new TerritoryState(map, equipment, audit, admins);
+        FacilityRegistry facilities = new FacilityRegistry();
+        ListTag fl = t.getList("facilities", Tag.TAG_COMPOUND);
+        for (int i = 0; i < fl.size(); i++) {
+            CompoundTag c = fl.getCompound(i);
+            try {
+                facilities.restore(new FacilityRegistry.Facility(NbtUtils.loadUUID(require(c, "id")), requireString(c, "name"), requireString(c, "country"),
+                        requireString(c, "dimension"), c.getBoolean("auto")));
+            } catch (RuntimeException e) {
+                problems.add("facility #" + i + " skipped: " + e.getMessage());
+            }
+        }
+        ListTag ml = t.getList("members", Tag.TAG_COMPOUND);
+        for (int i = 0; i < ml.size(); i++) {
+            CompoundTag c = ml.getCompound(i);
+            try {
+                int number = c.getInt("number");
+                if (number < 1 || number > FacilityRegistry.MAX_NUMBER) throw new IllegalArgumentException("lane number " + number);
+                facilities.restoreMember(NbtUtils.loadUUID(require(c, "equipment")), new FacilityRegistry.Membership(NbtUtils.loadUUID(require(c, "facility")), number));
+            } catch (RuntimeException e) {
+                problems.add("facility member #" + i + " skipped: " + e.getMessage());
+            }
+        }
+        return new TerritoryState(map, equipment, audit, admins, facilities);
     }
 
     private static Tag require(CompoundTag t, String key) {

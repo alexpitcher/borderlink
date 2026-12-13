@@ -22,8 +22,9 @@ public final class GateBindingPlanner {
     public static Plan plan(BorderLinkData data, Equipment gate, int width, String currentCheckpoint, boolean currentlyAuto) {
         Assignment a = BorderLinkServices.equipmentTypes().assign(data.territory().map(), gate, id -> data.definitions().country(id).isPresent());
         if (!currentCheckpoint.isEmpty() && !currentlyAuto) {
-            return new Plan(a, currentCheckpoint, false);        // manual binding wins
+            return new Plan(a, currentCheckpoint, false);        // manual binding wins; so does a manual facility (the territory system does not group a hand-bound gate)
         }
+        FacilityAssigner.assign(data, gate, a);
         if (a instanceof Assignment.Crossing c) {
             var defs = AutoCheckpoints.ensure(data.definitions(), gate.id(), c, width > 1);
             if (defs != data.definitions()) data.setDefinitions(defs);

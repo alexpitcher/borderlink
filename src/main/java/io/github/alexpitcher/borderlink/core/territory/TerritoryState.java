@@ -1,9 +1,13 @@
 package io.github.alexpitcher.borderlink.core.territory;
 
 /** Everything the territory increment persists for a world: the map, the equipment identities, who administers what, and the audit trail. */
-public record TerritoryState(TerritoryRegistry map, EquipmentRegistry equipment, AuditLog audit, CountryAdmins admins) {
+public record TerritoryState(TerritoryRegistry map, EquipmentRegistry equipment, AuditLog audit, CountryAdmins admins, FacilityRegistry facilities) {
     public TerritoryState() {
-        this(new TerritoryRegistry(), new EquipmentRegistry(), new AuditLog(), new CountryAdmins());
+        this(new TerritoryRegistry(), new EquipmentRegistry(), new AuditLog(), new CountryAdmins(), new FacilityRegistry());
+    }
+
+    public TerritoryState(TerritoryRegistry map, EquipmentRegistry equipment, AuditLog audit, CountryAdmins admins) {
+        this(map, equipment, audit, admins, new FacilityRegistry());
     }
 
     public TerritoryState(TerritoryRegistry map, EquipmentRegistry equipment, AuditLog audit) {

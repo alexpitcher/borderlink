@@ -176,18 +176,33 @@ public final class BlockEntityGateReader extends BlockEntity {
      */
     public io.github.alexpitcher.borderlink.core.gate.OverheadInfo overheadInfo() {
         if (!(level instanceof ServerLevel sl) || lane == null) return io.github.alexpitcher.borderlink.core.gate.OverheadInfo.NONE;
-        var defs = BorderLinkData.get(sl.getServer()).definitions();
-        String label = laneLabel;
-        if (!label.isEmpty()) {
+        var data = BorderLinkData.get(sl.getServer());
+        var defs = data.definitions();
+        String label = effectiveLabel(data);
+        if (!laneLabel.isEmpty()) {   // an administrator's own label is checked against the lanes it could be confused with; automatic numbers are unique by construction
+            UUID mine = facilityOf(data);
             for (BlockEntityGateReader other : ReaderIndex.near(level, worldPosition, 96)) {
-                if (other != this && !other.isRemoved() && label.equals(other.laneLabel) && checkpointId.equals(other.checkpointId)) { label = ""; break; }
+                if (other == this || other.isRemoved() || !label.equals(other.effectiveLabel(data))) continue;
+                UUID theirs = other.facilityOf(data);
+                if (mine != null && theirs != null ? mine.equals(theirs) : checkpointId.equals(other.checkpointId)) { label = ""; break; }
             }
         }
         var cp = defs.checkpoint(checkpointId).orElse(null);
         boolean documentRequired = cp != null && defs.country(cp.authorityCountryId())
-                .map(country -> BorderLinkData.get(sl.getServer()).immigration().effective(country).documentRequired()).orElse(false);
+                .map(country -> data.immigration().effective(country).documentRequired()).orElse(false);
         return io.github.alexpitcher.borderlink.core.gate.OverheadInfo.of(cp,
                 id -> defs.country(id).map(Look::of).orElse(null), label, documentRequired);
+    }
+
+    /** The lane number this lane shows: the administrator's own label if set, else its number in its facility ("" when it has neither). */
+    public String effectiveLabel(BorderLinkData data) {
+        if (!laneLabel.isEmpty()) return laneLabel;
+        return equipmentId == null ? "" : data.territory().facilities().membershipOf(equipmentId).map(m -> Integer.toString(m.number())).orElse("");
+    }
+
+    /** The facility this lane belongs to, or null. */
+    public UUID facilityOf(BorderLinkData data) {
+        return equipmentId == null ? null : data.territory().facilities().membershipOf(equipmentId).map(io.github.alexpitcher.borderlink.core.territory.FacilityRegistry.Membership::facility).orElse(null);
     }
 
     /** What the public overhead indicator shows for this lane right now, from the controller's real, synchronised phase and status. */
