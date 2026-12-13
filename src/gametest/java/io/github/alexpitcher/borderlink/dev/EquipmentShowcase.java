@@ -136,6 +136,11 @@ public final class EquipmentShowcase {
         lane(level, WIDE_Z, 3, 2, "borderlink_example:borealis_to_aurelia");
         lane(level, COMPACT_Z, 1, 1, "borderlink_example:borealis_to_aurelia");
         lane(level, PREMIUM_Z, 2, 1, "borderlink_example:borealis_to_aurelia");
+        // station roof: a plain concrete soffit over the three lanes (the overhead signs hang from it) on columns at both ends
+        var roof = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
+        for (int x = 7; x <= 15; x++) for (int z = PREMIUM_Z - 3; z <= WIDE_Z + 4; z++) level.setBlockAndUpdate(new BlockPos(x, Y + 5, z), roof);
+        for (int z : new int[]{11, 18, 26, 34}) for (int x : new int[]{7, 15}) for (int y = Y; y <= Y + 4; y++)
+            level.setBlockAndUpdate(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.QUARTZ_PILLAR.defaultBlockState());
         // queue corridor in front of the wide lane: posts every 2 blocks with belts, glass partition along the reader side
         for (int x = 3; x <= 9; x++) for (int z : new int[]{WIDE_Z + 3, WIDE_Z - 3}) {
             level.setBlockAndUpdate(new BlockPos(x, Y, z), (x % 2 == 1 ? Blocks.QUEUE_POST : Blocks.QUEUE_POST).get().defaultBlockState());

@@ -14,3 +14,9 @@ Produced by `./gradlew runClient -Pequipment` (dev-only `EquipmentShowcase`) und
 - `e70`: night.
 
 Not verified: a second client, a dedicated server run, MTR/Create coexistence in the client, sound audibility (the headless client has no audio device: "Error starting SoundSystem").
+
+## Art pass (review of PR #17) — `after_*.jpg`
+Real client, same showcase (`-Pequipment`), now with a plain concrete roof and columns so the overhead signs hang from a soffit. The matching files without the `after_` prefix are the earlier pass (floating signs, heavier posts).
+- `after_e31_queue_barriers_close`, `after_e30_queue_and_floor_markings`: slimmer retractable-belt stanchions (flared foot, slim pole, small cassette, thin belt); collision unchanged.
+- `after_e05_overhead_available`, `after_e06_overhead_closeup`, `after_e01_station_overview`: overhead sign on a full-width ceiling rail under a roof. These show the real "Lane open" state; no real refusal scene was captured in this run (refusal/closure signs remain forced client states, as before).
+- Not changed in this pass: floor-marking density/edges and flag shape; flags are still flat cloth planes.
