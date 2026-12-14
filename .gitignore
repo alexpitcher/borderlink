@@ -46,4 +46,3 @@ logs/
 # Local scratch/evidence output that should not be committed
 /tmp/
 __pycache__/
-modpack/*-personal.mrpack

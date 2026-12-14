@@ -4,16 +4,15 @@
     python3 modpack/build_mrpack.py --resolve   # (network) re-pin pack.json into third-party.json
     ./gradlew build                      # produces build/libs/borderlink-<version>.jar
     python3 modpack/build_mrpack.py      # writes modpack/BorderLink-<pack version>.mrpack
-    python3 modpack/build_mrpack.py --personal-shader <folder>   # also copies your own shader folder in; for your own use, never share
     python3 modpack/build_mrpack.py --check [file.mrpack]   # offline: validate each file's env (CI); optionally that .mrpack too
 
 Third-party mods are NOT bundled: third-party.json lists exact files, URLs and SHA hashes, which the launcher downloads and
-verifies. Only the BorderLink jar, options.txt, config/mtr.json and config/oculus.properties travel inside the pack. Standard library only; output is deterministic.
+verifies. Only the BorderLink jar, options.txt and config/mtr.json travel inside the pack. Standard library only; output is deterministic.
 
 Each file carries the mrpack `env` ({"client", "server"}: required / optional / unsupported). A server installer that honours it
 skips every file whose server value is "unsupported", so this must not be a blanket value. The client side is always "required"
 (this is the client distribution). The server side comes from, in order: an explicit `"env"` in the pack.json entry; "unsupported"
-for resource packs and shader packs (a dedicated server never loads them); otherwise the Modrinth project's `server_side`. Modrinth "unknown" fails
+for resource packs (a dedicated server never loads them); otherwise the Modrinth project's `server_side`. Modrinth "unknown" fails
 the resolve until pack.json says what it should be. pack.json's `server_required` lists the slugs that must be server-required;
 `--check` fails if one is not.
 """
@@ -29,8 +28,8 @@ def env_for(entry, project):
     """(env, source) for one pack.json entry. `project` is the Modrinth project JSON (None for resource packs and explicit env)."""
     if "env" in entry:
         env, source = dict(entry["env"]), "pack.json"
-    elif entry["kind"] in ("resourcepack", "shaderpack"):
-        env, source = {"client": "required", "server": "unsupported"}, entry["kind"]
+    elif entry["kind"] == "resourcepack":
+        env, source = {"client": "required", "server": "unsupported"}, "resourcepack"
     else:
         name = entry.get("slug") or entry.get("path")
         if project["client_side"] == "unsupported":
@@ -82,7 +81,7 @@ def resolve():
         deps = [d for d in v["dependencies"] if d["dependency_type"] == "required"]
         project = get(f"https://api.modrinth.com/v2/project/{e['slug']}") if e["kind"] == "mod" and "env" not in e else None
         env, source = env_for(e, project)
-        out.append({"path": {"mod": "mods/", "resourcepack": "resourcepacks/", "shaderpack": "shaderpacks/"}[e["kind"]] + f["filename"],
+        out.append({"path": ("mods/" if e["kind"] == "mod" else "resourcepacks/") + f["filename"],
                     "hashes": {"sha1": f["hashes"]["sha1"], "sha512": f["hashes"]["sha512"]},
                     "env": env, "downloads": [f["url"]], "fileSize": f["size"],
                     "_requires": [d["project_id"] for d in deps], "_plan": e["plan"], "_env_source": source})
@@ -91,12 +90,6 @@ def resolve():
         fh.write("\n")
     print(f"resolved {len(out)} files; required dependencies named by Modrinth (check each is in the pack): "
           + ", ".join(sorted({d for o in out for d in o['_requires']})))
-
-
-def index_files():
-    """The mrpack's download list: third-party.json, then the HDR shader's files (hdr-shader.json, see resolve_hdr_shader.py)."""
-    files = [{k: v for k, v in f.items() if not k.startswith("_")} for f in json.load(open(os.path.join(HERE, "third-party.json")))]
-    return files + json.load(open(os.path.join(HERE, "hdr-shader.json")))
 
 
 def check(artifact=None):
@@ -114,8 +107,8 @@ def check(artifact=None):
         if not isinstance(env, dict) or set(env) != {"client", "server"} or any(v not in ENV_VALUES for v in env.values()):
             errors.append(f"{name}: invalid env {env!r}")
             continue
-        if name.startswith(("resourcepacks/", "shaderpacks/")) and env["server"] != "unsupported":
-            errors.append(f"{name}: a resource or shader pack must be server=unsupported, is {env['server']!r}")
+        if name.startswith("resourcepacks/") and env["server"] != "unsupported":
+            errors.append(f"{name}: a resource pack must be server=unsupported, is {env['server']!r}")
         if e.get("slug") in must:
             seen.add(e["slug"])
             if env["server"] != "required":
@@ -124,8 +117,8 @@ def check(artifact=None):
         errors.append(f"server_required names {slug!r}, which is not a slug in pack.json entries")
     if artifact:
         index = json.loads(zipfile.ZipFile(artifact).read("modrinth.index.json"))
-        if index["files"] != index_files():
-            errors.append(f"{artifact}: its modrinth.index.json files differ from third-party.json + hdr-shader.json (stale artifact: rebuild it)")
+        if index["files"] != [{k: v for k, v in f.items() if not k.startswith("_")} for f in files]:
+            errors.append(f"{artifact}: its modrinth.index.json files differ from third-party.json (stale artifact: rebuild it)")
         z = zipfile.ZipFile(artifact)
         mtr = "client-overrides/config/mtr.json"
         if mtr not in z.namelist() or json.loads(z.read(mtr))["client"].get("disableShadowsForShaders") is not True:
@@ -142,14 +135,7 @@ def main():
     if "--check" in sys.argv:
         rest = [a for a in sys.argv[sys.argv.index("--check") + 1:] if not a.startswith("--")]
         return check(rest[0] if rest else None)
-    args, personal = sys.argv[1:], None
-    if "--personal-shader" in args:
-        i = args.index("--personal-shader")
-        personal = os.path.abspath(args[i + 1])
-        del args[i:i + 2]
-        if not os.path.isdir(os.path.join(personal, "shaders")):
-            raise SystemExit(f"{personal}: not a shader pack folder (no shaders/ inside)")
-    jar = args[0] if args else None
+    jar = sys.argv[1] if len(sys.argv) > 1 else None
     if jar is None:
         props = dict(l.strip().split("=", 1) for l in open(os.path.join(ROOT, "gradle.properties")) if "=" in l and not l.startswith("#"))
         jar = os.path.join(ROOT, "build", "libs", f"borderlink-{props['mod_version']}.jar")
@@ -157,11 +143,11 @@ def main():
     name = os.path.basename(jar)
     index = {
         "formatVersion": 1, "game": "minecraft", "versionId": PACK_VERSION, "name": "BorderLink",
-        "summary": "BorderLink on Forge 1.20.1 with MTR, tuned for local single-player. Shaders: Revelation by HaringPro (HDR), Complementary Reimagined by EminGT.",
-        "files": index_files(),
+        "summary": "BorderLink on Forge 1.20.1 with MTR, tuned for local single-player (Apple Silicon friendly).",
+        "files": [{k: v for k, v in f.items() if not k.startswith("_")} for f in json.load(open(os.path.join(HERE, "third-party.json")))],
         "dependencies": {"minecraft": "1.20.1", "forge": "47.4.28"},
     }
-    out = os.path.join(HERE, f"BorderLink-{PACK_VERSION}{'-personal' if personal else ''}.mrpack")
+    out = os.path.join(HERE, f"BorderLink-{PACK_VERSION}.mrpack")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         def add(path, content):
             i = zipfile.ZipInfo(path, (2026, 1, 1, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; i.external_attr = 0o644 << 16
@@ -171,20 +157,6 @@ def main():
         # MTR's shadow pass blanks its own signs and arrival boards under Oculus shaders (docs/audit/shader-sign-visibility.md).
         # Parsed and re-serialised so the bytes don't depend on the checkout's line endings; client-overrides keeps it off servers.
         add("client-overrides/config/mtr.json", json.dumps(json.load(open(os.path.join(HERE, "config", "mtr.json"))), indent=2) + "\n")
-        # HDR: the HDR Mod needs Forge's early window off. Revelation is the bundled HDR shader; its bloom is off because it
-        # turns BorderLink's gates into a white blob. Stock Complementary is in the shader menu as the non-HDR choice.
-        for cfg in ("fml.toml", "hdr_mod.toml"):
-            add("client-overrides/config/" + cfg, open(os.path.join(HERE, "config", cfg), encoding="utf-8").read())
-        shader = "Revelation"
-        add("client-overrides/shaderpacks/Revelation.txt", "BLOOM=false\n")
-        if personal:
-            shader = os.path.basename(personal)
-            for root, dirs, names in os.walk(personal):
-                dirs.sort()
-                for n in sorted(names):
-                    full = os.path.join(root, n)
-                    add(f"client-overrides/shaderpacks/{shader}/" + os.path.relpath(full, personal).replace(os.sep, "/"), open(full, "rb").read())
-        add("client-overrides/config/oculus.properties", f"shaderPack={shader}\nenableShaders=true\n")
         entries = json.load(open(os.path.join(HERE, "pack.json")))["entries"]
         files = json.load(open(os.path.join(HERE, "third-party.json")))  # same order as entries (see resolve)
         rp = [("file/" + os.path.basename(f["path"]), e.get("pack_format")) for e, f in zip(entries, files) if f["path"].startswith("resourcepacks/")]
