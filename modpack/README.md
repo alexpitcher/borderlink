@@ -215,6 +215,9 @@ The pack downloads stock Complementary Reimagined r5.9.3 from Modrinth and enabl
 ([Complementary](https://www.complementary.dev/)); problems from using them in this pack are this pack's responsibility, not theirs.
 This is the SDR shader. HDR is not in the pack yet: see issue #73.
 
+The pack turns the shader's bloom off. With bloom on (the shader's default, and still at its lowest strength) white MTR-style signs glare and their icons wash out. 
+To change it: Video Settings, Shader Packs, Shader Pack Settings, Bloom. An instance imported before this change needs that switch turned off by hand. Lamps lose their glow with it.
+
 ## MTR signs with shaders
 The pack ships `config/mtr.json` with `disableShadowsForShaders: true`. Without it, MTR's signs and arrival boards are blank with Oculus shaders on
 ([audit](../docs/audit/shader-sign-visibility.md)). An instance imported before this change needs the line edited by hand, with the game closed.
