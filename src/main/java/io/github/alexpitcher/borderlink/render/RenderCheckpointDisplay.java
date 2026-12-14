@@ -173,7 +173,7 @@ public final class RenderCheckpointDisplay implements BlockEntityRenderer<BlockE
     }
 
     /** One bold pictogram per public state, drawn from quads in a square of side {@code n} at (x, y), in the tile's glyph colour. */
-    private static void symbol(VertexConsumer vc, Matrix4f m, OverheadState st, float x, float y, float n, OverheadFace.Tile tile, int light) {
+    static void symbol(VertexConsumer vc, Matrix4f m, OverheadState st, float x, float y, float n, OverheadFace.Tile tile, int light) {
         float t = n / 8F;                                              // stroke unit
         int c = tile.glyph(), cut = tile.tile();
         switch (st) {

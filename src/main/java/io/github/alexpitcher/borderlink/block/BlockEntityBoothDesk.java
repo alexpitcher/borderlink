@@ -115,13 +115,14 @@ public final class BlockEntityBoothDesk extends BlockEntity {
         officer = null;
     }
 
-    /** The reader that this desk serves (the reader one step ahead along its own direction of travel), or null. */
+    /** The reader that this desk serves (the one beside it whose doors lie on the far side of it, travelling away from the desk's front), or null. */
     public BlockEntityGateReader reader() {
         if (level == null) return null;
         Direction side = passengerSide();
-        for (Direction lane : new Direction[]{side.getClockWise(), side.getCounterClockWise()}) {
-            BlockPos p = worldPosition.relative(lane);
-            if (level.getBlockEntity(p) instanceof BlockEntityGateReader r && r.getBlockState().getValue(BlockGateReader.FACING) == lane) return r;
+        for (Direction toReader : new Direction[]{side.getClockWise(), side.getCounterClockWise()}) {
+            BlockPos p = worldPosition.relative(toReader);
+            if (level.getBlockEntity(p) instanceof BlockEntityGateReader r && BlockBoothDesk.deskPos(p, r.getBlockState()).equals(worldPosition)
+                    && BlockBoothDesk.passengerSide(r.getBlockState()) == side) return r;
         }
         return null;
     }

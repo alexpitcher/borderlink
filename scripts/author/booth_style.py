@@ -1,9 +1,9 @@
 """Shared painting for the airport-style passport-control booth: polished steel, frosted lit glass, clear glass, black sign band with a
-yellow pictogram, and a tiny 5x7 pixel font (original, drawn here). Neutral palette: steel greys, white, black and one yellow accent.
+cyan pictogram, and a tiny 5x7 pixel font (original, drawn here). Neutral palette: steel greys, white, black and one cyan accent.
 """
 import math
 
-YELLOW = (255, 204, 0, 255)
+ACCENT = (88, 214, 232, 255)   # the e-gate's cyan status line
 BLACK = (12, 12, 14, 255)
 WHITE = (244, 246, 248, 255)
 
@@ -52,15 +52,15 @@ def clear_glass(s, name):
 
 
 def pictogram(d, x, y, size):
-    """A yellow square with a black stylised officer-at-window: head and shoulders behind a counter, a passport on it."""
+    """A cyan square with a black stylised officer-at-window: head and shoulders behind a counter, a passport on it."""
     u = size / 16.0
     p = lambda a, b: (x + round(a * u), y + round(b * u))
-    d.rectangle([x, y, x + size - 1, y + size - 1], fill=YELLOW)
+    d.rectangle([x, y, x + size - 1, y + size - 1], fill=ACCENT)
     d.ellipse([*p(5.5, 2.5), *p(10.5, 7.5)], fill=BLACK)                       # head
     d.pieslice([*p(3, 7.5), *p(13, 17)], 180, 360, fill=BLACK)                 # shoulders
-    d.rectangle([*p(1.5, 10.5), *p(14.5, 12)], fill=YELLOW)                    # window gap (counter edge)
+    d.rectangle([*p(1.5, 10.5), *p(14.5, 12)], fill=ACCENT)                    # window gap (counter edge)
     d.rectangle([*p(1.5, 11.5), *p(14.5, 13)], fill=BLACK)                     # counter
-    d.rectangle([*p(9, 9.5), *p(12.5, 11.5)], fill=YELLOW)                     # passport on the counter
+    d.rectangle([*p(9, 9.5), *p(12.5, 11.5)], fill=ACCENT)                     # passport on the counter
     d.rectangle([*p(9, 9.5), *p(12.5, 11.5)], outline=BLACK)
 
 

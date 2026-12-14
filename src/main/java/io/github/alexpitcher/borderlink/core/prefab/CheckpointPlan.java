@@ -13,6 +13,18 @@ import java.util.List;
  *   dy  height above the floor
  * </pre>
  *
+ * A staffed booth stands on the reader's side of the lane, k = -4 .. 0, with its front on the entry door line (a = 0) facing the
+ * passengers who walk up to it; the lane runs beside it:
+ *
+ * <pre>
+ *   k=-4 -3  -2  -1   0   1 (lane)        a
+ *     |[C] [C] [D] [R]  [door]            0   front row: four counter sections (the reader's is one); the passenger stands at a = -1
+ *     | .   .  [P]   .| .                 1   P: the officer's post; | is a wall on the cell edge
+ *     | .   .   .    .| .                 2
+ *     |_W___W___W____W| [door]            3   the back wall on the inner edge of row 3; the exit door line is level with it
+ *   walls: solid below, framed frosted glass above; across the front, above the counter's screens, the live sign band; a roof over the footprint
+ * </pre>
+ *
  * {@link #toWorld} turns lane coordinates into world offsets for a facing and a side. Nothing here is stored: a placed prefab is
  * ordinary blocks that the lane assembler reads like any hand-built lane.
  */
@@ -44,22 +56,29 @@ public final class CheckpointPlan {
 
     /**
      * {@code DESK}: the booth desk of a staffed lane (it takes the side-wall cell behind the reader); {@code POST}: the cell behind the
-     * desk where the officer stands, which must be free and floored but receives no block. {@code WALL}/{@code WALL_TOP}: the solid and
-     * the glazed panel of the officer's cubicle (one cell each, stacked); {@code CANOPY}: the booth's roof, in the cell above the walls; {@code SIGN}: a roof cell of the counter's front edge that carries the sign band.
+     * desk where the officer stands, which must be free and floored but receives no block. {@code WALL}/{@code WALL_TOP}: the frosted panel and the clear
+     * glazed panels above it of the officer's cabin (one cell each, stacked); {@code FASCIA}: the live sign band across the front, above the counter's screens and the gate beside them; {@code WAIT_MARK}/{@code GATE_ARROW}: floor marks for where to stand at the counter and where to walk on; {@code CANOPY}: the booth's roof, in the cell above the walls
      */
-    public enum Kind { DOOR, DOOR_WIDE_LEFT, DOOR_WIDE_RIGHT, READER, PARTITION, DISPLAY, DESK, POST, WALL, WALL_TOP, CANOPY, COUNTER, STOP_LINE, SIGN }
+    public enum Kind { DOOR, DOOR_WIDE_LEFT, DOOR_WIDE_RIGHT, READER, PARTITION, DISPLAY, DESK, POST, WALL, WALL_TOP, CANOPY, COUNTER, STOP_LINE, FASCIA, WAIT_MARK, GATE_ARROW }
 
-    /** A staffed booth's counter is three sections long (the desk and two counters), so the chamber must be at least that long. */
-    public static final int STAFFED_MIN_DEPTH = 3;
+    /** A staffed booth is four cells deep (the counter row, two interior cells and the back wall): a chamber of two cells runs exactly alongside it. */
+    public static final int STAFFED_MIN_DEPTH = 2;
     /** The counter sections beside the desk, away from the reader. */
     public static final int COUNTER_SECTIONS = 2;
+    /** The booth's back wall stands at this distance along the lane from its front (the entry door line). */
+    public static final int BOOTH_BACK = 3;
+    /** The far side wall of the booth, across the lane from the reader: the desk and the counter sections lie between it and the reader. */
+    public static final int BOOTH_FAR = -(COUNTER_SECTIONS + 2);
+    /** Where the officer stands: behind the desk. */
+    public static final int POST_A = 1;
 
-    /** The canopy rests directly on the two-high cubicle walls. */
-    public static final int CANOPY_HEIGHT = 2;
+    /** The cabin is three blocks high (frosted below, clear above); the canopy rests directly on its walls. */
+    public static final int CABIN_HEIGHT = 3;
+    public static final int CANOPY_HEIGHT = CABIN_HEIGHT;
 
     /**
      * @param mirror  false: the reader stands on the right of the lane (looking along the travel direction), true: on the left
-     * @param staffed ask for a staffed booth (a desk behind the reader and an officer, ADR 0013); only a standard chamber-layout lane can be staffed
+     * @param staffed ask for a staffed booth (a cabin with a desk beside the reader and an officer, ADR 0013); only a standard entry-layout lane can be staffed
      */
     public record Spec(Variant variant, Layout layout, int depth, boolean mirror, boolean staffed) {
 
@@ -69,7 +88,10 @@ public final class CheckpointPlan {
             variant = variant == null ? Variant.STANDARD : variant;
             layout = layout == null ? Layout.CHAMBER : layout;
             depth = Math.max(MIN_DEPTH, Math.min(MAX_DEPTH, depth));
-            if (staffed && layout == Layout.CHAMBER && variant == Variant.STANDARD) depth = Math.max(STAFFED_MIN_DEPTH, depth);
+            if (staffed && variant == Variant.STANDARD) {   // the booth stands beside the entry and fronts the approach, so the reader is at the entry
+                layout = Layout.LEGACY;
+                depth = Math.max(STAFFED_MIN_DEPTH, depth);
+            }
         }
 
         public static final Spec DEFAULT = new Spec(Variant.STANDARD, Layout.CHAMBER, DEFAULT_DEPTH, false, false);
@@ -81,7 +103,7 @@ public final class CheckpointPlan {
         public Spec toggledStaffed() { return new Spec(variant, layout, depth, mirror, !staffed); }
 
         /** True when this lane is built with a booth desk: asked for, and of the one kind that can have one. */
-        public boolean hasDesk() { return staffed && layout == Layout.CHAMBER && variant == Variant.STANDARD; }
+        public boolean hasDesk() { return staffed && variant == Variant.STANDARD; }
         /** Depth cycles 1..MAX and wraps, for a single "change length" control. */
         public Spec cycleDepth() { return withDepth(depth >= MAX_DEPTH ? MIN_DEPTH : depth + 1); }
 
@@ -103,35 +125,45 @@ public final class CheckpointPlan {
         }
         out.add(new Piece(Kind.READER, s.readerA(), 0, 0));
         for (int a = 0; a <= s.depth() + 1; a++) {
-            Kind side = Kind.PARTITION;
-            if (s.hasDesk() && a == s.depth()) side = Kind.DESK;
-            else if (s.hasDesk() && a < s.depth() && a >= s.depth() - COUNTER_SECTIONS) side = Kind.COUNTER;
-            if (a != s.readerA()) out.add(new Piece(side, a, 0, 0));
+            // a staffed booth's own walls are the lane's near side as far as it reaches
+            if (a != s.readerA() && !(s.hasDesk() && a <= BOOTH_BACK)) out.add(new Piece(Kind.PARTITION, a, 0, 0));
             out.add(new Piece(Kind.PARTITION, a, w + 1, 0));
         }
-        if (s.hasDesk()) {
-            int d = s.depth(), first = d - COUNTER_SECTIONS - 1, last = d + 1;
-            out.add(new Piece(Kind.POST, d, -1, 0));
-            // The officer's cabin: two cells deep behind the counter, a steel-and-glass room the length of the counter. Back wall along
-            // k = -3 and an end wall at each end, two cells high (frosted below, clear above); a flat roof over all of it, and a sign band
-            // along the roof's front edge, over the counter.
-            for (int a = first; a <= last; a++) {
-                out.add(new Piece(Kind.WALL, a, -3, 0));
-                out.add(new Piece(Kind.WALL_TOP, a, -3, 1));
-            }
-            for (int a : new int[]{first, last}) for (int k = -2; k <= -1; k++) {
-                out.add(new Piece(Kind.WALL, a, k, 0));
-                out.add(new Piece(Kind.WALL_TOP, a, k, 1));
-            }
-            for (int a = first; a <= last; a++) for (int k = -3; k <= 0; k++) {
-                boolean sign = k == 0 && a >= d - COUNTER_SECTIONS && a <= d;
-                out.add(new Piece(sign ? Kind.SIGN : Kind.CANOPY, a, k, CANOPY_HEIGHT));
-            }
-            // the waiting line, painted on the approach
-            for (int k = 1; k <= w; k++) out.add(new Piece(Kind.STOP_LINE, -1, k, 0));
-        }
-        out.add(new Piece(Kind.DISPLAY, 0, 1, DISPLAY_HEIGHT));
+        if (s.hasDesk()) booth(out, w);
+        else out.add(new Piece(Kind.DISPLAY, 0, 1, DISPLAY_HEIGHT));   // a staffed booth's own sign band runs over its gate instead
         return out;
+    }
+
+    /** The booth: front row, officer's post, walls, glazing, sign band and roof, in lane coordinates (see the class comment). */
+    private static void booth(List<Piece> out, int w) {
+        out.add(new Piece(Kind.DESK, 0, -1, 0));
+        for (int i = 1; i <= COUNTER_SECTIONS; i++) out.add(new Piece(Kind.COUNTER, 0, -1 - i, 0));
+        out.add(new Piece(Kind.POST, POST_A, -1, 0));
+        // the cabin's footprint is a = 0..BOOTH_BACK, k = BOOTH_FAR + 1..0 (the reader's column included); every wall stands on that outline:
+        // the lane side (k = 0) up to the back, the back (a = BOOTH_BACK) across the whole width, the far side (k = BOOTH_FAR, on its inner edge)
+        for (int a = 1; a < BOOTH_BACK; a++) wallColumn(out, a, 0);
+        for (int k = BOOTH_FAR + 1; k <= 0; k++) wallColumn(out, BOOTH_BACK, k);
+        for (int a = 0; a < BOOTH_BACK; a++) wallColumn(out, a, BOOTH_FAR);
+        // above the reader's counter section, the lane side is glazed up to the sign band
+        out.add(new Piece(Kind.WALL_TOP, 0, 0, 1));
+        // the front: the counter's own screens glaze it up to the sign band, which runs across the whole front and on over the gate, so booth and
+        // gate read as one unit: one sign, one roof, the lane's open/closed state over the gate itself
+        for (int k = BOOTH_FAR + 1; k <= w; k++) out.add(new Piece(Kind.FASCIA, 0, k, CABIN_HEIGHT - 1));
+        // a flat roof over the cabin and the gate's first cells
+        for (int a = 0; a < BOOTH_BACK; a++) for (int k = BOOTH_FAR + 1; k <= w; k++) out.add(new Piece(Kind.CANOPY, a, k, CANOPY_HEIGHT));
+        // floor: the waiting line across booth and gate, where to stand at the counter, and the way on into the gate
+        for (int k = BOOTH_FAR + 1; k <= w; k++) out.add(new Piece(Kind.STOP_LINE, STOP_LINE_A, k, 0));
+        out.add(new Piece(Kind.WAIT_MARK, -1, -1, 0));
+        for (int k = 1; k <= w; k++) out.add(new Piece(Kind.GATE_ARROW, -1, k, 0));
+    }
+
+    /** Where the passengers wait: one cell back from the cell they stand in at the counter. */
+    public static final int STOP_LINE_A = -2;
+
+    /** One wall column of the booth: a frosted panel below and clear glass above, up to the roof. */
+    private static void wallColumn(List<Piece> out, int a, int k) {
+        out.add(new Piece(Kind.WALL, a, k, 0));
+        for (int dy = 1; dy < CABIN_HEIGHT; dy++) out.add(new Piece(Kind.WALL_TOP, a, k, dy));
     }
 
     /**

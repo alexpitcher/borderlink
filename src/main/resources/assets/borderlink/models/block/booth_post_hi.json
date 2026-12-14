@@ -1,0 +1,77 @@
+{
+  "textures": {
+    "0": "borderlink:block/booth_cubicle",
+    "particle": "borderlink:block/booth_cubicle"
+  },
+  "elements": [
+    {
+      "name": "post_hi/column",
+      "from": [
+        13.5,
+        0,
+        -0.1
+      ],
+      "to": [
+        16.1,
+        16,
+        3.1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            0,
+            7.6,
+            5
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            8.2,
+            5
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            5,
+            0,
+            7.6,
+            5
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            5,
+            0,
+            8.2,
+            5
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            5,
+            0,
+            7.6,
+            3.2
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            5,
+            0,
+            7.6,
+            3.2
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

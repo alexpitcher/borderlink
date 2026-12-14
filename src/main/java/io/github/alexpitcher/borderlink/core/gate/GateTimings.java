@@ -3,7 +3,15 @@ package io.github.alexpitcher.borderlink.core.gate;
 /** All gate timing, in server ticks (20 per second). Configurable per world; see docs/admin-guide.md. */
 public record GateTimings(int admitTimeoutTicks, int admitDwellTicks, int processingTicks, int doorTicks,
                           int exitDwellTicks, int exitTimeoutTicks, int clearDwellTicks, int egressDwellTicks,
-                          int displayHoldTicks, int releaseDelayTicks) {
+                          int displayHoldTicks, int releaseDelayTicks, int preAdmitTicks, int verdictTailTicks) {
+
+    /** A lane that holds its decision for a while after making it, but admits at once. */
+    public GateTimings(int admitTimeoutTicks, int admitDwellTicks, int processingTicks, int doorTicks,
+                       int exitDwellTicks, int exitTimeoutTicks, int clearDwellTicks, int egressDwellTicks,
+                       int displayHoldTicks, int releaseDelayTicks) {
+        this(admitTimeoutTicks, admitDwellTicks, processingTicks, doorTicks, exitDwellTicks, exitTimeoutTicks, clearDwellTicks,
+                egressDwellTicks, displayHoldTicks, releaseDelayTicks, 0, 0);
+    }
 
     /** A lane that acts on its decision at once (every automated gate). */
     public GateTimings(int admitTimeoutTicks, int admitDwellTicks, int processingTicks, int doorTicks,
@@ -23,15 +31,28 @@ public record GateTimings(int admitTimeoutTicks, int admitDwellTicks, int proces
         require(egressDwellTicks >= 1, "egressDwellTicks must be >= 1");
         require(displayHoldTicks >= 0, "displayHoldTicks must be >= 0");
         require(releaseDelayTicks >= 0, "releaseDelayTicks must be >= 0");
+        require(preAdmitTicks >= 0, "preAdmitTicks must be >= 0");
+        require(verdictTailTicks >= 0 && (preAdmitTicks == 0 || verdictTailTicks < preAdmitTicks), "verdictTailTicks must be in [0, preAdmitTicks)");
     }
 
     /**
-     * The timings of a staffed booth: the passport is handed over and inspected during {@code processingTicks}, and after the decision the
-     * lane waits {@code releaseDelayTicks} (stamp and return of the passport) before it acts on it.
+     * The timings of a chamber-scan lane that holds its decision: the checks run for {@code processingTicks}, and after the decision the
+     * lane waits {@code releaseDelayTicks} before it acts on it.
      */
     public GateTimings staffed(int inspectionTicks, int releaseDelayTicks) {
         return new GateTimings(admitTimeoutTicks, admitDwellTicks, inspectionTicks, doorTicks, exitDwellTicks, exitTimeoutTicks,
-                clearDwellTicks, egressDwellTicks, displayHoldTicks, releaseDelayTicks);
+                clearDwellTicks, egressDwellTicks, displayHoldTicks, releaseDelayTicks, preAdmitTicks, verdictTailTicks);
+    }
+
+    /**
+     * The timings of a lane with an officer at a desk beside its entry (ADR 0013): after an accepted scan the officer takes {@code
+     * preAdmitTicks} (hand-over, inspection, stamp, return of the passport) before the entry door opens, and the passenger, already
+     * seen by a person, needs only a short {@code processingTicks} check in the chamber. The verdict the officer stamps is reached
+     * {@code verdictTailTicks} (the stamp and the return) before the end.
+     */
+    public GateTimings atDesk(int preAdmitTicks, int verdictTailTicks, int processingTicks) {
+        return new GateTimings(admitTimeoutTicks, admitDwellTicks, processingTicks, doorTicks, exitDwellTicks, exitTimeoutTicks,
+                clearDwellTicks, egressDwellTicks, displayHoldTicks, releaseDelayTicks, preAdmitTicks, verdictTailTicks);
     }
 
     public static GateTimings defaults() {

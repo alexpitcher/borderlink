@@ -646,6 +646,7 @@ public final class BlockEntityGateReader extends BlockEntity {
             return;
         }
         resolveStaffing(sl);
+        showStaffing(sl);
         m.setTimings(staffing == Staffing.NONE ? BorderLinkConfig.timings() : BorderLinkConfig.staffedTimings());
         enforceOps(sl, m, now, BorderLinkData.get(sl.getServer()));
         syncTerritory(sl, m);
@@ -855,33 +856,40 @@ public final class BlockEntityGateReader extends BlockEntity {
         }
     }
 
-    /** Find this lane's booth desk (the cell behind the reader, against the direction of travel) and read its state. */
+    /** Find this lane's booth desk (the cell beside the reader, away from the lane) and read its state. */
     private void resolveStaffing(ServerLevel sl) {
-        Direction travel = getBlockState().getValue(BlockGateReader.FACING);
-        BlockPos dp = worldPosition.relative(travel.getOpposite());
+        BlockPos dp = BlockBoothDesk.deskPos(worldPosition, getBlockState());
         if (!sl.isLoaded(dp)) return;   // keep what was known: a neighbouring chunk that is not loaded says nothing about the desk
         BlockState ds = sl.getBlockState(dp);
         desk = null;
         if (!(ds.getBlock() instanceof BlockBoothDesk)) { staffing = Staffing.NONE; return; }
-        boolean aligned = lane != null && lane.flow() == GateFlow.CHAMBER_SCAN && ds.getValue(BlockBoothDesk.FACING) == BlockBoothDesk.passengerSide(getBlockState());
+        boolean aligned = lane != null && lane.flow() == GateFlow.ENTRY_SCAN && ds.getValue(BlockBoothDesk.FACING) == BlockBoothDesk.passengerSide(getBlockState());
         if (!aligned) { staffing = Staffing.MISALIGNED; return; }
         desk = sl.getBlockEntity(dp) instanceof BlockEntityBoothDesk d ? d : null;
         staffing = desk != null && desk.staffed() ? Staffing.STAFFED : Staffing.UNSTAFFED;
     }
 
+    /** The reader takes the look of the booth's corner while a desk stands beside it, and its own look again when the desk is gone. */
+    private void showStaffing(ServerLevel sl) {
+        BlockState st = getBlockState();
+        boolean booth = staffing != Staffing.NONE && !st.getValue(BlockGateReader.BOOTH);
+        if (st.getValue(BlockGateReader.STAFFED) != booth) sl.setBlock(worldPosition, st.setValue(BlockGateReader.STAFFED, booth), net.minecraft.world.level.block.Block.UPDATE_ALL);
+    }
+
     /**
      * Tell the officer what the lane is doing. Purely presentational: the machine has already decided, and the officer only shows it. The
-     * inspection runs for exactly as long as the lane is in PROCESSING (handover + inspection, then the held stamp and return), and
-     * anything that ends the attempt early (the passenger leaves, an emergency, a closure, a restart) ends the animation with it.
+     * whole inspection (hand-over, inspection, stamp, return of the passport) runs for exactly as long as the lane is verifying, with
+     * the entry still shut, and anything that ends the attempt early (the passenger leaves, an emergency, a closure, a restart) ends the
+     * animation with it.
      */
     private void driveOfficer(ServerLevel sl, GateMachine m, long now) {
         ImmigrationOfficer o = staffing == Staffing.STAFFED && desk != null ? desk.officer() : null;
         if (o == null) { quickStart = -1; shownApproved = false; return; }
         BoothTimings bt = BorderLinkConfig.boothTimings();
-        if (m.phase() == GatePhase.PROCESSING && m.hasActiveTransaction() && boothPassengerId >= 0) {
+        if (m.verifying() && m.hasActiveTransaction() && boothPassengerId >= 0) {
             long start = m.phaseSince();
             o.showInspection(bt, false, start, boothPassengerId, boothProxy);
-            var verdict = m.pendingVerdict();
+            var verdict = m.pendingVerdict();   // empty until the officer has read the passport; then the stamp shows what the lane decided
             o.showVerdict(verdict.isEmpty() ? Choreography.Verdict.PENDING : verdict.get() ? Choreography.Verdict.APPROVED : Choreography.Verdict.REFUSED);
             if (verdict.isPresent() && verdict.get()) shownApproved = true;
             cues(sl, o, Choreography.Plan.accepted(bt), start, now, verdict.orElse(null));
@@ -897,9 +905,9 @@ public final class BlockEntityGateReader extends BlockEntity {
                 return;
             }
         }
-        if (shownApproved && m.phase() == GatePhase.OPENING_RETURN && BorderLinkConfig.audioEnabled()) {
-            // The stamp said approved but the approval no longer held when the barrier was due to lift (revoked, or policy changed, while the
-            // officer was stamping and returning the passport): the lane refused it and sends the passenger back. The officer says so.
+        if (shownApproved && m.phase() == GatePhase.IDLE && !Status.READY.equals(m.statusKey()) && BorderLinkConfig.audioEnabled()) {
+            // The stamp said approved but the approval no longer held when the entry was due to open (revoked, or policy changed, while the
+            // officer was stamping and returning the passport): the lane refused it and keeps the door shut. The officer says so.
             sl.playSound(null, o.blockPosition(), BorderLinkSounds.REFUSED.get(), SoundSource.NEUTRAL, 0.9F * BorderLinkConfig.audioVolume(), 1.0F);
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER, o.getX(), o.getY() + 1.9, o.getZ(), 3, 0.2, 0.1, 0.2, 0.0);
         }
@@ -930,6 +938,9 @@ public final class BlockEntityGateReader extends BlockEntity {
         int t = BorderLinkConfig.timings().doorTicks();
         int accent = syncLook != null ? syncLook.colour() : -1; // cosmetic only: the governing country's accent on the housings
         int led = GateLed.mode(m.statusKey(), m.phase().name());
+        // At a staffed booth the gate shows the officer's decision as the stamp comes down, before the door moves: green to come through, red if not.
+        var stamped = m.verifying() ? m.pendingVerdict() : java.util.Optional.<Boolean>empty();
+        if (stamped.isPresent()) led = stamped.get() ? GateLed.GRANTED : GateLed.REFUSED;
         boolean moved = false;
         for (BlockPos p : lane.entryDoors()) {
             moved |= BlockGateDoor.setTarget(sl, p, m.entryTarget() == DoorTarget.OPEN, t);

@@ -75,6 +75,9 @@ public final class GateMachine {
     /** Decision reached in PROCESSING and waiting out the release delay. Transient: a restart interrupts the transaction anyway. */
     private Decision held;
     private long heldAt;
+    /** A staffed lane's officer is dealing with an accepted scan until this tick (entry still shut); 0 = not verifying. Transient. */
+    private long verifyUntil;
+    private long verdictAt;
 
     // Transient dwell counters (deliberately not persisted; they restart after a reload).
     private int chamberTicks;
@@ -108,11 +111,17 @@ public final class GateMachine {
 
     /**
      * The CHAMBER-stage decision already made for the running transaction but not yet acted on (a staffed lane's release delay), or
-     * empty. Only ever present during {@link GatePhase#PROCESSING}; {@code true}: approved.
+     * empty. Only ever present during {@link GatePhase#PROCESSING} or while {@link #verifying()}; {@code true}: approved.
      */
     public java.util.Optional<Boolean> pendingVerdict() {
-        return phase == GatePhase.PROCESSING && held != null ? java.util.Optional.of(held.approved()) : java.util.Optional.empty();
+        return (phase == GatePhase.PROCESSING || verifying()) && held != null ? java.util.Optional.of(held.approved()) : java.util.Optional.empty();
     }
+
+    /**
+     * True while an officer deals with an accepted passenger at a staffed lane and the entry door is still shut ({@link
+     * GateTimings#preAdmitTicks()}). Only ever present during {@link GatePhase#ADMITTING}; {@link #phaseSince()} is when it began.
+     */
+    public boolean verifying() { return phase == GatePhase.ADMITTING && verifyUntil > 0; }
 
     /** Server tick at which the pending verdict was reached (meaningful only while {@link #pendingVerdict()} is present). */
     public long pendingSince() { return heldAt; }
@@ -200,9 +209,18 @@ public final class GateMachine {
         txActive = true;
         approved = false;
         crossingRecorded = false;
-        deadline = now + t.admitTimeoutTicks();
-        enter(GatePhase.ADMITTING, now, Status.PLEASE_ENTER);
-        setDoors(DoorTarget.OPEN, DoorTarget.CLOSED);
+        if (t.preAdmitTicks() > 0) {
+            // A staffed lane: the officer sees the passenger first, with both doors shut; the entry opens when they are done.
+            deadline = now + t.preAdmitTicks() + t.admitTimeoutTicks();
+            enter(GatePhase.ADMITTING, now, Status.CHECKING);
+            verifyUntil = now + t.preAdmitTicks();
+            verdictAt = verifyUntil - t.verdictTailTicks();
+            setDoors(DoorTarget.CLOSED, DoorTarget.CLOSED);
+        } else {
+            deadline = now + t.admitTimeoutTicks();
+            enter(GatePhase.ADMITTING, now, Status.PLEASE_ENTER);
+            setDoors(DoorTarget.OPEN, DoorTarget.CLOSED);
+        }
         effects.add(new Effect.PlayCue(Effect.Cue.SCAN_ACCEPTED));
         return ScanResult.of(ScanResult.Kind.ACCEPTED);
     }
@@ -410,6 +428,10 @@ public final class GateMachine {
     }
 
     private void tickAdmitting(long now, Observation o) {
+        if (verifyUntil > 0) {
+            tickVerifying(now, o);
+            return;
+        }
         if (!o.boundPresent()) {
             abortEntryOpen(now, TxOutcome.DISCONNECTED, Status.INTERRUPTED);
             return;
@@ -432,6 +454,49 @@ public final class GateMachine {
         if (now >= deadline) {
             abortEntryOpen(now, TxOutcome.TIMED_OUT, Status.TIMED_OUT);
         }
+    }
+
+    /**
+     * A staffed lane's officer is inspecting the passenger at the desk; both doors are shut and nobody is in the chamber. When the
+     * officer is done the approval is looked at once more (it may have lapsed while the passport was being stamped) before the entry opens.
+     */
+    private void tickVerifying(long now, Observation o) {
+        if (!o.boundPresent()) {
+            verifyUntil = 0;
+            endTx(TxOutcome.DISCONNECTED, "player_left");
+            if (o.chamberOccupants() > 0) beginReturn(now, Status.INTERRUPTED, List.of());
+            else toIdle(now);
+            return;
+        }
+        if (o.chamberOccupants() > 0) {   // someone got into the chamber by another way: the entry opens for them, the attempt ends
+            verifyUntil = 0;
+            endTx(TxOutcome.FAULT, "chamber_occupied");
+            beginReturn(now, Status.PLEASE_EXIT_ENTRANCE, List.of());
+            return;
+        }
+        if (held == null && now >= verdictAt) {   // the officer has read the passport: the verdict is reached now, and shown by the stamp
+            held = provider.decide(playerId, passportId, Stage.READER);
+            heldAt = now;
+        }
+        if (now < verifyUntil) return;
+        verifyUntil = 0;
+        Decision d = held != null ? held : provider.decide(playerId, passportId, Stage.READER);
+        held = null;
+        // The approval is only ever as good as the moment the entry opens: look at it again. A refusal stands, it is never upgraded.
+        if (d.approved()) d = provider.decide(playerId, passportId, Stage.READER);
+        if (d.approved()) {
+            deadline = now + t.admitTimeoutTicks();
+            enter(GatePhase.ADMITTING, now, Status.PLEASE_ENTER);
+            setDoors(DoorTarget.OPEN, DoorTarget.CLOSED);
+            return;
+        }
+        endTx(TxOutcome.REFUSED, d.reason().name().toLowerCase(java.util.Locale.ROOT));
+        effects.add(new Effect.PlayCue(Effect.Cue.REFUSED));
+        effects.add(new Effect.Notify(playerId, d.reason().translationKey(), d.args(), true));
+        toIdle(now);
+        statusKey = d.reason().translationKey();
+        statusArgs = d.args();
+        holdUntil = now + t.displayHoldTicks();
     }
 
     /** Safety margin after the nominal door time before an unconfirmed door is treated as a fault. */
@@ -600,6 +665,7 @@ public final class GateMachine {
         phase = next;
         phaseSince = now;
         held = null;
+        verifyUntil = 0;
         // Keep the arguments of a status that continues across phases (e.g. a refusal reason's destination name).
         if (!key.equals(statusKey)) statusArgs = List.of();
         statusKey = key;

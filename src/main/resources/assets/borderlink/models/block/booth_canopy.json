@@ -65,7 +65,7 @@
       "name": "canopy/slab",
       "from": [
         0,
-        0,
+        0.5,
         0
       ],
       "to": [
@@ -76,57 +76,137 @@
       "faces": {
         "north": {
           "uv": [
+            5,
             0,
             9,
-            8,
-            10.25
+            2
           ],
           "texture": "#0"
         },
         "east": {
           "uv": [
+            5,
             0,
             9,
-            8,
-            10.25
+            2
           ],
           "texture": "#0"
         },
         "south": {
           "uv": [
+            5,
             0,
             9,
-            8,
-            10.25
+            2
           ],
           "texture": "#0"
         },
         "west": {
           "uv": [
+            5,
             0,
             9,
-            8,
-            10.25
+            2
           ],
           "texture": "#0"
         },
         "up": {
           "uv": [
+            5,
             0,
-            0,
-            3,
-            3
+            9,
+            5
           ],
           "texture": "#0"
         },
         "down": {
           "uv": [
             0,
-            10.5,
+            0,
             5,
-            15.5
+            5
           ],
           "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "canopy/light",
+      "from": [
+        1.5,
+        0.3,
+        1.5
+      ],
+      "to": [
+        14.5,
+        0.5,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            0,
+            9,
+            0.2
+          ],
+          "texture": "#0",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            9,
+            0.2
+          ],
+          "texture": "#0",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        },
+        "south": {
+          "uv": [
+            5,
+            0,
+            9,
+            0.2
+          ],
+          "texture": "#0",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        },
+        "west": {
+          "uv": [
+            5,
+            0,
+            9,
+            0.2
+          ],
+          "texture": "#0",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        },
+        "down": {
+          "uv": [
+            11.5,
+            7,
+            16,
+            9
+          ],
+          "texture": "#0",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
         }
       }
     },
@@ -145,57 +225,169 @@
       "faces": {
         "north": {
           "uv": [
-            6,
-            0,
             10,
-            0.5
+            2,
+            13,
+            2.5
           ],
           "texture": "#0"
         },
         "east": {
           "uv": [
-            6,
-            0,
             10,
-            0.5
+            2,
+            13,
+            2.5
           ],
           "texture": "#0"
         },
         "south": {
           "uv": [
-            6,
-            0,
             10,
-            0.5
+            2,
+            13,
+            2.5
           ],
           "texture": "#0"
         },
         "west": {
           "uv": [
-            6,
-            0,
             10,
-            0.5
+            2,
+            13,
+            2.5
           ],
           "texture": "#0"
         },
         "up": {
           "uv": [
-            6,
-            0,
             10,
-            3
+            2,
+            13,
+            5
           ],
           "texture": "#0"
         },
         "down": {
           "uv": [
-            6,
-            0,
             10,
-            3
+            2,
+            13,
+            5
           ],
           "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "canopy/led_n",
+      "from": [
+        0,
+        0.9,
+        -0.06
+      ],
+      "to": [
+        16,
+        1.5,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            2,
+            16,
+            3
+          ],
+          "texture": "#0",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        }
+      }
+    },
+    {
+      "name": "canopy/led_s",
+      "from": [
+        0,
+        0.9,
+        16
+      ],
+      "to": [
+        16,
+        1.5,
+        16.06
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            13,
+            2,
+            16,
+            3
+          ],
+          "texture": "#0",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        }
+      }
+    },
+    {
+      "name": "canopy/led_w",
+      "from": [
+        -0.06,
+        0.9,
+        0
+      ],
+      "to": [
+        0,
+        1.5,
+        16
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            13,
+            2,
+            16,
+            3
+          ],
+          "texture": "#0",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        }
+      }
+    },
+    {
+      "name": "canopy/led_e",
+      "from": [
+        16,
+        0.9,
+        0
+      ],
+      "to": [
+        16.06,
+        1.5,
+        16
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            13,
+            2,
+            16,
+            3
+          ],
+          "texture": "#0",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
         }
       }
     }

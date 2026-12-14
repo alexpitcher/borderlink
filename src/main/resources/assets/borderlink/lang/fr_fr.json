@@ -1136,13 +1136,14 @@
   "borderlink.status.unstaffed": "Poste sans agent",
   "borderlink.display.unstaffed": "Aucun agent",
   "borderlink.hint.see_officer": "Poste tenu par un agent : tenez votre passeport en main et parlez à l'agent.",
-  "borderlink.hint.booth_no_lane": "Ce comptoir n'a pas de voie : placez-le derrière un lecteur de portique à chambre, côté chambre.",
-  "borderlink.hint.booth_misaligned": "Ce comptoir ne fait pas face à la chambre de la voie, ou le lecteur n'est pas un lecteur de chambre.",
+  "borderlink.hint.booth_no_lane": "Ce comptoir n'a pas de voie : placez-le à côté d'un lecteur de portique d'entrée, du côté opposé aux portes.",
+  "borderlink.hint.booth_misaligned": "Ce comptoir ne fait pas face aux voyageurs qui arrivent, ou le lecteur n'est pas un lecteur d'entrée.",
   "borderlink.bms.reason.unstaffed": "Poste sans agent",
   "borderlink.builder.button.staffed": "Poste tenu par un agent : %s",
   "block.borderlink.booth_wall": "Cloison de poste",
   "block.borderlink.booth_wall_glass": "Cloison vitrée de poste",
   "block.borderlink.booth_canopy": "Auvent de poste",
   "block.borderlink.booth_counter": "Comptoir de poste (section)",
-  "block.borderlink.booth_sign": "Enseigne de poste"
+  "block.borderlink.booth_fascia": "Bandeau de guérite",
+  "borderlink.booth.sign": "Contrôle des passeports"
 }

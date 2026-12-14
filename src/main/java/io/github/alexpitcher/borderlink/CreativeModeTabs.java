@@ -21,10 +21,10 @@ public final class CreativeModeTabs {
                 out.accept(Items.GATE_READER.get());
                 out.accept(Items.BOOTH_DESK.get());
                 out.accept(Items.BOOTH_COUNTER.get());
-                out.accept(Items.BOOTH_SIGN.get());
                 out.accept(Items.BOOTH_WALL.get());
                 out.accept(Items.BOOTH_WALL_GLASS.get());
                 out.accept(Items.BOOTH_CANOPY.get());
+                out.accept(Items.BOOTH_FASCIA.get());
                 out.accept(Items.CHECKPOINT_DISPLAY.get());
                 out.accept(Items.FLAG_POLE.get());
                 out.accept(Items.FLAG_WALL.get());

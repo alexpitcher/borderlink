@@ -79,7 +79,7 @@ public final class LaneSides {
     /** True when a person cannot walk or jump through this cell: a partition, a gate's own equipment, or other blocks that stand at least as tall as a fence. */
     public static boolean closed(Level level, BlockPos p) {
         BlockState s = level.getBlockState(p);
-        if (s.getBlock() instanceof BlockConnecting || s.getBlock() instanceof BlockGateDoor || s.getBlock() instanceof BlockGateReader || s.getBlock() instanceof BlockBoothDesk || s.getBlock() instanceof BlockBoothCounter) return true;   // a booth desk is the lane's side wall
+        if (s.getBlock() instanceof BlockConnecting || s.getBlock() instanceof BlockGateDoor || s.getBlock() instanceof BlockGateReader || s.getBlock() instanceof BlockBoothDesk || s.getBlock() instanceof BlockBoothCounter || s.getBlock() instanceof BlockBoothWall) return true;   // a booth is the lane's side wall
         double h = 0;
         for (int i = 0; i < 2; i++) {
             VoxelShape shape = level.getBlockState(p.above(i)).getCollisionShape(level, p.above(i));

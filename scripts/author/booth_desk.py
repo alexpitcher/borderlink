@@ -1,6 +1,6 @@
-"""Staffed passport-control booth desk, airport style: a steel-framed counter with a frosted, lit white front panel, a steel counter edge
+"""Staffed passport-control booth desk, airport style: a graphite counter with a cyan status line, a steel counter edge
 and a light composite top; officer-side monitor, keyboard, ink pad and rubber stamp; passenger-side passport tray, green/red status
-lamp, nameplate and a clear glazed screen with a pass-through slot. Palette: steel greys, white, black and one yellow accent.
+lamp, nameplate and a clear glazed screen with a pass-through slot. Palette: steel greys, white, black and one cyan accent.
 
 Authored for FACING=NORTH: the PASSENGER side is north (z=0), the OFFICER side is south (z=16), x is the lane axis.
 Collision/selection is x0-16, y0-14, z0-16; the monitor and screen rise above the cell (the kiosk does too), the rest stays inside.
@@ -38,6 +38,8 @@ def paint(seed=41):
     s.region("ink", 11, 11, 2, 2)
     s.region("nameplate", 0, 14, 4, 2)
     s.region("keys", 6, 14, 6, 2)
+    s.region("led", 4, 14, 2, 0.5)
+    s.region("insert", 4, 14.5, 2, 1.5)
 
     s.fill_noise("graphite", (38, 41, 46), jitter=2, streak=1)
     st.steel(s, "steel_dark", base=122, streak=2, top=8, bottom=-12, spec=False)
@@ -53,8 +55,31 @@ def paint(seed=41):
     d.rectangle([x0 + 2, y0 + 2, x1 - 3, y1 - 3], outline=(104, 110, 118, 255))
     d.rectangle([x0 + 3, y0 + 3, x1 - 4, y1 - 4], outline=(232, 235, 238, 255))
 
-    # frosted lit front panel
-    st.frost(s, "front")
+    # cabinet front: brushed steel with one recessed access panel (dark seam, light lower lip) and a small key lock, the same on every section,
+    # so a run of counter sections reads with a regular manufactured panel rhythm
+    x0, y0, x1, y1 = s.box("front")
+    st.steel(s, "front", base=178, streak=3, top=10, bottom=-14)
+    ix0, iy0, ix1, iy1 = x0 + 7, y0 + 5, x1 - 8, y1 - 6
+    d.rectangle([ix0, iy0, ix1, iy1], outline=(78, 82, 90, 255))
+    d.line([ix0 + 1, iy1 + 1, ix1 + 1, iy1 + 1], fill=(214, 218, 224, 255))
+    d.line([ix1 + 1, iy0 + 1, ix1 + 1, iy1 + 1], fill=(214, 218, 224, 255))
+    d.rectangle([ix1 - 6, (iy0 + iy1) // 2 - 1, ix1 - 4, (iy0 + iy1) // 2 + 1], fill=(40, 43, 48, 255))
+    for k in range(4):   # a short ventilation grille low on the panel
+        d.line([ix0 + 4 + k * 3, iy1 - 4, ix0 + 4 + k * 3, iy1 - 2], fill=(70, 74, 82, 255))
+
+    # the e-gate's cyan status line
+    x0, y0, x1, y1 = s.box("led")
+    d.rectangle([x0, y0, x1 - 1, y1 - 1], fill=(88, 214, 232, 255))
+    d.line([x0, y0, x1 - 1, y0], fill=(176, 246, 255, 255))
+
+    # 'insert passport here' pictogram, lit cyan on black: a passport sliding into a slot
+    x0, y0, x1, y1 = s.box("insert")
+    d.rectangle([x0, y0, x1 - 1, y1 - 1], fill=(10, 12, 14, 255))
+    cx = (x0 + x1) // 2
+    d.rectangle([cx - 3, y0 + 2, cx + 2, y0 + 7], outline=st.ACCENT)
+    d.line([cx - 1, y0 + 3, cx - 1, y0 + 6], fill=st.ACCENT)
+    d.line([cx - 6, y1 - 3, cx + 5, y1 - 3], fill=st.ACCENT)
+    d.polygon([(cx - 1, y1 - 5), (cx + 1, y1 - 5), (cx, y1 - 4)], fill=st.ACCENT)
 
     # clear glass, lit sign strip
     st.clear_glass(s, "glass")
@@ -74,11 +99,11 @@ def paint(seed=41):
         d.line([cx, cy, cx + 3 * sx, cy], fill=(214, 218, 224, 255))
         d.line([cx, cy, cx, cy + 3 * sy], fill=(214, 218, 224, 255))
 
-    # monitor screen: dark UI, white lines, one yellow accent (no text)
+    # monitor screen: dark UI, white lines, one cyan accent (no text)
     x0, y0, x1, y1 = s.box("screen")
     s.fill_noise("screen", (12, 16, 22), jitter=1)
     d.rectangle([x0, y0, x1 - 1, y0 + 3], fill=(52, 58, 68, 255))
-    d.line([x0, y0 + 4, x1 - 1, y0 + 4], fill=st.YELLOW)
+    d.line([x0, y0 + 4, x1 - 1, y0 + 4], fill=st.ACCENT)
     for k in range(3):
         d.rectangle([x1 - 5 - k * 4, y0 + 1, x1 - 3 - k * 4, y0 + 2], fill=(190, 196, 204, 255))
     d.rectangle([x0 + 3, y0 + 8, x0 + 15, y1 - 4], fill=(40, 46, 56, 255), outline=(214, 220, 228, 255))
@@ -88,7 +113,7 @@ def paint(seed=41):
         d.rectangle([x0 + 19, y0 + 9 + k * 5, x1 - 4 - (k * 5) % 9, y0 + 11 + k * 5], fill=(170, 176, 184, 255))
     d.rectangle([x1 - 14, y1 - 6, x1 - 3, y1 - 3], fill=(14, 80, 46, 255), outline=(80, 240, 130, 255))
 
-    # emblem plate: black with the yellow officer-at-window pictogram
+    # emblem plate: black with the cyan officer-at-window pictogram
     x0, y0, x1, y1 = s.box("emblem")
     d.rectangle([x0, y0, x1 - 1, y1 - 1], fill=st.BLACK, outline=(150, 156, 164, 255))
     st.pictogram(d, x0 + 4, y0 + 4, 16)
@@ -123,43 +148,44 @@ def paint(seed=41):
         d.rectangle([x0 + 1, y0 + 1, x1 - 2, y1 - 2], fill=glow)
         d.line([x0 + 3, (y0 + y1) // 2 - 1, x1 - 4, (y0 + y1) // 2 - 1], fill=core, width=2)
 
-    # nameplate: black plate, white abstract lines, one yellow square
+    # nameplate: black plate, white abstract lines, one cyan square
     x0, y0, x1, y1 = s.box("nameplate")
     d.rectangle([x0, y0, x1 - 1, y1 - 1], fill=(20, 21, 24, 255), outline=(130, 136, 144, 255))
-    d.rectangle([x0 + 3, y0 + 3, x0 + 8, y0 + 8], fill=st.YELLOW)
+    d.rectangle([x0 + 3, y0 + 3, x0 + 8, y0 + 8], fill=st.ACCENT)
     d.line([x0 + 12, y0 + 4, x1 - 5, y0 + 4], fill=st.WHITE, width=2)
     d.line([x0 + 12, y0 + 9, x1 - 12, y0 + 9], fill=(150, 154, 160, 255))
     return s
 
 
 def add_cabinet(m, emblem=True):
-    """Cabinet and counter top, identical on booth_desk and booth_counter: steel plinth, steel stiles and rails around a frosted lit front
-    panel (north), steel counter edge round a light composite top."""
-    m.box("cabinet/toe", (0, 0, 4), (16, 1.5, 16), "steel")
-    m.box("cabinet/body", (0, 1.5, 4), (16, 12, 16), "steel_dark", {"north": "front"})
-    m.box("cabinet/stile_l", (0, 1.5, 3.8), (1, 12, 4), "steel")
-    m.box("cabinet/stile_r", (15, 1.5, 3.8), (16, 12, 4), "steel")
-    m.box("cabinet/strip", (1, 11, 3.8), (15, 12, 4), "steel")
-    m.box("cabinet/rail", (1, 1.5, 3.8), (15, 2.5, 4), "steel")
+    """Cabinet and counter top, identical on booth_desk and booth_counter and continuous across neighbours: a graphite plinth with the cyan
+    status line, a brushed-steel front with an access panel, and a light counter top on a graphite ledge that overhangs the front."""
+    m.box("cabinet/plinth", (0, 0, 3), (16, 5, 16), "graphite")
+    m.box("cabinet/led_line", (0, 2.3, 2.94), (16, 2.9, 3), "led", dict(NO, north="led"))
+    m.box("cabinet/body", (0, 5, 3), (16, 12, 16), "steel", {"north": "front"})
     if emblem:
-        m.box("cabinet/emblem", (6.5, 4.5, 3.8), (9.5, 7.5, 4), "steel", only("north", "emblem"))
-    m.box("top/slab", (0, 12, 0), (16, 14, 16), "steel", {"up": "top", "down": "steel_dark"})
+        m.box("cabinet/emblem", (6.5, 6.8, 2.8), (9.5, 9.8, 3), "steel", only("north", "emblem"))
+    m.box("top/ledge", (0, 12, 0), (16, 13, 16), "graphite")
+    m.box("top/slab", (0, 13, 0), (16, 14, 16), "steel", {"up": "top", "north": "graphite", "south": "graphite", "east": "graphite", "west": "graphite", "down": "graphite"})
 
 
-def add_screen(m):
-    """The clear glazed passenger screen (steel frame, passport slot, sign, glass); shared with booth_counter so neighbours line up."""
-    # slim steel frame and a clear passport slot (x4..12, y14..20; the proxy flies through it at y~15)
-    m.box("screen/post_l", (0, 14, 1.5), (1, 30, 3.5), "steel")
-    m.box("screen/post_r", (15, 14, 1.5), (16, 30, 3.5), "steel")
-    m.box("screen/rail_top", (1, 29, 1.5), (15, 30, 3.5), "steel")
-    m.box("screen/slot_header", (3.6, 20, 1.6), (12.4, 20.8, 3.4), "steel")
-    m.box("screen/slot_l", (3.6, 14, 1.6), (4, 20, 3.4), "steel")
-    m.box("screen/slot_r", (12, 14, 1.6), (12.4, 20, 3.4), "steel")
-    m.box("screen/sign", (4, 25, 1.7), (12, 26.6, 2), "graphite", {"north": "sign"})
+def add_screen(m, opening=False):
+    """The passenger screen: clear glass from the counter to the top of the cell above (y14..32) in a slim dark aluminium frame, posts at both
+    ends so a row of sections reads as framed glazing. With ``opening`` (the desk), a framed pass-through opening low in the glass (x4..12, y14..19)
+    and a lit 'insert passport' pictogram above it mark where the passport is handed over."""
     both = dict(NO, north="glass", south="glass")
-    m.box("glass/upper", (1, 20.8, 2), (15, 29, 3), "glass", both)
-    m.box("glass/left", (1, 14, 2), (3.6, 20.8, 3), "glass", both)
-    m.box("glass/right", (12.4, 14, 2), (15, 20.8, 3), "glass", both)
+    m.box("screen/post_l", (0, 14, 1.8), (0.75, 32, 2.9), "graphite")
+    m.box("screen/post_r", (15.25, 14, 1.8), (16, 32, 2.9), "graphite")
+    m.box("screen/rail_top", (0.75, 31.25, 1.8), (15.25, 32, 2.9), "graphite")
+    if opening:
+        m.box("screen/open_head", (3.4, 19, 1.7), (12.6, 19.8, 3.0), "graphite")
+        m.box("screen/open_l", (3.4, 14, 1.7), (4, 19, 3.0), "graphite")
+        m.box("screen/open_r", (12, 14, 1.7), (12.6, 19, 3.0), "graphite")
+        m.box("glass/upper", (0.75, 19.8, 2.2), (15.25, 31.25, 2.5), "glass", both)
+        m.box("glass/left", (0.75, 14, 2.2), (3.4, 19.8, 2.5), "glass", both)
+        m.box("glass/right", (12.6, 14, 2.2), (15.25, 19.8, 2.5), "glass", both)
+    else:
+        m.box("glass/pane", (0.75, 14, 2.2), (15.25, 31.25, 2.5), "glass", both)
 
 
 def display():
@@ -173,35 +199,38 @@ def model():
     m = Model("booth_desk", s)
     add_cabinet(m)
 
-    # passenger side: status lamp (green | red), passport tray and nameplate
-    m.box("lamp/green", (4, 12.2, 0), (8, 13.6, 0.5), "graphite", only("north", "lamp_green"))
-    m.box("lamp/red", (8, 12.2, 0), (12, 13.6, 0.5), "graphite", only("north", "lamp_red"))
-    m.box("tray/plate", (5, 14, 1), (11, 14.1, 5), "graphite", {"up": "tray"})
-    m.box("tray/lip_l", (4.6, 14, 1), (5, 14.5, 5), "steel")
-    m.box("tray/lip_r", (11, 14, 1), (11.4, 14.5, 5), "steel")
-    m.box("tray/lip_back", (4.6, 14, 5), (10, 14.5, 5.4), "steel")
-    m.box("nameplate/plate", (11.8, 14, 0.6), (15.4, 15.6, 1.0), "graphite", {"north": "nameplate"}, rot=("x", 22.5, (13.6, 14, 0.8)))
+    # passenger side: the handover point. A recessed document tray that runs out under the opening in the glass, with a lit cyan rim, and the
+    # status lamps (go | stop) on the front, to the right of the emblem
+    m.box("tray/well", (4.2, 13.2, -1.6), (11.8, 13.9, 4.6), "graphite", {"up": "tray"})
+    m.box("tray/lip_front", (4, 13.2, -1.8), (12, 14.3, -1.6), "steel")
+    m.box("tray/rim_l", (4, 13.9, -1.6), (4.2, 14.3, 4.6), "graphite")   # lit by the desk's renderer, in the colour of the moment
+    m.box("tray/rim_r", (11.8, 13.9, -1.6), (12, 14.3, 4.6), "graphite")
+    m.box("tray/apron", (4, 12, -1.8), (12, 13.2, 0), "graphite")
+    m.box("tray/insert", (6.4, 12.1, -1.9), (9.6, 13.1, -1.8), "graphite", only("north", "insert"))   # lit 'passport here' pictogram on the tray's front
+    m.box("lamp/green", (11, 9.6, 2.8), (12.6, 10.8, 3), "graphite", only("north", "lamp_green"))
+    m.box("lamp/red", (12.8, 9.6, 2.8), (14.4, 10.8, 3), "graphite", only("north", "lamp_red"))
+    m.box("nameplate/plate", (1.2, 14, 0.4), (3.4, 15.4, 0.8), "graphite", {"north": "nameplate"}, rot=("x", 22.5, (2.3, 14, 0.6)))
 
-    # officer side: monitor (screen faces south), keyboard, ink pad, rubber stamp
-    m.box("monitor/foot", (7, 14, 8.2), (11, 14.5, 11.4), "graphite_light")
-    m.box("monitor/neck", (8.4, 14.5, 8.8), (9.6, 16.4, 9.6), "graphite_light")
-    m.box("monitor/bezel", (5, 16.4, 8.5), (13, 21.6, 9.5), "graphite_light", {"north": "graphite"})
-    m.box("monitor/screen", (5.5, 16.9, 9.5), (12.5, 21.1, 9.6), "screen", only("south", "screen"))
-    m.box("keyboard/body", (5.5, 14, 12.4), (12.5, 14.6, 14.8), "graphite_light", {"up": "keys"})
-    m.box("ink/pad", (10, 14, 5), (14, 15, 8), "steel_dark", {"up": "ink"})
+    # officer side: the monitor stands off to the officer's right, turned towards them, so the officer faces the passenger across a clear counter
+    piv = (14, 14, 9.5)
+    m.box("monitor/foot", (12.6, 14, 8.4), (15.4, 14.5, 10.6), "graphite_light", rot=("y", -45, piv))
+    m.box("monitor/neck", (13.5, 14.5, 9.1), (14.5, 15.6, 9.8), "graphite_light", rot=("y", -45, piv))
+    m.box("monitor/bezel", (11.4, 15.6, 8.8), (16.6, 19.4, 9.6), "graphite_light", {"north": "graphite"}, rot=("y", -45, piv))
+    m.box("monitor/screen", (11.8, 16.0, 9.6), (16.2, 19.0, 9.7), "screen", only("south", "screen"), rot=("y", -45, piv))
+    m.box("keyboard/body", (8.4, 14, 12.6), (13.6, 14.6, 14.8), "graphite_light", {"up": "keys"})
+    m.box("ink/pad", (1.6, 14, 9), (4.6, 15, 11.6), "steel_dark", {"up": "ink"})
     red = {"up": "stamp_red", "north": "stamp_red", "east": "stamp_red", "south": "stamp_red", "west": "stamp_red"}
-    m.box("stamp/base", (2, 14, 6), (5, 14.7, 9), "rubber", red)
-    m.box("stamp/base_rot", (2, 14, 6), (5, 14.75, 9), "rubber", red, rot=("y", 45, (3.5, 14, 7.5)))
-    m.box("stamp/handle", (3, 14.75, 7), (4, 17.0, 8), "rubber")
-    m.box("stamp/knob", (2.6, 17.0, 6.6), (4.4, 17.8, 8.4), "rubber")
+    m.box("stamp/base", (5, 14, 11.8), (7.6, 14.7, 14.4), "rubber", red)
+    m.box("stamp/handle", (5.8, 14.7, 12.6), (6.8, 17.0, 13.6), "rubber")
+    m.box("stamp/knob", (5.4, 17.0, 12.2), (7.2, 17.8, 14.0), "rubber")
 
-    add_screen(m)
+    add_screen(m, opening=True)
 
     solid = ["cabinet/*", "top/*", "lamp/*", "tray/*", "nameplate/*", "monitor/*", "keyboard/*", "ink/*", "stamp/*", "screen/*"]
     # The block uses booth_desk (opaque) + booth_desk_glass (translucent) as a multipart blockstate; the item is everything in one model.
     m.options["outputs"] = {
-        "booth_desk": {"include": solid, "display": display()},
+        "booth_desk": {"include": solid, "display": display(), "emissive": ["cabinet/led_line", "lamp/*", "tray/insert"]},
         "booth_desk_glass": {"include": ["glass/*"], "render_type": "minecraft:translucent"},
-        "booth_desk_item": {"include": solid + ["glass/*"], "render_type": "minecraft:translucent", "display": display()},
+        "booth_desk_item": {"include": solid + ["glass/*"], "render_type": "minecraft:translucent", "display": display(), "emissive": ["cabinet/led_line", "lamp/*", "tray/insert"]},
     }
     return m

@@ -19,8 +19,8 @@ texels are transparent.
 
 ## Booth textures
 
-`textures/block/booth_desk.png`, `booth_counter.png`, `booth_cubicle.png` and `booth_sign.png` (desk, counter section, glazed screen, cubicle walls, canopy, sign) are likewise
-original, procedurally drawn by `scripts/author/booth_desk.py`, `booth_counter.py`, `booth_cubicle.py`, `booth_sign.py` and the shared `booth_style.py` under the repository's MIT
+`textures/block/booth_desk.png`, `booth_counter.png`, and `booth_cubicle.png` (desk, counter section, glazed screen, cabin walls, canopy; the cabin is painted on the e-gate booth's sheet, `booth.paint`) are likewise
+original, procedurally drawn by `scripts/author/booth_desk.py`, `booth_counter.py`, `booth_cubicle.py` and the shared `booth_style.py` under the repository's MIT
 licence; no third-party or Mojang art is used. Regenerate the sources with those modules (see `assets-src/README.md`), then run
 `python3 scripts/fix_coplanar.py <name>.bbmodel` and `python3 scripts/export_assets.py`.
 
