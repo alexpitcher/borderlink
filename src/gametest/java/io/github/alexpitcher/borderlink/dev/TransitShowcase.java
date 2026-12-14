@@ -235,7 +235,7 @@ public final class TransitShowcase {
         if (block == null || block == net.minecraft.world.level.block.Blocks.AIR) { log("FAIL: no block {}", b.block()); fails++; return; }
         net.minecraft.core.BlockPos pos = boardPos(b);
         var state = block.defaultBlockState();
-        if (state.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)) state = state.setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.SOUTH);
+        if (state.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)) state = state.setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.NORTH);
         level.setBlockAndUpdate(pos, state);
         var be = level.getBlockEntity(pos);
         if (be == null) { log("FAIL: no block entity for {}", b.block()); fails++; return; }
@@ -284,18 +284,17 @@ public final class TransitShowcase {
         pause(20);
     }
 
-    private static final int[] BOARD_DISTANCES = Boolean.getBoolean("borderlink.transit.quick") ? new int[]{6} : new int[]{3, 6, 10};
+    private static final int[] BOARD_DISTANCES = Boolean.getBoolean("borderlink.transit.quick") ? new int[]{3, 6, 10} : new int[]{3, 6, 10};
     private static void boards() {
         act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
         pause(300);
         act("place and configure boards", () -> server().execute(() -> { for (Board b : BOARDS) placeBoard(b); }));
         pause(200);
         for (Board b : BOARDS) {
-            if (Boolean.getBoolean("borderlink.transit.quick") && !(b.tag().equals("paris_arrivals_projector") || b.tag().equals("paris_arrivals_1a"))) continue;
+            if (Boolean.getBoolean("borderlink.transit.quick") && !(b.tag().equals("paris_arrivals_projector") || b.tag().equals("paris_departures_projector"))) continue;
             net.minecraft.core.BlockPos p = boardPos(b);
             for (int d : BOARD_DISTANCES) {
                 shotAt(b.tag() + "_" + d + "m_from_south", p.getX() + 0.5, -59.0, p.getZ() + 0.5 + d, 0f, 180f);
-                shotAt(b.tag() + "_" + d + "m_from_north", p.getX() + 0.5, -59.0, p.getZ() + 0.5 - d, 0f, 0f);
             }
         }
     }

@@ -5,14 +5,12 @@ Reproduce: `rm -rf run/saves/bl_transit_showcase; cp -r resourcepacks/borderlink
 trains come from MTR's simulator (existing m_train cars, nothing modified); the boards read the arrivals MTR hands to JCM.
 
 ## What the screenshots show (honest)
-- `transit_paris_arrivals_projector_6m_from_north.png`: **the first genuine in-game BorderLink arrivals board** (preset `borderlink_arrivals_fra`, PIDS projector,
-  platform layout) at Paris Nord, showing "Arrivées", the clock and three real Channel Line arrivals "Berlin Hbf" (2 / 2 / 4 min) from live trains.
-- It is seen from the NORTH: the projector's image faces the opposite side to the block's `facing=south` in the harness, so from the south (`..._from_south`) nothing is drawn.
-  Harness fix needed: place it facing north (or view from the other side) for the proper viewing shots.
-- `transit_paris_arrivals_1a_*`: the PIDS 1A block renders as a thin white post in this harness and **no board content is visible** (not configured/synced correctly; unresolved).
-- **Visible defect:** on the small "platform" layout the time and the destination touch ("20:52Berlin Hbf"): column spacing is too tight in JCM's real font. The mock test could not show this.
-- At 6 m the platform layout text is very small (about 8 px tall in a 1280x720 frame); readability needs the larger layouts or closer viewing.
-- `transit_control_*`: control shots (a plain stone block is drawn normally), proving the camera was right and that the earlier empty screenshots were the board facing away.
+Second run, after fixing the harness (projector placed facing the viewer) and the platform-layout column spacing in `board.js` (time column 0.18 -> 0.20 W, destination at 0.27 W):
+- `transit_paris_arrivals_projector_{3,6,10}m_from_south.png`: BorderLink **arrivals** board (`borderlink_arrivals_fra`) at Paris Nord with live trains: "Arrivees", clock, "20:59 Berlin Hbf 2 min" rows. Time and destination no longer touch.
+- `transit_paris_departures_projector_{3,6,10}m_from_south.png`: the **departure** preset (`borderlink_board_fra`) on the same platform, same live trains ("21:02 Berlin Central 4 min").
+- Readability: legible at 3 m, small but readable at 6 m, hard to read at 10 m on this small platform layout. In the 3 m shot my camera frames the board low and the hotbar covers its bottom row (camera issue, not a board fault).
+- `transit_control_*` (earlier run, see git history of this folder): a plain stone block drew normally, so earlier empty frames were the board facing away.
+- Titles/destinations alternate between the theme's languages (JCM cycles `a|b` strings), so a still frame shows one of them.
 
-## Not done
-Departure and terminating-row shots, origin column on live data, 3/10 m distances, wide/portrait layouts, shader pack, 1A board, other themes.
+## Not done / unverified
+Terminating-row and origin-column shots on live data (the Paris platform only has through trains to Berlin in this single-direction world), delay row, 1A block (renders as a bare post, unresolved), wide/portrait layouts, other themes, shader pack, border checkpoints and signage in this world, return direction (needs a turn-back rail).
