@@ -225,8 +225,27 @@ public final class TransitShowcase {
     }
 
     // ---- stage 2: JCM PIDS boards (needs -Pjcm and the borderlink-pids pack in run/resourcepacks)
-    private record Board(String block, int stop, int dx, String preset, String tag) {}
-    private static final List<Board> BOARDS = List.of(
+    private record Board(String block, int stop, int dx, int dz, String preset, String tag) {
+        Board(String block, int stop, int dx, String preset, String tag) { this(block, stop, dx, 0, preset, tag); }
+    }
+    private static final String[] THEMES = {"fra", "gbr", "deu", "aut", "bel", "irl", "lux", "neutral"};
+    private static List<Board> fullBoards() {
+        List<Board> l = new ArrayList<>();
+        for (int i = 0; i < THEMES.length; i++) l.add(new Board("jsblock:pids_1a", 1, 0, 6 * i, "borderlink_arrivals_" + THEMES[i], "theme_arr_" + THEMES[i]));
+        l.add(new Board("jsblock:pids_1a", 1, 0, -6, "borderlink_board_fra", "dep_fra"));
+        l.add(new Board("jsblock:pids_1a", 0, 0, 0, "borderlink_arrivals_gbr", "london_terminating_gbr"));
+        l.add(new Board("jsblock:pids_1a", 2, 0, 0, "borderlink_arrivals_deu", "berlin_terminating_deu"));
+        l.add(new Board("jsblock:pids_projector", 1, 12, -6, "borderlink_arrivals_deu", "projector_arr_deu"));
+        l.add(new Board("jsblock:rv_pids_sil_1", 1, 30, 0, "borderlink_debug", "probe_sil_1"));
+        l.add(new Board("jsblock:rv_pids_sil_2", 1, 30, 8, "borderlink_debug", "probe_sil_2"));
+        return l;
+    }
+    private static final List<Board> BOARDS = Boolean.getBoolean("borderlink.transit.full") ? fullBoards() : Boolean.getBoolean("borderlink.transit.probe") ? List.of(
+            new Board("jsblock:pids_1a", 1, 0, "borderlink_debug", "probe_pids_1a"),
+            new Board("jsblock:pids_projector", 1, 10, "borderlink_debug", "probe_projector"),
+            new Board("jsblock:rv_pids_sil_1", 1, 20, "borderlink_debug", "probe_rv_sil_1"),
+            new Board("jsblock:rv_pids_sil_2", 1, 30, "borderlink_debug", "probe_rv_sil_2"),
+            new Board("jsblock:rv_pids_pole", 1, 40, "borderlink_debug", "probe_rv_pole")) : List.of(
             new Board("jsblock:pids_projector", 1, 0, "borderlink_arrivals_fra", "paris_arrivals_projector"),
             new Board("jsblock:pids_projector", 1, 14, "borderlink_board_fra", "paris_departures_projector"),
             new Board("jsblock:pids_1a", 1, 28, "borderlink_arrivals_fra", "paris_arrivals_1a"),
@@ -258,7 +277,7 @@ public final class TransitShowcase {
 
     private static net.minecraft.core.BlockPos boardPos(Board b) {
         Stop st = STOPS.get(b.stop());
-        return new net.minecraft.core.BlockPos(st.platMin() + 6 + b.dx(), Y, Z + 8);
+        return new net.minecraft.core.BlockPos(st.platMin() + 6 + b.dx(), Y, Z + 8 + b.dz());
     }
 
     private static void selectPidsPack() {
@@ -278,7 +297,7 @@ public final class TransitShowcase {
 
     private static void shotAt(String name, double x, double y, double z, float pitch, float yaw) {
         act("camera " + name, () -> server().execute(() -> player().connection.teleport(x, y, z, yaw, pitch)));
-        pause(200);
+        pause(Boolean.getBoolean("borderlink.transit.full") ? 90 : 200);
         act("client sees " + name, () -> {
             var p = mc().player; var lvl = mc().level;
             log("camera {}: player at {} {} {} yaw={} pitch={}; client block at board = {}; chunk loaded={}", name, p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot(),
@@ -288,14 +307,33 @@ public final class TransitShowcase {
         pause(20);
     }
 
-    private static final int[] BOARD_DISTANCES = Boolean.getBoolean("borderlink.transit.quick") ? new int[]{3, 6, 10} : new int[]{3, 6, 10};
+    private static final int[] BOARD_DISTANCES = Boolean.getBoolean("borderlink.transit.probe") ? new int[]{4} : new int[]{3, 6, 10};
+    private static void fullShots() {
+        // 1A screens face east/west (verified: end-on it is a bare post). Looking west = yaw 90.
+        java.util.function.BiConsumer<Board, int[]> side = (b, ds) -> {
+            net.minecraft.core.BlockPos p = boardPos(b);
+            for (int d : ds) shotAt(b.tag() + "_" + d + "m", p.getX() + 0.5 + d, -59.0, p.getZ() + 0.5, 0f, 90f);
+        };
+        for (Board b : BOARDS) {
+            if (b.tag().equals("theme_arr_fra") || b.tag().equals("dep_fra")) side.accept(b, new int[]{5, 10, 15, 20});
+            else if (b.tag().startsWith("theme_arr_") || b.tag().endsWith("terminating_gbr") || b.tag().endsWith("terminating_deu")) side.accept(b, new int[]{8});
+            else if (b.tag().equals("projector_arr_deu")) { net.minecraft.core.BlockPos p = boardPos(b); shotAt(b.tag() + "_6m", p.getX() + 0.5, -59.0, p.getZ() + 6.5, 0f, 180f); }
+            else if (b.tag().startsWith("probe_sil")) {
+                net.minecraft.core.BlockPos p = boardPos(b);
+                shotAt(b.tag() + "_east_4m", p.getX() + 4.5, -59.0, p.getZ() + 0.5, 0f, 90f);
+                shotAt(b.tag() + "_west_4m", p.getX() - 3.5, -59.0, p.getZ() + 0.5, 0f, 270f);
+            }
+        }
+    }
+
     private static void boards() {
         act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
         pause(300);
         act("place and configure boards", () -> server().execute(() -> { for (Board b : BOARDS) placeBoard(b); }));
         pause(200);
+        if (Boolean.getBoolean("borderlink.transit.full")) { fullShots(); return; }
         for (Board b : BOARDS) {
-            if (Boolean.getBoolean("borderlink.transit.quick") && !(b.tag().equals("paris_arrivals_projector") || b.tag().equals("paris_departures_projector"))) continue;
+            if (Boolean.getBoolean("borderlink.transit.quick") && !(b.tag().equals("paris_arrivals_projector") || b.tag().equals("paris_departures_projector") || b.tag().startsWith("probe_"))) continue;
             net.minecraft.core.BlockPos p = boardPos(b);
             for (int d : BOARD_DISTANCES) {
                 shotAt(b.tag() + "_" + d + "m_from_south", p.getX() + 0.5, -59.0, p.getZ() + 0.5 + d, 0f, 180f);
