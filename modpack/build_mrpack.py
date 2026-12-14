@@ -115,6 +115,12 @@ def check(artifact=None):
                 errors.append(f"{name} ({e['slug']}): listed in server_required but env.server is {env['server']!r}")
     for slug in sorted(must - seen):
         errors.append(f"server_required names {slug!r}, which is not a slug in pack.json entries")
+    extras = json.load(open(os.path.join(HERE, "extras.json")))
+    for x in extras:
+        if x.get("server") not in ENV_VALUES:
+            errors.append(f"extras.json {x['path']}: \"server\" must be one of {ENV_VALUES}, is {x.get('server')!r}")
+        elif x["server"] == "unsupported" and not x.get("server_why"):
+            errors.append(f"extras.json {x['path']}: server=unsupported needs a \"server_why\"")
     if artifact:
         index = json.loads(zipfile.ZipFile(artifact).read("modrinth.index.json"))
         if index["files"] != [{k: v for k, v in f.items() if not k.startswith("_")} for f in files]:
