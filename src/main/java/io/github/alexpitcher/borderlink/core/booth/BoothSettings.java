@@ -15,7 +15,8 @@ import io.github.alexpitcher.borderlink.core.gate.OverheadInfo;
  */
 public record BoothSettings(String laneLabel, String title, boolean open, int inspectSeconds, int appearance) {
 
-    public static final int MAX_TITLE = 24;
+    /** Longest sign title as stored and sent (up to {@link SignTitle#MAX_WORDINGS} wordings separated by {@code |}). */
+    public static final int MAX_TITLE = SignTitle.MAX_TOTAL;
     public static final int MAX_INSPECT_SECONDS = 30;
     public static final int APPEARANCES = 5;
     /** The choices the settings screen cycles through (0 = server default). */
@@ -31,8 +32,7 @@ public record BoothSettings(String laneLabel, String title, boolean open, int in
     /** Null when every field is acceptable, else the lang key of the first problem. */
     public String problem() {
         if (!laneLabel.isEmpty() && OverheadInfo.cleanLabel(laneLabel) == null) return "borderlink.dash.err.booth_label";
-        if (title.length() > MAX_TITLE) return "borderlink.dash.err.booth_title";
-        for (char c : title.toCharArray()) if (Character.isISOControl(c)) return "borderlink.dash.err.booth_title";
+        if (!SignTitle.acceptable(title)) return "borderlink.dash.err.booth_title";
         if (inspectSeconds < 0 || inspectSeconds > MAX_INSPECT_SECONDS) return "borderlink.dash.err.booth_inspect";
         if (appearance < 0 || appearance >= APPEARANCES) return "borderlink.dash.err.booth_appearance";
         return null;

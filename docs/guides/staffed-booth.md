@@ -14,6 +14,9 @@ What you see while it happens: the officer turns to look at you as you walk up, 
 over the gate shows "processing" and the gate's lights pulse amber. When the stamp comes down they turn green (or red), and the tray's
 rim does the same.
 
+What you hear (original synthesised sounds, scaled by `audio.volume`, off with `audio.enabled = false`): the passport sliding across the
+tray as it goes in and as it comes back, a short scanner chirp as the officer starts reading, and the stamp landing. Each has a subtitle.
+
 The real passport never leaves your inventory. What the officer handles is a cosmetic copy of its cover, flag and country name: no id,
 serial or holder is sent to anyone, and nothing can be lost or duplicated if the officer is killed, the chunk unloads or the server
 restarts. The stamp you see is the visible form of the decision; the permanent record is the crossing event the lane writes exactly once
@@ -65,7 +68,7 @@ screen as any gate opens (direction, the other country, who runs it, which passp
 | Setting | What it does |
 |---|---|
 | Booth number | 1 to 3 letters or digits, shown on the sign band (it is the gate's lane label; `/borderlink gate label` sets the same thing) |
-| Sign title | replaces "Passport control" on the band (up to 24 characters, shown as written); empty = the default in the country's languages |
+| Sign title | replaces "Passport control" on the band, shown as written (up to 24 characters). Up to three wordings can be separated by `\|` (for example `Border Control \| Contrôle aux frontières`): the first is shown, the others take turns on the second row (together with the lane's category line, when it has one). Empty = the default in the country's languages |
 | Booth open / closed | closed: the officer goes off duty and the lane is out of service ("Booth unstaffed"); open: an officer returns |
 | Inspect | how long the officer reads a passport (2 to 20 s), or the server's default |
 | Officer | one of five appearances (the same uniform) |
