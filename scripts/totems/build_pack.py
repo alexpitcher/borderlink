@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the optional MTR Decoration Object pack with Pillow and the repository's Barlow typeface."""
+"""Generate the optional MTR Decoration Object pack with Pillow and the repository's Barlow typeface (PT Sans for Cyrillic)."""
 import argparse
 import json
 import tempfile
@@ -10,8 +10,9 @@ W, H = 128, 384
 FLIP_TEXTURE_V = True  # OBJ V increases upwards; MTR image coordinates increase downwards.
 ROOT = Path(__file__).resolve().parents[2]
 FONT = ROOT / "assets-src/fonts/Barlow-SemiBold.ttf"
+CYRILLIC_FONT = ROOT / "assets-src/fonts/PTSans-Bold.ttf"   # Barlow has no Cyrillic glyphs
 PACK = ROOT / "resourcepacks/borderlink-totems"
-# Country: name, panel colour, flag dimensions, welcome, border, second language.
+# Country: name, panel colour, flag dimensions, welcome (2 or 3 lines), border, second language.
 C = {
     "fr": ("france", "14263C", (96, 64), ("Bienvenue", "en France"), ("Contrôle", "aux frontières"), ("Welcome", "to France")),
     "gb": ("united_kingdom", "131313", (108, 54), ("Welcome", "to the UK"), ("UK Border", "Control"), ("Bienvenue au", "Royaume-Uni")),
@@ -20,7 +21,9 @@ C = {
     "be": ("belgium", "192638", (90, 78), ("Welkom", "Bienvenue"), ("Grens-", "controle"), ("Willkommen", "in Belgien")),
     "ie": ("ireland", "102C29", (108, 54), ("Fáilte", "go hÉirinn"), ("Border", "Control"), ("Welcome", "to Ireland")),
     "lu": ("luxembourg", "102A40", (100, 60), ("Wëllkomm", "zu Lëtzebuerg"), ("Grenz-", "kontroll"), ("Bienvenue au", "Luxembourg")),
+    "ru": ("russia", "14244A", (96, 64), ("Добро", "пожаловать", "в Россию"), ("Пограничный", "контроль"), ("Welcome", "to Russia")),
 }
+CYRILLIC = {"ru"}
 
 
 def rgb(h): return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
@@ -38,6 +41,7 @@ def flag(kind, w, h):
     elif kind == "be": bands([(0, 0, 0), (253, 218, 36), (239, 51, 64)], True)
     elif kind == "ie": bands([(22, 155, 98), (255, 255, 255), (255, 136, 62)], True)
     elif kind == "lu": bands([(237, 41, 57), (255, 255, 255), (0, 161, 222)], False)
+    elif kind == "ru": bands([(255, 255, 255), (0, 57, 166), (213, 43, 30)], False)
     elif kind == "gb":
         # 60 x 30 construction grid. The red saltire is offset, not centred on white.
         f = Image.new("RGBA", (600, 300), "#012169")
@@ -57,13 +61,14 @@ def flag(kind, w, h):
     return f
 
 
-def centred(d, y, text, maximum, fill="white"):
+def centred(d, y, text, maximum, fill="white", face=FONT):
+    """Draws `text` centred at the largest size up to `maximum` that fits, and returns that size."""
     for size in range(maximum, 15, -1):
-        font = ImageFont.truetype(str(FONT), size, layout_engine=ImageFont.Layout.BASIC)
+        font = ImageFont.truetype(str(face), size, layout_engine=ImageFont.Layout.BASIC)
         box = d.textbbox((W // 2, y), text, font=font, anchor="mm")
         if box[0] >= 7 and box[2] <= W - 7:
             d.text((W // 2, y), text, font=font, fill=fill, anchor="mm")
-            return
+            return size
     raise ValueError(f"Split the line instead of shrinking below 16 px: {text}")
 
 
@@ -77,8 +82,14 @@ def totem(code, variant):
     d.rectangle((x - 2, y - 2, x + fl.width + 1, y + fl.height + 1), "#F5F7FA")
     im.paste(fl, (x, y))
     lines = welcome if variant == "welcome" else border
-    centred(d, 147, lines[0], 25)
-    centred(d, 175, lines[1], 23 if variant == "border" else 21)
+    face = CYRILLIC_FONT if code in CYRILLIC else FONT
+    if len(lines) == 3:   # a long greeting split over three lines rather than shrunk below legibility
+        for i, line in enumerate(lines):
+            centred(d, 136 + i * 24, line, 22, face=face)
+    else:
+        first = centred(d, 147, lines[0], 25, face=face)
+        second = 23 if variant == "border" else 21
+        centred(d, 175, lines[1], second if first >= second else first, face=face)   # a shrunk first line pulls the second down with it
     d.line((18, 206, 109, 206), "#CEDBE9", 2)
     if variant == "border":
         d.rounded_rectangle((37, 232, 90, 303), 5, outline="white", width=4)
@@ -88,7 +99,7 @@ def totem(code, variant):
         d.line((50, 287, 77, 287), "white", 4)
     else:
         for i, line in enumerate(foot):
-            centred(d, 243 + i * 23, line, 18, "#D3DEEC")
+            centred(d, 243 + i * 23, line, 18, "#D3DEEC", face=face)
     return im
 
 

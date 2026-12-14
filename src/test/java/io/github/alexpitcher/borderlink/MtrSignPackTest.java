@@ -64,6 +64,9 @@ class MtrSignPackTest {
         assertEquals("Contrôle des passeports|Passport control", lang.get("sign.borderlink.passport_control_fr").getAsString());
         assertEquals("Passport control|Contrôle des passeports", lang.get("sign.borderlink.passport_control_uk").getAsString());
         assertEquals("Passkontrolle|Passport control", lang.get("sign.borderlink.passport_control_de").getAsString());
+        assertEquals("Паспортный контроль|Passport control", lang.get("sign.borderlink.passport_control_ru").getAsString());
+        JsonObject ru = JsonParser.parseString(Files.readString(PACK.resolve("assets/mtr/lang/ru_ru.json"))).getAsJsonObject();
+        assertEquals(lang, ru, "every client language file carries the same sign texts");
         Set<String> ids = new HashSet<>();
         assertTrue(Files.exists(PACK.resolve("pack.mcmeta")));
         assertEquals(15, JsonParser.parseString(Files.readString(PACK.resolve("pack.mcmeta"))).getAsJsonObject().getAsJsonObject("pack").get("pack_format").getAsInt());
