@@ -171,7 +171,7 @@ public final class PassengerSessions {
     private static PassengerApi.Ctx ctx(ServerPlayer player, BorderLinkData data, String kioskCountry, BlockPos pos) {
         ServerLevel level = player.serverLevel();
         return new PassengerApi.Ctx(data, player.getUUID(), player.getGameProfile().getName(), System.currentTimeMillis(), level.getGameTime(), kioskCountry,
-                level.dimension().location().toString(), pos == null ? 0 : pos.getX() + 0.5, pos == null ? 0 : pos.getZ() + 0.5, pos != null);
+                level.dimension().location().toString(), pos == null ? 0 : pos.getX() + 0.5, pos == null ? 0 : pos.getZ() + 0.5, pos != null, level.getDayTime());
     }
 
     private static CompoundTag tooFast() { return PassengerApi.ack(false, "borderlink.pass.err.too_fast", List.of()).body(); }

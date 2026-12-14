@@ -54,8 +54,13 @@ import java.util.function.Consumer;
 public final class PassengerApi {
 
     /** @param kioskCountry the country of the kiosk <em>as it is now</em> (empty for the booklet); position is the kiosk's, for lane guidance */
+    /** @param dayTime the world's time of day in ticks (what gate opening schedules follow); the plain constructor takes it from {@code nowTick} */
     public record Ctx(BorderLinkData data, UUID viewer, String viewerName, long nowMillis, long nowTick, String kioskCountry,
-                      String dimension, double x, double z, boolean hasPosition) {}
+                      String dimension, double x, double z, boolean hasPosition, long dayTime) {
+        public Ctx(BorderLinkData data, UUID viewer, String viewerName, long nowMillis, long nowTick, String kioskCountry, String dimension, double x, double z, boolean hasPosition) {
+            this(data, viewer, viewerName, nowMillis, nowTick, kioskCountry, dimension, x, z, hasPosition, nowTick);
+        }
+    }
 
     public enum Kind { VIEW, ACK }
 
@@ -467,7 +472,7 @@ public final class PassengerApi {
                 t.putBoolean("lanes_withheld", true);
             } else {
                 ListTag lanes = new ListTag();
-                for (LaneGuide.Lane l : LaneGuide.near(d, c.dimension(), c.x(), c.z(), dest.id(), lanePassport.countryId(), LaneGuide.DEFAULT_RADIUS, LaneGuide.MAX_RESULTS)) {
+                for (LaneGuide.Lane l : LaneGuide.near(d, c.dimension(), c.x(), c.z(), dest.id(), lanePassport.countryId(), LaneGuide.DEFAULT_RADIUS, LaneGuide.MAX_RESULTS, c.dayTime())) {
                     CompoundTag e = new CompoundTag();
                     e.putString("checkpoint", l.checkpoint());
                     e.putString("clearance", l.clearance().name());

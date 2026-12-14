@@ -35,6 +35,7 @@ Right-click a gate that is not working (as an administrator): instead of a bare 
 - Emergency: power the reader with redstone — both doors open until unpowered. `/borderlink gate reset <pos>` releases anyone inside through the entry.
 - Breaking the reader opens both doors (fail-open).
 - `/borderlink passport issue|revoke|info <player>`, `/borderlink crossings`, `/borderlink gate info <pos>`.
+- **Opening hours:** `/borderlink gate schedule <pos> <open> <close>` (for example `08:00 20:00`; `20:00 06:00` runs past midnight), `/borderlink gate schedule <pos>` to show them and `... clear` to remove them. Times are the **game clock** (the Minecraft day starts at 06:00, noon is 12:00, midnight 00:00). Outside its hours the gate is out of service the same safe way an administrator's closure is (doors shut when it is empty; anyone already inside can leave, the entry opens for them), shows "Closed (outside opening hours)", and the passenger lane guide lists it as closed. An administrator's own closure or maintenance always takes precedence over the hours; the hours only close an otherwise open gate. Changes are written to the audit log, and survive restarts.
 - `/borderlink example import` still adds the fictional Aurelia/Borealis example for scripted tests.
 
 ## Configuration (`<world>/serverconfig/borderlink-server.toml`)
