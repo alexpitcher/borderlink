@@ -55,13 +55,42 @@ class StaffedBoothFlowTest {
     }
 
     @Test
-    void theDecisionIsMadeOnceAndNotRemadeDuringTheHold() {
+    void anApprovalRevokedDuringTheStampAndReturnNeverOpensTheExit() {
         LaneSim s = inspecting();
-        s.until("decision", 200, () -> s.machine.pendingVerdict().isPresent());
-        s.chamberOk = false;   // revoked while the officer is returning the passport: the decision already reached stands
+        s.until("approved and being stamped", 200, () -> s.machine.pendingVerdict().isPresent());
+        assertEquals(Boolean.TRUE, s.machine.pendingVerdict().orElseThrow());
+        s.chamberOk = false;   // revoked / policy changed after the approval but before the barrier lifts
+        s.chamberDenial = io.github.alexpitcher.borderlink.core.policy.DenialReason.DOCUMENT_REVOKED;
+        s.until("the lane acts", 100, () -> s.machine.phase() != GatePhase.PROCESSING);
+        assertEquals(GatePhase.OPENING_RETURN, s.machine.phase(), "a stale approval is refused at the release, not honoured");
+        assertTrue(s.exit.solid(), "the exit never opens on a revoked approval");
+        assertEquals(io.github.alexpitcher.borderlink.core.policy.DenialReason.DOCUMENT_REVOKED.translationKey(), s.machine.statusKey());
+        s.tick(80);
+        assertTrue(s.exit.solid());
+        assertTrue(s.effects(Effect.RecordCrossing.class).isEmpty(), "no crossing from a stale approval");
+        assertEquals(List.of(TxOutcome.REFUSED), s.outcomes());
+        assertTrue(s.effects(Effect.Notify.class).stream().anyMatch(Effect.Notify::refusal));
+    }
+
+    @Test
+    void theHoldRechecksAnApprovalButNeverUpgradesARefusal() {
+        LaneSim s = inspecting();
+        s.chamberOk = false;
+        s.until("refused verdict", 200, () -> s.machine.pendingVerdict().isPresent());
+        assertEquals(Boolean.FALSE, s.machine.pendingVerdict().orElseThrow());
+        s.chamberOk = true;   // the passenger is suddenly fine again: a refusal already reached still stands
+        s.until("the lane acts", 100, () -> s.machine.phase() != GatePhase.PROCESSING);
+        assertEquals(GatePhase.OPENING_RETURN, s.machine.phase());
+        assertTrue(s.exit.solid());
+        assertEquals(List.of(TxOutcome.REFUSED), s.outcomes());
+    }
+
+    @Test
+    void anApprovalThatStillHoldsAtTheReleaseOpensTheExitAsBefore() {
+        LaneSim s = inspecting();
+        s.until("approved", 200, () -> s.machine.pendingVerdict().isPresent());
         s.untilPhase(GatePhase.OPENING_EXIT);
-        assertTrue(s.outcomes().isEmpty(), "approved; nothing ended");
-        assertTrue(s.effects(Effect.Notify.class).stream().noneMatch(Effect.Notify::refusal));
+        assertTrue(s.outcomes().isEmpty());
     }
 
     @Test

@@ -488,10 +488,13 @@ public final class GateMachine {
             held = provider.decide(playerId, passportId, Stage.CHAMBER);
             heldAt = now;
         }
-        // A staffed lane keeps the passenger inside while the officer stamps and returns the passport; the decision itself is never re-made.
+        // A staffed lane keeps the passenger inside while the officer stamps and returns the passport.
         if (now - heldAt < t.releaseDelayTicks()) return;
         Decision d = held;
         held = null;
+        // The approval is only ever as good as the moment the exit opens: revalidate at the actual release. A refusal stands (a decision is
+        // only ever downgraded here, never upgraded), and a lane with no hold acts in the very tick it decided, so it needs no second look.
+        if (d.approved() && t.releaseDelayTicks() > 0) d = provider.decide(playerId, passportId, Stage.CHAMBER);
         if (d.approved()) {
             approved = true;
             enter(GatePhase.OPENING_EXIT, now, Status.APPROVED);

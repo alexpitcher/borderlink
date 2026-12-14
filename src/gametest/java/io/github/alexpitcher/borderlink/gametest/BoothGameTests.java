@@ -287,6 +287,37 @@ public class BoothGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = T)
+    public static void anApprovalRevokedWhileTheOfficerStampsAndReturnsItNeverOpensTheBarrier(GameTestHelper h) {
+        Booth b = new Booth(h, Direction.EAST, BOR_TO_AUR);
+        ServerPlayer p = b.lane.player();
+        UUID passport = b.lane.give(p, "borealis");
+        b.lane.moveTo(p, -4, 0);
+        h.startSequence()
+                .thenWaitUntil(b::ready)
+                .thenExecute(() -> b.lane.moveTo(p, -1, 0))
+                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.AWAITING_PASSPORT) h.fail("await: " + b.lane.dbg(p)); })
+                .thenExecute(() -> b.desk().serve(p))
+                .thenWaitUntil(() -> { if (b.officer() == null || b.officer().verdict() != Choreography.Verdict.APPROVED) h.fail("the stamp shows the approval: " + b.lane.dbg(p)); })
+                .thenExecute(() -> {
+                    if (b.lane.exit() != DoorPhase.CLOSED) h.fail("still held");
+                    b.lane.data.passports().revoke(passport, h.getLevel().getGameTime(), "revoked after the approval, before the barrier lifts");
+                })
+                .thenWaitUntil(() -> { if (b.lane.reader().phase() == GatePhase.PROCESSING) h.fail("waiting for the release: " + b.lane.dbg(p)); })
+                .thenExecute(() -> {
+                    if (b.lane.exit() == DoorPhase.OPEN || b.lane.reader().phase() == GatePhase.OPENING_EXIT) h.fail("a stale approval must not lift the barrier: " + b.lane.dbg(p));
+                })
+                .thenWaitUntil(() -> { if (b.lane.entry() != DoorPhase.OPEN) h.fail("the passenger is sent back: " + b.lane.dbg(p)); })
+                .thenExecute(() -> {
+                    if (b.lane.exit() != DoorPhase.CLOSED) h.fail("the exit stays closed");
+                    if (b.lane.crossingsOf(p) != 0) h.fail("no crossing from a stale approval");
+                    var ev = b.lane.data.ledger().query(Scope.ALL, EventQuery.all(0, 50)).rows().stream().filter(e -> p.getUUID().equals(e.playerId())).toList();
+                    if (ev.stream().filter(e -> e.outcome() == Outcome.REFUSED).count() != 1 || ev.stream().anyMatch(e -> e.outcome() == Outcome.CLEARED)) h.fail("one REFUSED event and no CLEARED: " + ev);
+                    if (!passport.equals(heldId(p))) h.fail("the passenger keeps their passport");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
     public static void aWrongLanePassportIsRefusedAtOnceWithAQuickStamp(GameTestHelper h) {
         Booth b = new Booth(h, Direction.NORTH, AUR_TO_BOR);   // a nationals-only lane
         ServerPlayer p = b.lane.player();

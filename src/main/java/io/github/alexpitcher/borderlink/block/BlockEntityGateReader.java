@@ -118,6 +118,8 @@ public final class BlockEntityGateReader extends BlockEntity {
     /** Game time of a quick refusal being shown (-1: none), and the verdict stamp sound already played for the current inspection. */
     private long quickStart = -1;
     private long impactPlayedFor = Long.MIN_VALUE;
+    /** The officer has shown an approval that the lane has not yet acted on (it is revalidated at the release). Transient. */
+    private boolean shownApproved;
 
     /** Who/where the running attempt is about; persisted so an attempt cut short by a restart is still recorded correctly. */
     private BorderRecorder.Meta txMeta;
@@ -874,13 +876,14 @@ public final class BlockEntityGateReader extends BlockEntity {
      */
     private void driveOfficer(ServerLevel sl, GateMachine m, long now) {
         ImmigrationOfficer o = staffing == Staffing.STAFFED && desk != null ? desk.officer() : null;
-        if (o == null) { quickStart = -1; return; }
+        if (o == null) { quickStart = -1; shownApproved = false; return; }
         BoothTimings bt = BorderLinkConfig.boothTimings();
         if (m.phase() == GatePhase.PROCESSING && m.hasActiveTransaction() && boothPassengerId >= 0) {
             long start = m.phaseSince();
             o.showInspection(bt, false, start, boothPassengerId, boothProxy);
             var verdict = m.pendingVerdict();
             o.showVerdict(verdict.isEmpty() ? Choreography.Verdict.PENDING : verdict.get() ? Choreography.Verdict.APPROVED : Choreography.Verdict.REFUSED);
+            if (verdict.isPresent() && verdict.get()) shownApproved = true;
             cues(sl, o, Choreography.Plan.accepted(bt), start, now, verdict.orElse(null));
             quickStart = -1;
             return;
@@ -894,6 +897,13 @@ public final class BlockEntityGateReader extends BlockEntity {
                 return;
             }
         }
+        if (shownApproved && m.phase() == GatePhase.OPENING_RETURN && BorderLinkConfig.audioEnabled()) {
+            // The stamp said approved but the approval no longer held when the barrier was due to lift (revoked, or policy changed, while the
+            // officer was stamping and returning the passport): the lane refused it and sends the passenger back. The officer says so.
+            sl.playSound(null, o.blockPosition(), BorderLinkSounds.REFUSED.get(), SoundSource.NEUTRAL, 0.9F * BorderLinkConfig.audioVolume(), 1.0F);
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER, o.getX(), o.getY() + 1.9, o.getZ(), 3, 0.2, 0.1, 0.2, 0.0);
+        }
+        shownApproved = false;
         quickStart = -1;
         boothPassengerId = -1;
         boothProxy = ItemStack.EMPTY;

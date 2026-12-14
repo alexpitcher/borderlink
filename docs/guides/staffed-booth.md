@@ -19,7 +19,9 @@ when you are seen beyond the barrier (or the refusal event, once).
 Everything is the e-gate's: passport validity, immigration policy, visas and authorisations, territory authority, facility and lane
 number, lane mode (all / nationals / foreigners, set in the dashboard like any gate). A staffed booth never bypasses policy.
 A refusal at the document check (no passport in hand, wrong lane, expired) is immediate: the officer shows a quick stamp and hands the
-passport back. A refusal at the destination check (for example revoked while you are at the desk) is stamped ✖ after the inspection.
+passport back. A refusal at the destination check (for example revoked while you are at the desk) is stamped ✖ after the inspection. An approval is checked again at the moment the barrier would lift: if your
+passport is revoked (or the policy changes) while the officer is stamping and handing it back, the barrier stays shut, you are sent back
+and the officer shows his displeasure.
 
 ## Building one
 **One click:** the Checkpoint Builder has a *Staffed booth* button (standard lane, chamber layout; the chamber becomes at least three

@@ -55,7 +55,8 @@ tap ──► HANDOVER ──► INSPECT ──► decision ──► STAMP ─�
 `GateTimings.processingTicks` = HANDOVER + INSPECT. The CHAMBER-stage decision is made at the end of PROCESSING exactly as for an
 e-gate. A new `GateTimings.releaseDelayTicks` (default 0, so every existing lane is unchanged) keeps the lane in PROCESSING for
 STAMP + RETURN *after* the decision, so the officer finishes stamping and returns the passport before the barrier lifts or the
-passenger is sent back. Disconnect, death, leaving the chamber, emergency, closure and restart are handled by the machine's existing
+passenger is sent back. **The approval is revalidated at the actual release**: if the passport is revoked or the policy changes while the officer is stamping and returning it, the lane
+refuses it (the exit never opens, the refusal is recorded once, the officer shows it); a refusal already reached is never upgraded. Disconnect, death, leaving the chamber, emergency, closure and restart are handled by the machine's existing
 paths during the hold (nothing is stamped on the ledger; the officer snaps back to idle).
 
 A refusal at the READER stage (no passport in hand, expired, wrong lane) is immediate, as at an e-gate; the officer plays a short
