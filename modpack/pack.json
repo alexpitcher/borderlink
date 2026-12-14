@@ -1,7 +1,7 @@
 {
   "_comment": "Pack contents. Source of intent: coldaisle-infra plans/minecraft-train-3.md (PR 643). 'plan' = status named there. Resolved to exact files and hashes in third-party.json by `build_mrpack.py --resolve`.",
   "_env_comment": "Each file's mrpack env (what a server installer installs) comes from the Modrinth project's server_side unless an entry sets \"env\" (with \"env_why\"); resource packs are always server-unsupported. `server_required` lists the slugs `build_mrpack.py --check` insists are server-required, so they can never silently drop off a server again (#39).",
-  "server_required": ["XKPAmI6u", "create", "station-decoration", "jcm", "create-pattern-schematics", "worldedit", "cloth-config"],
+  "server_required": ["XKPAmI6u", "create", "station-decoration", "jcm", "create-pattern-schematics", "worldedit", "cloth-config", "mapsyncer-for-xaeroworldmap"],
   "entries": [
     {
       "slug": "XKPAmI6u",
@@ -83,6 +83,15 @@
       "note": "client map",
       "env": {"client": "required", "server": "unsupported"},
       "env_why": "Client-only map (issue #39); Modrinth says the server side is optional, but a dedicated server has no use for it."
+    },
+    {
+      "slug": "mapsyncer-for-xaeroworldmap",
+      "version": "v1.0.5-forge-1.20",
+      "kind": "mod",
+      "plan": "candidate",
+      "note": "MapSyncer for Xaero's World Map: syncs the server's explored map to clients (#71)",
+      "env": {"client": "required", "server": "required"},
+      "env_why": "Server-side half sends explored chunks to clients (#71); Modrinth lists both sides optional. Needs Xaero's World Map 1.40.11+ on the client only."
     },
     {
       "slug": "the-tube",
