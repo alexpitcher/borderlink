@@ -64,6 +64,6 @@ A fixture built MTR's own three-station line through `update_data`:
 
 The LCD and RV boards at Paris Nord, bound to its platform, showed the live departures and arrivals («Channel Line · Berlin Hbf · 22:44»), with the track number in the header. The delay column stayed blank because the depot ran on its timetable without real-time data.
 
-![train at the platform](../evidence/russia/rzd_live_train.png)
+![platform board, final layout](../evidence/russia/rzd_live_platform_board.png) ![train at the platform](../evidence/russia/rzd_live_train.png)
 
 Not done: a Soviet/MPS-era board. It needs dated period references (owner scope in #106) and is still open.
