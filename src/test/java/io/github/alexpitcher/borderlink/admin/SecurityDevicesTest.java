@@ -101,6 +101,19 @@ class SecurityDevicesTest {
         assertFalse(SecurityDevices.bind(data, frAdmin, DIM, lane, DeviceBinding.NONE, NOW).ok(), "but a country admin cannot, as authority no longer resolves");
     }
 
+    @Test void rebindingNeedsAuthorityOverBothTheOldAndNewTarget() {
+        var french = DeviceBinding.lane(gate);
+        var german = DeviceBinding.checkpoint("x:exit_de");
+        assertEquals("borderlink.security.err.denied", SecurityDevices.bind(data, deAdmin, DIM, french, german, NOW).key(), "cannot take over another authority's device");
+        assertEquals("borderlink.security.err.denied", SecurityDevices.bind(data, frAdmin, DIM, french, german, NOW).key(), "cannot bind to another authority's checkpoint");
+        assertTrue(SecurityDevices.bind(data, frAdmin, DIM, french, DeviceBinding.checkpoint("x:entry_fr"), NOW).ok());
+        assertTrue(SecurityDevices.bind(data, operator, DIM, french, german, NOW).ok());
+        data.territory().equipment().unregister(gate);
+        data.bms().forget(gate);
+        assertEquals("borderlink.security.err.denied", SecurityDevices.bind(data, deAdmin, DIM, french, german, NOW).key(), "stale bindings need an operator to recover");
+        assertTrue(SecurityDevices.bind(data, operator, DIM, french, german, NOW).ok());
+    }
+
     @Test void aLaneBoundDeviceReactsOnlyToItsLaneAndACheckpointBoundOneToEveryLaneOfIt() {
         UUID otherLane = UUID.randomUUID();
         var board = new AlarmBoard();
