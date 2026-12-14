@@ -27,8 +27,15 @@ A Windows Server 2025 VM with no GPU: JDK 17.0.21 (Temurin), Mesa llvmpipe softw
 | `./gradlew runGameTestServer` | **All 223 required tests passed** (includes `BoothGameTests` and the staffed `PrefabGameTests`) |
 | `./gradlew runClient -Pbooth` | ran to the end, 22 frames |
 
+## With a shader pack
+`shaders/`: the same scenario on a real GPU (NVIDIA RTX 5080, driver 617.42), in the BorderLink modpack instance with Oculus 1.8.0, Embeddium
+0.3.31, HDR Mod 2.5.2 and **Complementary Reimagined (HDR)** enabled, 854x480. The showcase ran from a local build of the mod that also
+contains the dev-only `BoothShowcase` class (switched on by a `borderlink-booth-showcase` file in the game directory); the instance was a copy,
+removed afterwards. Result: everything renders under the shader pipeline: the sign band, the frosted and clear glass, the status lines and
+lamps glow (the per-face light override is honoured), the cabin's downlights light the officer at night, and the bloom on them is moderate,
+not blown out. All 22 frames were captured and the run ended normally.
+
 ## Not verified
-* **Shader packs** (issue #59): not run with or without a shader pack. The booth uses ordinary block models, translucent glass and an entity renderer; no shader-specific path was exercised. Needs a human check on a machine with a real GPU.
+* **Shader packs** other than Complementary Reimagined HDR (with Oculus): not tried.
 * **Real multiplayer**: no second client or dedicated server. Two-passenger behaviour is covered by a GameTest (a second player cannot join or disturb an inspection), not by two real clients.
 * **Audio**: the VM has no sound device, so the page-turn and stamp sounds were not heard.
-* Emissive parts use Forge's per-face light override; how a shader pack treats them (bloom) has not been seen.

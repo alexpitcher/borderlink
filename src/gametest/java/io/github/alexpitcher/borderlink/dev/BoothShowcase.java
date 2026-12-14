@@ -56,7 +56,8 @@ import java.util.function.BiPredicate;
 @Mod.EventBusSubscriber(modid = Init.MOD_ID, value = Dist.CLIENT)
 public final class BoothShowcase {
 
-    private static final boolean ON = Boolean.getBoolean("borderlink.booth");
+    /** On with -Dborderlink.booth=true (./gradlew runClient -Pbooth), or a file named {@code borderlink-booth-showcase} in the game directory (a launcher instance). */
+    private static final boolean ON = Boolean.getBoolean("borderlink.booth") || java.nio.file.Files.exists(java.nio.file.Path.of("borderlink-booth-showcase"));
     private static final BlockPos ANCHOR = new BlockPos(10, -60, 10);
     private static final BlockPos DESK = new BlockPos(10, -60, 12), READER = new BlockPos(10, -60, 11);
     private static final String CHECKPOINT = "borderlink_example:borealis_to_aurelia";
@@ -246,8 +247,10 @@ public final class BoothShowcase {
         if (!ON || e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         tick++;
+        if (tick % 200 == 0) Init.LOGGER.info("[BoothShowcase] tick {} screen={} level={} step={}/{}", tick, mc.screen == null ? "none" : mc.screen.getClass().getName(), mc.level != null, step, STEPS.size());
         if (mc.level == null) {
-            if (!worldRequested && mc.screen instanceof TitleScreen && tick > 60) {
+            // the title screen, or (in a modpack) whatever screen sits over it once the game has settled
+            if (!worldRequested && tick > 60 && (mc.screen instanceof TitleScreen || (tick > 600 && mc.screen != null && mc.getOverlay() == null))) {
                 worldRequested = true;
                 mc.createWorldOpenFlows().createFreshLevel("bl_booth",
                         new LevelSettings("bl_booth", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
