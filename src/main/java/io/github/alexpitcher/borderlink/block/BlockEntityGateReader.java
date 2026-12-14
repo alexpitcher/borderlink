@@ -824,12 +824,29 @@ public final class BlockEntityGateReader extends BlockEntity {
         }
     }
 
+    /** How many times the controller state was marked for saving; the persistence GameTest reads it (the chunk's own flag is shared with every other block change and save). */
+    private int controllerDirtyMarks;
+    private boolean markingControllerState;
+
+    public int controllerDirtyMarks() { return controllerDirtyMarks; }
+
+    @Override
+    public void setChanged() {
+        super.setChanged();
+        if (markingControllerState) controllerDirtyMarks++;
+    }
+
     /** Controller state lives only in this block entity; without setChanged() its chunk may not be written at all. */
     private void persistIfChanged() {
         GateMachine.Snapshot now = machine().snapshot();
         if (!now.equals(lastPersisted)) {
             lastPersisted = now;
-            setChanged();
+            markingControllerState = true;
+            try {
+                setChanged();
+            } finally {
+                markingControllerState = false;
+            }
         }
     }
 

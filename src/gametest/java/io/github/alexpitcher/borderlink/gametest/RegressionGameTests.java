@@ -195,19 +195,25 @@ public class RegressionGameTests {
 
     // ---- finding 4: dirty marking and durability
 
+    /**
+     * A refusal changes only controller state. The reader must mark it for saving ({@code controllerDirtyMarks} counts exactly those calls).
+     * The chunk's own unsaved flag is not usable here: block changes beside the reader (the LED, display and neighbouring tests) and chunk
+     * saves set and clear it independently, so it passed with the mark removed and could be cleared by an unrelated save.
+     */
     @GameTest(template = "empty", timeoutTicks = T)
     public static void controllerStateChangesMarkTheChunkForSaving(GameTestHelper h) {
         LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
-        ServerPlayer p = lane.player(); // no passport: a refusal changes only controller state, no block changes
+        ServerPlayer p = lane.player(); // no passport: a refusal changes only controller state
+        int[] before = new int[1];
         h.startSequence()
                 .thenIdle(3)
                 .thenExecute(() -> {
-                    h.getLevel().getChunkAt(h.absolutePos(lane.readerRel)).setUnsaved(false);
+                    before[0] = lane.reader().controllerDirtyMarks();
                     lane.tap(p);
                 })
                 .thenIdle(3)
                 .thenExecute(() -> {
-                    if (!h.getLevel().getChunkAt(h.absolutePos(lane.readerRel)).isUnsaved()) h.fail("a controller state change must mark its chunk unsaved or it can be lost");
+                    if (lane.reader().controllerDirtyMarks() <= before[0]) h.fail("a controller state change must mark its chunk unsaved or it can be lost, " + lane.dbg());
                 })
                 .thenSucceed();
     }
