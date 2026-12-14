@@ -36,7 +36,6 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | Just Enough Items | `jei-1.20.1-forge-15.75.0.244.jar` | candidate | 6.6 MB |
 | pre-generate chunks | `Chunky-1.3.146.jar` | candidate | 0.3 MB |
 | MTR France Addon (~140 MB) | `mtrfranceaddon-forge-2.0.1+1.20.1.jar` | candidate | 139.8 MB |
-| British Transport Addon (beta, ~60 MB) | `BTA-forge-1.0.0-beta.3+1.20.1.jar` | candidate | 60.0 MB |
 | Ultra Metro Decorations (beta, ~29 MB) | `UMD0.8.0-BETA-1.20.1-FORGE.jar` | candidate | 28.6 MB |
 | Filters API, required by Tianjin Metro per Modrinth | `filters-forge-1.1.0+1.20.1.jar` | dependency | 0.0 MB |
 | Tianjin Metro (Modrinth marks alpha) | `Tianjin-Metro-1.1.2.261117+1.20.1.jar` | candidate | 13.7 MB |
@@ -59,6 +58,7 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | Konkrete, required by Just Zoom | `konkrete_forge_1.8.0_MC_1.20-1.20.1.jar` | dependency | 0.6 MB |
 | Screenshot to Clipboard (#64) | `screenshot-to-clipboard-1.0.9-forge.jar` | client-qol | 0.0 MB |
 | Better Ping Display: numeric latency (#64) | `BetterPingDisplay-1.20.1-1.1.jar` | client-qol | 0.0 MB |
+| British Transport Addon (#79): British ticket barriers, roundels, clocks, ticket machines, signs; code MIT, textures all rights reserved, Modrinth modpack use permitted | `BTA-forge-1.0.0-beta.3+1.20.1.jar` | candidate | 57.2 MB |
 
 ### Mods only on CurseForge (installed by `install-extras.sh`)
 The `.mrpack` format only allows downloads from a few hosts, and some of these are all-rights-reserved, so they are fetched from CurseForge's CDN to your own machine
@@ -92,7 +92,7 @@ Left out: ShulkerBoxTooltip, AppleSkin and Better Advancements (low value for a 
 **Not tested (needs a person with a client):** launching the client with these mods, Jade on BorderLink/MTR/Create blocks, keybind conflicts (Just Zoom default key vs the pack), F3, zoom, screenshot-to-clipboard,
 Embeddium/Oculus with shaders on and off (#59), joining the existing server without the mods installed server-side, macOS and Windows. Remove them by deleting those nine jars from `mods/`; nothing in a world depends on them.
 
-### Resource packs (39; all enabled by the shipped `options.txt`)
+### Resource packs (66; all enabled by the shipped `options.txt`)
 | Note | File | Plan status |
 |---|---|---|
 | intercity | `IET Pack v1.0.zip` | candidate |
@@ -134,6 +134,33 @@ Embeddium/Oculus with shaders on and off (#59), joining the existing server with
 | American Heavy Freight Pack: heavy freight | `American Heavy Freight Pack.zip` | candidate |
 | Russian metro: Moscow Metro 81-717/714 and refurbished variants, 42 vehicles (#108; textures MIT, motor sounds all rights reserved) | `81-717 BETA.zip` | candidate |
 | Russian suburban EMU: EP2D, 10 vehicles in 2 liveries (#108; all rights reserved; 3 blocks wide, built for 7-block catenary and low platforms) | `ep2d_main.zip` | candidate |
+| UK Signs [MTR 3/4] (#79); licence Apache-2.0 | `UKSigns V4.0 beta-1.1.zip` | candidate |
+| World PIDS-Pack [MTR 4/JCM] (#79); licence LicenseRef-See-Terms-of-Use-in-Description | `World_PIDS-Pack-221.zip` | candidate |
+| MTR: Curved Platform (#79); licence MIT | `Curved_Platform_Pack-2.0.0.zip` | candidate |
+| [MTR4/JCM] British Rail Class 390 'Pendolino' (#79); 40 vehicles; licence CC-BY-NC-SA-4.0 | `BR_Class390_MTR4.zip` | candidate |
+| [MTR4] British Rail Class 68 (#79); 6 vehicles; licence CC-BY-NC-SA-4.0 | `Class68_MTR4.zip` | candidate |
+| [MTR3/4] British Rail Class 158 Express Sprinter (#79); 10 vehicles; licence CC-BY-NC-SA-4.0 | `British_Rail_Class_158_MTR4.zip` | candidate |
+| [MTR3/4] Avanti West Coast BR Class 221 Super Voyager (#79); 6 vehicles; licence CC-BY-NC-SA-4.0 | `Avanti West Coast Super Voyager.zip` | candidate |
+| [MTR3/4] InterCity 225 (Class 91 + Mark 4 Coaches + DVT) (#79); 75 vehicles; licence CC-BY-NC-SA-4.0 | `intercity_225_class_91.zip` | candidate |
+| [MTR4] Mark5a 'Nova 3' Set (#79); 3 vehicles; licence CC-BY-NC-SA-4.0 | `Mark5a 'Nova 3' Set MTR4.zip` | candidate |
+| c2c Class 357 Electrostar Pack [MTR4] (#79); 19 vehicles; licence CC-BY-SA-4.0 | `c2c_class_357s_v1_2.zip` | candidate |
+| SouthEastern Class 375/376/377 Electrostar Pack [MTR4] (#79); 111 vehicles; licence CC-BY-SA-4.0 | `mtr4_southeastern_electrostar_pack.zip` | candidate |
+| [MTR3/4] British Rail Class 165 (#79); 9 vehicles; licence MIT | `165pack.zip` | candidate |
+| The Turbostar Class 168/170/171/172 DMU Pack [MTR4] (#79); 212 vehicles; licence CC-BY-SA-4.0 | `mtr4_turbostar_168_170_171_172_pack.zip` | candidate |
+| [MTR4] British Rail Class 395 Javelin (#79); 13 vehicles; licence LicenseRef-MTR-Resource-Pack-Terms-of-Use | `MTR4_BR_Class_395_Javelin.zip` | candidate |
+| [MTR4] British Rail Class 142 Pacer (#79); 2 vehicles; licence LicenseRef-MTR-Resource-Pack-Terms-of-Use | `MTR4_Pacer_Class142.zip` | candidate |
+| [MTR4]BR Class 360 EMR (#79); 10 vehicles; licence CC-BY-NC-SA-4.0 | `MTR4_BR_Class360_srt_260823.zip` | candidate |
+| [MTR4] Class 777 (#79); 5 vehicles; licence LicenseRef-MTR-Resource-Pack-TOU | `Class 777.zip` | candidate |
+| [MTR4] London Underground Piccadilly Line 2024 Tube Stock (#79); 8 vehicles; licence LicenseRef-All-Rights-Reserved | `London Underground Piccadilly Line 2024 Tube Stock (New Tube For London)-Skywalker_6517 - Version 2.zip` | candidate |
+| [MTR4] London Underground 1995 Stock Refurbished (#79); 3 vehicles; licence CC-BY-ND-4.0 | `Updated 1995TS Refurbished V3.zip` | candidate |
+| London Underground Piccadilly Line 1938 stock for MTR mod (#79); 1 vehicle (MTR 3 format, converted by MTR 4); licence LicenseRef-All-Rights-Reserved | `ltm_1938_stock_by_skywalker.zip` | candidate |
+| British Rail Class 80x Livery Pack (#79); 9 vehicles (MTR 3 format, converted by MTR 4); licence CC-BY-SA-4.0 | `British Rail Class 80x Livery Pack [1.0].zip` | candidate |
+| [MTR3/4] British Rail Class 458 (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence MIT | `swt_458.zip` | candidate |
+| Minecraft Transit Railway - DLR B07 Stock (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence CC-BY-SA-4.0 | `DLR B07 Stock v1.0.zip` | candidate |
+| [MTR] British Rail Class 331 (#79); 1 vehicle (MTR 3 format, converted by MTR 4); licence MIT | `class_331_pack.zip` | candidate |
+| [MTR3/4] British Rail Class 378 Capitalstar (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence MIT | `class_378.zip` | candidate |
+| Retextured LU 1972 Stock (#79); 1 vehicle (MTR 3 format, converted by MTR 4); licence MIT | `lu1972stockv2.zip` | candidate |
+| Southwestern Railway Class 455 Pack for MTR (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence LicenseRef-All-Rights-Reserved | `swr_class_455_pack.zip` | candidate |
 
 ### Deliberately not included
 - **Terralith 2.5.4**: optional terrain generation; the #31 client A/B test reproduced broken Superflat with it enabled. Keep it disabled for flat worlds; do not remove from existing Terralith worlds without backup and migration assessment.
@@ -160,7 +187,7 @@ is in `overrides/mods/` (not the index), so it goes to a server as an override.
 | `required` | 19 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands, MapSyncer for Xaero's World Map |
 | `optional` | 6 | spark, ModernFix, FerriteCore, Chunky, JEI, MezzConfig |
 | `unsupported` | 15 | Embeddium, Oculus, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains, and the nine client QoL files (Jade, Controlling, Searchables, Mouse Tweaks, BetterF3, Just Zoom, Konkrete, Screenshot to Clipboard, Better Ping Display) |
-| resource packs | 39 | all `unsupported` |
+| resource packs | 66 | all `unsupported` |
 
 Several values are **not** Modrinth's, each set in `pack.json` with its reason: WorldEdit (Modrinth: unknown both sides; set required), Cloth Config (Modrinth: server optional; Building Wands' `mods.toml`
 declares it mandatory on both sides, so required), and the two Xaero mods (Modrinth: server optional; client-only here, so unsupported). Filters API stays `unsupported` on purpose: Tianjin Metro's `mods.toml`
@@ -177,7 +204,7 @@ server-required, or, given a built `.mrpack`, its index differs from `third-part
 because Modrinth says so. An installer may treat `optional` as "include" or "skip"; that choice is the server builder's.
 
 ### BorderLink's optional packs (included, off by default)
-The pack also carries BorderLink's own six optional resource packs in `resourcepacks/`, **disabled**, plus `borderlink-menu`, the main-menu panorama ([guide](../docs/guides/menu-panorama.md)), which the first-run `options.txt` **enables**. Turn them on per player in
+The pack also carries BorderLink's own six optional resource packs in `resourcepacks/`, **disabled**, plus `borderlink-bta-fixes` (original textures for five that British Transport Addon references but does not ship) and `borderlink-menu`, the main-menu panorama ([guide](../docs/guides/menu-panorama.md)), which the first-run `options.txt` **enables**. Turn them on per player in
 **Options → Resource Packs** (put them above the MTR packs); nothing breaks if they stay off.
 
 | File | What it adds | Notes |

@@ -15,10 +15,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKS = ("borderlink-announcements", "borderlink-menu", "borderlink-mtr-signs", "borderlink-pids", "borderlink-railway", "borderlink-station-ads",
-         "borderlink-totems")
+PACKS = ("borderlink-announcements", "borderlink-bta-fixes", "borderlink-menu", "borderlink-mtr-signs", "borderlink-pids", "borderlink-railway", "borderlink-station-ads", "borderlink-totems")
 # Enabled by the modpack's first-run options.txt; every other pack ships disabled.
-ENABLED_BY_DEFAULT = ("borderlink-menu",)
+ENABLED_BY_DEFAULT = ("borderlink-bta-fixes", "borderlink-menu")
 OUT = ROOT / "build" / "resourcepacks"
 JUNK = (".DS_Store", "Thumbs.db", "desktop.ini")
 
