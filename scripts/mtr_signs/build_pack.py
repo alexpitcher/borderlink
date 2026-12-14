@@ -49,6 +49,9 @@ def make_flag(kind, w, h):
         diag(H * 0.2, white); diag(H * 0.07, red)
         d.rectangle([0, H * 0.35, W, H * 0.65], fill=white); d.rectangle([W * 0.5 - H * 0.15, 0, W * 0.5 + H * 0.15, H], fill=white)
         d.rectangle([0, H * 0.42, W, H * 0.58], fill=red); d.rectangle([W * 0.5 - H * 0.08, 0, W * 0.5 + H * 0.08, H], fill=red)
+    elif kind == "ru":
+        for i, c in enumerate([(255, 255, 255, 255), (0, 57, 166, 255), (213, 43, 30, 255)]):
+            d.rectangle([0, H * i // 3, W, H * (i + 1) // 3], fill=c)
     mask = Image.new("L", (W, H), 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, W - 1, H - 1], radius=3 * SS, fill=255)
     out = Image.new("RGBA", (W + 4 * SS, H + 4 * SS), (0, 0, 0, 0)); od = ImageDraw.Draw(out)
     od.rounded_rectangle([0, 0, W + 4 * SS - 1, H + 4 * SS - 1], radius=5 * SS, fill=(245, 247, 250, 255))
@@ -129,6 +132,17 @@ def two_sheet_flags(a, b):
     return out
 
 
+def ru_flag():
+    im, _ = canvas(); f = make_flag("ru", 104, 70); im.alpha_composite(f, ((S - f.width) // 2, (S - f.height) // 2)); return im
+
+
+def ru_passport():
+    """The sheet's plain passport with a drawn Russian flag tab at its foot, like the sheet's national passports."""
+    im = sheet_icon("passport")
+    ImageDraw.Draw(im).rectangle([34, 84, 94, 116], fill=(0, 0, 0, 0))   # the plain passport's foot line, replaced by the flag tab
+    f = make_flag("ru", 50, 30); im.alpha_composite(f, ((S - f.width) // 2, 84)); return im
+
+
 BASES = {
     "passport": lambda: sheet_icon("passport"), "scan": lambda: sym("passport_scan"), "gate": lambda: sheet_icon("gate"), "exit": lambda: sheet_icon("exit"),
     "platform": lambda: sheet_icon("platform"), "departures": lambda: sheet_icon("board"), "arrivals": lambda: sheet_icon("train"), "train": lambda: sheet_icon("train"),
@@ -137,6 +151,7 @@ BASES = {
     "p_uk": lambda: sheet_icon("passport_uk"), "p_fr": lambda: sheet_icon("passport_fr"), "p_eu": lambda: sheet_icon("passport_eu"),
     "p_de": lambda: sheet_icon("passport_de"), "p_at": lambda: sheet_icon("passport_at"), "p_be": lambda: sheet_icon("passport_be"),
     "p_ie": lambda: sheet_icon("passport_ie"), "p_lu": lambda: sheet_icon("passport_lu"),
+    "ru": ru_flag, "p_ru": ru_passport,
 }
 DIRS = {"straight": "arrow_up", "left": "arrow_left", "right": "arrow_right", "down": "arrow_down"}   # sheet arrows
 
@@ -172,9 +187,28 @@ SIGNS = [
     ("welcome_eu", "eu", "Bienvenue dans l'Union européenne", "Welcome to the European Union", "Willkommen in der Europäischen Union", False),
     ("have_passport_ready", "passport", "Préparez votre passeport", "Have your passport ready", "Halten Sie Ihren Reisepass bereit", False),
     ("safe_journey", "train", "Bon voyage", "Have a safe journey", "Gute Reise", False),
+    ("russian_passports", "p_ru", "Passeports russes", "Russian passports", "Russische Pässe", False),
+    ("welcome_russia", "ru", "Bienvenue en Russie", "Welcome to Russia", "Willkommen in Russland", False),
+    ("russian_border", "ru", "Frontière russe", "Russian border", "Russische Grenze", False),
 ]
+# Russian text for every sign, for the Russian-first order (_ru: Russian, then English). Unreviewed by a native speaker.
+RU = {
+    "passport_control": "Паспортный контроль", "uk_border": "Граница Великобритании", "border_control": "Пограничный контроль",
+    "departure_passport_control": "Паспортный контроль на выезд", "arrival_passport_control": "Паспортный контроль на въезд",
+    "uk_passports": "Паспорта Великобритании", "french_passports": "Паспорта Франции", "eu_passports": "Паспорта Евросоюза",
+    "french_eu_passports": "Паспорта Франции и ЕС", "other_passports": "Другие паспорта", "all_passports": "Все паспорта",
+    "international_departures": "Международные отправления", "international_arrivals": "Международные прибытия", "exit": "Выход",
+    "platform_access": "Выход к поездам", "german_passports": "Паспорта Германии", "austrian_passports": "Паспорта Австрии",
+    "belgian_passports": "Паспорта Бельгии", "irish_passports": "Паспорта Ирландии", "luxembourg_passports": "Паспорта Люксембурга",
+    "scan_passport": "Сканируйте паспорт", "welcome_uk": "Добро пожаловать в Великобританию",
+    "welcome_uk_border": "Добро пожаловать на границу Великобритании", "welcome_france": "Добро пожаловать во Францию",
+    "welcome_french_border": "Добро пожаловать на границу Франции", "french_border": "Граница Франции",
+    "welcome_eu": "Добро пожаловать в Европейский союз", "have_passport_ready": "Приготовьте паспорт", "safe_journey": "Счастливого пути",
+    "russian_passports": "Паспорта России", "welcome_russia": "Добро пожаловать в Россию", "russian_border": "Граница России",
+}
 # territory orders: French territory French first, UK territory English first (French second), German territory German first
-ORDERS = {"fr": lambda fr, en, de: f"{fr}|{en}", "uk": lambda fr, en, de: f"{en}|{fr}", "de": lambda fr, en, de: f"{de}|{en}"}
+ORDERS = {"fr": lambda fr, en, de: f"{fr}|{en}", "uk": lambda fr, en, de: f"{en}|{fr}", "de": lambda fr, en, de: f"{de}|{en}",
+          "ru": None}   # Russian-first: RU[sign id], then English
 BG = "173A63"   # navy, the overhead lane sign's panel colour
 
 
@@ -191,13 +225,13 @@ def main(out):
             icon = BASES[base]() if arrow is None else with_arrow(BASES[base](), arrow)
             icon.save(os.path.join(tex, f"{sid}{suffix}.png")); icons += 1
             for order, make in ORDERS.items():
-                key = f"sign.borderlink.{sid}{suffix}_{order}"; lang[key] = make(fr, en, de)
+                key = f"sign.borderlink.{sid}{suffix}_{order}"; lang[key] = f"{RU[sid]}|{en}" if order == "ru" else make(fr, en, de)
                 for flipped in (False, True):
                     signs.append({"id": f"borderlink_{sid}{suffix}_{order}" + ("_flipped" if flipped else ""),
                                   "textureResource": f"borderlink_signs:textures/sign/{sid}{suffix}.png", "customText": key,
                                   "small": False, "flipTexture": False, "flipCustomText": flipped, "backgroundColor": BG})
     json.dump({"signs": signs}, open(os.path.join(root, "mtr_custom_resources.json"), "w"), indent=2, ensure_ascii=False)
-    for code in ("en_us", "fr_fr", "de_de"):
+    for code in ("en_us", "fr_fr", "de_de", "ru_ru"):
         json.dump(lang, open(os.path.join(root, "lang", code + ".json"), "w"), indent=2, ensure_ascii=False)
     json.dump({"pack": {"pack_format": 15, "description": "BorderLink border signage for MTR (optional, original artwork)"}}, open(os.path.join(out, "pack.mcmeta"), "w"), indent=2)
     zp = out.rstrip("/") + ".zip"

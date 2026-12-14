@@ -7,6 +7,6 @@ n = len(json.load(open(os.path.join(pack, "mtr", "mtr_custom_resources.json")))[
 tex = len(os.listdir(os.path.join(pack, "borderlink_signs", "textures", "sign")))
 doc = open(os.path.join(R, "docs", "guides", "mtr-border-signs.md"), encoding="utf-8").read()
 m = re.search(r"\*\*(\d+) sign entries\*\*", doc)
-ok = bool(m) and int(m.group(1)) == n and n == tex * 6 and f"{tex} textures" in doc
+ok = bool(m) and int(m.group(1)) == n and n == tex * 8 and f"{tex} textures" in doc
 print(f"json={n} textures={tex} doc={m.group(1) if m else None}", "OK" if ok else "MISMATCH")
 sys.exit(0 if ok else 1)
