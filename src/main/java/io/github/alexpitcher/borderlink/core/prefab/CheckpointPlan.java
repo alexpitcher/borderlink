@@ -88,7 +88,8 @@ public final class CheckpointPlan {
             variant = variant == null ? Variant.STANDARD : variant;
             layout = layout == null ? Layout.CHAMBER : layout;
             depth = Math.max(MIN_DEPTH, Math.min(MAX_DEPTH, depth));
-            if (staffed && variant == Variant.STANDARD) {   // the booth stands beside the entry and fronts the approach, so the reader is at the entry
+            staffed = staffed && variant == Variant.STANDARD;
+            if (staffed) {   // the booth stands beside the entry and fronts the approach, so the reader is at the entry
                 layout = Layout.LEGACY;
                 depth = Math.max(STAFFED_MIN_DEPTH, depth);
             }
@@ -97,13 +98,16 @@ public final class CheckpointPlan {
         public static final Spec DEFAULT = new Spec(Variant.STANDARD, Layout.CHAMBER, DEFAULT_DEPTH, false, false);
 
         public Spec withDepth(int d) { return new Spec(variant, layout, d, mirror, staffed); }
-        public Spec nextVariant() { return new Spec(variant.next(), layout, depth, mirror, staffed); }
-        public Spec nextLayout() { return new Spec(variant, layout.next(), depth, mirror, staffed); }
+        public Spec nextVariant() { return staffed ? this : new Spec(variant.next(), layout, depth, mirror); }
+        public Spec nextLayout() { return staffed ? this : new Spec(variant, layout.next(), depth, mirror); }
         public Spec flipped() { return new Spec(variant, layout, depth, !mirror, staffed); }
-        public Spec toggledStaffed() { return new Spec(variant, layout, depth, mirror, !staffed); }
+        public Spec withStaffed(boolean booth) {
+            if (booth == staffed) return this;
+            return new Spec(Variant.STANDARD, Layout.CHAMBER, depth, mirror, booth);
+        }
 
         /** True when this lane is built with a booth desk: asked for, and of the one kind that can have one. */
-        public boolean hasDesk() { return staffed && variant == Variant.STANDARD; }
+        public boolean hasDesk() { return staffed; }
         /** Depth cycles 1..MAX and wraps, for a single "change length" control. */
         public Spec cycleDepth() { return withDepth(depth >= MAX_DEPTH ? MIN_DEPTH : depth + 1); }
 

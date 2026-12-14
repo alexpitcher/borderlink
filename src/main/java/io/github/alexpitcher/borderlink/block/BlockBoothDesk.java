@@ -3,6 +3,7 @@ package io.github.alexpitcher.borderlink.block;
 import io.github.alexpitcher.borderlink.BlockEntityTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -31,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  * The counter of a staffed passport booth. {@code FACING} is the <em>passenger</em> side; the officer stands on the opposite side. The desk
  * stands in the front row of the booth, in the cell next to an entry-layout reader on the side away from the lane (its window faces the
  * passengers who walk up to it, against the lane's direction of travel), and makes that reader's lane staffed: the reader's controller
- * finds it by position, nothing is stored. Breaking the desk takes the officer with it.
+ * finds it by position. Breaking a builder-placed desk also dismantles its prefab.
  */
 public final class BlockBoothDesk extends BaseEntityBlock {
 
@@ -112,6 +114,23 @@ public final class BlockBoothDesk extends BaseEntityBlock {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level.getBlockEntity(pos) instanceof BlockEntityBoothDesk be && player instanceof ServerPlayer sp) be.serve(sp);
         return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof BlockEntityBoothDesk desk && desk.assembly() != null) return 1.0F;
+        return super.getDestroyProgress(state, player, level, pos);
+    }
+
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
+        if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof BlockEntityBoothDesk desk && desk.assembly() != null) {
+            if (!(player instanceof ServerPlayer sp) || !desk.assembly().dismantle(server, desk, sp)) {
+                level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+                return false;
+            }
+        }
+        return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
     }
 
     /** The officer exists only with its desk: breaking, replacing or exploding the desk removes it (an unloaded chunk does not). */

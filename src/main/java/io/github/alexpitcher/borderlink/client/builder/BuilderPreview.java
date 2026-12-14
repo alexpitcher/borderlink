@@ -52,10 +52,7 @@ public final class BuilderPreview {
         if (stack.isEmpty()) return;
         CheckpointPrefab.Survey s = survey(mc, stack);
         if (s == null) return;
-        CheckpointPlan.Spec spec = s.spec();
-        Component what = Component.translatable("borderlink.builder.summary",
-                Component.translatable("borderlink.builder.variant." + spec.variant().name().toLowerCase()),
-                Component.translatable("borderlink.builder.layout." + spec.layout().name().toLowerCase()), spec.depth());
+        Component what = ItemCheckpointBuilder.summary(s.spec());
         Component status = s.ok() ? Component.translatable("borderlink.builder.preview.ok")
                 : Component.translatable("borderlink.builder.problem." + s.issues().get(0).problem().code, s.issues().get(0).pos().getX(),
                         s.issues().get(0).pos().getY(), s.issues().get(0).pos().getZ(), s.issues().get(0).detail());

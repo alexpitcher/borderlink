@@ -74,7 +74,8 @@ public final class PrefabService {
             say(player, built.survey().issues().isEmpty() ? Component.translatable("borderlink.builder.failed") : problem(built.survey().issues().get(0)));
             return;
         }
-        say(player, Component.translatable("borderlink.builder.placed", spec.width() == 2 ? Component.translatable("borderlink.builder.variant.accessible")
+        if (spec.hasDesk()) say(player, Component.translatable("borderlink.builder.placed.booth"));
+        else say(player, Component.translatable("borderlink.builder.placed", spec.width() == 2 ? Component.translatable("borderlink.builder.variant.accessible")
                 : Component.translatable("borderlink.builder.variant.standard"), built.partitions(), built.display() ? 1 : 0));
         if (!built.laneValid()) say(player, Component.translatable("borderlink.builder.lane_problem", built.laneProblem()));
     }
@@ -97,7 +98,9 @@ public final class PrefabService {
             case "depth_up" -> s.withDepth(s.depth() + 1);
             case "depth_down" -> s.withDepth(s.depth() - 1);
             case "mirror" -> s.flipped();
-            case "staffed" -> s.toggledStaffed();
+            case "booth" -> s.withStaffed(true);
+            case "egate" -> s.withStaffed(false);
+            case "staffed" -> s.withStaffed(!s.hasDesk()); // older builder screens
             default -> s;
         };
         ItemCheckpointBuilder.setSpec(stack, next);

@@ -1,5 +1,9 @@
 # Testing guide — what runs where, and what has *not* been run
 
+**BorderLink on the maintainer's Mac:** never launch Minecraft here. Run the client, screenshot harnesses, Forge GameTests
+and standalone server checks on the designated jump box in a disposable test world. If the jump box is unavailable, report
+the runtime checks as blocked rather than falling back to the Mac. This does not change CI.
+
 Run all commands with JDK 17 (`export JAVA_HOME=/path/to/jdk17`).
 
 | Level | Command | What it proves | Status in this work |

@@ -10,7 +10,7 @@ by hand is slow and the mistakes are invisible.
 ## Decision
 1. **The prefab is only blocks.** `CheckpointPlan` (pure) lists the pieces of a lane in lane coordinates (along travel, across,
    height) for a `Spec` (standard or accessible, chamber or legacy layout, length 1..6, reader side). `CheckpointPrefab` turns it into
-   blocks. Nothing is stored: the reader's controller derives the lane from the blocks exactly as for a hand-built one, so every
+   blocks. The reader's controller derives the lane from the blocks exactly as for a hand-built one, so every
    component stays an individual block that can be broken, replaced or moved, and ownership (ADR 0010) and facilities (ADR 0011)
    apply unchanged.
 2. **Survey, then place.** `survey` is read-only and is what the client previews (green: ready; red: in the way; grey: an optional
@@ -26,8 +26,14 @@ by hand is slow and the mistakes are invisible.
    stands on your right (or left, mirrored). The reader is settled immediately, so its identity, door ownership and automatic
    checkpoint/facility/number exist when the build ends.
 5. **Item, not a block or a command.** `borderlink:checkpoint_builder` stores its `Spec` in NBT. Right-click a floor cell places;
-   right-click in the air opens a four-button chooser; each button is a one-word server request (`BuilderRequestMessage`, protocol 8)
+   right-click in the air opens the E-Gate / Staffed Booth chooser; each button is a one-word server request (`BuilderRequestMessage`)
    that edits the held item. The server believes nothing else from the client.
+6. **The desk is the staffed prefab's removal point.** A new builder desk saves a placement receipt (dimension, anchor, facing,
+   depth, side, reader identity and occupied prefab cells). This is only for player teardown, never lane operation. Reconstructing
+   ownership from nearby blocks alone would also claim hand-built cabins and matching panels the survey skipped. Removal intersects
+   the original cells with the current plan and matching pieces, preserves neighbouring lanes and checks authority and protection
+   before removing anything. A moved copy or a desk without a receipt cannot dismantle a lane. A decorative block replaced with
+   an identical state in the same recorded cell is indistinguishable from the original.
 
 ## Not done here (honest scope)
 - A lane's passenger **direction** (arrival or departure) is still chosen once in the dashboard; the prefab does not guess it.

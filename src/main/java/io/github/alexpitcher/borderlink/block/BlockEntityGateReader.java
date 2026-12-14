@@ -27,6 +27,7 @@ import io.github.alexpitcher.borderlink.BorderLinkSounds;
 import io.github.alexpitcher.borderlink.core.border.WelcomePolicy;
 import io.github.alexpitcher.borderlink.net.BorderLinkNet;
 import io.github.alexpitcher.borderlink.admin.EquipmentHints;
+import io.github.alexpitcher.borderlink.admin.EquipmentCopy;
 import io.github.alexpitcher.borderlink.admin.EquipmentSync;
 import io.github.alexpitcher.borderlink.admin.GateBindingPlanner;
 import io.github.alexpitcher.borderlink.BorderLinkServices;
@@ -340,6 +341,23 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     public String problem() { return laneProblem; }
 
+    /** What a builder needs to know about why this gate does or does not work (server side; reads the registry and definitions). */
+    public java.util.List<io.github.alexpitcher.borderlink.core.gate.GateDiagnosis.Finding> diagnose(ServerLevel sl) {
+        BorderLinkData data = BorderLinkData.get(sl.getServer());
+        Equipment eq = equipmentId == null ? null : data.territory().equipment().get(equipmentId).orElse(null);
+        Assignment a = eq == null ? null : BorderLinkServices.equipmentTypes().assign(data.territory().map(), eq, id -> data.definitions().country(id).isPresent());
+        java.util.function.Function<String, String> name = id -> id == null || id.isEmpty() ? "" : data.definitions().country(id).map(io.github.alexpitcher.borderlink.core.model.Country::displayName).orElse(id);
+        String origin = "", destination = "", authority = "", location = "";
+        if (a instanceof Assignment.Crossing c) { origin = name.apply(c.origin()); destination = name.apply(c.destination()); authority = name.apply(c.authority()); location = name.apply(c.location()); }
+        else if (a instanceof Assignment.Unassigned u) location = name.apply(u.location());
+        var membership = equipmentId == null ? java.util.Optional.<io.github.alexpitcher.borderlink.core.territory.FacilityRegistry.Membership>empty() : data.territory().facilities().membershipOf(equipmentId);
+        String facility = membership.flatMap(m -> data.territory().facilities().get(m.facility())).map(io.github.alexpitcher.borderlink.core.territory.FacilityRegistry.Facility::name).orElse("");
+        boolean known = checkpointId.isEmpty() || data.definitions().checkpoint(checkpointId).isPresent();
+        return io.github.alexpitcher.borderlink.core.gate.GateDiagnosis.diagnose(new io.github.alexpitcher.borderlink.core.gate.GateDiagnosis.Facts(
+                eq != null, a, checkpointId, autoBound, known, lane != null, laneProblem, machine().phase(), facility, membership.map(m -> m.number()).orElse(0),
+                origin, destination, authority, location));
+    }
+
     public GateMachine machineForTests() { return machine(); }
 
     public LaneAssembler.Lane lane() { return lane; }
@@ -442,6 +460,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         refreshLane();
         if (lane == null) {
             player.displayClientMessage(Component.translatable(DenialReason.CHECKPOINT_UNAVAILABLE.translationKey()), true);
+            if (Authorization.isAdmin(player)) sendDiagnosis(sl, player);   // the builder gets the actual reason and what to do, not just "unavailable"
             return;
         }
         resolveStaffing(sl);   // fresh at the moment of the tap
@@ -509,7 +528,13 @@ public final class BlockEntityGateReader extends BlockEntity {
         if (Authorization.isAdmin(player) && lane != null) {
             int open = LaneSides.open(sl, lane, worldPosition).size();
             if (open > 0) player.displayClientMessage(Component.translatable("borderlink.hint.open_sides", open), false);
+            if (!checkpointId.isEmpty() && io.github.alexpitcher.borderlink.core.gate.GateDiagnosis.hasProblem(diagnose(sl))) sendDiagnosis(sl, player);   // bound, yet something is off
         }
+    }
+
+    /** The diagnosis of this gate, in chat, for a builder. */
+    public void sendDiagnosis(ServerLevel sl, ServerPlayer to) {
+        for (Component line : io.github.alexpitcher.borderlink.admin.GateDiagnosisText.lines(worldPosition.getX() + ", " + worldPosition.getY() + ", " + worldPosition.getZ(), diagnose(sl))) to.sendSystemMessage(line);
     }
 
     private static boolean carriesPassport(Player player) {
@@ -730,8 +755,23 @@ public final class BlockEntityGateReader extends BlockEntity {
     /** Give this reader its identity (and detect a copied block) on its first tick, even before its lane is complete. */
     private void registerIdentity(ServerLevel sl) {
         if (registered) return;
-        adoptIdentity(EquipmentSync.register(sl, equipmentId, BuiltinEquipmentTypes.GATE, worldPosition));
+        var original = EquipmentCopy.originalOf(sl, equipmentId, worldPosition);
+        Equipment eq = EquipmentSync.register(sl, equipmentId, BuiltinEquipmentTypes.GATE, worldPosition);
+        adoptIdentity(eq);
+        original.ifPresent(o -> takeCopiedBinding(BorderLinkData.get(sl.getServer()), o, eq));
         registered = true;
+    }
+
+    /**
+     * This block is a copy of {@code original}. It must not keep what the original was bound to for a place it does not stand in: a generated
+     * (territory) binding is dropped so the next sync derives the copy's own, and a hand binding stays only in the same country as the original.
+     */
+    private void takeCopiedBinding(BorderLinkData data, Equipment original, Equipment copy) {
+        if (checkpointId.isEmpty()) return;
+        if (!autoBound && EquipmentCopy.keepsHandBinding(data, original, copy)) return;
+        Init.LOGGER.info("[BorderLink] gate copied from {} to {}: not keeping the binding '{}'", original.id(), copy.id(), checkpointId);
+        bind("", false);
+        stampSeen = -1;   // derive the copy's own binding from where it stands
     }
 
     /**
@@ -905,6 +945,11 @@ public final class BlockEntityGateReader extends BlockEntity {
             // Closed or in maintenance by an administrator: the same safe out-of-service behaviour as broken geometry
             // (doors shut when empty, entry opens if someone is inside), with its own message and recorded reason.
             m.setOutOfService(now, ops == BmsState.Ops.CLOSED ? Status.CLOSED_BY_ADMIN : Status.MAINTENANCE, ops == BmsState.Ops.CLOSED ? "closed_by_admin" : "maintenance");
+            applyEffects(sl);
+        } else if (equipmentId != null && bms.bms().scheduleOf(equipmentId).map(s -> !s.isOpen(sl.getDayTime())).orElse(false)) {
+            // Outside the gate's daily opening hours: the same safe closure (doors shut when empty, nobody inside is trapped). An
+            // administrator's own closure or maintenance (above) always takes precedence over the schedule.
+            m.setOutOfService(now, Status.CLOSED_BY_SCHEDULE, "closed_by_schedule");
             applyEffects(sl);
         } else if (staffing == Staffing.UNSTAFFED || staffing == Staffing.MISALIGNED || staffing == Staffing.LEGACY) {
             // A booth without an officer at its desk (or with a desk that does not serve this lane) is unavailable, with the same safe
