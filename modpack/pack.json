@@ -633,6 +633,22 @@
       "kind": "shaderpack",
       "plan": "optional",
       "note": "stock Complementary Reimagined shaders, downloaded from Modrinth"
+    },
+    {
+      "slug": "lert-81-717-714",
+      "version_id": "RfPFTJgq",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "Moscow Metro 81-717/714 (#108); textures MIT, motor sounds all rights reserved (CH special licence); 42 vehicles",
+      "pack_format": 15
+    },
+    {
+      "slug": "ep2d",
+      "version_id": "pjSEyBKb",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "Russian suburban EMU EP2D (#108); all rights reserved, downloaded from Modrinth, not redistributed; 10 vehicles, 3 blocks wide",
+      "pack_format": 13
     }
   ],
   "not_included": {
