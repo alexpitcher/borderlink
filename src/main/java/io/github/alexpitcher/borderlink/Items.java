@@ -32,6 +32,9 @@ public final class Items {
     public static final RegistryObject<Item> EGATE_STANDARD = REGISTER.register("egate_assembly", () -> new io.github.alexpitcher.borderlink.item.ItemEGateAssembly(new Item.Properties(), 1));
     public static final RegistryObject<Item> EGATE_ACCESSIBLE = REGISTER.register("egate_assembly_accessible", () -> new io.github.alexpitcher.borderlink.item.ItemEGateAssembly(new Item.Properties(), 2));
     public static final RegistryObject<Item> CHECKPOINT_DISPLAY = REGISTER.register("checkpoint_display", () -> new BlockItem(Blocks.CHECKPOINT_DISPLAY.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SECURITY_CEILING_LIGHT = REGISTER.register("security_ceiling_light", () -> new BlockItem(Blocks.SECURITY_CEILING_LIGHT.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SECURITY_SOUNDER = REGISTER.register("security_sounder", () -> new BlockItem(Blocks.SECURITY_SOUNDER.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SECURITY_BEACON = REGISTER.register("security_beacon", () -> new BlockItem(Blocks.SECURITY_BEACON.get(), new Item.Properties()));
     public static final RegistryObject<Item> FLAG_POLE = REGISTER.register("flag_pole", () -> new BlockItem(Blocks.FLAG_POLE.get(), new Item.Properties()));
     public static final RegistryObject<Item> FLAG_WALL = REGISTER.register("flag_wall", () -> new BlockItem(Blocks.FLAG_WALL.get(), new Item.Properties()));
     public static final RegistryObject<Item> DECOR_READER = REGISTER.register("decor_gate_reader", () -> new io.github.alexpitcher.borderlink.item.ItemDecor(Blocks.DECOR_READER.get(), new Item.Properties()));

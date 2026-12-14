@@ -9,6 +9,7 @@ import io.github.alexpitcher.borderlink.core.border.Outcome;
 import io.github.alexpitcher.borderlink.core.border.Scope;
 import io.github.alexpitcher.borderlink.core.model.Checkpoint;
 import io.github.alexpitcher.borderlink.core.model.Clearance;
+import io.github.alexpitcher.borderlink.core.security.SecurityAlarm;
 import io.github.alexpitcher.borderlink.persist.BorderLinkData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -79,6 +80,12 @@ public final class BorderRecorder {
         if (!data.ledger().add(e, retention(), e.epochMillisUtc())) return false;
         BorderLinkData.flush(server);
         notifyAdmins(server, data, e);
+        // Only a newly accepted event gets here, after the durable record: the single, deduplicated source for every consumer (local equipment, #78).
+        try {
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new io.github.alexpitcher.borderlink.api.event.BorderEventRecordedEvent(server, e));
+        } catch (RuntimeException ex) {
+            io.github.alexpitcher.borderlink.Init.LOGGER.error("[BorderLink] a listener of BorderEventRecordedEvent failed for event {}", e.id(), ex);
+        }
         return true;
     }
 
@@ -94,10 +101,18 @@ public final class BorderRecorder {
     private static void notifyAdmins(MinecraftServer server, BorderLinkData data, BorderEvent e) {
         BmsState.NotifyKind kind = kindOf(e.outcome());
         if (kind == null) return;
+        var security = e.outcome() == Outcome.REFUSED ? SecurityAlarm.classify(e.reason()) : java.util.Optional.<SecurityAlarm.Kind>empty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (!data.bms().notificationsOf(p.getUUID()).contains(kind)) continue;
+            var subscribed = data.bms().notificationsOf(p.getUUID());
+            boolean sec = security.isPresent() && subscribed.contains(BmsState.NotifyKind.SECURITY);
+            if (!sec && !subscribed.contains(kind)) continue;
             var actor = Authorization.actor(p);
             if (!Scope.of(actor.authorized(), actor.countries()).allows(e)) continue;   // someone who lost their role stops hearing about it
+            if (sec) {   // one message per incident: the security wording replaces the plain refusal one
+                p.sendSystemMessage(Component.translatable("borderlink.bms.notify.security", e.checkpointName().isEmpty() ? e.checkpointId() : e.checkpointName(),
+                        Component.translatable(security.get().translationKey()), e.playerName().isEmpty() ? "?" : e.playerName()));
+                continue;
+            }
             p.sendSystemMessage(Component.translatable("borderlink.bms.notify." + kind.name().toLowerCase(java.util.Locale.ROOT),
                     e.playerName().isEmpty() ? "?" : e.playerName(), e.checkpointName().isEmpty() ? e.checkpointId() : e.checkpointName(),
                     Component.translatable("borderlink.bms.reason." + (e.reason().isEmpty() ? "none" : e.reason()))));

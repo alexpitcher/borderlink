@@ -152,6 +152,8 @@ public final class BorderLinkCommand {
                     return 1;
                 }))));
 
+        root.then(SecurityCommand.build());
+        root.then(BlacklistCommand.build());
         root.then(Commands.literal("passport")
                 .then(Commands.literal("issue").then(Commands.argument("player", EntityArgument.player())
                         .then(Commands.argument("country", StringArgumentType.string()).suggests(COUNTRIES).executes(c -> {

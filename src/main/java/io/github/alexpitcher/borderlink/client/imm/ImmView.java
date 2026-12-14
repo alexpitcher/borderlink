@@ -18,7 +18,7 @@ import java.util.UUID;
 /** What the server last sent an immigration screen, parsed once. Read-only: the screens decide nothing from it that the server does not re-check. */
 public record ImmView(long now, boolean global, List<Country> countries, String country, long revision, ImmigrationPolicy policy, List<Version> history,
                       List<Agreement> agreements, List<Authorization> authorizations, List<Restriction> restrictions, List<AuditLine> audit,
-                      Map<UUID, String> people) {
+                      Map<UUID, String> people, List<io.github.alexpitcher.borderlink.core.immigration.BlacklistedDocument> blacklist) {
 
     public record Country(String id, String name, String demonym, String code, boolean mine) {}
 
@@ -43,7 +43,7 @@ public record ImmView(long now, boolean global, List<Country> countries, String 
         }
         String country = t.getString("country");
         if (country.isEmpty() || !t.contains("policy")) {
-            return new ImmView(t.getLong("now"), t.getBoolean("global"), cs, "", 0, null, List.of(), List.of(), List.of(), List.of(), List.of(), Map.of());
+            return new ImmView(t.getLong("now"), t.getBoolean("global"), cs, "", 0, null, List.of(), List.of(), List.of(), List.of(), List.of(), Map.of(), List.of());
         }
         List<Version> hist = new ArrayList<>();
         for (Tag x : t.getList("history", Tag.TAG_COMPOUND)) {
@@ -56,11 +56,13 @@ public record ImmView(long now, boolean global, List<Country> countries, String 
         for (Tag x : t.getList("authorizations", Tag.TAG_COMPOUND)) au.add(ImmigrationNbt.readAuthorization((CompoundTag) x));
         List<Restriction> rs = new ArrayList<>();
         for (Tag x : t.getList("restrictions", Tag.TAG_COMPOUND)) rs.add(ImmigrationNbt.readRestriction((CompoundTag) x));
+        List<io.github.alexpitcher.borderlink.core.immigration.BlacklistedDocument> bl = new ArrayList<>();
+        for (Tag x : t.getList("blacklist", Tag.TAG_COMPOUND)) bl.add(ImmigrationNbt.readBlacklisted((CompoundTag) x));
         List<AuditLine> audit = new ArrayList<>();
         for (Tag x : t.getList("audit", Tag.TAG_COMPOUND)) { CompoundTag a = (CompoundTag) x; audit.add(new AuditLine(a.getLong("at"), a.getString("by"), a.getString("what"))); }
         Map<UUID, String> people = new LinkedHashMap<>();
         ListTag pl = t.getList("people", Tag.TAG_COMPOUND);
         for (Tag x : pl) { CompoundTag p = (CompoundTag) x; people.put(p.getUUID("id"), p.getString("name")); }
-        return new ImmView(t.getLong("now"), t.getBoolean("global"), cs, country, t.getLong("revision"), ImmigrationNbt.readPolicy(t.getCompound("policy")), hist, ag, au, rs, audit, people);
+        return new ImmView(t.getLong("now"), t.getBoolean("global"), cs, country, t.getLong("revision"), ImmigrationNbt.readPolicy(t.getCompound("policy")), hist, ag, au, rs, audit, people, bl);
     }
 }

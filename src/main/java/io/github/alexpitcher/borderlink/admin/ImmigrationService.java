@@ -5,6 +5,7 @@ import io.github.alexpitcher.borderlink.admin.TerritoryService.Actor;
 import io.github.alexpitcher.borderlink.core.immigration.AccessResolver;
 import io.github.alexpitcher.borderlink.core.immigration.Access;
 import io.github.alexpitcher.borderlink.core.immigration.Agreement;
+import io.github.alexpitcher.borderlink.core.immigration.BlacklistedDocument;
 import io.github.alexpitcher.borderlink.core.immigration.AgreementRegistry;
 import io.github.alexpitcher.borderlink.core.immigration.AuthKind;
 import io.github.alexpitcher.borderlink.core.immigration.Authorization;
@@ -275,6 +276,33 @@ public final class ImmigrationService {
         if (!data.immigration().restrictions().add(r)) return Result.fail("too_many_restrictions");
         audit(data, actor, nowMillis, "restricted entry of " + holderName + " to " + c.displayName() + ": " + why, countryId);
         return Result.ok("restriction_added", r.id(), holderName);
+    }
+
+    /**
+     * This authority refuses this passport at its checkpoints (#65). Scoped to {@code countryId}, which the actor must administer: it never changes the
+     * issuer's record, other countries' policy or the passport's validity elsewhere, and lifting it never undoes a revocation. Reversible and audited.
+     */
+    public static Result blacklist(BorderLinkData data, Actor actor, String countryId, UUID passportId, String reason, long untilMillis, long nowMillis) {
+        Country c = administered(data, actor, countryId).orElse(null);
+        if (c == null) return Result.fail("denied");
+        String why = reason == null ? "" : reason.strip();
+        if (why.isEmpty() || why.length() > 120) return Result.fail("reason_needed");
+        if (untilMillis != 0 && untilMillis <= nowMillis) return Result.fail("bad_duration");
+        PassportRecord p = passportId == null ? null : data.passports().get(passportId).orElse(null);
+        if (p == null) return Result.fail("no_such_passport");
+        if (data.immigration().blacklist().activeFor(countryId, passportId, nowMillis).isPresent()) return Result.fail("already_blacklisted", p.serial());
+        BlacklistedDocument b = new BlacklistedDocument(UUID.randomUUID(), countryId, passportId, p.serial(), p.holderName(), why, nowMillis, untilMillis, actor.name(), 0, "");
+        if (!data.immigration().blacklist().add(b, nowMillis)) return Result.fail("too_many_blacklisted");
+        audit(data, actor, nowMillis, "blacklisted passport " + p.serial() + " at " + c.displayName() + "'s checkpoints: " + why, countryId);
+        return Result.ok("blacklisted", b.id(), p.serial());
+    }
+
+    public static Result unblacklist(BorderLinkData data, Actor actor, UUID blacklistId, long nowMillis) {
+        BlacklistedDocument b = data.immigration().blacklist().get(blacklistId).orElse(null);
+        if (b == null || administered(data, actor, b.authorityCountryId()).isEmpty()) return Result.fail("denied");
+        if (!data.immigration().blacklist().lift(blacklistId, nowMillis, actor.name())) return Result.fail("not_active");
+        audit(data, actor, nowMillis, "removed passport " + b.passportSerial() + " from the blacklist of " + name(data, b.authorityCountryId()), b.authorityCountryId());
+        return Result.ok("unblacklisted", blacklistId, b.passportSerial());
     }
 
     public static Result lift(BorderLinkData data, Actor actor, UUID restrictionId, long nowMillis) {

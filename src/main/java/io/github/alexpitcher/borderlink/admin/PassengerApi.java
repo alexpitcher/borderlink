@@ -493,6 +493,7 @@ public final class PassengerApi {
         switch (pv.denial()) {
             case DOCUMENT_EXPIRED, DOCUMENT_EXPIRES_TOO_SOON -> out.add(new Next("renew", List.of(p.serial(), issuer)));
             case DOCUMENT_REVOKED -> out.add(new Next("contact_authority", List.of(issuer)));
+            case DOCUMENT_BLACKLISTED -> out.add(new Next("contact_authority", List.of(dest.displayName())));
             case DOCUMENT_REPLACED -> out.add(new Next("use_replacement", List.of(p.serial())));
             case ETA_REQUIRED, VISA_REQUIRED -> {
                 ImmigrationPolicy policy = d.immigration().effective(dest);

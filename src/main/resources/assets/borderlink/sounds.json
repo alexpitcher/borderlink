@@ -70,5 +70,14 @@
         "stream": false
       }
     ]
+  },
+  "security_alarm": {
+    "subtitle": "subtitles.borderlink.security_alarm",
+    "sounds": [
+      {
+        "name": "borderlink:security_alarm",
+        "stream": false
+      }
+    ]
   }
 }

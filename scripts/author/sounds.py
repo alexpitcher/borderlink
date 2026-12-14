@@ -13,6 +13,7 @@ Ogg Vorbis (mono, 44.1 kHz) with ffmpeg into src/main/resources/assets/borderlin
   stamp         ~0.22 s  staffed booth: a rubber stamp landing on a desk (dull thump plus a short paper tick)
   paper_slide   ~0.30 s  staffed booth: a passport sliding across the tray (soft band-limited noise swish)
   scanner_chirp ~0.16 s  staffed booth: the officer's document scanner reading the data page (two quick mid ticks, softer than the gate's)
+  security_alarm ~0.95 s security alarm: one cycle of a restrained two-tone electronic transport-terminal warning (650 Hz then 900 Hz, soft harmonics, lowpassed)
 """
 import os, subprocess, sys, wave
 import numpy as np
@@ -81,8 +82,12 @@ def paper_slide():
 def scanner_chirp():
     return norm(place([(0, sine(1760, 0.045, 0.003, 0.02)), (0.075, sine(1760, 0.07, 0.003, 0.04))]), 0.35)
 
+def security_alarm():
+    def tone(f): return lowpass(sine(f, 0.30, 0.008, 0.04, ((2, 0.18), (3, 0.08))), 2600)
+    return norm(place([(0, tone(650)), (0.35, tone(900)), (0.95, np.zeros(1))]), 0.6)
+
 SOUNDS = {"scan_ack": scan_ack, "approved": approved, "refused": refused, "door_motor": door_motor, "welcome": welcome,
-          "stamp": stamp, "paper_slide": paper_slide, "scanner_chirp": scanner_chirp}
+          "stamp": stamp, "paper_slide": paper_slide, "scanner_chirp": scanner_chirp, "security_alarm": security_alarm}
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

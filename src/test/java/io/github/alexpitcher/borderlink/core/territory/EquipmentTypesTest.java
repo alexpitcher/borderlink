@@ -129,7 +129,7 @@ class EquipmentTypesTest {
         types.register(ADDON_TERMINAL);
         Equipment t = new Equipment(UUID.randomUUID(), "mymod:terminal", OW, 20, 64, 20);
         assertEquals(new Assignment.Home("fr"), assign(t));
-        assertEquals(3, types.all().size(), "built-ins plus the addon");
+        assertEquals(6, types.all().size(), "built-ins (gate, kiosk, security light, sounder and beacon) plus the addon");
     }
 
     @Test

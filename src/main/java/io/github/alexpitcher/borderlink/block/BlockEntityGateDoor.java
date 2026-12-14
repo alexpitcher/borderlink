@@ -35,6 +35,29 @@ public final class BlockEntityGateDoor extends BlockEntity {
 
     public int led() { return led; }
 
+    /** Flash cycle of an alarm LED in ticks (synced with the mode; the lane's config, so every light of a zone agrees). */
+    private int ledPeriod = 20;
+
+    public int ledPeriod() { return ledPeriod; }
+
+    private long ledFrom;
+    private final AlarmPhase ledPhase = new AlarmPhase();
+
+    /** Client: ticks since the alarm LED's activation (server time), for the flash phase. */
+    public float ledPhaseTicks(float clockNow) { return ledPhase.ticks(clockNow); }
+
+    public void setLedFrom(long from) {
+        if (from == ledFrom) return;
+        ledFrom = from;
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    public void setLedPeriod(int ticks) {
+        if (ticks == ledPeriod) return;
+        ledPeriod = ticks;
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
     public void setLed(int mode) {
         if (mode == led) return;
         led = mode;
@@ -76,6 +99,8 @@ public final class BlockEntityGateDoor extends BlockEntity {
         var t = new net.minecraft.nbt.CompoundTag();
         t.putInt("accent", accent);
         t.putInt("led", led);
+        t.putInt("led_period", ledPeriod);
+        t.putLong("led_from", ledFrom);
         return t;
     }
 
@@ -94,6 +119,9 @@ public final class BlockEntityGateDoor extends BlockEntity {
     public void handleUpdateTag(net.minecraft.nbt.CompoundTag tag) {
         accent = tag.contains("accent") ? tag.getInt("accent") : -1;
         led = tag.getInt("led");
+        ledPeriod = tag.getInt("led_period") == 0 ? 20 : tag.getInt("led_period");
+        ledFrom = tag.getLong("led_from");
+        ledPhase.sync(ledFrom, level == null ? ledFrom : level.getGameTime(), io.github.alexpitcher.borderlink.client.AnimationClock.now(0));
     }
 
     /**

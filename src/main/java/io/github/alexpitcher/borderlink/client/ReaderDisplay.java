@@ -33,6 +33,7 @@ public final class ReaderDisplay {
         if (v.denial()) return new Deck(RED, DeckMode.STEADY);
         if (GatePhase.OUT_OF_SERVICE.name().equals(phase) || name.equals("out_of_service") || name.equals("closed_by_admin") || name.equals("maintenance") || name.equals("unstaffed")) return new Deck(RED, DeckMode.DIM);
         if (GatePhase.EMERGENCY.name().equals(phase) || name.equals("emergency")) return new Deck(RED, DeckMode.FLASH);
+        if (name.equals("security_hold")) return new Deck(RED, DeckMode.STEADY);
         return switch (name) {
             case "ready", "present_passport" -> new Deck(CYAN, DeckMode.IDLE_PULSE);
             case "checking" -> new Deck(AMBER, DeckMode.SWEEP);
@@ -59,7 +60,7 @@ public final class ReaderDisplay {
             case "one_at_a_time", "busy" -> new View(key, PERSON, AMBER, 0xFF000000 | AMBER, false);
             case "return_to_entrance", "please_exit_entrance" -> new View(key, ARROW_BACK, AMBER, 0xFF000000 | AMBER, false);
             case "interrupted" -> new View(key, WARNING, AMBER, 0xFF000000 | AMBER, false);
-            case "emergency" -> new View(key, EXCLAIM, RED, 0xFF000000 | RED, false);
+            case "emergency", "security_hold" -> new View(key, EXCLAIM, RED, 0xFF000000 | RED, false);
             default -> new View(key, PASSPORT, CYAN, 0xFF000000 | CYAN, false);
         };
     }

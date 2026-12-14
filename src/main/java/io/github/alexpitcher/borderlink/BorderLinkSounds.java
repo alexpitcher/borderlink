@@ -16,6 +16,7 @@ public final class BorderLinkSounds {
     public static final RegistryObject<SoundEvent> REFUSED = sound("refused");
     public static final RegistryObject<SoundEvent> DOOR_MOTOR = sound("door_motor");
     public static final RegistryObject<SoundEvent> WELCOME = sound("welcome");
+    public static final RegistryObject<SoundEvent> SECURITY_ALARM = sound("security_alarm");
     public static final RegistryObject<SoundEvent> STAMP = sound("stamp");
     public static final RegistryObject<SoundEvent> PAPER_SLIDE = sound("paper_slide");
     public static final RegistryObject<SoundEvent> SCANNER_CHIRP = sound("scanner_chirp");

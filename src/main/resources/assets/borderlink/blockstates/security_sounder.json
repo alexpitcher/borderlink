@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "borderlink:block/security_sounder"
+    },
+    "facing=east": {
+      "model": "borderlink:block/security_sounder",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "borderlink:block/security_sounder",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "borderlink:block/security_sounder",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "borderlink:block/security_sounder",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "borderlink:block/security_sounder",
+      "x": 90
+    }
+  }
+}

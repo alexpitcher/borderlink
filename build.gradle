@@ -86,6 +86,11 @@ minecraft {
                 property 'borderlink.booth', 'true'
                 args '--width', '1280', '--height', '720'
             }
+            // Dev-only security-alarm showcase (issue #65): ./gradlew runClient -Psecurity  -> run/screenshots/security_*.png
+            if (project.hasProperty('security')) {
+                property 'borderlink.security', 'true'
+                args '--width', '1280', '--height', '720'
+            }
             if (project.hasProperty('showcase')) {
                 property 'borderlink.showcase', 'true'
                 property 'borderlink.showcase.phase', (project.property('showcase') == '2' ? '2' : '1')

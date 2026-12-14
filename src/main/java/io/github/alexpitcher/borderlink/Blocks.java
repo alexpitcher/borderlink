@@ -43,6 +43,11 @@ public final class Blocks {
     public static final RegistryObject<Block> BOOTH_CANOPY = REGISTER.register("booth_canopy", () -> new io.github.alexpitcher.borderlink.block.BlockBoothCanopy(metal().lightLevel(s -> 13)));   // its recessed downlights light the officer's cabin
     public static final RegistryObject<Block> BOOTH_FASCIA = REGISTER.register("booth_fascia", () -> new io.github.alexpitcher.borderlink.block.BlockBoothFascia(metal()));
     public static final RegistryObject<Block> PASSPORT_KIOSK = REGISTER.register("passport_kiosk", () -> new BlockPassportKiosk(metal()));
+    /** Security equipment (#65): a ceiling light with a fixed light level of 12 (it never relights per flash) and a wall/ceiling sounder. */
+    public static final RegistryObject<Block> SECURITY_CEILING_LIGHT = REGISTER.register("security_ceiling_light", () -> new io.github.alexpitcher.borderlink.block.BlockSecurityCeilingLight(metal().lightLevel(s -> 12)));
+    public static final RegistryObject<Block> SECURITY_SOUNDER = REGISTER.register("security_sounder", () -> new io.github.alexpitcher.borderlink.block.BlockSecuritySounder(metal()));
+    /** The combined beacon: a flashing lens and a speaker in one block. */
+    public static final RegistryObject<Block> SECURITY_BEACON = REGISTER.register("security_beacon", () -> new io.github.alexpitcher.borderlink.block.BlockSecurityBeacon(metal()));
 
     // ---- lane infrastructure and scenery: none of these has a controller, registers equipment or writes events
     public static final RegistryObject<Block> QUEUE_POST = REGISTER.register("queue_post", () -> new io.github.alexpitcher.borderlink.block.BlockConnecting(metal(), 2, 1, 24));

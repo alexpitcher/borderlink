@@ -23,10 +23,16 @@ public final class GateLed {
     public static final int BUSY = 3;
     /** A staffed booth's officer has approved the passenger and is handing the passport back; the gate is about to open: green. */
     public static final int GRANTED = 4;
+    /** Security alarm (#65): red, flashing (distinct from every steady or breathing state). Set by the lane while its alarm runs, never derived from the status key. */
+    public static final int ALARM = 5;
+    /** The same alarm in reduced-flash mode: a steady red. */
+    public static final int ALARM_STEADY = 6;
 
     public static final int GREEN = 0x3CFF78, AMBER = 0xFFAA28, RED = 0xFF3C32;
 
-    public record Colour(int rgb, boolean pulse) {}
+    public record Colour(int rgb, boolean pulse, boolean flash) {
+        public Colour(int rgb, boolean pulse) { this(rgb, pulse, false); }
+    }
 
     /** The lane-wide mode for the controller's status key and phase. */
     public static int mode(String statusKey, String phase) {
@@ -34,7 +40,7 @@ public final class GateLed {
         String name = statusKey.startsWith("borderlink.status.") ? statusKey.substring("borderlink.status.".length()) : statusKey;
         if ("OUT_OF_SERVICE".equals(phase) || "EMERGENCY".equals(phase)) return REFUSED;
         return switch (name) {
-            case "out_of_service", "closed_by_admin", "maintenance", "unstaffed", "emergency" -> REFUSED;
+            case "out_of_service", "closed_by_admin", "maintenance", "unstaffed", "emergency", "security_hold" -> REFUSED;
             case "checking" -> PROCESSING;
             case "closing", "timed_out", "one_at_a_time", "busy", "return_to_entrance", "please_exit_entrance", "interrupted" -> BUSY;
             default -> AUTO;
@@ -45,6 +51,8 @@ public final class GateLed {
         return switch (mode) {
             case PROCESSING -> new Colour(AMBER, true);
             case REFUSED -> new Colour(RED, false);
+            case ALARM -> new Colour(RED, false, true);
+            case ALARM_STEADY -> new Colour(RED, false);
             case BUSY -> new Colour(AMBER, false);
             case GRANTED -> new Colour(GREEN, false);
             default -> switch (phase) {
@@ -53,6 +61,17 @@ public final class GateLed {
                 default -> new Colour(AMBER, false);
             };
         };
+    }
+
+    /**
+     * Brightness of the alarm flash on the client animation clock ({@code AnimationClock.now}, never the world clock: see its notes): bright for the first
+     * half of each cycle, dim (never off) for the second. Lights and LEDs on one client read the same clock, so they flash together.
+     */
+    public static float flash(float clockTicks, int periodTicks) {
+        float p = Math.max(2, periodTicks);
+        float ph = clockTicks % p;
+        if (ph < 0) ph += p;
+        return ph < p / 2 ? 1F : 0.28F;
     }
 
     /** Brightness multiplier (0.45..1) of the pulse at a client time in milliseconds; a gentle ~1.6 s breath. */

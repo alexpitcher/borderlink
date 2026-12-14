@@ -23,6 +23,9 @@
     "borderlink:checkpoint_display",
     "borderlink:flag_pole",
     "borderlink:flag_segment",
-    "borderlink:flag_wall"
+    "borderlink:flag_wall",
+    "borderlink:security_ceiling_light",
+    "borderlink:security_sounder",
+    "borderlink:security_beacon"
   ]
 }

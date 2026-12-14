@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  */
 public final class BorderLinkNet {
 
-    private static final String PROTOCOL = "8";
+    private static final String PROTOCOL = "9";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Init.MOD_ID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -60,6 +60,50 @@ public final class BorderLinkNet {
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(11, BuilderRequestMessage.class, BuilderRequestMessage::write, BuilderRequestMessage::read, BorderLinkNet::onBuilderRequest,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(12, SecurityRequestMessage.class, SecurityRequestMessage::write, SecurityRequestMessage::read, BorderLinkNet::onSecurityRequest,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(13, SecurityMessage.class, SecurityMessage::write, SecurityMessage::read, BorderLinkNet::onSecurity,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    /** Client to server: one button of an open security device screen. The server believes only which device and which operation; everything is re-checked (see SecuritySessions). */
+    public record SecurityRequestMessage(net.minecraft.core.BlockPos pos, String op, net.minecraft.nbt.CompoundTag args) {
+        public void write(FriendlyByteBuf b) { b.writeBlockPos(pos); b.writeUtf(op, 24); b.writeNbt(args); }
+
+        public static SecurityRequestMessage read(FriendlyByteBuf b) {
+            var p = b.readBlockPos();
+            String op = b.readUtf(24);
+            var t = b.readNbt();
+            return new SecurityRequestMessage(p, op, t == null ? new net.minecraft.nbt.CompoundTag() : t);
+        }
+    }
+
+    /** Server to client: the view of one security device (the binding's names, status and the targets this player may choose), or "close". It never carries passenger or document details. */
+    public record SecurityMessage(String kind, net.minecraft.nbt.CompoundTag body) {
+        public void write(FriendlyByteBuf b) { b.writeUtf(kind, 8); b.writeNbt(body); }
+
+        public static SecurityMessage read(FriendlyByteBuf b) {
+            String k = b.readUtf(8);
+            var t = b.readNbt();
+            return new SecurityMessage(k, t == null ? new net.minecraft.nbt.CompoundTag() : t);
+        }
+    }
+
+    public static void send(ServerPlayer player, SecurityMessage message) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+    }
+
+    private static void onSecurity(SecurityMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> io.github.alexpitcher.borderlink.client.security.SecurityClient.receive(m)));
+        ctx.get().setPacketHandled(true);
+    }
+
+    private static void onSecurityRequest(SecurityRequestMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ServerPlayer sender = ctx.get().getSender();
+        ctx.get().enqueueWork(() -> {
+            if (sender != null) io.github.alexpitcher.borderlink.admin.SecuritySessions.handle(sender, m.pos(), m.op(), m.args());
+        });
+        ctx.get().setPacketHandled(true);
     }
 
     /** Client to server: one change to the held checkpoint builder's lane. The server re-reads the held item and believes nothing else. */

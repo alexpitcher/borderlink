@@ -23,7 +23,7 @@ public final class BmsState {
     public enum Ops { NORMAL, CLOSED, MAINTENANCE }
 
     /** What a notification can be about. */
-    public enum NotifyKind { REFUSAL, INTERRUPTED, ABANDONED, GATE_STATE }
+    public enum NotifyKind { REFUSAL, INTERRUPTED, ABANDONED, GATE_STATE, SECURITY }
 
     /** @param byName who set it (a snapshot), @param sinceMillisUtc when */
     public record Override(Ops state, String byName, long sinceMillisUtc) {}
