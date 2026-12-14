@@ -21,6 +21,8 @@ public final class GateLed {
     public static final int REFUSED = 2;
     /** Occupied or waiting (one at a time, closing, timed out...): amber, steady. */
     public static final int BUSY = 3;
+    /** A staffed booth's officer has approved the passenger and is handing the passport back; the gate is about to open: green. */
+    public static final int GRANTED = 4;
 
     public static final int GREEN = 0x3CFF78, AMBER = 0xFFAA28, RED = 0xFF3C32;
 
@@ -44,6 +46,7 @@ public final class GateLed {
             case PROCESSING -> new Colour(AMBER, true);
             case REFUSED -> new Colour(RED, false);
             case BUSY -> new Colour(AMBER, false);
+            case GRANTED -> new Colour(GREEN, false);
             default -> switch (phase) {
                 case OPEN -> new Colour(GREEN, false);
                 case CLOSED -> new Colour(RED, false);

@@ -36,6 +36,9 @@ public final class RenderImmigrationOfficer extends MobRenderer<ImmigrationOffic
 
     private static final ResourceLocation TEXTURE = new ResourceLocation(Init.MOD_ID, "textures/entity/immigration_officer.png");
     private static final ResourceLocation WHITE = new ResourceLocation("minecraft", "textures/misc/white.png");
+    /** The administrator-chosen appearances (same uniform, a different face): index 0 is {@link #TEXTURE}. */
+    private static final ResourceLocation[] VARIANTS = java.util.stream.IntStream.range(0, io.github.alexpitcher.borderlink.core.booth.BoothSettings.APPEARANCES)
+            .mapToObj(i -> i == 0 ? TEXTURE : new ResourceLocation(Init.MOD_ID, "textures/entity/immigration_officer_" + i + ".png")).toArray(ResourceLocation[]::new);
 
     private static final float SCALE = 0.9375F;
     private static final double DESK = 0.75, COUNTER_EDGE = 0.4, HAND_BACK = 0.15, COUNTER_Y = 0.93, HAND_Y = 0.97;
@@ -49,7 +52,10 @@ public final class RenderImmigrationOfficer extends MobRenderer<ImmigrationOffic
     }
 
     @Override
-    public ResourceLocation getTextureLocation(ImmigrationOfficer officer) { return TEXTURE; }
+    public ResourceLocation getTextureLocation(ImmigrationOfficer officer) {
+        int a = officer.appearance();
+        return a <= 0 || a >= VARIANTS.length ? TEXTURE : VARIANTS[a];
+    }
 
     @Override
     protected void scale(ImmigrationOfficer officer, PoseStack pose, float partialTick) { pose.scale(SCALE, SCALE, SCALE); }

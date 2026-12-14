@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "borderlink:booth_sign"
+          "name": "borderlink:booth_fascia"
         }
       ],
       "conditions": [

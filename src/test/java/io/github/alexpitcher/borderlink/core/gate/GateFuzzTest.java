@@ -43,12 +43,19 @@ class GateFuzzTest {
             9227465, 14930352, 24157817, 39088169, 63245986, 102334155, 165580141})
     void invariantsHoldInTheChamberScanFlow(long seed) { soak(seed, GateFlow.CHAMBER_SCAN); }
 
-    /** A staffed booth: the same chamber-scan lane with a longer inspection and a release delay after the decision (stamp and return). */
+    /** An officer at a desk beside the entry: the original sequence, with the officer's inspection in front of the entry door. */
     @ParameterizedTest(name = "staffed booth seed {0}")
     @ValueSource(longs = {1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765, 10946,
             17711, 28657, 46368, 75025, 121393, 196418, 317811, 514229, 832040, 1346269, 2178309, 3524578, 5702887,
             9227465, 14930352, 24157817, 39088169, 63245986, 102334155, 165580141})
-    void invariantsHoldAtAStaffedBooth(long seed) { soak(seed, GateFlow.CHAMBER_SCAN, GateTimings.defaults().staffed(34, 24)); }
+    void invariantsHoldAtAStaffedBooth(long seed) { soak(seed, GateFlow.ENTRY_SCAN, GateTimings.defaults().atDesk(98, 28, 20)); }
+
+    /** A chamber-scan lane that holds its decision after making it: the release hold is a general capability of the machine. */
+    @ParameterizedTest(name = "held decision seed {0}")
+    @ValueSource(longs = {1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765, 10946,
+            17711, 28657, 46368, 75025, 121393, 196418, 317811, 514229, 832040, 1346269, 2178309, 3524578, 5702887,
+            9227465, 14930352, 24157817, 39088169, 63245986, 102334155, 165580141})
+    void invariantsHoldWhenTheDecisionIsHeld(long seed) { soak(seed, GateFlow.CHAMBER_SCAN, GateTimings.defaults().staffed(34, 24)); }
 
     private void soak(long seed, GateFlow flow) { soak(seed, flow, null); }
 
@@ -56,7 +63,7 @@ class GateFuzzTest {
         Random rnd = new Random(seed);
         // Odd seeds: hostile (frequent disruptions). Even seeds: calm (rare disruptions, so full crossings complete).
         final double calm = seed % 2 == 0 ? 0.1 : 1.0;
-        LaneSim s = flow == GateFlow.CHAMBER_SCAN ? LaneSim.chamberScan(timings) : new LaneSim();
+        LaneSim s = flow == GateFlow.CHAMBER_SCAN ? LaneSim.chamberScan(timings) : timings == null ? new LaneSim() : new LaneSim(timings);
         Set<UUID> recorded = new HashSet<>();
         int seenEffects = 0;
         int sealedTicks = 0;
@@ -100,7 +107,7 @@ class GateFuzzTest {
             boolean sealed = s.chamberOccupants() > 0
                     && s.machine.entryTarget() == DoorTarget.CLOSED && s.machine.exitTarget() == DoorTarget.CLOSED;
             sealedTicks = sealed ? sealedTicks + 1 : 0;
-            int bound = s.timings.doorTicks() + s.timings.processingTicks() + s.timings.releaseDelayTicks() + s.timings.egressDwellTicks()
+            int bound = s.timings.doorTicks() + s.timings.processingTicks() + s.timings.releaseDelayTicks() + s.timings.preAdmitTicks() + s.timings.egressDwellTicks()
                     + s.timings.clearDwellTicks() + 20
                     // a passenger may legitimately wait behind the closed entry for the passport, but only for a bounded time
                     + (flow == GateFlow.CHAMBER_SCAN ? 2 * s.timings.admitTimeoutTicks() + s.timings.doorTicks() : 0);

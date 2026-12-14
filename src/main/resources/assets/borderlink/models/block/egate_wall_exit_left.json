@@ -77,7 +77,7 @@
     {
       "name": "wall_exit_l/led_line",
       "from": [
-        -0.03,
+        -0.06,
         2.3,
         0
       ],

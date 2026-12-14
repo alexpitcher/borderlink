@@ -38,10 +38,10 @@ public final class Blocks {
     public static final RegistryObject<Block> BOOTH_DESK = REGISTER.register("booth_desk", () -> new io.github.alexpitcher.borderlink.block.BlockBoothDesk(metal()));
     /** The officer cubicle of a staffed booth: solid lower wall, glazed upper wall and the lit canopy roof. */
     public static final RegistryObject<Block> BOOTH_COUNTER = REGISTER.register("booth_counter", () -> new io.github.alexpitcher.borderlink.block.BlockBoothCounter(metal()));
-    public static final RegistryObject<Block> BOOTH_SIGN = REGISTER.register("booth_sign", () -> new io.github.alexpitcher.borderlink.block.BlockBoothSign(metal()));
     public static final RegistryObject<Block> BOOTH_WALL = REGISTER.register("booth_wall", () -> new io.github.alexpitcher.borderlink.block.BlockBoothWall(metal()));
     public static final RegistryObject<Block> BOOTH_WALL_GLASS = REGISTER.register("booth_wall_glass", () -> new io.github.alexpitcher.borderlink.block.BlockBoothWall(metal()));
-    public static final RegistryObject<Block> BOOTH_CANOPY = REGISTER.register("booth_canopy", () -> new io.github.alexpitcher.borderlink.block.BlockBoothCanopy(metal()));
+    public static final RegistryObject<Block> BOOTH_CANOPY = REGISTER.register("booth_canopy", () -> new io.github.alexpitcher.borderlink.block.BlockBoothCanopy(metal().lightLevel(s -> 13)));   // its recessed downlights light the officer's cabin
+    public static final RegistryObject<Block> BOOTH_FASCIA = REGISTER.register("booth_fascia", () -> new io.github.alexpitcher.borderlink.block.BlockBoothFascia(metal()));
     public static final RegistryObject<Block> PASSPORT_KIOSK = REGISTER.register("passport_kiosk", () -> new BlockPassportKiosk(metal()));
 
     // ---- lane infrastructure and scenery: none of these has a controller, registers equipment or writes events

@@ -45,9 +45,10 @@ import java.util.UUID;
 import java.util.function.BiPredicate;
 
 /**
- * DEV ONLY (gametest source set, never shipped): {@code ./gradlew runClient -Pbooth}. Builds a staffed passport booth in a flat creative
- * world with the REAL prefab, lets the client player be the passenger and drives the REAL lane: an approved inspection, a refusal
- * (the passport is revoked at the desk) and an unstaffed booth. Frames are captured when the officer's own animation reaches a named
+ * DEV ONLY (gametest source set, never shipped): {@code ./gradlew runClient -Pbooth}. Builds a pair of staffed passport booths (one with
+ * its gate on the left, one on the right) in a flat creative world with the REAL prefab, lets the client player be the passenger who walks
+ * up to the front of a booth, and drives the REAL lane: an approved inspection, a refusal (the passport is revoked at the desk) and an
+ * unstaffed booth. Frames are captured when the officer's own animation reaches a named
  * moment (handover half way, the open passport, the raised stamp, the stamp landing, the return), from a camera that is not the
  * passenger so the passenger and the passport proxy are both in shot. The inspection is slowed down for capture only.
  * Output: {@code run/screenshots/booth_*.png}.
@@ -55,9 +56,10 @@ import java.util.function.BiPredicate;
 @Mod.EventBusSubscriber(modid = Init.MOD_ID, value = Dist.CLIENT)
 public final class BoothShowcase {
 
-    private static final boolean ON = Boolean.getBoolean("borderlink.booth");
+    /** On with -Dborderlink.booth=true (./gradlew runClient -Pbooth), or a file named {@code borderlink-booth-showcase} in the game directory (a launcher instance). */
+    private static final boolean ON = Boolean.getBoolean("borderlink.booth") || java.nio.file.Files.exists(java.nio.file.Path.of("borderlink-booth-showcase"));
     private static final BlockPos ANCHOR = new BlockPos(10, -60, 10);
-    private static final BlockPos DESK = new BlockPos(13, -60, 11), READER = new BlockPos(14, -60, 11);
+    private static final BlockPos DESK = new BlockPos(10, -60, 12), READER = new BlockPos(10, -60, 11);
     private static final String CHECKPOINT = "borderlink_example:borealis_to_aurelia";
 
     private interface Step { boolean run(Minecraft mc, MinecraftServer s, long ms); }
@@ -77,54 +79,67 @@ public final class BoothShowcase {
     // ------------------------------------------------------------------------------------------ the script
 
     static {
-        // elevated: the lane's glass side wall is 1.5 blocks high, so the cameras look down over it
-        double[] overviewEye = p(7.0, -58.0, 5.0), overviewTo = p(14.0, -58.8, 12.0);          // the approach, the booth and the next one along
-        double[] frontEye = p(12.6, -58.3, 6.4), frontTo = p(12.6, -58.4, 12.0);               // straight on, like a visitor in the queue
-        double[] closeEye = p(9.8, -57.5, 9.0), closeTo = p(13.3, -58.9, 11.9);
-        double[] sideEye = p(17.6, -57.5, 9.0), sideTo = p(13.7, -58.9, 11.9);
-        double[] exitEye = p(18.0, -57.6, 8.0), exitTo = p(14.6, -59.2, 10.6);
-        double[] readerEye = p(12.6, -57.8, 8.0), readerTo = p(14.3, -58.7, 11.2);
+        // elevated: the lane's glass side wall is 1.5 blocks high, so the cameras look down over it. The booth faces west (the approach);
+        // its lane lies on its north side (the passenger's left), and a mirrored second booth stands beside it with its lane on the right.
+        double[] overviewEye = p(3.0, -56.8, 4.5), overviewTo = p(12.0, -59.3, 15.0);          // the two booths from the concourse
+        double[] frontEye = p(3.6, -58.1, 13.0), frontTo = p(10.0, -58.5, 13.0);               // straight on, like a visitor in the queue
+        double[] closeEye = p(7.4, -58.6, 11.4), closeTo = p(11.0, -59.0, 12.6);
+        double[] sideEye = p(12.0, -57.2, 6.0), sideTo = p(11.5, -59.0, 12.0);                 // from beside the lane, over its glass
+        double[] exitEye = p(18.0, -57.6, 7.0), exitTo = p(13.0, -59.2, 10.4);
+        double[] readerEye = p(4.2, -58.2, 12.2), readerTo = p(10.0, -58.4, 12.6);
+        double[] inspectEye = p(8.0, -58.1, 10.0), inspectTo = p(10.9, -58.9, 12.4);   // sign, gate, tray and officer in one frame, the passenger beside
 
         server((mc, s) -> {
             BorderLinkConfig.overrideBoothTimingsForTests(new BoothTimings(44, 140, 36, 44));   // slow, for capture only
             build(s);
         });
         until("the booth is staffed and open", (mc, s) -> staffedAndIdle(s));
+        camera(frontEye, frontTo); settle(900);
         camera(overviewEye, overviewTo); settle(900); shot("booth_01_overview_idle");
         camera(frontEye, frontTo); settle(700); shot("booth_01b_front_straight_on");
         camera(closeEye, closeTo); settle(700); shot("booth_02_officer_idle_closeup");
         camera(sideEye, sideTo); settle(700); shot("booth_03_booth_from_the_side");
+        server((mc, s) -> s.overworld().setDayTime(18000));
+        camera(overviewEye, overviewTo); settle(1500); shot("booth_03b_night");
+        camera(closeEye, closeTo); settle(900); shot("booth_03c_night_closeup");
+        camera(p(8.6, -58.7, 12.9), p(11.6, -57.05, 12.9)); settle(900); shot("booth_03d_night_ceiling_lights");
+        server((mc, s) -> s.overworld().setDayTime(6000));
+        // someone walks up: the officer looks at them, the tray brightens
+        server((mc, s) -> player(s).connection.teleport(7.2, -60, 12.6, 270F, 6F));
+        camera(inspectEye, inspectTo); settle(1500); shot("booth_03e_officer_watches_you_approach");
 
         // ---- an approved passenger
         enterChamber(false);
-        until("awaiting the passport", (mc, s) -> reader(s).phase() == GatePhase.AWAITING_PASSPORT);
-        cameraPlayer(0F, 14F); settle(700); shot("booth_04_passenger_view_before_presenting");
+        cameraPlayer(270F, 12F); settle(700); shot("booth_04_passenger_view_before_presenting");
         camera(closeEye, closeTo); settle(600);
         server((mc, s) -> desk(s).serve(player(s)));
         untilFrame("handover under way", f -> f.stage() == Choreography.Stage.HANDOVER && f.carry() >= 0.45F && f.carry() <= 0.6F); shot("booth_05_handover_passport_in_flight");
-        camera(sideEye, sideTo);
+        camera(inspectEye, inspectTo);
         untilFrame("the officer reads the passport", f -> f.stage() == Choreography.Stage.INSPECT && f.pages() >= 0.99F && f.lookDown() >= 0.6F); shot("booth_06_inspecting_open_passport");
-        camera(closeEye, closeTo);
+        camera(inspectEye, inspectTo);
         untilFrame("stamp raised", f -> f.stage() == Choreography.Stage.STAMP && f.raise() >= 0.92F); shot("booth_07_stamp_raised");
         untilFrame("stamp landed", f -> f.stage() == Choreography.Stage.STAMP && f.marked()); settle(120); shot("booth_08_stamp_approved");
-        camera(sideEye, sideTo);
+        camera(inspectEye, inspectTo);
         untilFrame("passport on its way back", f -> f.stage() == Choreography.Stage.GIVE_BACK && f.carry() <= 0.55F && f.carry() >= 0.4F); shot("booth_09_passport_handed_back");
-        until("the barrier lifts only now", (mc, s) -> exitPhase(s) == DoorPhase.OPEN);
-        camera(exitEye, exitTo); settle(800); shot("booth_10_barrier_open_after_the_return");
+        until("the gate opens beside the booth only now", (mc, s) -> entryPhase(s) == DoorPhase.OPEN);
+        camera(inspectEye, inspectTo); settle(500); shot("booth_10_gate_opens_after_the_return");
+        server((mc, s) -> player(s).connection.teleport(11.5, -60, 10.5, 270F, 8F));   // the passenger steps to the side and through
+        until("the exit opens", (mc, s) -> exitPhase(s) == DoorPhase.OPEN);
+        camera(exitEye, exitTo); settle(600); shot("booth_10b_exit_open");
         server((mc, s) -> crossAndCheck(s));
+        settle(800);
+        server((mc, s) -> { var r = reader(s); var pl = player(s); Init.LOGGER.info("[BoothShowcase] after crossing: phase={} status={} pos={} zone={} crossings={}", r.phase(), r.displayKey(), pl.position(), r.lane() == null ? "-" : r.lane().layout().zoneOf(pl.getX(), pl.getY(), pl.getZ()), BorderLinkData.get(s).crossings().forHolder(pl.getUUID(), 100).size()); });
         until("the crossing is recorded", (mc, s) -> BorderLinkData.get(s).crossings().forHolder(player(s).getUUID(), 100).size() == 1);
 
         // ---- a refusal: the passport is revoked while the officer holds it
         enterChamber(true);
-        until("awaiting the passport", (mc, s) -> reader(s).phase() == GatePhase.AWAITING_PASSPORT);
-        camera(closeEye, closeTo); settle(500);
+        camera(inspectEye, inspectTo); settle(500);
         server((mc, s) -> desk(s).serve(player(s)));
         untilFrame("the officer reads the passport", f -> f.stage() == Choreography.Stage.INSPECT && f.pages() >= 0.99F);
         server((mc, s) -> BorderLinkData.get(s).passports().revoke(heldPassport(s), s.overworld().getGameTime(), "revoked while at the desk"));
         untilFrame("stamp landed (refused)", f -> f.stage() == Choreography.Stage.STAMP && f.marked()); settle(120); shot("booth_11_stamp_refused");
-        camera(sideEye, sideTo);
-        until("the passenger is sent back", (mc, s) -> entryPhase(s) == DoorPhase.OPEN && reader(s).phase() != GatePhase.PROCESSING);
-        settle(600); shot("booth_12_refused_entry_reopens");
+        until("the lane is refused and at rest", (mc, s) -> reader(s).phase() == GatePhase.IDLE && !reader(s).machineForTests().verifying());
+        settle(600); shot("booth_12_refused_gate_stays_shut");
 
         // ---- unstaffed
         server((mc, s) -> { toOutside(s); });
@@ -136,6 +151,18 @@ public final class BoothShowcase {
         camera(overviewEye, overviewTo); settle(700); shot("booth_14_unstaffed_overview");
         until("a new officer takes the post", (mc, s) -> staffedAndIdle(s));
         settle(700); shot("booth_15_officer_back_at_the_post");
+        // the administrator's view: an empty hand at the desk opens the gate's setup with the booth section
+        server((mc, s) -> {
+            ServerPlayer pl = player(s);
+            s.getPlayerList().op(pl.getGameProfile());
+            pl.getInventory().selected = 8;
+            pl.connection.teleport(9.2, -60, 12.5, 270F, 12F);
+            desk(s).serve(pl);
+        });
+        settle(1500);
+        step((mc, s, ms) -> { mc.options.hideGui = false; return ms > 200; });
+        shot("booth_16_admin_settings");
+        step((mc, s, ms) -> { if (mc.screen != null) mc.execute(() -> mc.screen.onClose()); mc.options.hideGui = true; return ms > 400; });
         server((mc, s) -> Init.LOGGER.info("[BoothShowcase] done"));
         step(( mc, s, ms) -> { mc.stop(); return true; });
     }
@@ -187,8 +214,10 @@ public final class BoothShowcase {
     }
 
     private static void camera(double[] eye, double[] to) {
+        boolean[] sent = {false};
         step((mc, s, ms) -> {
-            if (ms < 50) {
+            if (!sent[0]) {   // once per step, however late the first tick of the step comes
+                sent[0] = true;
                 s.execute(() -> look(s, eye, to));
                 camPlayer = false;
                 return false;
@@ -198,8 +227,10 @@ public final class BoothShowcase {
     }
 
     private static void cameraPlayer(float yaw, float pitch) {
+        boolean[] sent = {false};
         step((mc, s, ms) -> {
-            if (ms < 50) {
+            if (!sent[0]) {
+                sent[0] = true;
                 s.execute(() -> { ServerPlayer pl = player(s); pl.connection.teleport(pl.getX(), pl.getY(), pl.getZ(), yaw, pitch); });
                 camPlayer = true;
                 mc.execute(() -> mc.setCameraEntity(mc.player));
@@ -216,8 +247,10 @@ public final class BoothShowcase {
         if (!ON || e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         tick++;
+        if (tick % 200 == 0) Init.LOGGER.info("[BoothShowcase] tick {} screen={} level={} step={}/{}", tick, mc.screen == null ? "none" : mc.screen.getClass().getName(), mc.level != null, step, STEPS.size());
         if (mc.level == null) {
-            if (!worldRequested && mc.screen instanceof TitleScreen && tick > 60) {
+            // the title screen, or (in a modpack) whatever screen sits over it once the game has settled
+            if (!worldRequested && tick > 60 && (mc.screen instanceof TitleScreen || (tick > 600 && mc.screen != null && mc.getOverlay() == null))) {
                 worldRequested = true;
                 mc.createWorldOpenFlows().createFreshLevel("bl_booth",
                         new LevelSettings("bl_booth", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
@@ -246,12 +279,12 @@ public final class BoothShowcase {
     private static ImmigrationOfficer officer(MinecraftServer s) { return desk(s).officer(); }
 
     private static boolean staffedAndIdle(MinecraftServer s) {
-        return desk(s).staffed() && reader(s).phase() == GatePhase.IDLE && entryPhase(s) == DoorPhase.OPEN;
+        return desk(s).staffed() && reader(s).phase() == GatePhase.IDLE && entryPhase(s) == DoorPhase.CLOSED;
     }
 
     private static DoorPhase entryPhase(MinecraftServer s) { return phase(s, ANCHOR); }
 
-    private static DoorPhase exitPhase(MinecraftServer s) { return phase(s, new BlockPos(14, -60, 10)); }
+    private static DoorPhase exitPhase(MinecraftServer s) { return phase(s, new BlockPos(13, -60, 10)); }
 
     private static DoorPhase phase(MinecraftServer s, BlockPos p) {
         var st = s.overworld().getBlockState(p);
@@ -271,13 +304,17 @@ public final class BoothShowcase {
         level.setDayTime(6000);
         BorderLinkData.get(s).setDefinitions(ExampleData.load().definitions());
         // a plain concourse floor (cosmetic); the booth itself, cubicle and canopy included, comes from the real prefab
-        for (int x = 3; x <= 30; x++) for (int z = 2; z <= 18; z++) level.setBlockAndUpdate(new BlockPos(x, -61, z), net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE.defaultBlockState());
-        var built = CheckpointPrefab.place(level, ANCHOR, Direction.EAST, new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.CHAMBER, 3, false, true), null);
+        for (int x = 0; x <= 30; x++) for (int z = 2; z <= 28; z++) level.setBlockAndUpdate(new BlockPos(x, -61, z), net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE.defaultBlockState());
+        var built = CheckpointPrefab.place(level, ANCHOR, Direction.EAST, new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.LEGACY, 2, false, true), null);
         if (!built.placed()) throw new IllegalStateException("the booth did not build: " + built.survey().issues());
         ((BlockEntityGateReader) level.getBlockEntity(built.reader())).bind(CHECKPOINT);
-        // a second booth in the row, as at a real concourse (it just stands there with its own officer)
-        var second = CheckpointPrefab.place(level, ANCHOR.offset(9, 0, 0), Direction.EAST, new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.CHAMBER, 3, false, true), null);
-        if (second.placed()) ((BlockEntityGateReader) level.getBlockEntity(second.reader())).bind(CHECKPOINT);
+        ((BlockEntityGateReader) level.getBlockEntity(built.reader())).setLaneLabel("1");   // an administrator's lane number, shown on the booth's sign
+        // its mirror image beside it, with its gate on the other side: a left booth and a right booth, as at a real concourse
+        var second = CheckpointPrefab.place(level, ANCHOR.offset(0, 0, 12), Direction.EAST, new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.LEGACY, 2, true, true), null);
+        if (second.placed()) {
+            ((BlockEntityGateReader) level.getBlockEntity(second.reader())).bind(CHECKPOINT);
+            ((BlockEntityGateReader) level.getBlockEntity(second.reader())).setLaneLabel("2");
+        }
         toOutside(s);
         giveFresh(s);
     }
@@ -297,18 +334,18 @@ public final class BoothShowcase {
         pl.getAbilities().flying = false;
         pl.getAbilities().mayfly = false;
         pl.onUpdateAbilities();
-        pl.connection.teleport(8.5, -60, 10.5, 270F, 8F);
+        pl.connection.teleport(6.5, -60, 3.5, 270F, 8F);   // out of every camera's way
     }
 
-    /** A new passenger: step outside, wait for the lane to rest open, then walk in (a teleport; the lane only cares where they stand). */
+    /** A new passenger: step outside, wait for the booth to be ready, then walk up to the front of the desk (a teleport; the desk only cares who asks). */
     private static void enterChamber(boolean freshPassport) {
         server((mc, s) -> { toOutside(s); if (freshPassport) giveFresh(s); });
-        until("the lane rests open", (mc, s) -> staffedAndIdle(s));
-        server((mc, s) -> player(s).connection.teleport(13.5, -60, 10.5, 0F, 14F));
+        until("the booth is ready", (mc, s) -> staffedAndIdle(s));
+        server((mc, s) -> player(s).connection.teleport(9.2, -60, 12.5, 270F, 12F));
     }
 
     private static void crossAndCheck(MinecraftServer s) {
-        player(s).connection.teleport(16.5, -60, 10.5, 270F, 8F);
+        player(s).connection.teleport(15.5, -60, 10.5, 270F, 8F);
     }
 
     private static void look(MinecraftServer s, double[] eye, double[] to) {

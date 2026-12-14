@@ -206,6 +206,12 @@ public final class DashboardModel {
         return Optional.of(send(new Request.ConfigureGate(id, direction, foreign, authority, lane)));
     }
 
+    /** Save a staffed booth's settings, with the gate's setup when {@code gate} is not null. */
+    public Optional<Request> configureBooth(java.util.UUID id, Request.ConfigureGate gate, io.github.alexpitcher.borderlink.core.booth.BoothSettings booth) {
+        if (busy) return Optional.empty();
+        return Optional.of(send(new Request.ConfigureBooth(id, gate, booth)));
+    }
+
     /** Create ({@code existingId} empty) or edit a country. */
     public Optional<Request> saveCountry(String existingId, Country draft) {
         if (busy) return Optional.empty();

@@ -19,9 +19,9 @@ def paint():
     s.fill_noise("wait", (22, 23, 26), jitter=1)
     d.rectangle([x0, y0, x1 - 1, y1 - 1], outline=(130, 136, 144, 255))
     d.rectangle([x0 + 2, y0 + 2, x1 - 3, y1 - 3], outline=(52, 56, 62, 255))
-    for k in range(3):                       # three yellow chevrons pointing at the officer
+    for k in range(3):                       # three cyan chevrons pointing at the officer
         cx = x0 + 15 + k * 5
-        d.line([cx, y0 + 4, cx + 3, y0 + 8, cx, y0 + 12], fill=st.YELLOW, width=2)
+        d.line([cx, y0 + 4, cx + 3, y0 + 8, cx, y0 + 12], fill=st.ACCENT, width=2)
     d.line([x0 + 4, y0 + 8, x0 + 11, y0 + 8], fill=st.WHITE, width=2)
     return s
 
@@ -30,15 +30,14 @@ def model():
     s = paint()
     m = Model("booth_counter", s)
     add_cabinet(m, emblem=False)
-    m.box("ticket/plate", (5, 14, 0.6), (11, 14.1, 1.8), "graphite", {"up": "wait"})
     m.box("pen/holder", (2, 14, 8), (3.6, 15.6, 9.6), "steel_dark")
     m.box("pen/pen", (2.6, 15.6, 8.6), (2.9, 17.4, 8.9), "rubber")
     add_screen(m)
 
-    solid = ["cabinet/*", "top/*", "ticket/*", "pen/*", "screen/*"]
+    solid = ["cabinet/*", "top/*", "pen/*", "screen/*"]
     m.options["outputs"] = {
-        "booth_counter": {"include": solid, "display": display()},
+        "booth_counter": {"include": solid, "display": display(), "emissive": ["cabinet/led_line"]},
         "booth_counter_glass": {"include": ["glass/*"], "render_type": "minecraft:translucent"},
-        "booth_counter_item": {"include": solid + ["glass/*"], "render_type": "minecraft:translucent", "display": display()},
+        "booth_counter_item": {"include": solid + ["glass/*"], "render_type": "minecraft:translucent", "display": display(), "emissive": ["cabinet/led_line"]},
     }
     return m
