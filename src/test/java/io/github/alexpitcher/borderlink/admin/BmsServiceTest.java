@@ -155,6 +155,9 @@ class BmsServiceTest {
         assertFalse(((BmsResponse.Ack) ask(fr, new BmsRequest.SetHours(frGate, 8 * 60, 20 * 60))).ok(), "no change");
         assertEquals("borderlink.bms.err.hours", ((BmsResponse.Ack) ask(fr, new BmsRequest.SetHours(frGate, 5, 5))).key(), "open and close must differ");
         assertEquals("borderlink.bms.err.hours", ((BmsResponse.Ack) ask(fr, new BmsRequest.SetHours(frGate, 24 * 60, 5))).key());
+        assertEquals("borderlink.bms.err.hours", ((BmsResponse.Ack) ask(fr, new BmsRequest.SetHours(frGate, -2, -1))).key());
+        assertEquals("borderlink.bms.err.hours", ((BmsResponse.Ack) ask(fr, new BmsRequest.SetHours(frGate, -1, 60))).key());
+        assertEquals("08:00-20:00", data.bms().scheduleOf(frGate).orElseThrow().text(), "malformed clear must not remove the schedule");
         var foreign = (BmsResponse.Ack) ask(fr, new BmsRequest.SetHours(deGate, 60, 120));
         assertEquals("borderlink.bms.err.unknown_gate", foreign.key(), "a foreign gate is not even confirmed to exist");
         assertTrue(data.bms().scheduleOf(deGate).isEmpty());

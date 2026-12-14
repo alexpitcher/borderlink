@@ -323,6 +323,7 @@ public final class BmsService {
         Monitored i = operable(data, actor, r.equipment());
         if (i == null) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_gate");
         GateSchedule schedule = null;
+        if (r.openMinute() < 0 && (r.openMinute() != -1 || r.closeMinute() != -1)) return BmsResponse.Ack.fail("borderlink.bms.err.hours");
         if (r.openMinute() >= 0) {
             boolean valid = r.openMinute() < GateSchedule.DAY_MINUTES && r.closeMinute() >= 0 && r.closeMinute() < GateSchedule.DAY_MINUTES && r.openMinute() != r.closeMinute();
             if (!valid) return BmsResponse.Ack.fail("borderlink.bms.err.hours");
