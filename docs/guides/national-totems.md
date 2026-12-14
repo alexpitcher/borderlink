@@ -1,6 +1,6 @@
 # National entrance totems (optional MTR objects)
 
-`resourcepacks/borderlink-totems/` adds 14 decorative MTR 4.0.5 objects: welcome and border control for France, the UK, Germany, Austria, Belgium, Ireland and Luxembourg. No BorderLink installation is needed. Placing a sign does not create a crossing.
+`resourcepacks/borderlink-totems/` adds 16 decorative MTR 4.0.5 objects: welcome and border control for France, the UK, Germany, Austria, Belgium, Ireland, Luxembourg and Russia. No BorderLink installation is needed. Placing a sign does not create a crossing.
 
 - Shared master model `models/totem.obj`: 1 x 3 blocks, 0.125 block thick, centred, standing on y=0 (units: blocks). Texture 128 x 384 per totem.
 - Palettes follow the overhead signs (FR #14263C, GB #131313, DE #19334F, AT #202A36, BE #192638, IE #102C29, LU #102A40), keyline frame, dark plinth band, flag, local-language heading, footer in the second language; border variants carry a passport pictogram.
@@ -37,3 +37,14 @@ Minecraft 1.20.1, Forge 47.4.28, MTR 4.0.5, Java 17, Mesa llvmpipe, fresh flat w
 | ![front](../evidence/totems/core_mtr405_front.png) | ![back](../evidence/totems/core_mtr405_back.png) | ![angle](../evidence/totems/core_mtr405_angle.png) |
 
 The first two Core runs found the two OBJ defects described above (no faces, then plain white faces). Not checked: the other twelve objects individually (same model and generator), shaders, the object selector screen and native-speaker review of the text.
+
+## Russia (#106, Core jump box, 14 December 2026)
+
+`borderlink_totem_ru_welcome` and `borderlink_totem_ru_border`. Barlow has no Cyrillic, so the Russia lettering uses PT Sans Bold (SIL OFL 1.1,
+ParaType; provenance in `assets-src/fonts/README.md`), at build time only. «Добро пожаловать в Россию» takes three lines rather than shrinking
+below the generator's 16 px floor; when a first line must shrink, the second line follows it to the same size. The other fourteen totems are
+byte-identical to before. Placed in MTR 4.0.5 beside Luxembourg's, both resolve, stand on the floor and read from front and back.
+
+| Front | Back |
+|---|---|
+| ![front](../evidence/totems/core_mtr405_russia_front.png) | ![back](../evidence/totems/core_mtr405_russia_back.png) |
