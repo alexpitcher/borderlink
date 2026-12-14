@@ -3,6 +3,7 @@ package io.github.alexpitcher.borderlink.admin;
 import io.github.alexpitcher.borderlink.core.bms.BmsRequest;
 import io.github.alexpitcher.borderlink.core.bms.BmsResponse;
 import io.github.alexpitcher.borderlink.core.border.BmsState;
+import io.github.alexpitcher.borderlink.core.gate.GateSchedule;
 import io.github.alexpitcher.borderlink.core.border.BorderEvent;
 import io.github.alexpitcher.borderlink.core.border.Csv;
 import io.github.alexpitcher.borderlink.core.border.EventQuery;
@@ -63,6 +64,7 @@ public final class BmsService {
         if (req instanceof BmsRequest.Checkpoints) return gates(data, actor, scope, env);
         if (req instanceof BmsRequest.SetOps r) return setOps(data, actor, r, env);
         if (req instanceof BmsRequest.Reset r) return reset(data, actor, r, env);
+        if (req instanceof BmsRequest.SetHours r) return setHours(data, actor, r, env);
         if (req instanceof BmsRequest.Authorizations r) return authorizations(data, scope, r, env);
         if (req instanceof BmsRequest.RevokeAuthorization r) return revokeAuthorization(data, actor, r, env);
         if (req instanceof BmsRequest.Alerts r) return alerts(data, scope, r, env);
@@ -293,7 +295,7 @@ public final class BmsService {
             rows.add(new BmsResponse.GateRow(e.id(), cp.map(x -> x.displayName()).orElse(""), e.dimension(), e.x(), e.y(), e.z(), i.authority(), i.origin(), i.destination(),
                     i.clearance(), data.bms().opsOf(e.id()), ov.map(BmsState.Override::byName).orElse(""), ov.map(BmsState.Override::sinceMillisUtc).orElse(0L),
                     env.livePhase().apply(e), data.bms().resetPending(e.id()), c[Outcome.CLEARED.ordinal()], c[Outcome.REFUSED.ordinal()],
-                    c[Outcome.INTERRUPTED.ordinal()] + c[Outcome.ABANDONED.ordinal()]));
+                    c[Outcome.INTERRUPTED.ordinal()] + c[Outcome.ABANDONED.ordinal()], data.bms().scheduleOf(e.id()).map(GateSchedule::text).orElse("")));
             ids.add(i.authority()); ids.add(i.origin()); ids.add(i.destination());
         }
         rows.sort(Comparator.comparing(BmsResponse.GateRow::name, String.CASE_INSENSITIVE_ORDER).thenComparing(g -> g.equipment().toString()));
@@ -315,6 +317,21 @@ public final class BmsService {
         String name = data.definitions().checkpoint(i.checkpointId()).map(c -> c.displayName()).orElse(r.equipment().toString());
         audit(data, actor, env, "set gate " + name + " to " + r.ops().name().toLowerCase(Locale.ROOT), i.authority());
         return BmsResponse.Ack.ok("borderlink.bms.ok.ops_" + r.ops().name().toLowerCase(Locale.ROOT), name);
+    }
+
+    private static BmsResponse setHours(BorderLinkData data, TerritoryService.Actor actor, BmsRequest.SetHours r, Env env) {
+        Monitored i = operable(data, actor, r.equipment());
+        if (i == null) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_gate");
+        GateSchedule schedule = null;
+        if (r.openMinute() < 0 && (r.openMinute() != -1 || r.closeMinute() != -1)) return BmsResponse.Ack.fail("borderlink.bms.err.hours");
+        if (r.openMinute() >= 0) {
+            boolean valid = r.openMinute() < GateSchedule.DAY_MINUTES && r.closeMinute() >= 0 && r.closeMinute() < GateSchedule.DAY_MINUTES && r.openMinute() != r.closeMinute();
+            if (!valid) return BmsResponse.Ack.fail("borderlink.bms.err.hours");
+            schedule = new GateSchedule(r.openMinute(), r.closeMinute());
+        }
+        String name = data.definitions().checkpoint(i.checkpointId()).map(c -> c.displayName()).orElse(r.equipment().toString());
+        if (!GateSchedules.set(data, actor.id(), actor.name(), r.equipment(), schedule, env.nowMillis())) return BmsResponse.Ack.fail("borderlink.bms.err.no_change");
+        return schedule == null ? BmsResponse.Ack.ok("borderlink.bms.ok.hours_cleared", name) : BmsResponse.Ack.ok("borderlink.bms.ok.hours_set", name, schedule.text());
     }
 
     private static BmsResponse reset(BorderLinkData data, TerritoryService.Actor actor, BmsRequest.Reset r, Env env) {
