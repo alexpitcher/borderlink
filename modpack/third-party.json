@@ -204,6 +204,24 @@
     "_env_source": "pack.json"
   },
   {
+    "path": "mods/mapsyncer-1.0.5-forge-1.20.jar",
+    "hashes": {
+      "sha1": "39e1e636e5b44eae0bc9a106bb815032dbd088a5",
+      "sha512": "e6e6187114938c62f2eee6130a27bc3343737b041379ca54dba679d44df7787f8d3eb3a71593aa87e5f8ccc2d0642597f124357f0fc7bcf97ab7f0dc7efe959a"
+    },
+    "env": {
+      "client": "required",
+      "server": "required"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/AW5A8Q2T/versions/5q2yflHY/mapsyncer-1.0.5-forge-1.20.jar"
+    ],
+    "fileSize": 626274,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "pack.json"
+  },
+  {
     "path": "mods/MTR-London-Underground-Addon-forge-2.2.4+1.20.1.jar",
     "hashes": {
       "sha1": "f1884dfbb50194950b39fc13387b7e34d5a340b5",

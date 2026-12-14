@@ -29,6 +29,7 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | memory | `ferritecore-6.0.1-forge.jar` | candidate | 0.1 MB |
 | rendering; plan says test with MTR/Create | `embeddium-0.3.31+mc1.20.1.jar` | candidate | 1.3 MB |
 | client map | `xaeroworldmap-forge-1.20.1-1.47.0.jar` | candidate | 1.4 MB |
+| MapSyncer for Xaero's World Map: syncs the server's explored map to clients (#71) | `mapsyncer-1.0.5-forge-1.20.jar` | candidate | 0.6 MB |
 | London Underground infrastructure; plan: MTR API check | `MTR-London-Underground-Addon-forge-2.2.4+1.20.1.jar` | candidate | 63.8 MB |
 | Tube stock (beta); gives the metro class | `MTR-London-Underground-Trains-forge-1.0.5-beta.3+1.20.1.jar` | candidate | 357.2 MB |
 | MezzConfig, required by JEI per Modrinth (file tagged beta) | `mezz_config-1.20.1-forge-0.7.3.jar` | dependency | 0.4 MB |
@@ -81,7 +82,7 @@ server refuses to start (#47). It stays pinned for client/single-player, but its
 none was tested individually. **Not tested by this change:** a dedicated-server boot with `--server` (needs the test box).
 
 ### Client QoL suite (#64)
-Nine client-only files; design in [`docs/design/client-qol-suite.md`](../docs/design/client-qol-suite.md). The server file set is unchanged (24 files; verified from the built index), so nothing is
+Nine client-only files; design in [`docs/design/client-qol-suite.md`](../docs/design/client-qol-suite.md). The QoL additions do not change the server file set (25 files with MapSyncer; previously 24), so nothing is
 added to a server and the server needs no policy change. Exact pins come from Modrinth (`build_mrpack.py --resolve`, SHA-1/512 recorded in `third-party.json`).
 Jade: Modrinth says server optional (it shows extra detail when installed on the server); it is forced to `unsupported` here because the pack must not require a server install, so block and mod identification are the client-side baseline.
 Konkrete (needed by Just Zoom) is `unsupported` for the same reason (Modrinth: unknown/optional). BetterF3 reuses the pack's existing Cloth Config (`>=11.0.0`; pinned 11.1.165), whose `server: required` is unchanged.
@@ -150,14 +151,19 @@ is in `overrides/mods/` (not the index), so it goes to a server as an override.
 
 | Server side | Count | Mods |
 |---|---|---|
-| `required` | 18 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands |
+| `required` | 19 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands, MapSyncer for Xaero's World Map |
 | `optional` | 6 | spark, ModernFix, FerriteCore, Chunky, JEI, MezzConfig |
 | `unsupported` | 15 | Embeddium, Oculus, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains, and the nine client QoL files (Jade, Controlling, Searchables, Mouse Tweaks, BetterF3, Just Zoom, Konkrete, Screenshot to Clipboard, Better Ping Display) |
 | resource packs | 34 | all `unsupported` |
 
-Four values are **not** Modrinth's, each set in `pack.json` with its reason: WorldEdit (Modrinth: unknown both sides; set required), Cloth Config (Modrinth: server optional; Building Wands' `mods.toml`
+Several values are **not** Modrinth's, each set in `pack.json` with its reason: WorldEdit (Modrinth: unknown both sides; set required), Cloth Config (Modrinth: server optional; Building Wands' `mods.toml`
 declares it mandatory on both sides, so required), and the two Xaero mods (Modrinth: server optional; client-only here, so unsupported). Filters API stays `unsupported` on purpose: Tianjin Metro's `mods.toml`
 declares it with `side=CLIENT`. DragonLib carries its own Architectury through jar-in-jar, so none is needed alongside it.
+
+**MapSyncer for Xaero's World Map (#71)** has an explicit environment override (Modrinth: both sides optional; set `required` on both). Its server half sends the explored map to clients, which
+need Xaero's World Map 1.40.11+ (the pack has 1.47.0; the server needs no Xaero). Its jar declares only Forge and Minecraft as dependencies and registers its network channel with `acceptMissingOr(...)`
+(read from the class files), so a client or server without it should still handshake, but **that was not tested**: the live server once refused a client over missing mods, so install it on the live server only after coordinating the updated client pack with all players. Verified: SHA-1 matches the pin; a dedicated Forge 1.20.1-47.4.28 server with the pack's 25 server files plus the BorderLink jar reached `Done (...)` and logged
+"MapSyncer server handlers registered". Not tested: a client syncing a map, large-world cost, and a client lacking the mod joining. Modrinth lists the licence as LGPL-3.0-only but the jar's `mods.toml` says GPL-3.0. It is days old; its page asks for bug reports on beta behaviour.
 
 `python3 modpack/build_mrpack.py --check [file.mrpack]` (offline; run in CI) fails if any env is invalid, a resource pack is server-supported, a slug in `pack.json`'s `server_required` is not
 server-required, or, given a built `.mrpack`, its index differs from `third-party.json`.

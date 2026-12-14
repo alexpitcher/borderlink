@@ -8,7 +8,8 @@
     "jcm",
     "create-pattern-schematics",
     "worldedit",
-    "cloth-config"
+    "cloth-config",
+    "mapsyncer-for-xaeroworldmap"
   ],
   "entries": [
     {
@@ -97,6 +98,18 @@
         "server": "unsupported"
       },
       "env_why": "Client-only map (issue #39); Modrinth says the server side is optional, but a dedicated server has no use for it."
+    },
+    {
+      "slug": "mapsyncer-for-xaeroworldmap",
+      "version": "v1.0.5-forge-1.20",
+      "kind": "mod",
+      "plan": "candidate",
+      "note": "MapSyncer for Xaero's World Map: syncs the server's explored map to clients (#71)",
+      "env": {
+        "client": "required",
+        "server": "required"
+      },
+      "env_why": "Server-side half sends explored chunks to clients (#71); Modrinth lists both sides optional. Needs Xaero's World Map 1.40.11+ on the client only."
     },
     {
       "slug": "the-tube",
