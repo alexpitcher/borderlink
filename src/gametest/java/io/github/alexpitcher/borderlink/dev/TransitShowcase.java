@@ -270,20 +270,27 @@ public final class TransitShowcase {
     }
 
     private static void shotAt(String name, double x, double z) {
-        act("camera " + name, () -> server().execute(() -> player().connection.teleport(x, -58.4, z, 180f, 0f)));
-        pause(60);
+        act("camera " + name, () -> server().execute(() -> player().connection.teleport(x, -59.0, z, 180f, 0f)));
+        pause(200);
+        act("client sees " + name, () -> {
+            var p = mc().player; var lvl = mc().level;
+            log("camera {}: player at {} {} {} yaw={} pitch={}; client block at board = {}; chunk loaded={}", name, p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot(),
+                    lvl.getBlockState(net.minecraft.core.BlockPos.containing(x, -60, 18)).getBlock(), lvl.getChunkSource().hasChunk((int) x >> 4, 18 >> 4));
+        });
         act("shot " + name, () -> net.minecraft.client.Screenshot.grab(mc().gameDirectory, "transit_" + name + ".png", mc().getMainRenderTarget(), c -> log("{}", c.getString())));
         pause(20);
     }
 
+    private static final int[] BOARD_DISTANCES = Boolean.getBoolean("borderlink.transit.quick") ? new int[]{6} : new int[]{3, 6, 10};
     private static void boards() {
         act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
         pause(300);
         act("place and configure boards", () -> server().execute(() -> { for (Board b : BOARDS) placeBoard(b); }));
         pause(200);
         for (Board b : BOARDS) {
+            if (Boolean.getBoolean("borderlink.transit.quick") && !b.tag().equals("paris_arrivals_projector")) continue;
             net.minecraft.core.BlockPos p = boardPos(b);
-            for (int d : new int[]{3, 6, 10}) shotAt(b.tag() + "_" + d + "m", p.getX() + 0.5, p.getZ() + 0.5 + d);
+            for (int d : BOARD_DISTANCES) shotAt(b.tag() + "_" + d + "m", p.getX() + 0.5, p.getZ() + 0.5 + d);
         }
     }
 
