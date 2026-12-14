@@ -64,7 +64,7 @@ public final class SecurityDevices {
     /**
      * Bind a device to a lane or a checkpoint. The actor must administer the country whose authority runs the target (so a foreign-operated checkpoint
      * is bound by its operator, not by whoever owns the land), a lane must be a registered gate in the same dimension as the device, and a checkpoint must
-     * exist. Clearing ({@link DeviceBinding#NONE}) needs the same authority over what it is currently bound to, or any administrator when that no longer resolves.
+     * exist. Clearing ({@link DeviceBinding#NONE}) or replacing an existing binding also needs authority over the current target, or operator authority when it no longer resolves.
      */
     public static Result bind(BorderLinkData data, TerritoryService.Actor actor, String dimension, DeviceBinding current, DeviceBinding wanted, long nowMillis) {
         if (!wanted.bound()) {
@@ -74,6 +74,8 @@ public final class SecurityDevices {
             audit(data, actor, nowMillis, "unbound a security device", auth.stream().toList());
             return Result.ok("cleared");
         }
+        // Rebinding also removes the old assignment: require authority over both ends.
+        if (current.bound() && !authorityOf(data, current).map(actor::canAdminister).orElseGet(actor::authorized)) return Result.fail("denied");
         Status s = status(data, dimension, wanted);
         if (s == Status.MISSING_TARGET) return Result.fail(wanted.kind() == DeviceBinding.Kind.LANE ? "no_such_lane" : "no_such_checkpoint");
         if (s == Status.OTHER_DIMENSION) return Result.fail("other_dimension");
