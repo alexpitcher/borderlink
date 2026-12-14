@@ -1,0 +1,46 @@
+{
+  "borderlink_travel": {
+    "name": "advertisement.borderlink_ads.borderlink_travel.name",
+    "description": "advertisement.borderlink_ads.borderlink_travel.description",
+    "color": "173A63",
+    "advertisements": [
+      {
+        "image": "borderlink_ads:textures/advertisements/passport_ready.png",
+        "text": "advertisement.borderlink_ads.passport_ready",
+        "url": null
+      },
+      {
+        "image": "borderlink_ads:textures/advertisements/kiosk_renew.png",
+        "text": "advertisement.borderlink_ads.kiosk_renew",
+        "url": null
+      },
+      {
+        "image": "borderlink_ads:textures/advertisements/luggage.png",
+        "text": "advertisement.borderlink_ads.luggage",
+        "url": null
+      }
+    ]
+  },
+  "borderlink_city": {
+    "name": "advertisement.borderlink_ads.borderlink_city.name",
+    "description": "advertisement.borderlink_ads.borderlink_city.description",
+    "color": "1F7A5C",
+    "advertisements": [
+      {
+        "image": "borderlink_ads:textures/advertisements/old_town.png",
+        "text": "advertisement.borderlink_ads.old_town",
+        "url": null
+      },
+      {
+        "image": "borderlink_ads:textures/advertisements/coffee.png",
+        "text": "advertisement.borderlink_ads.coffee",
+        "url": null
+      },
+      {
+        "image": "borderlink_ads:textures/advertisements/night_train.png",
+        "text": "advertisement.borderlink_ads.night_train",
+        "url": null
+      }
+    ]
+  }
+}
