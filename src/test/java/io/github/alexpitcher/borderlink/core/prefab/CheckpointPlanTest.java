@@ -113,8 +113,31 @@ class CheckpointPlanTest {
             if (!can) assertEquals(3, s.depth(), "an unstaffable lane keeps the depth it was given");
             if (!can) assertEquals(l, s.layout(), "and its layout");
         }
-        assertTrue(!Spec.DEFAULT.toggledStaffed().toggledStaffed().staffed());
-        assertEquals(CheckpointPlan.STAFFED_MIN_DEPTH, Spec.DEFAULT.withDepth(1).toggledStaffed().depth(), "asking for a staffed booth lengthens the chamber to run alongside it");
+    }
+
+    @Test
+    void eitherModeCanBeSelectedDirectlyFromEveryGate() {
+        for (Spec gate : everySpec()) {
+            assertEquals(gate, gate.withStaffed(false));
+            Spec booth = gate.withStaffed(true);
+            int depth = Math.max(CheckpointPlan.STAFFED_MIN_DEPTH, gate.depth());
+            assertEquals(new Spec(Variant.STANDARD, Layout.LEGACY, depth, gate.mirror(), true), booth);
+            assertEquals(booth, booth.withStaffed(true), "a repeated selection must not toggle the booth off");
+            assertEquals(booth, booth.nextVariant());
+            assertEquals(booth, booth.nextLayout());
+            Spec back = booth.withStaffed(false);
+            assertEquals(new Spec(Variant.STANDARD, Layout.CHAMBER, depth, gate.mirror()), back);
+            assertEquals(0, count(CheckpointPlan.pieces(back), Kind.DESK));
+            assertEquals(Variant.ACCESSIBLE, back.nextVariant().variant());
+            assertEquals(Layout.LEGACY, back.nextLayout().layout());
+        }
+    }
+
+    @Test
+    void oldAccessibleBuilderWithStaffedFlagDoesNotUnexpectedlyAddABoothWhenNarrowed() {
+        Spec old = new Spec(Variant.ACCESSIBLE, Layout.LEGACY, 1, true, true);
+        assertEquals(new Spec(Variant.STANDARD, Layout.LEGACY, 1, true), old.nextVariant());
+        assertTrue(old.withStaffed(true).hasDesk());
     }
 
     @Test

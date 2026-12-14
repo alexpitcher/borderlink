@@ -20,11 +20,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Builds a complete checkpoint lane in one click: doors, reader, side walls and overhead indicator, pointed in the direction the
  * builder faces. Right-click a floor cell to place it (a preview of the footprint shows before you do), right-click in the air or
- * sneak-click to choose the lane (standard or accessible, layout, length, side). The server decides everything, see {@link PrefabService}.
+ * sneak-click to choose an e-gate or staffed booth. The server decides everything, see {@link PrefabService}.
  */
 public final class ItemCheckpointBuilder extends Item {
 
@@ -76,11 +77,21 @@ public final class ItemCheckpointBuilder extends Item {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    public static Component side(Spec s) {
+        return Component.translatable(s.mirror() ? "borderlink.builder.side.left" : "borderlink.builder.side.right");
+    }
+
+    public static Component summary(Spec s) {
+        if (s.hasDesk()) return Component.translatable("borderlink.builder.summary.booth", side(s), s.depth());
+        return Component.translatable("borderlink.builder.summary",
+                Component.translatable("borderlink.builder.variant." + s.variant().name().toLowerCase(Locale.ROOT)),
+                Component.translatable("borderlink.builder.layout." + s.layout().name().toLowerCase(Locale.ROOT)), s.depth());
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        Spec s = spec(stack);
-        tooltip.add(Component.translatable("borderlink.builder.tooltip").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
-        tooltip.add(Component.translatable("borderlink.builder.summary", Component.translatable("borderlink.builder.variant." + s.variant().name().toLowerCase()),
-                Component.translatable("borderlink.builder.layout." + s.layout().name().toLowerCase()), s.depth()).withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("borderlink.builder.tooltip").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("borderlink.builder.place").withStyle(ChatFormatting.GRAY));
+        tooltip.add(summary(spec(stack)).copy().withStyle(ChatFormatting.AQUA));
     }
 }

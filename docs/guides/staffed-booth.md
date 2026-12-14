@@ -31,9 +31,15 @@ stays shut. An approval is checked again when the officer is done: if your passp
 stamping and handing it back, the gate stays shut, the refusal is recorded and the officer shows his displeasure.
 
 ## Building one
-**One click:** the Checkpoint Builder has a *Staffed booth* button (standard lane; the layout becomes the entry layout and the chamber at
-least two blocks long, so it runs alongside the booth). *Flip side* puts the booth on the other side of the lane: a left booth and a
-right booth. The prefab places the gate (the integrated e-gate's doors and side wall) and the reader, and in addition:
+**One click:** use the **Checkpoint Builder** from the creative inventory, not the individual Booth Desk block.
+
+1. Right-click in the air and select **Staffed Booth** at the top. The builder sets a standard lane with an entry reader and at least two blocks between the doors.
+2. Choose the booth side and length, then click **Done**.
+3. Face the way passengers will walk. Aim at the floor where the gate entrance should go, check the outline and right-click to place everything.
+
+To switch back, open the builder and select **E-Gate**. This keeps the side and length and starts with a standard lane with the reader at the exit.
+
+The staffed prefab places the gate (the integrated e-gate's doors and side wall) and the reader, and in addition:
 
 * a **four-section counter** across the front: the reader's own corner section, the **booth desk** next to it with the **handover
   point** (a framed opening in the glass, a recessed tray with a lit rim, a lit "passport here" pictogram) and two **booth counter**
@@ -51,8 +57,13 @@ behind the desk is the officer's post and must be free and floored; the counter 
 Wall*, *Booth Window Wall*, *Booth Canopy*, *Booth Header Sign*) are optional scenery. A row of *Booth Header Sign* blocks two above
 the counter row is one sign, drawn from its left-most block.
 
-Breaking the desk removes the officer and returns the lane to an ordinary e-gate. Nothing about the lane is stored in the desk: the
-reader looks for it every tick.
+## Removing a booth
+**Left-click the Booth Desk once** (the counter section with the passport tray) to remove a new builder-placed booth, its officer,
+gate and floor markings. You need permission across the whole build, and its chunks must be loaded. The builder leaves pre-existing
+blocks, different replacement blocks and shared lane walls in place. Breaking a different part does not dismantle the booth.
+
+Hand-built desks and booths placed before the builder started recording its pieces have no safe list of blocks to remove.
+Breaking those desks removes the officer but leaves the lane and the cabin in place. The same applies if the original reader is gone.
 
 ## Staffing and unavailability
 The desk keeps one officer at its post: a missing officer is replaced after about two seconds, a duplicate is removed, a displaced
