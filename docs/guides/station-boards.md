@@ -22,6 +22,7 @@ No BorderLink dependency, no new block, no Java, no external API; JCM's and MTR'
 ## Verification status (honest)
 - `node scripts/pids/test_board.js` (CI): the script runs against a **mock** of JCM's Text/Rect/pids API; 160 theme x layout x scenario renders stay inside the board,
   status/paging/terminating logic asserted. `docs/evidence/station-boards/` are *simulated* previews drawn from those calls (not in-game).
-- NOT done: no run in a real client with JCM, no real trains/platforms, so these are unverified in-game: the global names (`Text`, `Rect`, `TextUtil`, `pids`
+- **Loaded by the real JCM 2.3.0 in a real client (14 December 2026, `docs/evidence/pack-load-check/`):** all eight `borderlink_board_*` presets are in JCM's custom PIDS list and none reported a script error. This check found and fixed a real defect: the pack's definition file sat in its own namespace (`assets/borderlink_pids/`), which JCM never reads (it reads only `jsblock:joban_custom_resources.json`), so before the fix none of the eight boards existed in the game at all.
+- NOT done: no real trains/platforms and no board rendered in the world, so these are unverified in-game: the global names (`Text`, `Rect`, `TextUtil`, `pids`
   confirmed from the JCM 2.3.0 jar), text squeeze with JCM's font, units of `deviation` (ms assumed), 4:1 projector support, chunk boundaries/rejoin/multiple boards,
   stale-data labelling (JCM gives the script no staleness signal), calling points, delay trends, cancellation/platform change (no reliable source: omitted).

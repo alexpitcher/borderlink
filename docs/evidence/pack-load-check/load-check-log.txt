@@ -1,0 +1,24 @@
+[JCM] Joban Client Mod v2.3.0+1.20.1 @ MTR 4.0.5+1.20.1
+Reloading ResourceManager: vanilla, mod_resources, file/class-755.zip, file/lert-br-flirts.zip, file/mtr-british-rail-class-195.zip, file/china-high-speed-train-crh3c.zip, file/mtr4-uk-led-pids.zip, file/sncf-pids.zip, file/borderlink-mtr-signs.zip, file/borderlink-pids.zip
+[JCM] [JCM] Error while parsing PIDS script (SNCF_INFORMATION_DISPLAY): Wrapped java.lang.IllegalStateException: Failed to include script jsblock:sncf/scripts/utils/trains_types.js as it is not found. (jsblock:sncf/scripts/station/information_display.js#4)
+[PACKCHECK] train vehicles loaded: 419
+[PACKCHECK] signs in MTR list: 460 total, 318 borderlink_*
+[PACKCHECK] sign textures not resolving: 0
+[PACKCHECK] JCM getBuiltInPresets: 6
+[PACKCHECK] JCM getCustomPresets: 16
+[PACKCHECK] preset getCustomPresets SNCF_PLATFORM_DISPLAY
+[PACKCHECK] preset getCustomPresets borderlink_board_aut
+[PACKCHECK] preset getCustomPresets borderlink_board_deu
+[PACKCHECK] preset getCustomPresets borderlink_board_fra
+[PACKCHECK] preset getCustomPresets SNCF_STATION_ARRIVALS
+[PACKCHECK] preset getCustomPresets SNCF_LED4_PLATFORM_DISPLAY
+[PACKCHECK] preset getCustomPresets borderlink_board_gbr
+[PACKCHECK] preset getCustomPresets uk_led_1a
+[PACKCHECK] preset getCustomPresets SNCF_MARKER_DISPLAY
+[PACKCHECK] preset getCustomPresets borderlink_board_lux
+[PACKCHECK] preset getCustomPresets borderlink_board_neutral
+[PACKCHECK] preset getCustomPresets borderlink_board_irl
+[PACKCHECK] preset getCustomPresets uk_led_1a_white
+[PACKCHECK] preset getCustomPresets SNCF_STATION_DEPARTURES
+[PACKCHECK] preset getCustomPresets borderlink_board_bel
+[PACKCHECK] preset getCustomPresets SNCF_LED3_PLATFORM_DISPLAY
