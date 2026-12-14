@@ -19,6 +19,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class DataNbtBorderEventsTest {
 
+    @Test void acknowledgementSurvivesReloadWithoutMutatingTheRefusalAndExpiresWithIt() {
+        var e = new BorderEvent(UUID.randomUUID(), UUID.randomUUID(), "", Clearance.ENTRY, Outcome.REFUSED, "wrong_holder",
+                UUID.randomUUID(), "A", null, "", "", "x:fr", "x:cp", "Gare", UUID.randomUUID(), "", "", 100L, false);
+        var ledger = BorderLedger.of(List.of(e));
+        assertTrue(ledger.acknowledge(e.id()));
+        assertFalse(ledger.acknowledge(e.id()));
+        assertFalse(ledger.acknowledge(UUID.randomUUID()));
+        var saved = DataNbt.write(new PassportRegistry(), new CrossingLog(), defs(), new TerritoryState(), ledger, new BmsState());
+        var restored = DataNbt.read(saved).ledger();
+        assertEquals(List.of(e), restored.all());
+        assertTrue(restored.acknowledged(e.id()));
+        assertEquals(1, restored.prune(new BorderLedger.Retention(0, 20), 130));
+        assertTrue(restored.acknowledgements().isEmpty());
+    }
+
     static Definitions defs() {
         Country fr = new Country("x:fr", "France", "French", "FRA", 30, true, EntryPolicy.open());
         Country de = new Country("x:de", "Germany", "German", "DEU", 30, true, EntryPolicy.open());

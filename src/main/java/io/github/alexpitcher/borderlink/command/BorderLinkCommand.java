@@ -165,6 +165,25 @@ public final class BorderLinkCommand {
                 }))));
 
         root.then(SecurityCommand.build());
+        root.then(Commands.literal("console").then(Commands.argument("layout", StringArgumentType.word())
+                .then(Commands.argument("scope", StringArgumentType.greedyString()).executes(c -> {
+                    var player = c.getSource().getPlayerOrException();
+                    String layout = StringArgumentType.getString(c, "layout");
+                    String scope = StringArgumentType.getString(c, "scope");
+                    if (!(player.getVehicle() instanceof io.github.alexpitcher.console.ConsoleSeat seat)
+                            || !(player.level().getBlockEntity(seat.anchor()) instanceof io.github.alexpitcher.borderlink.block.ConsoleDesk desk)
+                            || !desk.owns(player) || !layout.matches("[012]{3}")
+                            || !io.github.alexpitcher.borderlink.admin.ConsoleService.valid(data(c),
+                            io.github.alexpitcher.borderlink.admin.BmsService.scopeOf(io.github.alexpitcher.borderlink.admin.Authorization.actor(player)), scope)) {
+                        c.getSource().sendFailure(Component.literal("Sit at a console and supply a valid layout and authorised scope."));
+                        return 0;
+                    }
+                    desk.configure(scope, layout);
+                    data(c).territory().audit().add(System.currentTimeMillis(), player.getUUID(), player.getGameProfile().getName(),
+                            "Configured console "+desk.identity()+": "+scope+" / "+layout, List.of());
+                    c.getSource().sendSuccess(() -> Component.literal("Console: "+scope+" / "+layout), false);
+                    return 1;
+                }))));
         root.then(BlacklistCommand.build());
         root.then(Commands.literal("passport")
                 .then(Commands.literal("issue").then(Commands.argument("player", EntityArgument.player())

@@ -171,7 +171,7 @@ class AssetValidationTest {
                 n++;
             }
         }
-        assertEquals(18, n, "expected e-gate booth, booth desk, booth counter, booth cubicle, gate, gate variants, reader, kiosk, admin table, BMS, passport, queue, floor, overhead, flag, security ceiling light, security sounder and security beacon sources");
+        assertEquals(19, n, "expected the 18 checkpoint sources and the operations console");
     }
 
     /** The renderer draws on the glass the model actually has: keep ReaderGeometry and gate_reader.json in step. */

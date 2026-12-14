@@ -105,6 +105,13 @@ def texture(ref, model):
     return img
 
 
+def image_texture(path):
+    """A picture on a face (recipe stand-in for what a renderer draws, e.g. a screen mock-up); path relative to the repository root."""
+    if path not in _cache:
+        _cache[path] = Image.open(path if os.path.isabs(path) else os.path.join(ROOT, path)).convert("RGBA")
+    return _cache[path]
+
+
 def missing_texture():
     a = np.zeros((16, 16, 4), np.uint8)
     a[:] = (0, 0, 0, 255)
@@ -159,7 +166,7 @@ def place(model, at=(0, 0, 0), ry=0, extra=False):
                 ax = int(np.argmax(np.abs(n)))
                 shade = SHADE[(("east" if n[0] > 0 else "west"), ("up" if n[1] > 0 else "down"), ("south" if n[2] > 0 else "north"))[ax]]
             out.append({"o": o + np.array(at, float), "u": u, "v": v, "tex": face.get("texture"), "uv": face.get("uv") or [0, 0, 16, 16],
-                        "rot": face.get("rotation", 0), "color": face.get("color"), "shade": shade,
+                        "rot": face.get("rotation", 0), "color": face.get("color"), "image": face.get("image"), "shade": shade,
                         "glow": bool(extra and el.get("emissive")) or "forge_data" in face,
                         "alpha": face.get("alpha", 0.6 if translucent else None), "model": model, "ctx": bool(el.get("context"))})
     return out
@@ -206,7 +213,7 @@ def render(faces, basis, size, dark, centre, radius, ss=2, bg=(34, 36, 41)):
 
 
 def _raster(f, right, upv, toward, centre, px, n, zbuf, img, dark):
-    if f["tex"] is None and f["color"] is None:
+    if f["tex"] is None and f["color"] is None and not f.get("image"):
         return
     o, u, v = f["o"] - centre, f["u"], f["v"]
     if np.dot(np.cross(u, v), toward) >= 0:
@@ -236,7 +243,7 @@ def _raster(f, right, upv, toward, centre, px, n, zbuf, img, dark):
     if f["color"] is not None:
         rgba = np.zeros(mask.shape + (4,)) + np.array(list(f["color"]) + [255] * (4 - len(f["color"])), float)
     else:
-        tex = texture(f["tex"], f["model"])
+        tex = image_texture(f["image"]) if f.get("image") else texture(f["tex"], f["model"])
         tw, th = tex.size
         u1, v1, u2, v2 = f["uv"]
         r = f["rot"] % 360
@@ -257,6 +264,91 @@ def _raster(f, right, upv, toward, centre, px, n, zbuf, img, dark):
     sub[:] = np.where(paint[..., None], sub * (1 - w) + col * w, sub)
     if not f["alpha"]:
         zs[paint] = depth[paint]
+
+
+def render_persp(faces, eye, look, fov, w, h, dark, ss=2, bg=(34, 36, 41)):
+    """A perspective camera (e.g. the seated operator's eyes): every face is intersected with the pixel rays, so it is exact."""
+    eye = np.array(eye, float)
+    fwd = np.array(look, float) - eye
+    fwd /= np.linalg.norm(fwd)
+    right = np.cross(fwd, [0, 1, 0])
+    right /= np.linalg.norm(right)
+    up = np.cross(right, fwd)
+    W, H = w * ss, h * ss
+    th = math.tan(math.radians(fov) / 2)   # vertical field of view
+    px = (np.arange(W) + 0.5) / W * 2 - 1
+    py = 1 - (np.arange(H) + 0.5) / H * 2
+    gx, gy = np.meshgrid(px * th * (w / h), py * th)
+    d = fwd[None, None, :] + gx[..., None] * right + gy[..., None] * up   # ray directions, one per pixel
+    img = np.zeros((H, W, 3))
+    img[:] = bg
+    zbuf = np.full((H, W), 1e9)
+    cam = (right, up, fwd, th, w / h)
+    for late in (False, True):
+        for f in faces:
+            if bool(f["alpha"]) == late:
+                _raster_persp(f, eye, d, zbuf, img, dark, cam)
+    out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    return out.resize((w, h), Image.BOX) if ss > 1 else out
+
+
+def _raster_persp(f, eye, d, zbuf, img, dark, cam):
+    if f["tex"] is None and f["color"] is None and not f.get("image"):
+        return
+    o, u, v = f["o"], f["u"], f["v"]
+    n = np.cross(u, v)
+    if np.linalg.norm(n) < 1e-9 or np.dot(n, o - eye) <= 0:
+        return   # edge-on, or seen from behind (culled); n = u x v points INTO the model, so a visible face has n . (face - eye) > 0
+    H, W = zbuf.shape
+    right, up, fwd, th, aspect = cam
+    corners = np.array([o, o + u, o + v, o + u + v]) - eye
+    z = corners @ fwd
+    if (z <= 0).all():
+        return
+    if (z <= 0.05).any():
+        x0, x1, y0, y1 = 0, W, 0, H   # crosses the camera plane: test every pixel
+    else:
+        sx = (corners @ right) / z / (th * aspect)
+        sy = (corners @ up) / z / th
+        px, py = (sx + 1) / 2 * W, (1 - sy) / 2 * H
+        x0, x1 = int(max(0, math.floor(px.min()) - 1)), int(min(W, math.ceil(px.max()) + 2))
+        y0, y1 = int(max(0, math.floor(py.min()) - 1)), int(min(H, math.ceil(py.max()) + 2))
+        if x0 >= x1 or y0 >= y1:
+            return
+    dd = d[y0:y1, x0:x1]
+    nd = np.einsum("...i,i->...", dd, n)
+    t = np.divide(np.dot(n, o - eye), nd, out=np.zeros_like(nd), where=nd > 1e-10)
+    a = (np.dot(eye - o, u) + t * np.einsum("...i,i->...", dd, u)) / np.dot(u, u)
+    b = (np.dot(eye - o, v) + t * np.einsum("...i,i->...", dd, v)) / np.dot(v, v)
+    mask = (t > 0) & (a >= 0) & (a < 1) & (b >= 0) & (b < 1) & (t < zbuf[y0:y1, x0:x1])
+    if not mask.any():
+        return
+    ys, xs = np.nonzero(mask)
+    a, b, t = a[ys, xs], b[ys, xs], t[ys, xs]
+    ys, xs = ys + y0, xs + x0
+    if f["color"] is not None:
+        rgba = np.zeros((len(a), 4)) + np.array(list(f["color"]) + [255] * (4 - len(f["color"])), float)
+    else:
+        tex = image_texture(f["image"]) if f.get("image") else texture(f["tex"], f["model"])
+        tw, th_ = tex.size
+        u1, v1, u2, v2 = f["uv"]
+        aa, bb = {0: (a, b), 90: (b, 1 - a), 180: (1 - a, 1 - b), 270: (1 - b, a)}[f["rot"] % 360]
+        tu = np.clip(((u1 + aa * (u2 - u1)) * tw / 16.0).astype(int), 0, tw - 1)
+        tv = np.clip(((v1 + bb * (v2 - v1)) * th_ / 16.0).astype(int), 0, th_ - 1)
+        rgba = np.asarray(tex, np.float64)[tv, tu]
+    shade = 1.0 if f["glow"] else f["shade"] * (0.28 if dark else 1.0)
+    col = rgba[:, :3] * shade
+    alpha = rgba[:, 3] / 255.0
+    if f["alpha"]:
+        w = (alpha * float(f["alpha"]))[:, None]
+        keep = alpha > 0.02
+    else:
+        w = np.ones((len(a), 1))
+        keep = alpha > 0.5
+    ys, xs, t, col, w = ys[keep], xs[keep], t[keep], col[keep], w[keep]
+    img[ys, xs] = img[ys, xs] * (1 - w) + col * w
+    if not f["alpha"]:
+        zbuf[ys, xs] = t
 
 
 def ruler(im, radius, size):
@@ -290,10 +382,10 @@ def build(args):
     """(title, [(state, faces, display, dark)], default views) from a recipe, a model name or a bbmodel output."""
     if args.bb:
         m = load_bb(args.bb, args.output)
-        return args.output, [("", place(m), m.get("display", {}), False)], None
+        return args.output, [("", place(m), m.get("display", {}), False)], None, {}
     if args.what.endswith(".json") and os.path.exists(args.what):
         rec = json.load(open(args.what, encoding="utf-8"))
-        parts = [(load_model(p["model"]), p.get("at", [0, 0, 0]), p.get("ry", 0)) for p in rec["parts"]]
+        parts = [(load_bb(p["bb"], p["output"]) if "bb" in p else load_model(p["model"]), p.get("at", [0, 0, 0]), p.get("ry", 0)) for p in rec["parts"]]
         base = [f for m, at, ry in parts for f in place(m, at, ry)]
         rows = []
         for name, st in rec.get("states", {"": {}}).items():
@@ -301,9 +393,9 @@ def build(args):
                 continue
             extra = [f for e in ([] if args.no_context else rec.get("extras", [])) + st.get("extras", []) for f in place({"elements": [e], "textures": {}}, extra=True)]
             rows.append((name, base + extra, parts[0][0].get("display", {}), st.get("dark", False)))
-        return rec.get("name", os.path.splitext(os.path.basename(args.what))[0]), rows, rec.get("views")
+        return rec.get("name", os.path.splitext(os.path.basename(args.what))[0]), rows, rec.get("views"), rec.get("cameras", {})
     m = load_model(args.what)
-    return args.what, [("", place(m), m.get("display", {}), False)], None
+    return args.what, [("", place(m), m.get("display", {}), False)], None, {}
 
 
 def main():
@@ -323,20 +415,25 @@ def main():
         ap.error("give a model name, a recipe or --bb")
     if args.bb and not args.output:
         ap.error("--bb needs --output")
-    title, rows, rec_views = build(args)
+    title, rows, rec_views, cameras = build(args)
     views = args.views.split(",") if args.views else rec_views or DEFAULT_VIEWS
     size, label_h = args.size, 20
     font = ImageFont.load_default(size=13)
-    sheet = Image.new("RGB", (size * len(views), (size + label_h) * len(rows)), (24, 25, 29))
-    for ri, (state, faces, display, row_dark) in enumerate(rows):
+    cells = []   # per row: [(label, image)]
+    for state, faces, display, row_dark in rows:
         dark = args.dark or row_dark
         pts = np.array([c for f in faces if not f["ctx"] for c in (f["o"], f["o"] + f["u"], f["o"] + f["v"], f["o"] + f["u"] + f["v"])])
         lo, hi = pts.min(0), pts.max(0)
         centre, radius = (lo + hi) / 2, max(np.linalg.norm(hi - lo) / 2 * 1.02, 4.0)
-        for vi, vname in enumerate(views):
+        row = []
+        for vname in views:
             if vname == "gui":
                 basis = gui_camera(display)
                 im = render([f for f in faces if not f["ctx"]], basis, size, dark, np.array([8.0, 8.0, 8.0]), 10.5 / max(display.get("gui", {}).get("scale", [1])[0], 0.01))
+            elif vname in cameras:   # a named perspective camera from the recipe (e.g. the seated operator's eyes)
+                c = cameras[vname]
+                aspect = c.get("aspect", 16 / 9)
+                im = render_persp(faces, c["eye"], c["look"], c.get("fov", 70), int(size * aspect), size, dark or c.get("dark", False))
             elif vname in VIEWS:
                 basis = camera(VIEWS[vname])
                 im = render(faces, basis, size, dark, centre, radius)
@@ -345,10 +442,16 @@ def main():
                 ruler(im, radius, size)
             else:
                 raise SystemExit(f"unknown view {vname!r}")
-            y = ri * (size + label_h)
-            sheet.paste(im, (vi * size, y + label_h))
-            ImageDraw.Draw(sheet).text((vi * size + 8, y + 3), f"{title} {state}".strip() + f"  |  {vname}" + ("  (dark)" if dark else ""),
-                                       fill=(200, 204, 210), font=font)
+            row.append((f"{title} {state}".strip() + f"  |  {vname}" + ("  (dark)" if dark else ""), im))
+        cells.append(row)
+    width = max(sum(im.width for _, im in row) for row in cells)
+    sheet = Image.new("RGB", (width, (size + label_h) * len(cells)), (24, 25, 29))
+    for ri, row in enumerate(cells):
+        x, y = 0, ri * (size + label_h)
+        for label, im in row:
+            sheet.paste(im, (x, y + label_h))
+            ImageDraw.Draw(sheet).text((x + 8, y + 3), label, fill=(200, 204, 210), font=font)
+            x += im.width
     out = args.out or os.path.join(ROOT, "build", "preview", title.replace(":", "_").replace("/", "_") + ".png")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     sheet.save(out)

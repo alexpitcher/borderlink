@@ -25,6 +25,20 @@ Run all commands with JDK 17 (`export JAVA_HOME=/path/to/jdk17`).
 ## Mutation checks performed
 Deliberately breaking the controller's recovery call and the exit-cell guard each made a GameTest fail; five deliberate breakages of the state machine each made a unit test fail.
 
+## Border Operations Console
+
+On Java 17, run `./gradlew build runGameTestServer`. `ConsoleGameTests` covers rotated multiblock removal, identity,
+two seats, live revocation, ACK and gate confirmation. `ConsoleLayoutTest` exercises rays at both edges and the middle
+of each surface in all four placements. The persistence test covers save, restore, duplicate ACK and pruning.
+
+For the client, use a disposable run directory with `onboardAccessibility:false`, `pauseOnLostFocus:false` and
+the default 70-degree FOV. Run `./gradlew runClient -Pconsole` with no existing `run/saves/bl_console` world.
+The scripted operator uses the setup menu, sits, follows a real gate refusal from a synthetic passenger, focuses
+the right screen, operates the two pads, uses the BMS controls, exits focus and dismounts. Look for `[ConsoleShowcase]`
+in the log and `run/screenshots/console_*.png`. Add `-PconsoleFrames` to save additional silent gameplay frames.
+For manual multiplayer checks, use two consoles on one checkpoint. Check that bystanders see standby glass, a
+second operator sees the first ACK, and removing the role or desk during focus restores normal input.
+
 ## Manual two-client procedure
 1. Start a server with the jar in `mods/`; join with two accounts A and B.
 2. As op: `/borderlink example import`, build a lane (door, 2-cell chamber, door; reader beside the first door), `/borderlink bind gate <readerPos> borderlink_example:borealis_to_aurelia`, place a kiosk and `/borderlink bind kiosk <pos> borderlink_example:borealis`.

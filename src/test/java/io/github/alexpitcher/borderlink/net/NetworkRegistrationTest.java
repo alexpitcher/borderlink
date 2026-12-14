@@ -21,8 +21,9 @@ class NetworkRegistrationTest {
 
     /** The registered ids, in file order, with their message classes. Update BOTH lists and PROTOCOL when a message is added. */
     private static final List<String> EXPECTED = List.of("0 DashboardMessage", "1 RequestMessage", "2 BmsRequestMessage", "3 BmsMessage",
-            "4 ImmRequestMessage", "5 ImmMessage", "6 TileRequestMessage", "7 TileMessage", "8 PassRequestMessage", "9 PassMessage", "10 WelcomeMessage", "11 BuilderRequestMessage", "12 SecurityRequestMessage", "13 SecurityMessage");
-    private static final String EXPECTED_PROTOCOL = "9";
+            "4 ImmRequestMessage", "5 ImmMessage", "6 TileRequestMessage", "7 TileMessage", "8 PassRequestMessage", "9 PassMessage", "10 WelcomeMessage", "11 BuilderRequestMessage", "12 SecurityRequestMessage", "13 SecurityMessage",
+            "14 ConsoleAction", "15 ConsoleView", "16 ConsoleSetup");
+    private static final String EXPECTED_PROTOCOL = "10";
 
     @Test
     void idsAreUniqueAndStable() throws Exception {

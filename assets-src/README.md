@@ -10,6 +10,7 @@ embedded texture sheet. Open them in [Blockbench](https://www.blockbench.net/) (
 | `kiosk.bbmodel` | `passport_kiosk` | `textures/block/kiosk.png` (128²) |
 | `passport.bbmodel` | `passport` (booklet body, drawn by `PassportItemRenderer`; elements carry tint indices 0 cover / 1 foil / 2 ribbon) | `textures/block/passport.png` (128²) |
 | `bms.bbmodel` | `bms` (Border Management System workstation) | `textures/block/bms.png` (128²) |
+| `console.bbmodel` | `console_dl/dc/dr`, `console_wl/ch/wr`, `console_ml/mc/mr` (nine cells, operator looking north) | `textures/block/console.png` (512²) |
 | `booth_desk.bbmodel` | `booth_desk` (staffed passport-control desk, steel and frosted glass, with a clear glazed passenger screen; the glass is its own translucent model `booth_desk_glass`, `booth_desk_item` is everything in one model for the item: counter, officer monitor/keyboard/ink pad/stamp, passenger tray, status lamp, nameplate; authored FACING=NORTH, passenger side north, officer side south) | `textures/block/booth_desk.png` (128²) |
 | `booth_counter.bbmodel` | `booth_counter` (glazed counter section beside the desk: same cabinet, top and glazed screen with slot, pen holder, 'wait' plate), `booth_counter_glass` (its translucent panes), `booth_counter_item` (all in one, for the item) | `textures/block/booth_counter.png` (128², the desk's sheet plus the plate) |
 | `booth_cubicle.bbmodel` | `booth_wall` (lower wall: frosted lit white glass in a steel frame), `booth_wall_glass` (upper wall: clear glass, translucent), `booth_canopy` (steel roof slab, y0..3 of the cell above the walls); walls are 3 px slabs flush to the north edge, authored FACING=NORTH | `textures/block/booth_cubicle.png` (128²) |
@@ -18,6 +19,13 @@ Element names are `group/part` (e.g. `housing_l/post`, `leaf_r/pane`, `head/glas
 patterns listed under `borderlink.outputs` in the `.bbmodel`. Keep names stable: the exporter and renderer rely on them.
 
 ## Workflow
+
+For the Border Operations Console, `python3 scripts/author/console.py` writes its original model, blockstate and
+geometry reference. Run `python3 scripts/design/console_mockups.py` then `python3 scripts/design/console_recipe.py`
+to refresh the **fictional design art only**. Render with
+`python3 scripts/preview/preview.py scripts/preview/recipes/console.json --views front,rear,side,operator,incident`.
+Keep `ConsoleLayout` in step with `assets-src/console-concepts/console_geometry.json`. See the
+[operator guide](../docs/guides/operations-console.md) for provenance and live controls.
 
 **Look before you build.** After every edit, render a preview and show it to the owner before anything below: `python3 scripts/preview/preview.py --bb assets-src/blockbench/<name>.bbmodel --output <model>` (about half a second, no Java; see [`docs/guides/design-preview.md`](../docs/guides/design-preview.md)). Export, build and test only once the design is accepted.
 
