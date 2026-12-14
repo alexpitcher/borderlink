@@ -81,8 +81,9 @@ public final class CheckpointPrefab {
         Set<BlockPos> reported = new HashSet<>();
         for (Piece piece : CheckpointPlan.pieces(spec)) {
             BlockPos p = pos(anchor, facing, spec, piece);
-            boolean optional = piece.kind() == Kind.PARTITION || piece.kind() == Kind.DISPLAY;
+            boolean optional = piece.kind() == Kind.PARTITION || piece.kind() == Kind.DISPLAY || piece.kind() == Kind.WALL || piece.kind() == Kind.WALL_TOP || piece.kind() == Kind.CANOPY || piece.kind() == Kind.STOP_LINE || piece.kind() == Kind.SIGN;
             Problem problem = optional ? optionalProblem(level, p, piece) : cellProblem(level, p, foreign, player, false);
+            if (problem == null && piece.kind() == Kind.POST && !level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()) problem = Problem.OBSTRUCTED;
             if (problem != null && !optional && reported.add(p)) issues.add(new Issue(problem, p, level.getBlockState(p).getBlock().getName().getString()));
             cells.add(new Cell(piece, p, problem == null, optional));
         }
@@ -112,6 +113,7 @@ public final class CheckpointPrefab {
     private static Problem optionalProblem(Level level, BlockPos p, Piece piece) {
         if (!level.isLoaded(p) || level.isOutsideBuildHeight(p)) return Problem.NOT_LOADED;
         if (!canBuildOver(level, p)) return Problem.OCCUPIED;
+        if (piece.kind() == Kind.WALL && !supported(level, p)) return Problem.NO_FLOOR;
         if (piece.kind() == Kind.PARTITION && (!supported(level, p) || !canBuildOver(level, p.above()))) return Problem.NO_FLOOR;
         return null;
     }
@@ -121,15 +123,53 @@ public final class CheckpointPrefab {
         public boolean placed() { return reader != null; }
     }
 
+    /**
+     * The officer's cubicle and canopy of a staffed booth. Every panel is flush against the edge that faces the officer's cell, so the
+     * cubicle is a clean one-block room: the back wall against the lane-side edge of its row, the side walls against the edges they share
+     * with the cell. Pieces whose cells the survey skipped (something already stands there) are left out, never forced.
+     */
+    private static void placeCubicle(ServerLevel level, Survey survey, Direction facing, Spec spec) {
+        Direction toLane = spec.doorsLeft() ? facing.getCounterClockWise() : facing.getClockWise();
+        int d = spec.depth();
+        // the sign band, left to right as the passenger sees it (they face away from the lane side the booth stands on)
+        Direction left = toLane.getOpposite().getCounterClockWise();
+        List<Cell> signs = new ArrayList<>();
+        for (Cell cell : survey.cells()) if (cell.piece().kind() == Kind.SIGN && cell.ok()) signs.add(cell);
+        signs.sort(java.util.Comparator.comparingInt((Cell c) -> c.pos().getX() * left.getStepX() + c.pos().getZ() * left.getStepZ()).reversed());
+        for (int i = 0; i < signs.size(); i++) {
+            level.setBlock(signs.get(i).pos(), Blocks.BOOTH_SIGN.get().defaultBlockState().setValue(BlockBoothSign.FACING, toLane).setValue(BlockBoothSign.SEGMENT, i), Block.UPDATE_ALL);
+        }
+        for (Cell cell : survey.cells()) {
+            Kind k = cell.piece().kind();
+            if (cell.ok() && k == Kind.STOP_LINE) {
+                level.setBlock(cell.pos(), Blocks.FLOOR.get("stop_line").get().defaultBlockState().setValue(BlockFloorMarking.FACING, facing), Block.UPDATE_ALL);
+                continue;
+            }
+            if (cell.ok() && k == Kind.SIGN) continue;   // placed below, once the three segments can be told apart
+            if (!cell.ok() || (k != Kind.WALL && k != Kind.WALL_TOP && k != Kind.CANOPY)) continue;
+            if (k == Kind.CANOPY) {
+                level.setBlock(cell.pos(), Blocks.BOOTH_CANOPY.get().defaultBlockState(), Block.UPDATE_ALL);
+                continue;
+            }
+            Direction flush = cell.piece().k() == -3 ? toLane : cell.piece().a() < d ? facing : facing.getOpposite();
+            var block = k == Kind.WALL ? Blocks.BOOTH_WALL.get() : Blocks.BOOTH_WALL_GLASS.get();
+            level.setBlock(cell.pos(), block.defaultBlockState().setValue(BlockBoothWall.FACING, flush), Block.UPDATE_ALL);
+        }
+    }
+
     /** Place the prefab. Refuses (and writes nothing) unless the survey is clean; the caller has already checked authority. */
     public static Built place(ServerLevel level, BlockPos anchor, Direction facing, Spec spec, @Nullable ServerPlayer placer) {
         Survey survey = survey(level, anchor, facing, spec, placer);
         if (!survey.ok()) return new Built(survey, null, 0, false, false, "");
         int w = spec.width();
         BlockPos reader = null;
+        BlockPos deskAt = null;
+        List<BlockPos> counters = new ArrayList<>();
         for (Cell cell : survey.cells()) {
             Kind k = cell.piece().kind();
-            if (k == Kind.DOOR) level.setBlock(cell.pos(), Blocks.GATE_DOOR.get().defaultBlockState().setValue(BlockGateDoor.FACING, facing), Block.UPDATE_ALL);
+            if (k == Kind.DESK) deskAt = cell.pos();
+            else if (k == Kind.COUNTER) counters.add(cell.pos());
+            else if (k == Kind.DOOR) level.setBlock(cell.pos(), (spec.hasDesk() ? Blocks.GATE_DOOR_COMPACT : Blocks.GATE_DOOR).get().defaultBlockState().setValue(BlockGateDoor.FACING, facing), Block.UPDATE_ALL);
             else if (k == Kind.DOOR_WIDE_LEFT || k == Kind.DOOR_WIDE_RIGHT) {
                 level.setBlock(cell.pos(), Blocks.GATE_DOOR_WIDE.get().defaultBlockState().setValue(BlockGateDoor.FACING, facing)
                         .setValue(BlockGateDoorWide.PART, k == Kind.DOOR_WIDE_LEFT ? DoorPart.LEFT : DoorPart.RIGHT), Block.UPDATE_ALL);
@@ -138,6 +178,14 @@ public final class CheckpointPrefab {
                         .setValue(BlockGateReader.DOORS_LEFT, spec.doorsLeft()).setValue(BlockGateReader.WIDTH, w), Block.UPDATE_ALL);
                 reader = cell.pos();
             }
+        }
+        if (deskAt != null) placeCubicle(level, survey, facing, spec);
+        for (BlockPos c : counters) {
+            level.setBlock(c, Blocks.BOOTH_COUNTER.get().defaultBlockState().setValue(BlockBoothCounter.FACING, BlockBoothDesk.passengerSide(level.getBlockState(reader))), Block.UPDATE_ALL);
+        }
+        if (deskAt != null) {
+            // The desk faces the chamber, i.e. the way the reader's doors lie; its block entity brings the officer to the post behind it.
+            level.setBlock(deskAt, Blocks.BOOTH_DESK.get().defaultBlockState().setValue(BlockBoothDesk.FACING, BlockBoothDesk.passengerSide(level.getBlockState(reader))), Block.UPDATE_ALL);
         }
         boolean display = false;
         for (Cell cell : survey.cells()) {
@@ -149,7 +197,8 @@ public final class CheckpointPrefab {
         }
         if (placer != null && level.getBlockEntity(reader) instanceof BlockEntityGateReader be) be.setPlacer(placer.getUUID());
         LaneAssembler.Assembly asm = LaneAssembler.assemble(level, reader, facing, spec.doorsLeft(), w);
-        int partitions = asm.valid() ? LaneSides.seal(level, asm.lane(), reader) : 0;
+        // The sides stay glass with steel posts: it is what an airport's guard rail looks like, and what the reference booths stand behind.
+        int partitions = asm.valid() ? LaneSides.seal(level, asm.lane(), reader, Blocks.GLASS_PARTITION.get()) : 0;
         if (level.getBlockEntity(reader) instanceof BlockEntityGateReader be) be.settleNow();
         return new Built(survey, reader, partitions, display, asm.valid(), asm.problem() == null ? "" : asm.problem());
     }

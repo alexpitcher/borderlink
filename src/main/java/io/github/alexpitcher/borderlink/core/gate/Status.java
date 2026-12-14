@@ -19,6 +19,8 @@ public final class Status {
     public static final String EMERGENCY = "borderlink.status.emergency";
     public static final String PRESENT_PASSPORT = "borderlink.status.present_passport";
     public static final String BUSY = "borderlink.status.busy";
+    /** A staffed booth with no officer at its desk: out of service until one is back. */
+    public static final String UNSTAFFED = "borderlink.status.unstaffed";
 
     private Status() {}
 }

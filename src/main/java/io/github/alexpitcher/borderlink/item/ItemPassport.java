@@ -59,6 +59,21 @@ public final class ItemPassport extends Item {
         return stack;
     }
 
+    /**
+     * A copy that carries only what makes a passport look like its country's (cover, flag, language, country name): no passport id,
+     * serial or holder. This is what an officer's animation shows; it can be sent to every nearby client and is worthless as a document.
+     */
+    public static ItemStack cosmeticCopy(ItemStack real) {
+        ItemStack copy = new ItemStack(io.github.alexpitcher.borderlink.Items.PASSPORT.get());
+        CompoundTag from = real.getTag();
+        if (from == null) return copy;
+        CompoundTag tag = copy.getOrCreateTag();
+        for (String key : new String[]{KEY_COUNTRY, KEY_COVER, KEY_CODE, KEY_PATTERN, KEY_FLAG, KEY_LANG}) {
+            if (from.contains(key)) tag.put(key, from.get(key).copy());
+        }
+        return copy;
+    }
+
     public static ItemStack create(UUID passportId, String countryName, String serial, String holderName) {
         ItemStack stack = new ItemStack(io.github.alexpitcher.borderlink.Items.PASSPORT.get());
         CompoundTag tag = stack.getOrCreateTag();

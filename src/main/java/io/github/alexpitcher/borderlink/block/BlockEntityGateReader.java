@@ -3,6 +3,9 @@ package io.github.alexpitcher.borderlink.block;
 import io.github.alexpitcher.borderlink.BlockEntityTypes;
 import io.github.alexpitcher.borderlink.Init;
 import io.github.alexpitcher.borderlink.config.BorderLinkConfig;
+import io.github.alexpitcher.borderlink.core.booth.BoothTimings;
+import io.github.alexpitcher.borderlink.core.booth.Choreography;
+import io.github.alexpitcher.borderlink.entity.ImmigrationOfficer;
 import io.github.alexpitcher.borderlink.core.gate.DoorTarget;
 import io.github.alexpitcher.borderlink.core.gate.Effect;
 import io.github.alexpitcher.borderlink.core.gate.GateFlow;
@@ -100,6 +103,23 @@ public final class BlockEntityGateReader extends BlockEntity {
     private GateMachine.Snapshot lastPersisted;
 
     private record TxContext(Checkpoint checkpoint, Country from, Country to) {}
+
+    /**
+     * Whether this lane has a booth desk behind its reader, and what state it is in (ADR 0013). Resolved from the world every tick, never
+     * stored, so breaking, moving or copying the desk is always re-evaluated.
+     */
+    private enum Staffing { NONE, STAFFED, UNSTAFFED, MISALIGNED }
+
+    private Staffing staffing = Staffing.NONE;
+    private BlockEntityBoothDesk desk;
+    /** The passenger being served and the cosmetic passport the officer shows (transient: a restart interrupts the inspection). */
+    private int boothPassengerId = -1;
+    private ItemStack boothProxy = ItemStack.EMPTY;
+    /** Game time of a quick refusal being shown (-1: none), and the verdict stamp sound already played for the current inspection. */
+    private long quickStart = -1;
+    private long impactPlayedFor = Long.MIN_VALUE;
+    /** The officer has shown an approval that the lane has not yet acted on (it is revalidated at the release). Transient. */
+    private boolean shownApproved;
 
     /** Who/where the running attempt is about; persisted so an attempt cut short by a restart is still recorded correctly. */
     private BorderRecorder.Meta txMeta;
@@ -341,6 +361,11 @@ public final class BlockEntityGateReader extends BlockEntity {
         return null;
     }
 
+    private static ItemStack heldPassport(Player player) {
+        for (ItemStack s : List.of(player.getMainHandItem(), player.getOffhandItem())) if (ItemPassport.passportId(s).isPresent()) return s;
+        return ItemStack.EMPTY;
+    }
+
     private static final io.github.alexpitcher.borderlink.core.policy.PolicyEngine POLICY = new io.github.alexpitcher.borderlink.core.policy.PolicyEngine();
 
     /** Block event: a passport is put down on the scan pad (cosmetic; carries no data, so it reveals nothing about the passport or its holder). */
@@ -368,8 +393,13 @@ public final class BlockEntityGateReader extends BlockEntity {
         return age >= 0 && age <= PassportDownAnimation.TOTAL ? age : -1F;
     }
 
-    /** A player taps the reader (right-click). Server only. */
-    public void tap(ServerPlayer player) {
+    /** A player taps the reader (right-click). Server only. On a staffed lane the officer is the one to present the passport to. */
+    public void tap(ServerPlayer player) { tap(player, false); }
+
+    /** A passenger presents the passport in their hand to the officer of this lane's booth desk. Server only. */
+    public void tapStaffed(ServerPlayer player) { tap(player, true); }
+
+    private void tap(ServerPlayer player, boolean viaOfficer) {
         if (!(level instanceof ServerLevel sl)) return;
         BorderLinkData data = BorderLinkData.get(sl.getServer());
         refreshLane();
@@ -377,11 +407,24 @@ public final class BlockEntityGateReader extends BlockEntity {
             player.displayClientMessage(Component.translatable(DenialReason.CHECKPOINT_UNAVAILABLE.translationKey()), true);
             return;
         }
+        resolveStaffing(sl);   // fresh at the moment of the tap
         if (checkpointId.isEmpty() && Authorization.isAdmin(player) && equipmentId != null) {
             // An unassigned gate refuses everyone; tell the administrator why and what to do about it.
             data.territory().equipment().get(equipmentId).ifPresent(e -> player.displayClientMessage(EquipmentHints.forGate(
                     io.github.alexpitcher.borderlink.BorderLinkServices.equipmentTypes().assign(data.territory().map(), e,
                             id -> data.definitions().country(id).isPresent()), data.definitions()), false));
+        }
+        if (viaOfficer && staffing == Staffing.NONE) {
+            player.displayClientMessage(Component.translatable("borderlink.hint.booth_no_lane"), true);
+            return;
+        }
+        if (viaOfficer && staffing == Staffing.MISALIGNED) {
+            player.displayClientMessage(Component.translatable("borderlink.hint.booth_misaligned"), true);
+            return;
+        }
+        if (!viaOfficer && staffing != Staffing.NONE) {
+            player.displayClientMessage(Component.translatable("borderlink.hint.see_officer"), true);
+            return;
         }
         UUID passport = choosePassport(player);
         boolean inChamber = lane.layout().zoneOf(player.getX(), player.getY(), player.getZ()) == Zone.CHAMBER;
@@ -399,7 +442,16 @@ public final class BlockEntityGateReader extends BlockEntity {
         if (!wasActive) txMeta = BorderRecorder.metaFor(data, equipmentId, checkpointId, passport, player.getGameProfile().getName()).orElse(null);
         ScanResult r = machine().scan(now, new ScanRequest(player.getUUID(), passport, UUID.randomUUID(), occupants(sl).size(), inChamber));
         if (passport != null && r.kind() != ScanResult.Kind.NOT_IN_CHAMBER && r.kind() != ScanResult.Kind.NOT_READY) {
-            sl.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_PASSPORT_DOWN, 0);   // everyone nearby sees the passport go down on the pad
+            if (staffing == Staffing.STAFFED) {
+                // The officer takes a cosmetic copy of the passport (never the real item or its id) and the animation follows the lane.
+                if (r.kind() == ScanResult.Kind.ACCEPTED || r.kind() == ScanResult.Kind.REFUSED) {
+                    boothPassengerId = player.getId();
+                    boothProxy = ItemPassport.cosmeticCopy(heldPassport(player));
+                    quickStart = r.kind() == ScanResult.Kind.REFUSED ? now : -1;
+                }
+            } else {
+                sl.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_PASSPORT_DOWN, 0);   // everyone nearby sees the passport go down on the pad
+            }
         }
         switch (r.kind()) {
             case NOT_IN_CHAMBER -> player.displayClientMessage(Component.translatable("borderlink.hint.scan_inside"), true);
@@ -579,6 +631,8 @@ public final class BlockEntityGateReader extends BlockEntity {
         registerIdentity(sl);
         reportBinding(sl);
         if (lane == null) {
+            staffing = Staffing.NONE;
+            desk = null;
             // Unknown geometry (or chunk not loaded): never guess. A lane that goes invalid while someone is
             // inside keeps its last door targets; the machine's own timeouts and recovery still apply on reload.
             if (m.phase() != GatePhase.OUT_OF_SERVICE && !"chunk not loaded".equals(laneProblem)) {
@@ -591,6 +645,8 @@ public final class BlockEntityGateReader extends BlockEntity {
             persistIfChanged();
             return;
         }
+        resolveStaffing(sl);
+        m.setTimings(staffing == Staffing.NONE ? BorderLinkConfig.timings() : BorderLinkConfig.staffedTimings());
         enforceOps(sl, m, now, BorderLinkData.get(sl.getServer()));
         syncTerritory(sl, m);
 
@@ -607,6 +663,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         if (!m.hasActiveTransaction()) txContext = null;
         m.tick(now, observe(sl, m));
         applyEffects(sl);
+        driveOfficer(sl, m, now);
         reconcileDoors(sl, m);
         sync();
         persistIfChanged();
@@ -788,8 +845,84 @@ public final class BlockEntityGateReader extends BlockEntity {
             // (doors shut when empty, entry opens if someone is inside), with its own message and recorded reason.
             m.setOutOfService(now, ops == BmsState.Ops.CLOSED ? Status.CLOSED_BY_ADMIN : Status.MAINTENANCE, ops == BmsState.Ops.CLOSED ? "closed_by_admin" : "maintenance");
             applyEffects(sl);
+        } else if (staffing == Staffing.UNSTAFFED || staffing == Staffing.MISALIGNED) {
+            // A booth without an officer at its desk (or with a desk that does not serve this lane) is unavailable, with the same safe
+            // behaviour as any other closure: doors shut when empty, the entry opens if someone is inside, a running attempt ends as a fault.
+            m.setOutOfService(now, Status.UNSTAFFED, "unstaffed");
+            applyEffects(sl);
         } else if (m.phase() == GatePhase.OUT_OF_SERVICE) {
             m.clearOutOfService(now);
+        }
+    }
+
+    /** Find this lane's booth desk (the cell behind the reader, against the direction of travel) and read its state. */
+    private void resolveStaffing(ServerLevel sl) {
+        Direction travel = getBlockState().getValue(BlockGateReader.FACING);
+        BlockPos dp = worldPosition.relative(travel.getOpposite());
+        if (!sl.isLoaded(dp)) return;   // keep what was known: a neighbouring chunk that is not loaded says nothing about the desk
+        BlockState ds = sl.getBlockState(dp);
+        desk = null;
+        if (!(ds.getBlock() instanceof BlockBoothDesk)) { staffing = Staffing.NONE; return; }
+        boolean aligned = lane != null && lane.flow() == GateFlow.CHAMBER_SCAN && ds.getValue(BlockBoothDesk.FACING) == BlockBoothDesk.passengerSide(getBlockState());
+        if (!aligned) { staffing = Staffing.MISALIGNED; return; }
+        desk = sl.getBlockEntity(dp) instanceof BlockEntityBoothDesk d ? d : null;
+        staffing = desk != null && desk.staffed() ? Staffing.STAFFED : Staffing.UNSTAFFED;
+    }
+
+    /**
+     * Tell the officer what the lane is doing. Purely presentational: the machine has already decided, and the officer only shows it. The
+     * inspection runs for exactly as long as the lane is in PROCESSING (handover + inspection, then the held stamp and return), and
+     * anything that ends the attempt early (the passenger leaves, an emergency, a closure, a restart) ends the animation with it.
+     */
+    private void driveOfficer(ServerLevel sl, GateMachine m, long now) {
+        ImmigrationOfficer o = staffing == Staffing.STAFFED && desk != null ? desk.officer() : null;
+        if (o == null) { quickStart = -1; shownApproved = false; return; }
+        BoothTimings bt = BorderLinkConfig.boothTimings();
+        if (m.phase() == GatePhase.PROCESSING && m.hasActiveTransaction() && boothPassengerId >= 0) {
+            long start = m.phaseSince();
+            o.showInspection(bt, false, start, boothPassengerId, boothProxy);
+            var verdict = m.pendingVerdict();
+            o.showVerdict(verdict.isEmpty() ? Choreography.Verdict.PENDING : verdict.get() ? Choreography.Verdict.APPROVED : Choreography.Verdict.REFUSED);
+            if (verdict.isPresent() && verdict.get()) shownApproved = true;
+            cues(sl, o, Choreography.Plan.accepted(bt), start, now, verdict.orElse(null));
+            quickStart = -1;
+            return;
+        }
+        if (quickStart >= 0 && boothPassengerId >= 0) {
+            Choreography.Plan q = Choreography.Plan.quickRefusal(bt);
+            if (now - quickStart < q.total()) {
+                o.showInspection(bt, true, quickStart, boothPassengerId, boothProxy);
+                o.showVerdict(Choreography.Verdict.REFUSED);
+                cues(sl, o, q, quickStart, now, Boolean.FALSE);
+                return;
+            }
+        }
+        if (shownApproved && m.phase() == GatePhase.OPENING_RETURN && BorderLinkConfig.audioEnabled()) {
+            // The stamp said approved but the approval no longer held when the barrier was due to lift (revoked, or policy changed, while the
+            // officer was stamping and returning the passport): the lane refused it and sends the passenger back. The officer says so.
+            sl.playSound(null, o.blockPosition(), BorderLinkSounds.REFUSED.get(), SoundSource.NEUTRAL, 0.9F * BorderLinkConfig.audioVolume(), 1.0F);
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER, o.getX(), o.getY() + 1.9, o.getZ(), 3, 0.2, 0.1, 0.2, 0.0);
+        }
+        shownApproved = false;
+        quickStart = -1;
+        boothPassengerId = -1;
+        boothProxy = ItemStack.EMPTY;
+        o.clearInspection();
+    }
+
+    /** The sounds and puffs of one inspection: page turns at the hand-over and the return, and the stamp when it lands. */
+    private void cues(ServerLevel sl, ImmigrationOfficer o, Choreography.Plan plan, long start, long now, Boolean approved) {
+        if (!BorderLinkConfig.audioEnabled()) return;
+        long age = now - start;
+        float vol = BorderLinkConfig.audioVolume();
+        if (age == 1 || age == plan.handover() + plan.inspect() + plan.stamp()) {
+            sl.playSound(null, o.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.NEUTRAL, 0.6F * vol, 1.0F);
+        }
+        if (age >= Math.ceil(plan.impactAge()) && impactPlayedFor != start && approved != null) {
+            impactPlayedFor = start;
+            sl.playSound(null, o.blockPosition(), SoundEvents.BOOK_PUT, SoundSource.NEUTRAL, 0.9F * vol, 0.7F);
+            sl.sendParticles(approved ? net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER : net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER,
+                    o.getX() + o.getLookAngle().x * 0.6, o.getY() + 1.0, o.getZ() + o.getLookAngle().z * 0.6, approved ? 4 : 1, 0.15, 0.1, 0.15, 0.0);
         }
     }
 
@@ -1074,7 +1207,7 @@ public final class BlockEntityGateReader extends BlockEntity {
     /** Which entities count as people in the lane: players and mobs, not armour stands, items or projectiles. */
     static final class LaneEntityFilter {
         static boolean counts(LivingEntity e) {
-            return e.isAlive() && !e.isSpectator() && (e instanceof Player || e instanceof Mob);
+            return e.isAlive() && !e.isSpectator() && (e instanceof Player || e instanceof Mob) && !(e instanceof ImmigrationOfficer);
         }
     }
 }

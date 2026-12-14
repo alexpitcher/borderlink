@@ -81,6 +81,11 @@ minecraft {
                 property 'borderlink.imm.phase', (project.property('imm') == '2' ? '2' : '1')
                 args '--width', '1280', '--height', '720'
             }
+            // Dev-only staffed-booth showcase (issue #61): ./gradlew runClient -Pbooth  -> run/screenshots/booth_*.png
+            if (project.hasProperty('booth')) {
+                property 'borderlink.booth', 'true'
+                args '--width', '1280', '--height', '720'
+            }
             if (project.hasProperty('showcase')) {
                 property 'borderlink.showcase', 'true'
                 property 'borderlink.showcase.phase', (project.property('showcase') == '2' ? '2' : '1')

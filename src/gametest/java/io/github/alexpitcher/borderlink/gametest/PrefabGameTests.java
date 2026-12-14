@@ -74,6 +74,78 @@ public class PrefabGameTests {
         h.succeed();
     }
 
+    /** A staffed prefab: the desk faces the chamber, the officer arrives behind it, and the lane is open once it has. */
+    private static void staffed(GameTestHelper h, Direction f, boolean mirror) {
+        Spec spec = new Spec(Variant.STANDARD, Layout.CHAMBER, 3, mirror, true);   // depth 3: the chamber is as long as the counter
+        LaneRig.clearTestVolume(h);
+        var b = build(h, new BlockPos(5, Y, 5), f, spec);
+        if (!b.placed()) h.fail("refused " + b.survey().issues());
+        if (!b.laneValid()) h.fail("the lane is not valid: " + b.laneProblem());
+        var reader = (BlockEntityGateReader) h.getLevel().getBlockEntity(b.reader());
+        BlockPos deskCell = null;
+        for (var c : b.survey().cells()) if (c.piece().kind() == io.github.alexpitcher.borderlink.core.prefab.CheckpointPlan.Kind.DESK) deskCell = c.pos();
+        final BlockPos desk = deskCell;
+        if (desk == null || !(h.getLevel().getBlockState(desk).getBlock() instanceof io.github.alexpitcher.borderlink.block.BlockBoothDesk)) h.fail("no desk placed at " + desk);
+        var deskState = h.getLevel().getBlockState(desk);
+        BlockPos chamberSide = desk.relative(deskState.getValue(io.github.alexpitcher.borderlink.block.BlockBoothDesk.FACING));
+        if (!reader.lane().chamberCells().contains(chamberSide)) h.fail("the desk must face the chamber: faces " + chamberSide + ", chamber " + reader.lane().chamberCells());
+        if (!reader.getBlockPos().equals(desk.relative(f))) h.fail("the desk stands one cell behind the reader: reader " + reader.getBlockPos() + " desk " + desk);
+        var deskBe = (io.github.alexpitcher.borderlink.block.BlockEntityBoothDesk) h.getLevel().getBlockEntity(desk);
+        // the cabin: walls two high around the officer's room, flush against the edges that face it, a roof and a sign band
+        Direction towardLane = deskState.getValue(io.github.alexpitcher.borderlink.block.BlockBoothDesk.FACING);
+        BlockPos cell = desk.relative(towardLane.getOpposite());
+        int walls = 0, glass = 0, canopy = 0, signs = 0, counterSections = 0, stopLines = 0;
+        java.util.Set<Integer> segments = new java.util.TreeSet<>();
+        for (var c : b.survey().cells()) {
+            var st = h.getLevel().getBlockState(c.pos());
+            var blocks = io.github.alexpitcher.borderlink.Blocks.class;
+            if (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_WALL.get())) {
+                walls++;
+                var fl = st.getValue(io.github.alexpitcher.borderlink.block.BlockBoothWall.FACING);
+                int lateral = (c.pos().getX() - cell.getX()) * towardLane.getStepX() + (c.pos().getZ() - cell.getZ()) * towardLane.getStepZ();
+                int along = (c.pos().getX() - cell.getX()) * f.getStepX() + (c.pos().getZ() - cell.getZ()) * f.getStepZ();
+                if (lateral == -2) { if (fl != towardLane) h.fail("the back wall is flush against the lane-side edge of its row: " + fl); }
+                else if (fl != (along < 0 ? f : f.getOpposite())) h.fail("an end wall is flush against the inside of the cabin: " + c.pos() + " " + fl);
+            }
+            if (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_WALL_GLASS.get())) glass++;
+            if (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_CANOPY.get())) canopy++;
+            if (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_SIGN.get())) {
+                signs++;
+                segments.add(st.getValue(io.github.alexpitcher.borderlink.block.BlockBoothSign.SEGMENT));
+                if (st.getValue(io.github.alexpitcher.borderlink.block.BlockBoothSign.FACING) != towardLane) h.fail("the sign reads from the queue side");
+            }
+            if (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_COUNTER.get())) {
+                counterSections++;
+                if (st.getValue(io.github.alexpitcher.borderlink.block.BlockBoothCounter.FACING) != towardLane) h.fail("a counter section faces the chamber like the desk");
+            }
+            if (st.getBlock() instanceof io.github.alexpitcher.borderlink.block.BlockFloorMarking) stopLines++;
+        }
+        if (walls != 9 || glass != 9) h.fail("a back wall and two end walls, two high: walls " + walls + ", windows " + glass);
+        if (canopy != 17 || signs != 3) h.fail("a roof over the cabin with a three-part sign band: roof " + canopy + ", sign " + signs);
+        if (!segments.equals(java.util.Set.of(0, 1, 2))) h.fail("the sign reads left to right: segments " + segments);
+        if (counterSections != 2) h.fail("two counter sections beside the desk: " + counterSections);
+        if (stopLines != 1) h.fail("a stop line on the approach: " + stopLines);
+        if (io.github.alexpitcher.borderlink.block.LaneSides.open(h.getLevel(), reader.lane(), reader.getBlockPos()).size() != 0) h.fail("the lane's sides are closed (glass and the counter)");
+        if (!h.getLevel().getBlockState(cell).isAir() || !h.getLevel().getBlockState(cell.above()).isAir()) h.fail("the officer's cell is clear to the canopy");
+        h.startSequence()
+                .thenWaitUntil(() -> {
+                    if (!deskBe.staffed()) h.fail("waiting for the officer");
+                    if (reader.phase() != io.github.alexpitcher.borderlink.core.gate.GatePhase.IDLE) h.fail("waiting for the lane: " + reader.phase() + " " + reader.displayKey());
+                })
+                .thenExecute(() -> {
+                    var officers = h.getLevel().getEntitiesOfClass(io.github.alexpitcher.borderlink.entity.ImmigrationOfficer.class, new net.minecraft.world.phys.AABB(desk).inflate(4, 3, 4));
+                    if (officers.size() != 1) h.fail("one officer, found " + officers.size());
+                    BlockPos post = BlockPos.containing(deskBe.post());
+                    if (!post.equals(desk.relative(deskState.getValue(io.github.alexpitcher.borderlink.block.BlockBoothDesk.FACING).getOpposite()))) h.fail("the officer's cell is behind the desk");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600) public static void staffedPrefabEast(GameTestHelper h) { staffed(h, Direction.EAST, false); }
+    @GameTest(template = "empty", timeoutTicks = 600) public static void staffedPrefabSouthMirrored(GameTestHelper h) { staffed(h, Direction.SOUTH, true); }
+    @GameTest(template = "empty", timeoutTicks = 600) public static void staffedPrefabWest(GameTestHelper h) { staffed(h, Direction.WEST, false); }
+    @GameTest(template = "empty", timeoutTicks = 600) public static void staffedPrefabNorthMirrored(GameTestHelper h) { staffed(h, Direction.NORTH, true); }
+
     private static void owned(GameTestHelper h, BlockPos door, BlockEntityGateReader reader, String what) {
         if (!(h.getLevel().getBlockEntity(door) instanceof BlockEntityGateDoor d)) { h.fail(what + ": no door at " + door); return; }
         if (!reader.equipmentId().equals(d.owner())) h.fail(what + ": door " + door.toShortString() + " is owned by " + d.owner() + ", not by its own reader");

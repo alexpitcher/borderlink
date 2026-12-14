@@ -97,6 +97,7 @@ public final class PrefabService {
             case "depth_up" -> s.withDepth(s.depth() + 1);
             case "depth_down" -> s.withDepth(s.depth() - 1);
             case "mirror" -> s.flipped();
+            case "staffed" -> s.toggledStaffed();
             default -> s;
         };
         ItemCheckpointBuilder.setSpec(stack, next);

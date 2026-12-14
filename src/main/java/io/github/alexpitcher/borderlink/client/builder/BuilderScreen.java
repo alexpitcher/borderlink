@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class BuilderScreen extends Screen {
 
-    private Button variant, layout, mirror;
+    private Button variant, layout, mirror, staffed;
     private Button shorter, longer;
 
     private BuilderScreen() { super(Component.translatable("borderlink.builder.title")); }
@@ -40,7 +40,8 @@ public final class BuilderScreen extends Screen {
         shorter = addRenderableWidget(Button.builder(Component.literal("-"), b -> send("depth_down")).bounds(x, y + 48, 40, 20).build());
         longer = addRenderableWidget(Button.builder(Component.literal("+"), b -> send("depth_up")).bounds(x + w - 40, y + 48, 40, 20).build());
         mirror = addRenderableWidget(Button.builder(Component.empty(), b -> send("mirror")).bounds(x, y + 72, w, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(x, y + 100, w, 20).build());
+        staffed = addRenderableWidget(Button.builder(Component.empty(), b -> send("staffed")).bounds(x, y + 96, w, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(x, y + 124, w, 20).build());
         refresh();
     }
 
@@ -51,6 +52,8 @@ public final class BuilderScreen extends Screen {
         variant.setMessage(Component.translatable("borderlink.builder.button.variant", Component.translatable("borderlink.builder.variant." + s.variant().name().toLowerCase())));
         layout.setMessage(Component.translatable("borderlink.builder.button.layout", Component.translatable("borderlink.builder.layout." + s.layout().name().toLowerCase())));
         mirror.setMessage(Component.translatable("borderlink.builder.button.side", Component.translatable(s.mirror() ? "borderlink.builder.side.left" : "borderlink.builder.side.right")));
+        staffed.setMessage(Component.translatable("borderlink.builder.button.staffed", Component.translatable(s.hasDesk() ? "options.on" : "options.off")));
+        staffed.active = s.layout() == CheckpointPlan.Layout.CHAMBER && s.variant() == CheckpointPlan.Variant.STANDARD;
         shorter.active = s.depth() > CheckpointPlan.MIN_DEPTH;
         longer.active = s.depth() < CheckpointPlan.MAX_DEPTH;
     }
@@ -66,7 +69,7 @@ public final class BuilderScreen extends Screen {
         g.drawCenteredString(font, title, x, y - 26, 0xFFFFFF);
         ItemStack stack = held();
         if (!stack.isEmpty()) g.drawCenteredString(font, Component.translatable("borderlink.builder.length", ItemCheckpointBuilder.spec(stack).depth()), x, y + 54, 0xFFFFFF);
-        g.drawCenteredString(font, Component.translatable("borderlink.builder.help"), x, y + 126, 0xA0A0A0);
+        g.drawCenteredString(font, Component.translatable("borderlink.builder.help"), x, y + 150, 0xA0A0A0);
     }
 
     @Override
