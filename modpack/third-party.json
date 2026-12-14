@@ -1458,5 +1458,45 @@
     "_requires": [],
     "_plan": "optional",
     "_env_source": "shaderpack"
+  },
+  {
+    "path": "resourcepacks/81-717 BETA.zip",
+    "hashes": {
+      "sha1": "2259f6ef584b72e41acceeeb3d46045996cf9216",
+      "sha512": "5c8c929ed32336899589605bb86466efc303368c39d2a8dc460bf87a75ea26a5c0146d3335172a8351a63589b3f3d052e7b7e1534be3a1a07d87a3a51585082a"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/HTRDPayK/versions/RfPFTJgq/81-717%20BETA.zip"
+    ],
+    "fileSize": 58399771,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/ep2d_main.zip",
+    "hashes": {
+      "sha1": "821fb0b4cf6ab68989de6e8049ebfba92774ca53",
+      "sha512": "6b84ef6c6df9220df9c6ac9857abb7005fc6a35b461c2e7f5253b7306b09c5177e13ac18bf5ab1d2097778c6925c9a51340cc39c97c9ef196e30b219b3e2e3ba"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/uYpeFUfw/versions/pjSEyBKb/ep2d_main.zip"
+    ],
+    "fileSize": 90395496,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   }
 ]
