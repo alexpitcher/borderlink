@@ -122,13 +122,20 @@ final class GateScreen extends Screen {
 
     private String foreignId() { return others.isEmpty() ? "" : others.get(foreignIndex).id(); }
 
-    private String name(String id) { return model.country(id).map(CountryInfo::name).orElse(id); }
+    private String name(String id) {
+        if (id.isEmpty()) return Component.translatable("borderlink.dash.gate.unclaimed").getString();
+        return model.country(id).map(CountryInfo::name).orElse(id);
+    }
 
     private void refresh() {
         String here = name(gate.location());
         directionButton.setMessage(Component.translatable("borderlink.dash.gate.direction." + direction.name().toLowerCase(Locale.ROOT), here));
         foreignButton.setMessage(Component.translatable("borderlink.dash.gate.foreign." + direction.name().toLowerCase(Locale.ROOT), others.isEmpty() ? "-" : name(foreignId())));
-        authorityButton.setMessage(Component.translatable(foreignRuns ? "borderlink.dash.gate.run_by_foreign" : "borderlink.dash.gate.run_by_local", foreignRuns && !others.isEmpty() ? name(foreignId()) : here));
+        if (!foreignRuns && gate.location().isEmpty()) {
+            authorityButton.setMessage(Component.translatable("borderlink.dash.gate.run_by_none"));
+        } else {
+            authorityButton.setMessage(Component.translatable(foreignRuns ? "borderlink.dash.gate.run_by_foreign" : "borderlink.dash.gate.run_by_local", foreignRuns && !others.isEmpty() ? name(foreignId()) : here));
+        }
         laneButton.setMessage(Component.translatable("borderlink.dash.gate.lane." + lane.name().toLowerCase(Locale.ROOT)));
         foreignButton.active = others.size() > 1;
         boothProblem = null;
