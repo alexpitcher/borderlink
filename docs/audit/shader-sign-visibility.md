@@ -106,3 +106,17 @@ The overhead sign is one-sided: seen from behind it is a plain black panel. In a
 The maintainer reports that in the screenshot session flags did not move and gate leaves disappeared instead of moving, with shaders off, while collision stayed correct; signs were only right with shaders off. These are the reports of record.
 
 The server logged no tick-lag warnings from 20:20 to 21:25 on 13 Dec, covering the screenshots, and both dimensions' clocks advance normally now. So the slow-server mechanism above is a real defect but is **not shown to explain these reports**. The blank-back explanation for signs does not match them either. Client and server jars are identical now (the server's file is timestamped after the screenshots). None of the three reports is explained yet.
+
+## Cause found for flags and gate leaves (14 Dec)
+The screenshot session ran in an old world, not the one queried above. Its saved game time is **3,462,046,740** ticks. The released jar computes `(float) level.getGameTime() + partialTick`, and at that size a `float` changes only every 256 ticks (about 13 s). So flags held one pose, and leaves jumped from closed to open in a single step. Collision is server-side and was unaffected. Shaders play no part.
+
+Reproduced in a test world with its game time set to that value, shaders off, with the maintainer's exact jar, then repeated with this branch:
+
+| | Released jar | This branch |
+|---|---|---|
+| Leaf progress on each tick of 3 openings (~19 ticks probed) | 0.00 throughout | 0.00 to 1.00 over 16 ticks |
+| Flag, 6 frames 3 ticks apart | identical pose | waves |
+
+Evidence: `windows/aged_world_flags_released_vs_fixed.jpg`. `AnimationClock` no longer uses game time, which fixes both. The passport animation in `BlockEntityGateReader` subtracts two `long` values before converting, so it is not affected.
+
+**Signs missing with shaders on: still not reproduced**, including at this game time.

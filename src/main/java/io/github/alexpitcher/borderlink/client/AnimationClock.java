@@ -1,9 +1,11 @@
 package io.github.alexpitcher.borderlink.client;
 
 /**
- * The clock for purely cosmetic client animation (door leaves, flag cloth): client ticks since start-up, standing still while the game
- * is paused. Deliberately not {@code Level.getGameTime()}: the server overwrites the client's copy of that every second, so on a server
- * running below 20 TPS it jumps backwards, which made door leaves skip to their end position and flag cloth rewind (#59).
+ * Client-only clock for block entity animations: counts client ticks and stands still while the game is paused.
+ *
+ * <p>Deliberately not {@code Level.getGameTime()}. An old world's game time is in the billions, and a {@code float} holding it
+ * only changes every few hundred ticks: flags stood still and gate leaves jumped from closed to open (#59). The server also
+ * overwrites the client's copy every second, so below 20 TPS it steps backwards.
  */
 public final class AnimationClock {
 
