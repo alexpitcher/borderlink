@@ -81,6 +81,7 @@ minecraft {
                 property 'borderlink.transit', 'true'
                 if (project.hasProperty('jcm')) property 'borderlink.transit.boards', 'true'
                 if (project.hasProperty('quick')) property 'borderlink.transit.quick', 'true'
+                if (project.hasProperty('trains')) property 'borderlink.transit.trains', 'true'
                 args '--width', '1280', '--height', '720'
             }
             if (project.hasProperty('distant')) {

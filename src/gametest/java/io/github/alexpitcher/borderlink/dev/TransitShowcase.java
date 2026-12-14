@@ -123,6 +123,10 @@ public final class TransitShowcase {
             r.addStation(st);
             r.addRail(track(s.platMin(), s.platMax(), 1));
         }
+        {   // turn-back stub beyond the last platform: trains reverse here and come back through the same platforms
+            int end = STOPS.get(STOPS.size() - 1).platMax();
+            r.addRail(Rail.newTurnBackRail(new Position(end, Y, Z), Angle.E, new Position(end + 40, Y, Z), Angle.W, Rail.Shape.QUADRATIC, 0, new ObjectArrayList<>(), TransportMode.TRAIN));
+        }
         r.addRail(track(SIDING_MIN, SIDING_MAX, 2));
         addTrack(r, SIDING_MAX, STOPS.get(0).platMin());
         for (int i = 0; i + 1 < STOPS.size(); i++) addTrack(r, STOPS.get(i).platMax(), STOPS.get(i + 1).platMin());
@@ -157,14 +161,13 @@ public final class TransitShowcase {
         b.setName("Return Line|Ligne Retour"); b.setColor(0x8E4EC6);
         for (int i = 0; i < 3; i++) a.getRoutePlatforms().add(new RoutePlatformData(PLATFORMS.get(i).getId()));
         for (int i = 2; i >= 0; i--) b.getRoutePlatforms().add(new RoutePlatformData(PLATFORMS.get(i).getId()));
-        // One direction only for now: a depot path P1>P2>P3>P2>P1 needs a turn-back rail at the far end (a straight line cannot reverse).
-        r.addRoute(a);
-        ROUTES.add(a.getId());
+        r.addRoute(a); r.addRoute(b);
+        ROUTES.add(a.getId()); ROUTES.add(b.getId());
         ObjectArrayList<VehicleCar> cars = new ObjectArrayList<>();
         cars.add(new VehicleCar("m_train_cab_1", 25, 2, -8.5, 8.5, 0, 0));
         cars.add(new VehicleCar("m_train_trailer", 25, 2, -8.5, 8.5, 0, 0));
         cars.add(new VehicleCar("m_train_cab_2", 25, 2, -8.5, 8.5, 0, 0));
-        for (Siding sd : SIDINGS) { sd.setVehicleCars(cars); sd.setUnlimitedVehicles(false); sd.setMaxVehicles(6); r.addSiding(sd); }
+        for (Siding sd : SIDINGS) { sd.setVehicleCars(cars); sd.setUnlimitedVehicles(false); sd.setMaxVehicles(1); r.addSiding(sd); }   // single shared track: one train at a time (opposing trains would deadlock)
         send(r);
         log("routes {} sent; {} sidings given cars", ROUTES, SIDINGS.size());
     }
@@ -177,7 +180,8 @@ public final class TransitShowcase {
         depot.setName(DEPOT);
         depot.setCorners(new Position(SIDING_MIN - 15, Y - 2, Z - 12), new Position(SIDING_MAX + 15, Y + 6, Z + 12));
         for (long id : ROUTES) depot.getRouteIds().add(id);
-        for (int h = 0; h < 24; h++) depot.setFrequency(h, 12);
+        depot.setRepeatInfinitely(false);
+        for (int h = 0; h < 24; h++) depot.setFrequency(h, 6);
         r.addDepot(depot);
         send(r);
         log("depot sent");
@@ -217,7 +221,7 @@ public final class TransitShowcase {
         for (Depot dp : d.depots) log("  client depot '{}' status={} routeIds={} sidings={} pathLen={}", dp.getName(), dp.getLastGeneratedStatus(), dp.getRouteIds().size(), dp.savedRails.size(), dp.getPath().size());
         for (Siding sd : d.sidings) log("  client siding cars={} unlimited={} deps?", sd.getVehicleCars().size(), sd.getIsUnlimited());
         for (Route rt : d.routes) log("  client route '{}' platforms={}", rt.getName(), rt.getRoutePlatforms().size());
-        for (var v : d.vehicles) log("  vehicle moving={} platform={} route={}", v.isMoving(), v.vehicleExtraData.getThisPlatformId(), v.vehicleExtraData.getThisRouteName());
+        for (var v : d.vehicles) log("  vehicle moving={} headX={} platform={} route={} doors={}", v.isMoving(), String.format("%.0f", v.getHeadPosition().x), v.vehicleExtraData.getThisPlatformId(), v.vehicleExtraData.getThisRouteName(), v.vehicleExtraData.getDoorMultiplier());
     }
 
     // ---- stage 2: JCM PIDS boards (needs -Pjcm and the borderlink-pids pack in run/resourcepacks)
@@ -305,6 +309,10 @@ public final class TransitShowcase {
             var p = player(); p.getAbilities().flying = true; p.getAbilities().mayfly = true; p.onUpdateAbilities();
             p.connection.teleport(20, -50, -5, 0f, 20f);
         }));
+        // DEV WORLD ONLY: keep the rail corridor loaded so MTR's trains keep moving while the camera is elsewhere.
+        act("forceload the corridor", () -> server().execute(() -> {
+            for (int x = -400; x <= 1000; x += 16 * 24) command("forceload add " + x + " 0 " + Math.min(x + 16 * 24 - 1, 1000) + " 31");
+        }));
         act("build the network", () -> server().execute(TransitShowcase::buildNetwork));
         pause(100);
         int[] tries = {0};
@@ -322,7 +330,12 @@ public final class TransitShowcase {
         pause(40);
         act("instant deploy", () -> server().execute(() -> command("mtr instantDeploy depot " + DEPOT)));
         if (Boolean.getBoolean("borderlink.transit.boards")) { pause(600); boards(); pause(400); }
-        for (int i = 0; i < (Boolean.getBoolean("borderlink.transit.boards") ? 2 : 4); i++) {
+        if (Boolean.getBoolean("borderlink.transit.trains")) {   // do the trains actually move? two top-down shots of the same stretch, a while apart
+            shotAt("trains_a", 60.5, -30.0, 10.5, 90f);
+            pause(600);
+            shotAt("trains_b", 60.5, -30.0, 10.5, 90f);
+        }
+        for (int i = 0; i < (Boolean.getBoolean("borderlink.transit.boards") ? 2 : 14); i++) {
             pause(400);
             act("arrivals " + i, () -> { logClient("poll"); server().execute(() -> { logArrivals("poll"); pollArrivals(); }); });
         }
