@@ -2,13 +2,17 @@
 """Synthesises BorderLink's original equipment sounds from scratch (numpy only; no samples, no third-party audio).
 
 Deterministic: fixed seed, fixed maths, so re-running reproduces the same WAVs. WAVs are written to a scratch dir and encoded to
-Ogg Vorbis (mono, 44.1 kHz) with ffmpeg into src/main/resources/assets/borderlink/sounds/. Run: python3 scripts/author/sounds.py
+Ogg Vorbis (mono, 44.1 kHz) with ffmpeg into src/main/resources/assets/borderlink/sounds/. Run: python3 scripts/author/sounds.py [name ...]
+(no names = all; name only the new ones to leave already shipped files byte-identical across encoder versions)
 
   scan_ack      ~0.11 s  two quick high sine ticks (reader accepted the passport)
   approved      ~0.38 s  soft rising two-note chime (clearance granted)
   refused       ~0.42 s  two low descending muted tones (not cleared)
   door_motor    ~0.55 s  filtered-noise whirr with a short pitch glide (door travel; played once per door movement)
   welcome       ~1.30 s  three-note soft bell figure (national arrival welcome, played only to the person who just entered)
+  stamp         ~0.22 s  staffed booth: a rubber stamp landing on a desk (dull thump plus a short paper tick)
+  paper_slide   ~0.30 s  staffed booth: a passport sliding across the tray (soft band-limited noise swish)
+  scanner_chirp ~0.16 s  staffed booth: the officer's document scanner reading the data page (two quick mid ticks, softer than the gate's)
 """
 import os, subprocess, sys, wave
 import numpy as np
@@ -16,6 +20,7 @@ import numpy as np
 SR = 44100
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "src", "main", "resources", "assets", "borderlink", "sounds")
 rng = np.random.default_rng(20240917)
+HAVE_LIBVORBIS = "libvorbis" in subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout
 
 
 def t(d): return np.arange(int(SR * d)) / SR
@@ -60,17 +65,40 @@ def door_motor():
 def welcome():
     return norm(place([(0, bell(659.3, 0.9)), (0.28, bell(830.6, 0.9)), (0.56, bell(987.8, 0.75))]), 0.5)
 
-SOUNDS = {"scan_ack": scan_ack, "approved": approved, "refused": refused, "door_motor": door_motor, "welcome": welcome}
+def stamp():
+    x = t(0.22)
+    thump = np.sin(2 * np.pi * (95 + 60 * np.exp(-40 * x)) * x) * np.exp(-26 * x)
+    body = lowpass(rng.standard_normal(len(x)), 700) * np.exp(-30 * x) * 0.8
+    tick = np.zeros(len(x)); n = int(SR * 0.012)
+    tick[:n] = lowpass(rng.standard_normal(n), 5200) * np.linspace(1, 0, n) ** 2 * 0.35
+    return norm(thump + body + tick, 0.6)
+def paper_slide():
+    d = 0.30; x = t(d)
+    n = rng.standard_normal(len(x))
+    y = lowpass(lowpass(n, 3200), 3200) - lowpass(n, 600)  # keep a ~0.6-3 kHz paper swish, drop rumble and fizz
+    y *= np.sin(np.pi * x / d) ** 1.6 * (0.7 + 0.3 * np.sin(2 * np.pi * 31 * x))
+    return norm(y, 0.4)
+def scanner_chirp():
+    return norm(place([(0, sine(1760, 0.045, 0.003, 0.02)), (0.075, sine(1760, 0.07, 0.003, 0.04))]), 0.35)
+
+SOUNDS = {"scan_ack": scan_ack, "approved": approved, "refused": refused, "door_motor": door_motor, "welcome": welcome,
+          "stamp": stamp, "paper_slide": paper_slide, "scanner_chirp": scanner_chirp}
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
+        only = sys.argv[1:]
         for name, fn in SOUNDS.items():
+            if only and name not in only: continue
             y = fn(); wav = os.path.join(tmp, name + ".wav")
             with wave.open(wav, "wb") as w:
                 w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
                 w.writeframes((y * 32767).astype("<i2").tobytes())
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-map_metadata", "-1", "-c:a", "libvorbis", "-q:a", "4", "-ac", "1",
-                            os.path.join(OUT, name + ".ogg")], check=True)
+            ogg = os.path.join(OUT, name + ".ogg")
+            if HAVE_LIBVORBIS:
+                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-map_metadata", "-1", "-c:a", "libvorbis", "-q:a", "4", "-ac", "1", ogg], check=True)
+            else:  # ffmpeg built without libvorbis: libsndfile (pip install soundfile) writes the same codec
+                import soundfile
+                soundfile.write(ogg, y.astype("float32"), SR, format="OGG", subtype="VORBIS")
             print(f"{name}: {len(y) / SR * 1000:.0f} ms")

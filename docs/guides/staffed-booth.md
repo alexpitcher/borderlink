@@ -14,6 +14,9 @@ What you see while it happens: the officer turns to look at you as you walk up, 
 over the gate shows "processing" and the gate's lights pulse amber. When the stamp comes down they turn green (or red), and the tray's
 rim does the same.
 
+What you hear (original synthesised sounds, scaled by `audio.volume`, off with `audio.enabled = false`): the passport sliding across the
+tray as it goes in and as it comes back, a short scanner chirp as the officer starts reading, and the stamp landing. Each has a subtitle.
+
 The real passport never leaves your inventory. What the officer handles is a cosmetic copy of its cover, flag and country name: no id,
 serial or holder is sent to anyone, and nothing can be lost or duplicated if the officer is killed, the chunk unloads or the server
 restarts. The stamp you see is the visible form of the decision; the permanent record is the crossing event the lane writes exactly once
