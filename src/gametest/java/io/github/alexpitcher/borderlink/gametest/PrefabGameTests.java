@@ -74,69 +74,76 @@ public class PrefabGameTests {
         h.succeed();
     }
 
-    /** A staffed prefab: the desk faces the chamber, the officer arrives behind it, and the lane is open once it has. */
+    /** A staffed prefab: a cabin whose desk faces the approach, beside an entry-scan lane; the officer arrives behind the desk and the lane opens once it has. */
     private static void staffed(GameTestHelper h, Direction f, boolean mirror) {
-        Spec spec = new Spec(Variant.STANDARD, Layout.CHAMBER, 3, mirror, true);   // depth 3: the chamber is as long as the counter
+        Spec spec = new Spec(Variant.STANDARD, Layout.LEGACY, 2, mirror, true);
         LaneRig.clearTestVolume(h);
         var b = build(h, new BlockPos(5, Y, 5), f, spec);
         if (!b.placed()) h.fail("refused " + b.survey().issues());
         if (!b.laneValid()) h.fail("the lane is not valid: " + b.laneProblem());
         var reader = (BlockEntityGateReader) h.getLevel().getBlockEntity(b.reader());
+        if (reader.lane().flow() != GateFlow.ENTRY_SCAN) h.fail("the booth fronts the approach, so its reader is at the entry: " + reader.lane().flow());
         BlockPos deskCell = null;
         for (var c : b.survey().cells()) if (c.piece().kind() == io.github.alexpitcher.borderlink.core.prefab.CheckpointPlan.Kind.DESK) deskCell = c.pos();
         final BlockPos desk = deskCell;
         if (desk == null || !(h.getLevel().getBlockState(desk).getBlock() instanceof io.github.alexpitcher.borderlink.block.BlockBoothDesk)) h.fail("no desk placed at " + desk);
         var deskState = h.getLevel().getBlockState(desk);
-        BlockPos chamberSide = desk.relative(deskState.getValue(io.github.alexpitcher.borderlink.block.BlockBoothDesk.FACING));
-        if (!reader.lane().chamberCells().contains(chamberSide)) h.fail("the desk must face the chamber: faces " + chamberSide + ", chamber " + reader.lane().chamberCells());
-        if (!reader.getBlockPos().equals(desk.relative(f))) h.fail("the desk stands one cell behind the reader: reader " + reader.getBlockPos() + " desk " + desk);
+        if (deskState.getValue(io.github.alexpitcher.borderlink.block.BlockBoothDesk.FACING) != f.getOpposite()) h.fail("the desk's window faces the passengers who walk up to it: " + deskState);
+        if (!io.github.alexpitcher.borderlink.block.BlockBoothDesk.deskPos(reader.getBlockPos(), h.getLevel().getBlockState(reader.getBlockPos())).equals(desk)) h.fail("the desk stands beside the reader, away from the lane: reader " + reader.getBlockPos() + " desk " + desk);
         var deskBe = (io.github.alexpitcher.borderlink.block.BlockEntityBoothDesk) h.getLevel().getBlockEntity(desk);
-        // the cabin: walls two high around the officer's room, flush against the edges that face it, a roof and a sign band
-        Direction towardLane = deskState.getValue(io.github.alexpitcher.borderlink.block.BlockBoothDesk.FACING);
-        BlockPos cell = desk.relative(towardLane.getOpposite());
-        int walls = 0, glass = 0, canopy = 0, signs = 0, counterSections = 0, stopLines = 0;
-        java.util.Set<Integer> segments = new java.util.TreeSet<>();
+        // toward the lane from the booth, and the cell behind the desk where the officer stands
+        Direction toLane = spec.doorsLeft() ? f.getCounterClockWise() : f.getClockWise();
+        BlockPos cell = desk.relative(f);
+        int walls = 0, glass = 0, canopy = 0, fascia = 0, counterSections = 0, stopLines = 0;
         for (var c : b.survey().cells()) {
             var st = h.getLevel().getBlockState(c.pos());
-            var blocks = io.github.alexpitcher.borderlink.Blocks.class;
-            if (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_WALL.get())) {
-                walls++;
+            int along = (c.pos().getX() - desk.getX()) * f.getStepX() + (c.pos().getZ() - desk.getZ()) * f.getStepZ();
+            boolean gatePost = c.piece().kind() == io.github.alexpitcher.borderlink.core.prefab.CheckpointPlan.Kind.GATE_POST;
+            if (gatePost && st.getValue(io.github.alexpitcher.borderlink.block.BlockBoothWall.PANEL)) h.fail("the band's column over the gate is a column, not a panel");
+            if (!gatePost && (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_WALL.get()) || st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_WALL_GLASS.get()))) {
                 var fl = st.getValue(io.github.alexpitcher.borderlink.block.BlockBoothWall.FACING);
-                int lateral = (c.pos().getX() - cell.getX()) * towardLane.getStepX() + (c.pos().getZ() - cell.getZ()) * towardLane.getStepZ();
-                int along = (c.pos().getX() - cell.getX()) * f.getStepX() + (c.pos().getZ() - cell.getZ()) * f.getStepZ();
-                if (lateral == -2) { if (fl != towardLane) h.fail("the back wall is flush against the lane-side edge of its row: " + fl); }
-                else if (fl != (along < 0 ? f : f.getOpposite())) h.fail("an end wall is flush against the inside of the cabin: " + c.pos() + " " + fl);
+                Direction want = along == io.github.alexpitcher.borderlink.core.prefab.CheckpointPlan.BOOTH_BACK ? f.getOpposite() : toLane;
+                if (fl != want) h.fail("a wall stands on the booth's outline: " + c.piece() + " " + fl + ", wanted " + want);
             }
+            if (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_FASCIA.get())) {
+                fascia++;
+                if (st.getValue(io.github.alexpitcher.borderlink.block.BlockBoothFascia.FACING) != f.getOpposite()) h.fail("the sign band faces the approach");
+            }
+            if (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_WALL.get())) walls++;
             if (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_WALL_GLASS.get())) glass++;
             if (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_CANOPY.get())) canopy++;
-            if (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_SIGN.get())) {
-                signs++;
-                segments.add(st.getValue(io.github.alexpitcher.borderlink.block.BlockBoothSign.SEGMENT));
-                if (st.getValue(io.github.alexpitcher.borderlink.block.BlockBoothSign.FACING) != towardLane) h.fail("the sign reads from the queue side");
-            }
             if (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_COUNTER.get())) {
                 counterSections++;
-                if (st.getValue(io.github.alexpitcher.borderlink.block.BlockBoothCounter.FACING) != towardLane) h.fail("a counter section faces the chamber like the desk");
+                if (st.getValue(io.github.alexpitcher.borderlink.block.BlockBoothCounter.FACING) != f.getOpposite()) h.fail("a counter section faces the approach like the desk");
             }
             if (st.getBlock() instanceof io.github.alexpitcher.borderlink.block.BlockFloorMarking) stopLines++;
         }
-        if (walls != 9 || glass != 9) h.fail("a back wall and two end walls, two high: walls " + walls + ", windows " + glass);
-        if (canopy != 17 || signs != 3) h.fail("a roof over the cabin with a three-part sign band: roof " + canopy + ", sign " + signs);
-        if (!segments.equals(java.util.Set.of(0, 1, 2))) h.fail("the sign reads left to right: segments " + segments);
+        if (walls != 9 || glass != 21 || fascia != 5) h.fail("a three-block-high booth: 9 solid panels, 19 glazed panels, a sign band over booth and gate: walls " + walls + ", glass " + glass + ", band " + fascia);
+        if (canopy != 15) h.fail("a roof over the booth and its gate: " + canopy);
+        if (!h.getLevel().getBlockState(reader.getBlockPos()).getValue(io.github.alexpitcher.borderlink.block.BlockGateReader.STAFFED)) h.fail("the reader is the booth's corner counter section");
         if (counterSections != 2) h.fail("two counter sections beside the desk: " + counterSections);
-        if (stopLines != 1) h.fail("a stop line on the approach: " + stopLines);
-        if (io.github.alexpitcher.borderlink.block.LaneSides.open(h.getLevel(), reader.lane(), reader.getBlockPos()).size() != 0) h.fail("the lane's sides are closed (glass and the counter)");
-        if (!h.getLevel().getBlockState(cell).isAir() || !h.getLevel().getBlockState(cell.above()).isAir()) h.fail("the officer's cell is clear to the canopy");
+        if (stopLines != 7) h.fail("a waiting line, a place to stand at the counter and an arrow into the gate: " + stopLines);
+        if (io.github.alexpitcher.borderlink.block.LaneSides.open(h.getLevel(), reader.lane(), reader.getBlockPos()).size() != 0) h.fail("the lane's sides are closed (glass and the booth)");
+        for (int dy = 0; dy < io.github.alexpitcher.borderlink.core.prefab.CheckpointPlan.CABIN_HEIGHT; dy++) if (!h.getLevel().getBlockState(cell.above(dy)).isAir()) h.fail("the officer's cell is clear up to the roof at " + dy);
         h.startSequence()
                 .thenWaitUntil(() -> {
                     if (!deskBe.staffed()) h.fail("waiting for the officer");
                     if (reader.phase() != io.github.alexpitcher.borderlink.core.gate.GatePhase.IDLE) h.fail("waiting for the lane: " + reader.phase() + " " + reader.displayKey());
                 })
+                .thenWaitUntil(() -> {
+                    // the sign band links to the lane like an overhead display: through the cell over the lane, which shows the lane's state
+                    boolean linked = false;
+                    for (var c : b.survey().cells()) {
+                        if (!(h.getLevel().getBlockEntity(c.pos()) instanceof io.github.alexpitcher.borderlink.block.BlockEntityBoothFascia band) || !band.lead()) continue;
+                        linked = band.gate() >= 0 && band.state() == io.github.alexpitcher.borderlink.core.gate.OverheadState.AVAILABLE;
+                    }
+                    if (!linked) h.fail("the booth's sign band links to its lane and shows it open");
+                })
                 .thenExecute(() -> {
                     var officers = h.getLevel().getEntitiesOfClass(io.github.alexpitcher.borderlink.entity.ImmigrationOfficer.class, new net.minecraft.world.phys.AABB(desk).inflate(4, 3, 4));
                     if (officers.size() != 1) h.fail("one officer, found " + officers.size());
                     BlockPos post = BlockPos.containing(deskBe.post());
-                    if (!post.equals(desk.relative(deskState.getValue(io.github.alexpitcher.borderlink.block.BlockBoothDesk.FACING).getOpposite()))) h.fail("the officer's cell is behind the desk");
+                    if (!post.equals(cell)) h.fail("the officer's cell is behind the desk: " + post + " vs " + cell);
                 })
                 .thenSucceed();
     }

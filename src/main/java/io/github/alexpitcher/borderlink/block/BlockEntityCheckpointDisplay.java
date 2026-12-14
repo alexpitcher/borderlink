@@ -112,12 +112,34 @@ public final class BlockEntityCheckpointDisplay extends BlockEntity {
     @Override
     public CompoundTag getUpdateTag() {
         CompoundTag t = new CompoundTag();
+        writeSign(t, state, look, info);
+        return t;
+    }
+
+    /** The public sign data every lane sign synchronises (this display, a booth's sign band): state, governing look, category and lane label. */
+    public static void writeSign(CompoundTag t, OverheadState state, Look look, OverheadInfo info) {
         t.putString("state", state.name());
         if (look != null) t.put("look", LookNbt.write(look));
         if (info.category() != OverheadInfo.Category.NONE) t.putString("cat", info.category().name());
         if (info.eligible() != null) t.put("cat_look", LookNbt.write(info.eligible()));
         if (!info.lane().isEmpty()) t.putString("lane", info.lane());
-        return t;
+    }
+
+    public static OverheadState readState(CompoundTag t) {
+        try {
+            return OverheadState.valueOf(t.getString("state"));
+        } catch (IllegalArgumentException unreadable) {
+            return OverheadState.UNLINKED;
+        }
+    }
+
+    public static Look readLook(CompoundTag t) { return t.contains("look") ? LookNbt.read(t.getCompound("look")) : null; }
+
+    public static OverheadInfo readInfo(CompoundTag t) {
+        OverheadInfo.Category cat;
+        try { cat = t.contains("cat") ? OverheadInfo.Category.valueOf(t.getString("cat")) : OverheadInfo.Category.NONE; } catch (IllegalArgumentException unreadable) { cat = OverheadInfo.Category.NONE; }
+        String lane = OverheadInfo.cleanLabel(t.getString("lane"));
+        return new OverheadInfo(cat, t.contains("cat_look") ? LookNbt.read(t.getCompound("cat_look")) : null, lane == null ? "" : lane);
     }
 
     @Override
@@ -133,14 +155,8 @@ public final class BlockEntityCheckpointDisplay extends BlockEntity {
 
     @Override
     public void handleUpdateTag(CompoundTag t) {
-        try {
-            state = OverheadState.valueOf(t.getString("state"));
-        } catch (IllegalArgumentException unreadable) {
-            state = OverheadState.UNLINKED;
-        }
-        look = t.contains("look") ? LookNbt.read(t.getCompound("look")) : null;
-        OverheadInfo.Category cat;
-        try { cat = t.contains("cat") ? OverheadInfo.Category.valueOf(t.getString("cat")) : OverheadInfo.Category.NONE; } catch (IllegalArgumentException unreadable) { cat = OverheadInfo.Category.NONE; }
-        info = new OverheadInfo(cat, t.contains("cat_look") ? LookNbt.read(t.getCompound("cat_look")) : null, OverheadInfo.cleanLabel(t.getString("lane")) == null ? "" : OverheadInfo.cleanLabel(t.getString("lane")));
+        state = readState(t);
+        look = readLook(t);
+        info = readInfo(t);
     }
 }

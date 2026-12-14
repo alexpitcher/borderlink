@@ -43,6 +43,12 @@ public sealed interface Request {
      */
     record ConfigureGate(UUID equipmentId, Direction direction, String foreign, String authority, LaneMode lane) implements Request {}
 
+    /**
+     * Set up a staffed booth: its own settings and, when {@code gate} is not null, the gate's setup in the same step (so one Apply on the
+     * booth's screen changes both, or neither).
+     */
+    record ConfigureBooth(UUID equipmentId, ConfigureGate gate, io.github.alexpitcher.borderlink.core.booth.BoothSettings booth) implements Request {}
+
     /** Forget the admin's choices for a gate (it goes back to what the map says). */
     record ClearGateChoice(UUID equipmentId) implements Request {}
 }

@@ -7,6 +7,7 @@ import com.mojang.math.Axis;
 import io.github.alexpitcher.borderlink.Init;
 import io.github.alexpitcher.borderlink.block.BlockDecorFlag;
 import io.github.alexpitcher.borderlink.block.BlockEntityDecorFlag;
+import io.github.alexpitcher.borderlink.client.AnimationClock;
 import io.github.alexpitcher.borderlink.client.FlagGeometry;
 import io.github.alexpitcher.borderlink.core.model.Flag;
 import io.github.alexpitcher.borderlink.core.model.FlagRaster;
@@ -67,7 +68,7 @@ public final class RenderDecorFlag implements BlockEntityRenderer<BlockEntityDec
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
         VertexConsumer vc = buffers.getBuffer(RenderType.text(texture(flag)));   // lightmap only: the entity render types add vanilla directional shading that dimmed every flag to ~70 % of its true colour
-        double time = (Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0) + partialTick + Math.floorMod(be.getBlockPos().hashCode(), 97) * 0.7;
+        double time = AnimationClock.now(partialTick) + Math.floorMod(be.getBlockPos().hashCode(), 97) * 0.7;
         // The cloth is a small grid whose depth follows a drape: a flag on a staff streams from the hoist with travelling waves that grow
         // towards the fly and a slight sag; a wall flag hangs from its rod in soft vertical pleats that deepen towards the hem.
         // Each quad is shaded from its own slope, so the folds read as folds in any light.

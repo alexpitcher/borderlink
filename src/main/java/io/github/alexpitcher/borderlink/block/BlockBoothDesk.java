@@ -29,8 +29,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The counter of a staffed passport booth. {@code FACING} is the <em>passenger</em> side; the officer stands on the opposite side. The desk
- * takes the side-wall cell one step <em>behind</em> a chamber-layout reader (against the lane's direction of travel), and makes that
- * reader's lane staffed: the reader's controller finds it by position, nothing is stored. Breaking the desk takes the officer with it.
+ * stands in the front row of the booth, in the cell next to an entry-layout reader on the side away from the lane (its window faces the
+ * passengers who walk up to it, against the lane's direction of travel), and makes that reader's lane staffed: the reader's controller
+ * finds it by position, nothing is stored. Breaking the desk takes the officer with it.
  */
 public final class BlockBoothDesk extends BaseEntityBlock {
 
@@ -45,24 +46,28 @@ public final class BlockBoothDesk extends BaseEntityBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING); }
 
-    /** Beside a reader the desk faces the reader's chamber; anywhere else it faces the player who places it. */
+    /** Beside a reader the desk faces the passengers' approach; anywhere else it faces the player who places it. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         Level level = ctx.getLevel();
         BlockPos pos = ctx.getClickedPos();
-        for (Direction lane : Direction.Plane.HORIZONTAL) {
-            BlockState s = level.getBlockState(pos.relative(lane));
-            if (s.getBlock() instanceof BlockGateReader && s.getValue(BlockGateReader.FACING) == lane) {
+        for (Direction toReader : Direction.Plane.HORIZONTAL) {
+            BlockState s = level.getBlockState(pos.relative(toReader));
+            if (s.getBlock() instanceof BlockGateReader && toReader == LaneAssembler.lateral(s.getValue(BlockGateReader.FACING), s.getValue(BlockGateReader.DOORS_LEFT))) {
                 return defaultBlockState().setValue(FACING, passengerSide(s));
             }
         }
         return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
     }
 
-    /** Which side of a reader's flank the lane's chamber is on: the passenger side of a desk behind it. */
+    /** The side the passengers come from: against the lane's direction of travel, which is the way the desk of this reader faces. */
     public static Direction passengerSide(BlockState reader) {
-        Direction travel = reader.getValue(BlockGateReader.FACING);
-        return reader.getValue(BlockGateReader.DOORS_LEFT) ? travel.getCounterClockWise() : travel.getClockWise();
+        return reader.getValue(BlockGateReader.FACING).getOpposite();
+    }
+
+    /** Where the desk of a reader stands: one cell from it, on the side away from the lane's doors. */
+    public static BlockPos deskPos(BlockPos reader, BlockState readerState) {
+        return reader.relative(LaneAssembler.lateral(readerState.getValue(BlockGateReader.FACING), readerState.getValue(BlockGateReader.DOORS_LEFT)).getOpposite());
     }
 
     @Override
@@ -73,6 +78,20 @@ public final class BlockBoothDesk extends BaseEntityBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) { return SHAPE; }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) { return counterCollision(state.getValue(FACING)); }
+
+    /** The counter and its glass screen up to the top of the cell above, so nobody climbs over the counter into the officer's cabin. */
+    public static VoxelShape counterCollision(Direction passengerSide) {
+        VoxelShape screen = switch (passengerSide) {
+            case SOUTH -> Block.box(0, 14, 13.1, 16, 32, 14.2);
+            case WEST -> Block.box(1.8, 14, 0, 2.9, 32, 16);
+            case EAST -> Block.box(13.1, 14, 0, 14.2, 32, 16);
+            default -> Block.box(0, 14, 1.8, 16, 32, 2.9);
+        };
+        return net.minecraft.world.phys.shapes.Shapes.or(SHAPE, screen);
+    }
 
     @Override
     public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }

@@ -1,7 +1,16 @@
 {
   "_comment": "Pack contents. Source of intent: coldaisle-infra plans/minecraft-train-3.md (PR 643). 'plan' = status named there. Resolved to exact files and hashes in third-party.json by `build_mrpack.py --resolve`.",
   "_env_comment": "Each file's mrpack env (what a server installer installs) comes from the Modrinth project's server_side unless an entry sets \"env\" (with \"env_why\"); resource packs are always server-unsupported. `server_required` lists the slugs `build_mrpack.py --check` insists are server-required, so they can never silently drop off a server again (#39).",
-  "server_required": ["XKPAmI6u", "create", "station-decoration", "jcm", "create-pattern-schematics", "worldedit", "cloth-config", "mapsyncer-for-xaeroworldmap"],
+  "server_required": [
+    "XKPAmI6u",
+    "create",
+    "station-decoration",
+    "jcm",
+    "create-pattern-schematics",
+    "worldedit",
+    "cloth-config",
+    "mapsyncer-for-xaeroworldmap"
+  ],
   "entries": [
     {
       "slug": "XKPAmI6u",
@@ -44,7 +53,10 @@
       "kind": "mod",
       "plan": "planned",
       "note": "WorldEdit 7.2.15 is the newest 1.20.1 Forge file on Modrinth",
-      "env": {"client": "required", "server": "required"},
+      "env": {
+        "client": "required",
+        "server": "required"
+      },
       "env_why": "Modrinth lists client_side and server_side as unknown. WorldEdit is a server-side editing tool (also runs in single player), so it must be on a server."
     },
     {
@@ -81,7 +93,10 @@
       "kind": "mod",
       "plan": "candidate",
       "note": "client map",
-      "env": {"client": "required", "server": "unsupported"},
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
       "env_why": "Client-only map (issue #39); Modrinth says the server side is optional, but a dedicated server has no use for it."
     },
     {
@@ -90,7 +105,10 @@
       "kind": "mod",
       "plan": "candidate",
       "note": "MapSyncer for Xaero's World Map: syncs the server's explored map to clients (#71)",
-      "env": {"client": "required", "server": "required"},
+      "env": {
+        "client": "required",
+        "server": "required"
+      },
       "env_why": "Server-side half sends explored chunks to clients (#71); Modrinth lists both sides optional. Needs Xaero's World Map 1.40.11+ on the client only."
     },
     {
@@ -278,7 +296,10 @@
       "kind": "mod",
       "plan": "dependency",
       "note": "Cloth Config, required by Building Wands",
-      "env": {"client": "required", "server": "required"},
+      "env": {
+        "client": "required",
+        "server": "required"
+      },
       "env_why": "Building Wands' mods.toml declares cloth_config mandatory with side=BOTH, so a server needs it; Modrinth only marks the server side optional."
     },
     {
@@ -308,8 +329,84 @@
       "kind": "mod",
       "plan": "candidate",
       "note": "Xaero's Minimap (MTR European Project)",
-      "env": {"client": "required", "server": "unsupported"},
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
       "env_why": "Client-only minimap (issue #39); Modrinth says the server side is optional, but a dedicated server has no use for it."
+    },
+    {
+      "slug": "jade",
+      "version": "11.13.3+forge",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "Jade: block/entity identification overlay (#64)",
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "env_why": "Client QoL suite (#64): Modrinth says the server side is optional (extra detail only). Baseline block and mod identification works without it, and the pack must not need a server-side install."
+    },
+    {
+      "slug": "controlling",
+      "version": "12.0.2",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "Controlling: keybind search and conflict filter (#64)"
+    },
+    {
+      "slug": "searchables",
+      "version": "1.0.3",
+      "kind": "mod",
+      "plan": "dependency",
+      "note": "Searchables, required by Controlling (#64)"
+    },
+    {
+      "slug": "mouse-tweaks",
+      "version": "1.20.1-2.25.1-forge",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "Mouse Tweaks: inventory dragging and scrolling (#64)"
+    },
+    {
+      "slug": "betterf3",
+      "version": "7.0.2",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "BetterF3: configurable debug overlay (#64); uses the pack's existing Cloth Config"
+    },
+    {
+      "slug": "just-zoom",
+      "version": "3.1.0-1.20.1-forge",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "Just Zoom: adjustable zoom (#64)"
+    },
+    {
+      "slug": "konkrete",
+      "version": "1.8.0-1.20-1.20.1-forge",
+      "kind": "mod",
+      "plan": "dependency",
+      "note": "Konkrete, required by Just Zoom (#64)",
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "env_why": "Modrinth says both sides optional (unknown); only the client-only Just Zoom needs it here (#64)."
+    },
+    {
+      "slug": "screenshot-to-clipboard",
+      "version": "1.0.9+forge",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "Screenshot to Clipboard: share playtest screenshots (#64)"
+    },
+    {
+      "slug": "better-ping-display",
+      "version": "1.20.1-1.1",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "Better Ping Display: numeric multiplayer latency (#64)"
     },
     {
       "slug": "gwr387mtr4",
@@ -505,6 +602,13 @@
       "plan": "candidate",
       "note": "American Heavy Freight Pack: heavy freight",
       "pack_format": 15
+    },
+    {
+      "slug": "complementary-reimagined",
+      "version": "r5.9.3",
+      "kind": "shaderpack",
+      "plan": "optional",
+      "note": "stock Complementary Reimagined shaders, downloaded from Modrinth"
     }
   ],
   "not_included": {

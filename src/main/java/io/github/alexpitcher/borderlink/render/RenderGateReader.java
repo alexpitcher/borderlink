@@ -54,6 +54,7 @@ public final class RenderGateReader implements BlockEntityRenderer<BlockEntityGa
 
     @Override
     public void render(BlockEntityGateReader be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (be.getBlockState().getValue(BlockGateReader.STAFFED)) return;   // the corner of a staffed booth: the officer serves, there is no screen
         Direction facing = be.getBlockState().getValue(BlockGateReader.FACING);
         ReaderDisplay.View view = ReaderDisplay.classify(be.displayKey(), be.displayPhase());
         Look look = be.displayLook();

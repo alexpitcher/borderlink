@@ -7,7 +7,7 @@
 Source of truth: ``assets-src/blockbench/*.bbmodel`` (geometry, UVs and the embedded texture sheet). Runtime
 output: ``src/main/resources/assets/borderlink/models/block/<name>.json`` and ``textures/block/<texture>.png``.
 Each .bbmodel's ``borderlink.outputs`` lists the runtime models cut from it: element-name patterns (fnmatch) plus
-``render_type`` and ``display`` options. One editable scene therefore yields the static model, animated parts, etc.
+``render_type``, ``display`` and ``emissive`` (element patterns drawn at full brightness through Forge's per-face ``forge_data``) options. One editable scene therefore yields the static model, animated parts, etc.
 """
 import base64
 import fnmatch
@@ -43,6 +43,8 @@ def export_model(doc, opts):
         if not any(fnmatch.fnmatchcase(el["name"], pat) for pat in opts["include"]):
             continue
         e = {"name": el["name"], "from": [num(c) for c in el["from"]], "to": [num(c) for c in el["to"]]}
+        # lit parts (status lines, lamps, downlights): Forge's per-face light override keeps them at full brightness in the dark and under shaders
+        glow = any(fnmatch.fnmatchcase(el["name"], pat) for pat in opts.get("emissive", ()))
         rot = el.get("rotation", [0, 0, 0])
         for axis, angle in zip("xyz", rot):
             if angle:
@@ -57,6 +59,8 @@ def export_model(doc, opts):
             faces[f] = {"uv": [num(c * scale) for c in face["uv"]], "texture": "#0"}
             if face.get("tint") is not None:
                 faces[f]["tintindex"] = face["tint"]
+            if glow:
+                faces[f]["forge_data"] = {"block_light": 15, "sky_light": 15}
         e["faces"] = faces
         elements.append(e)
     out["elements"] = elements

@@ -108,7 +108,11 @@ public final class BlockEntityGateReader extends BlockEntity {
      * Whether this lane has a booth desk behind its reader, and what state it is in (ADR 0013). Resolved from the world every tick, never
      * stored, so breaking, moving or copying the desk is always re-evaluated.
      */
-    private enum Staffing { NONE, STAFFED, UNSTAFFED, MISALIGNED }
+    /**
+     * {@code LEGACY}: a booth desk where the first staffed-booth layout put it (PR #72: one cell behind a chamber-layout reader). That booth
+     * must be rebuilt; until then its lane stays out of service as unstaffed instead of silently becoming an automated e-gate.
+     */
+    private enum Staffing { NONE, STAFFED, UNSTAFFED, MISALIGNED, LEGACY }
 
     private Staffing staffing = Staffing.NONE;
     private BlockEntityBoothDesk desk;
@@ -228,6 +232,34 @@ public final class BlockEntityGateReader extends BlockEntity {
     /** What the public overhead indicator shows for this lane right now, from the controller's real, synchronised phase and status. */
     public io.github.alexpitcher.borderlink.core.gate.OverheadState overheadState() {
         return io.github.alexpitcher.borderlink.core.gate.OverheadState.ofSynced(syncPhase, syncKey);
+    }
+
+    /**
+     * What a staffed booth's sign band shows for this lane: the overhead state, except that it follows the officer's decision the moment the
+     * stamp comes down (open for an approval, closed for a refusal, as the gate's lights do), stays open while an admitted passenger walks
+     * through the entry, and shows the refusal while the lane holds it on its display.
+     */
+    /** The title a staffed booth's administrator gave its sign, or "" for the default. */
+    public String boothTitle() { return desk != null ? desk.title() : ""; }
+
+    /** The staffed booth's settings for the dashboard (with this reader's lane label), or null when this lane has no booth desk. */
+    public io.github.alexpitcher.borderlink.core.booth.BoothSettings boothSettings() {
+        return desk != null ? desk.settings(laneLabel) : null;
+    }
+
+    /** The desk of this lane's booth, when it has one that serves it. */
+    public BlockEntityBoothDesk boothDesk() { return desk; }
+
+    public io.github.alexpitcher.borderlink.core.gate.OverheadState boothSignState() {
+        var m = machine();
+        if (m.verifying()) {
+            var v = m.pendingVerdict();
+            return v.isEmpty() ? io.github.alexpitcher.borderlink.core.gate.OverheadState.IN_USE
+                    : v.get() ? io.github.alexpitcher.borderlink.core.gate.OverheadState.AVAILABLE : io.github.alexpitcher.borderlink.core.gate.OverheadState.CLOSED;
+        }
+        if (m.phase() == GatePhase.ADMITTING) return io.github.alexpitcher.borderlink.core.gate.OverheadState.AVAILABLE;
+        if (m.phase() == GatePhase.IDLE && m.statusKey().startsWith("borderlink.denial.")) return io.github.alexpitcher.borderlink.core.gate.OverheadState.CLOSED;
+        return overheadState();
     }
 
     /**
@@ -416,6 +448,10 @@ public final class BlockEntityGateReader extends BlockEntity {
         }
         if (viaOfficer && staffing == Staffing.NONE) {
             player.displayClientMessage(Component.translatable("borderlink.hint.booth_no_lane"), true);
+            return;
+        }
+        if (staffing == Staffing.LEGACY) {   // neither the officer nor the reader serves anyone until the booth is rebuilt
+            player.displayClientMessage(Component.translatable("borderlink.hint.booth_legacy"), true);
             return;
         }
         if (viaOfficer && staffing == Staffing.MISALIGNED) {
@@ -646,7 +682,8 @@ public final class BlockEntityGateReader extends BlockEntity {
             return;
         }
         resolveStaffing(sl);
-        m.setTimings(staffing == Staffing.NONE ? BorderLinkConfig.timings() : BorderLinkConfig.staffedTimings());
+        showStaffing(sl);
+        m.setTimings(staffing == Staffing.NONE ? BorderLinkConfig.timings() : desk != null ? desk.timings().applyTo(BorderLinkConfig.timings()) : BorderLinkConfig.staffedTimings());
         enforceOps(sl, m, now, BorderLinkData.get(sl.getServer()));
         syncTerritory(sl, m);
 
@@ -661,6 +698,7 @@ public final class BlockEntityGateReader extends BlockEntity {
             if (changed != null) abortTransaction(sl, "definitions changed: " + changed);
         }
         if (!m.hasActiveTransaction()) txContext = null;
+        if (m.verifying() && desk != null && walkedAway(sl, m)) m.passengerLeft(now);
         m.tick(now, observe(sl, m));
         applyEffects(sl);
         driveOfficer(sl, m, now);
@@ -845,7 +883,7 @@ public final class BlockEntityGateReader extends BlockEntity {
             // (doors shut when empty, entry opens if someone is inside), with its own message and recorded reason.
             m.setOutOfService(now, ops == BmsState.Ops.CLOSED ? Status.CLOSED_BY_ADMIN : Status.MAINTENANCE, ops == BmsState.Ops.CLOSED ? "closed_by_admin" : "maintenance");
             applyEffects(sl);
-        } else if (staffing == Staffing.UNSTAFFED || staffing == Staffing.MISALIGNED) {
+        } else if (staffing == Staffing.UNSTAFFED || staffing == Staffing.MISALIGNED || staffing == Staffing.LEGACY) {
             // A booth without an officer at its desk (or with a desk that does not serve this lane) is unavailable, with the same safe
             // behaviour as any other closure: doors shut when empty, the entry opens if someone is inside, a running attempt ends as a fault.
             m.setOutOfService(now, Status.UNSTAFFED, "unstaffed");
@@ -855,33 +893,67 @@ public final class BlockEntityGateReader extends BlockEntity {
         }
     }
 
-    /** Find this lane's booth desk (the cell behind the reader, against the direction of travel) and read its state. */
+    /** Find this lane's booth desk (the cell beside the reader, away from the lane) and read its state. */
     private void resolveStaffing(ServerLevel sl) {
-        Direction travel = getBlockState().getValue(BlockGateReader.FACING);
-        BlockPos dp = worldPosition.relative(travel.getOpposite());
+        BlockPos dp = BlockBoothDesk.deskPos(worldPosition, getBlockState());
         if (!sl.isLoaded(dp)) return;   // keep what was known: a neighbouring chunk that is not loaded says nothing about the desk
         BlockState ds = sl.getBlockState(dp);
         desk = null;
-        if (!(ds.getBlock() instanceof BlockBoothDesk)) { staffing = Staffing.NONE; return; }
-        boolean aligned = lane != null && lane.flow() == GateFlow.CHAMBER_SCAN && ds.getValue(BlockBoothDesk.FACING) == BlockBoothDesk.passengerSide(getBlockState());
+        if (!(ds.getBlock() instanceof BlockBoothDesk)) {
+            staffing = legacyDesk(sl) ? Staffing.LEGACY : Staffing.NONE;
+            return;
+        }
+        boolean aligned = lane != null && lane.flow() == GateFlow.ENTRY_SCAN && ds.getValue(BlockBoothDesk.FACING) == BlockBoothDesk.passengerSide(getBlockState());
         if (!aligned) { staffing = Staffing.MISALIGNED; return; }
         desk = sl.getBlockEntity(dp) instanceof BlockEntityBoothDesk d ? d : null;
         staffing = desk != null && desk.staffed() ? Staffing.STAFFED : Staffing.UNSTAFFED;
     }
 
+    /** How far (blocks, horizontally) a passenger may step from the desk while the officer deals with them. */
+    static final double WALK_AWAY = 4.0;
+
+    /** The passenger being served is online and in this level but has walked away from the desk. */
+    private boolean walkedAway(ServerLevel sl, GateMachine m) {
+        UUID bound = m.playerId();
+        if (bound == null) return false;
+        var e = sl.getEntity(bound);
+        if (!(e instanceof ServerPlayer p) || !p.isAlive()) return false;   // gone altogether: the machine's own disconnect path handles it
+        double dx = p.getX() - (desk.getBlockPos().getX() + 0.5), dz = p.getZ() - (desk.getBlockPos().getZ() + 0.5);
+        return dx * dx + dz * dz > WALK_AWAY * WALK_AWAY;
+    }
+
+    /** A desk in the first staffed-booth layout's place: one cell behind this chamber-layout reader, against the direction of travel. */
+    private boolean legacyDesk(ServerLevel sl) {
+        if (lane == null || lane.flow() != GateFlow.CHAMBER_SCAN) return false;
+        BlockPos behind = worldPosition.relative(getBlockState().getValue(BlockGateReader.FACING).getOpposite());
+        return sl.isLoaded(behind) && sl.getBlockState(behind).getBlock() instanceof BlockBoothDesk;
+    }
+
+    /** True when this lane is out of service because its booth was built by the first staffed-booth layout and must be rebuilt. */
+    public boolean legacyBooth() { return staffing == Staffing.LEGACY; }
+
+    /** The reader takes the look of the booth's corner while a desk stands beside it, and its own look again when the desk is gone. */
+    private void showStaffing(ServerLevel sl) {
+        BlockState st = getBlockState();
+        // only the current layout's corner looks like a counter section; a legacy booth's reader keeps its own look
+        boolean booth = (staffing == Staffing.STAFFED || staffing == Staffing.UNSTAFFED || staffing == Staffing.MISALIGNED) && !st.getValue(BlockGateReader.BOOTH);
+        if (st.getValue(BlockGateReader.STAFFED) != booth) sl.setBlock(worldPosition, st.setValue(BlockGateReader.STAFFED, booth), net.minecraft.world.level.block.Block.UPDATE_ALL);
+    }
+
     /**
      * Tell the officer what the lane is doing. Purely presentational: the machine has already decided, and the officer only shows it. The
-     * inspection runs for exactly as long as the lane is in PROCESSING (handover + inspection, then the held stamp and return), and
-     * anything that ends the attempt early (the passenger leaves, an emergency, a closure, a restart) ends the animation with it.
+     * whole inspection (hand-over, inspection, stamp, return of the passport) runs for exactly as long as the lane is verifying, with
+     * the entry still shut, and anything that ends the attempt early (the passenger leaves, an emergency, a closure, a restart) ends the
+     * animation with it.
      */
     private void driveOfficer(ServerLevel sl, GateMachine m, long now) {
         ImmigrationOfficer o = staffing == Staffing.STAFFED && desk != null ? desk.officer() : null;
         if (o == null) { quickStart = -1; shownApproved = false; return; }
-        BoothTimings bt = BorderLinkConfig.boothTimings();
-        if (m.phase() == GatePhase.PROCESSING && m.hasActiveTransaction() && boothPassengerId >= 0) {
+        BoothTimings bt = desk.timings();   // this booth's own inspection length, when its administrator set one
+        if (m.verifying() && m.hasActiveTransaction() && boothPassengerId >= 0) {
             long start = m.phaseSince();
             o.showInspection(bt, false, start, boothPassengerId, boothProxy);
-            var verdict = m.pendingVerdict();
+            var verdict = m.pendingVerdict();   // empty until the officer has read the passport; then the stamp shows what the lane decided
             o.showVerdict(verdict.isEmpty() ? Choreography.Verdict.PENDING : verdict.get() ? Choreography.Verdict.APPROVED : Choreography.Verdict.REFUSED);
             if (verdict.isPresent() && verdict.get()) shownApproved = true;
             cues(sl, o, Choreography.Plan.accepted(bt), start, now, verdict.orElse(null));
@@ -897,9 +969,9 @@ public final class BlockEntityGateReader extends BlockEntity {
                 return;
             }
         }
-        if (shownApproved && m.phase() == GatePhase.OPENING_RETURN && BorderLinkConfig.audioEnabled()) {
-            // The stamp said approved but the approval no longer held when the barrier was due to lift (revoked, or policy changed, while the
-            // officer was stamping and returning the passport): the lane refused it and sends the passenger back. The officer says so.
+        if (shownApproved && m.phase() == GatePhase.IDLE && !Status.READY.equals(m.statusKey()) && BorderLinkConfig.audioEnabled()) {
+            // The stamp said approved but the approval no longer held when the entry was due to open (revoked, or policy changed, while the
+            // officer was stamping and returning the passport): the lane refused it and keeps the door shut. The officer says so.
             sl.playSound(null, o.blockPosition(), BorderLinkSounds.REFUSED.get(), SoundSource.NEUTRAL, 0.9F * BorderLinkConfig.audioVolume(), 1.0F);
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER, o.getX(), o.getY() + 1.9, o.getZ(), 3, 0.2, 0.1, 0.2, 0.0);
         }
@@ -930,6 +1002,9 @@ public final class BlockEntityGateReader extends BlockEntity {
         int t = BorderLinkConfig.timings().doorTicks();
         int accent = syncLook != null ? syncLook.colour() : -1; // cosmetic only: the governing country's accent on the housings
         int led = GateLed.mode(m.statusKey(), m.phase().name());
+        // At a staffed booth the gate shows the officer's decision as the stamp comes down, before the door moves: green to come through, red if not.
+        var stamped = m.verifying() ? m.pendingVerdict() : java.util.Optional.<Boolean>empty();
+        if (stamped.isPresent()) led = stamped.get() ? GateLed.GRANTED : GateLed.REFUSED;
         boolean moved = false;
         for (BlockPos p : lane.entryDoors()) {
             moved |= BlockGateDoor.setTarget(sl, p, m.entryTarget() == DoorTarget.OPEN, t);

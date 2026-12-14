@@ -9,14 +9,15 @@ NPC that "approves" things, a trade GUI, a parallel crossing log). The booth mus
 
 ## Decision
 
-### 1. A staffed lane **is** a chamber-reader lane
-A staffed booth is an ordinary chamber-layout lane (ADR 0012: entry door, chamber, exit door, reader at the exit line) plus a
-**booth desk** block in the lane's side wall one cell *behind the reader along the direction of travel*. The reader's controller
+### 1. A staffed lane **is** an entry-reader lane
+A staffed booth is an ordinary entry-layout lane (ADR 0012: reader beside the entry door, entry door, chamber, exit door) plus a
+**booth desk** block in the booth's front row, in the cell next to the reader on the side *away from the lane*, facing the approach.
+The passenger walks up to the front of the booth and stands at the desk; the lane runs beside the booth. The reader's controller
 already owns everything a crossing needs, so nothing is duplicated:
 
 | Concern | Owner (unchanged) |
 |---|---|
-| Passport validity, visa/entry policy, authorisations | `PolicyEngine` through the controller's `DecisionProvider` (READER, then CHAMBER stage) |
+| Passport validity, visa/entry policy, authorisations | `PolicyEngine` through the controller's `DecisionProvider` (READER stage when the officer is asked, again when the officer is done, then CHAMBER stage in the lane) |
 | One transaction per lane, bound passenger + passport, timeouts, disconnect/death, restart recovery, emergency, fail-open | `GateMachine` |
 | Barrier (the exit door line) and its safety rules | `GateMachine` door targets, `BlockGateDoor` |
 | Direction, lane mode (all / nationals / foreigners), territory authority, facility and lane number | equipment registry, `GateSetting`, `FacilityAssigner` |
@@ -49,18 +50,23 @@ stamp accounting" is the ledger's exactly-once crossing/refusal event; the offic
 
 ### 4. Timeline (all server ticks, configurable)
 ```
-tap ──► HANDOVER ──► INSPECT ──► decision ──► STAMP ──► RETURN ──► release
-        (passenger→officer)  (GateMachine PROCESSING)   (release hold)    exit opens / entry opens
+tap ──► HANDOVER ──► INSPECT ──► STAMP ──► RETURN ──► the entry door opens ──► short chamber check ──► exit opens
+        └──────── GateTimings.preAdmitTicks, both doors shut ────────┘
 ```
-`GateTimings.processingTicks` = HANDOVER + INSPECT. The CHAMBER-stage decision is made at the end of PROCESSING exactly as for an
-e-gate. A new `GateTimings.releaseDelayTicks` (default 0, so every existing lane is unchanged) keeps the lane in PROCESSING for
-STAMP + RETURN *after* the decision, so the officer finishes stamping and returns the passport before the barrier lifts or the
-passenger is sent back. **The approval is revalidated at the actual release**: if the passport is revoked or the policy changes while the officer is stamping and returning it, the lane
-refuses it (the exit never opens, the refusal is recorded once, the officer shows it); a refusal already reached is never upgraded. Disconnect, death, leaving the chamber, emergency, closure and restart are handled by the machine's existing
-paths during the hold (nothing is stamped on the ledger; the officer snaps back to idle).
+The passenger stands at the desk and presents the passport. The READER-stage decision is made at once, as at an e-gate. If it is
+approved, the machine stays in `ADMITTING` with **both doors shut** for `GateTimings.preAdmitTicks` (default 0, so every existing lane
+is unchanged; a staffed lane sets it to HANDOVER + INSPECT + STAMP + RETURN). The officer shows exactly that sequence. When it is over
+the **approval is looked at once more** (it may have lapsed while the passport was being stamped): if it no longer holds, the entry
+stays shut, the refusal is recorded once and the officer shows his displeasure; otherwise the entry opens and the lane carries on as
+any entry-scan lane: the passenger steps to the side and through the gate, the chamber runs a short last check (the CHAMBER-stage
+decision, 1 s) and the exit opens. Disconnect, death, an emergency, a closure and a restart are handled by the machine's existing
+paths during the inspection (nothing is stamped on the ledger; nobody is inside, so no door moves; the officer snaps back to idle).
 
 A refusal at the READER stage (no passport in hand, expired, wrong lane) is immediate, as at an e-gate; the officer plays a short
-hand-over, a REFUSED stamp and the return, and the entry reopens straight away.
+hand-over, a REFUSED stamp and the return, and the doors never move.
+
+`GateTimings.releaseDelayTicks` (a chamber-scan lane that waits after deciding, revalidating before it acts) remains a general,
+tested capability of the machine but no booth uses it.
 
 ### 5. Staffing and unavailability
 The desk block entity spawns the officer when placed, re-links it by UUID on load, discards duplicates, teleports a displaced officer
@@ -69,36 +75,65 @@ out of service with the dedicated status `borderlink.status.unstaffed` using the
 empty, entry opens if anyone is inside, any transaction ends as a fault). The officer is invulnerable except to `/kill` and the void,
 so absence means an operator removed it, the desk was broken, or the chunk is not loaded.
 
+**Booths from the first layout (PR #72).** That prefab put the desk one cell behind a chamber-layout reader. Such a lane is detected
+(a desk directly behind a chamber-scan reader) and stays out of service as unstaffed, with a "rebuild this booth" hint, until it is
+rebuilt; it never falls back to an automated e-gate, and neither the reader nor the officer takes a passport. A chamber lane with no
+desk behind its reader is unaffected.
+
+**Walking away.** If the passenger, still online, steps more than 4 blocks from the desk while the officer deals with them, the attempt
+ends at once as interrupted (`walked_away`); no door has moved, so the lane simply rests again.
+
 ### 6. Interaction
 Right-click the officer or the desk while holding your passport. The reader itself refuses taps on a staffed lane with a hint to see
-the officer. Everything else (`NOT_IN_CHAMBER`, `BUSY`, one occupant at a time) is the existing chamber-scan behaviour, so two
-players can never share an inspection.
+the officer. Everything else (`BUSY`, one transaction at a time) is the existing entry-scan behaviour, so two players can never share
+an inspection; the next in the queue waits behind the stop line.
 
 ### 7. Booth geometry: a dedicated booth, not a lane with a wall
-`CheckpointPlan` gains a **staffed** flag (standard, chamber-layout lanes only). The booth is its own designed structure, built from
-dedicated blocks, the way an airport immigration booth reads:
+`CheckpointPlan` gains a **staffed** flag (standard lanes only; asking for it makes the layout entry-scan and the chamber at least two
+cells long). The booth is its own designed structure, built from dedicated blocks, the way an airport immigration booth reads: a
+free-standing, enclosed cabin whose front faces the passengers who walk up to it, with the gate beside it.
 
 ```
- k=-2   [back wall][back wall][back wall][back wall][back wall]   walls: 2 high, solid below (booth_wall), glazed above (booth_wall_glass)
- k=-1   [end wall ][  free   ][  free   ][ OFFICER ][end wall ]   the post is behind the desk; the cubicle runs the whole counter
- k= 0   [ post    ][ COUNTER ][ COUNTER ][  DESK   ][ READER  ]   a glazed counter, three sections, a passport slot at each
- k=+1   [  entry door  ][      chamber (depth >= 3)      ][ exit ]   queue posts and belts along both sides, a stop line on the approach
- a=       depth-3      depth-2    depth-1     depth     depth+1
- canopy over all fifteen cells, in the cell above the walls (booth_canopy)
+ travel ──►   (a)    -2      -1       0        1        2        3
+ k=+2 (outer)       [line]   .      [e-gate wall: entry, mid ... exit]   the integrated e-gate's own side wall
+ k=+1 (lane)        [line] [arrow]  [ENTRY ][chamber][chamber][ EXIT ]   the gate opens beside the booth; sign band and roof run over it
+ k= 0               [line]   .      [READER]|  wall  |  wall  |__wall__|  the reader is the booth's corner counter section
+ k=-1               [line] [stand]  [ DESK ][OFFICER][  free ][__wall__]  the passenger stands at a=-1 facing the desk's handover tray
+ k=-2               [line]   .      [COUNTER][ free ][  free ][__wall__]
+ k=-3               [line]   .      [COUNTER][ free ][  free ][__wall__]
+ k=-4                               |  wall  |  wall  |  wall  |          far wall on its inner edge
 ```
-Every cubicle panel is flush against the cell edge that faces the officer, so the cubicle is a clean one-block room and the walls read
-as thin panels. The passport crosses the counter through a slot in the desk's glass screen. The prefab places the desk, which spawns the
-officer; walls and canopy are optional scenery that is skipped, never forced, when a cell is already built. A desk placed by hand beside
-a reader works without them.
+Three layers, in the integrated e-gate's material language (graphite plinth with the cyan status line, brushed steel, slim dark
+aluminium, near-clear glass): a solid lower wall (`booth_wall`), framed frosted glazing (`booth_wall_glass`, two cells) and, across the
+front, the counter's framed screens up to a slim sign band (`booth_fascia`) that continues over the gate. A flat roof (`booth_canopy`)
+with recessed, lit downlights covers the cabin and the gate's first cells. Intermediate mullions are 1.2 px; the pieces on the cabin's
+corners carry a 2.5 px corner column (`post_lo`/`post_hi` on the wall piece). Lit parts (status lines, lamps, the handover tray's rim,
+downlights) are drawn at full brightness through Forge's per-face light override, for the dark and for shader packs.
+
+The sign band is a live sign, not a texture: its left-most block draws the lane label (an administrator's lane number), "Passport
+control" in the governing country's languages, and the lane's public state (the overhead signs' pictogram tile, never colour alone)
+over the gate cell itself. It is the same kind of sign as the overhead lane display, not a parallel one: it links to its lane with the same `OverheadLink` rule (the one lane directly below one of its cells, read from the approach), carries the same synchronised data (`OverheadState`, `OverheadInfo`, the governing `Look`) and draws through the same `SignFace` (pictograms, panel colours, lane tile, category line, typeface); only its layout is its own. It replaces the overhead lane display for a staffed lane. The passenger's way is painted on the floor: a
+waiting line across booth and gate, a box at the desk, an arrow into the gate.
+
+The handover point is the desk: a framed opening low in its glass, a recessed tray with a lit rim under it and a lit "passport here"
+pictogram on the tray's front; right-clicking the desk (or the officer) presents the passport. The counter's glass is solid to
+players, so nobody climbs into the cabin. The officer's monitor stands to one side, so he faces the passenger across a clear counter.
+
+The booth stands on the reader's side of the lane, so `mirror` puts it on the other side: a left booth and a right booth. Every wall
+panel is flush against a cell edge on the cabin's outline. The prefab places the desk, which spawns the officer; the reader shows
+itself as the corner counter section while a desk stands beside it (`staffed`, set by its controller). Walls, roof, sign band and floor
+marks are optional scenery that is skipped, never forced, when a cell is already built. A desk placed by hand beside a reader (on the
+side away from its doors) works without them.
 
 ## Consequences
 * One decision engine, one ledger, one barrier implementation.
-* `GateMachine` gains one optional timing and a transient post-decision hold; the fuzzed safety invariants are extended to cover it.
-* Staffed booths require the chamber layout; a desk beside a legacy-layout reader reports a lane problem instead of guessing.
+* `GateMachine` gains one optional timing (`preAdmitTicks`) and a transient verification step; the fuzzed safety invariants are extended to cover it.
+* Staffed booths require the entry layout; a desk beside a chamber-layout reader reports a lane problem (unstaffed) instead of guessing.
 
 ## Not done here (honest scope)
 * Accessible/family lanes with several simultaneous passengers: not invented; a staffed lane serves one passenger at a time like every
-  lane. Accessible (wide) staffed lanes are a follow-up.
+  lane. Accessible (wide) staffed lanes are a follow-up. One officer serving two gates (a double booth) would need two readers sharing
+  a desk and is not built; two booths side by side, one with its gate on each side, are.
 * Officer speech/voice lines, multiple officer skins/uniforms per country, and a country-specific stamp design on the proxy.
 * The passenger's own held item is still drawn in their hand during the animation (the proxy is additional, as with the e-gate scan
   pad). Hiding it would require a client-side held-item override.

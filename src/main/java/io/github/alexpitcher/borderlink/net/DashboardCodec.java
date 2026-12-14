@@ -68,6 +68,12 @@ public final class DashboardCodec {
             b.writeUtf(g.foreign(), ID);
             b.writeUtf(g.authority(), ID);
             b.writeEnum(g.lane());
+        } else if (r instanceof Request.ConfigureBooth c) {
+            b.writeByte(10);
+            b.writeUUID(c.equipmentId());
+            b.writeBoolean(c.gate() != null);
+            if (c.gate() != null) writeRequest(b, c.gate());
+            writeBooth(b, c.booth());
         } else if (r instanceof Request.ClearGateChoice g) {
             b.writeByte(5);
             b.writeUUID(g.equipmentId());
@@ -95,6 +101,15 @@ public final class DashboardCodec {
             case 7: return new Request.AddAdmin(b.readUtf(ID), b.readUUID());
             case 8: return new Request.RemoveAdmin(b.readUtf(ID), b.readUUID());
             case 9: return new Request.ConfigureGate(b.readUUID(), b.readEnum(Direction.class), b.readUtf(ID), b.readUtf(ID), b.readEnum(LaneMode.class));
+            case 10: {
+                java.util.UUID id = b.readUUID();
+                Request.ConfigureGate gate = null;
+                if (b.readBoolean()) {
+                    if (!(readRequest(b) instanceof Request.ConfigureGate g)) throw new IllegalArgumentException("a booth carries only a gate setup");
+                    gate = g;
+                }
+                return new Request.ConfigureBooth(id, gate, readBooth(b));
+            }
             case 5: return new Request.ClearGateChoice(b.readUUID());
             case 6: return new Request.Close();
             default: throw new IllegalArgumentException("unknown request kind " + kind);
@@ -189,6 +204,8 @@ public final class DashboardCodec {
             b.writeEnum(e.status()); b.writeUtf(e.location(), ID); b.writeUtf(e.authority(), ID);
             b.writeUtf(e.origin(), ID); b.writeUtf(e.destination(), ID); b.writeEnum(e.clearance());
             writeSetting(b, e.setting()); b.writeBoolean(e.byChoice());
+            b.writeBoolean(e.booth() != null);
+            if (e.booth() != null) writeBooth(b, e.booth());
         }
         b.writeBoolean(s.equipmentTruncated());
         writePlayers(b, s.players());
@@ -221,7 +238,7 @@ public final class DashboardCodec {
         for (int i = 0; i < ne; i++) {
             equipment.add(new EquipmentInfo(b.readUUID(), b.readUtf(ID), b.readUtf(ID), b.readInt(), b.readInt(), b.readInt(),
                     b.readEnum(Status.class), b.readUtf(ID), b.readUtf(ID), b.readUtf(ID), b.readUtf(ID), b.readEnum(Clearance.class),
-                    readSetting(b), b.readBoolean()));
+                    readSetting(b), b.readBoolean(), b.readBoolean() ? readBooth(b) : null));
         }
         boolean truncated = b.readBoolean();
         List<PlayerInfo> players = readPlayers(b, DashboardSnapshot.MAX_PLAYERS);
@@ -232,6 +249,19 @@ public final class DashboardCodec {
     }
 
     // ------------------------------------------------------------------ shared pieces
+
+    static void writeBooth(FriendlyByteBuf b, io.github.alexpitcher.borderlink.core.booth.BoothSettings s) {
+        b.writeUtf(s.laneLabel(), 8);
+        b.writeUtf(s.title(), 4 * io.github.alexpitcher.borderlink.core.booth.BoothSettings.MAX_TITLE);
+        b.writeBoolean(s.open());
+        b.writeVarInt(s.inspectSeconds());
+        b.writeVarInt(s.appearance());
+    }
+
+    static io.github.alexpitcher.borderlink.core.booth.BoothSettings readBooth(FriendlyByteBuf b) {
+        return new io.github.alexpitcher.borderlink.core.booth.BoothSettings(b.readUtf(8), b.readUtf(4 * io.github.alexpitcher.borderlink.core.booth.BoothSettings.MAX_TITLE),
+                b.readBoolean(), b.readVarInt(), b.readVarInt());
+    }
 
     static void writeCountry(FriendlyByteBuf b, Country c) {
         b.writeUtf(c.id(), ID); b.writeUtf(c.displayName(), NAME); b.writeUtf(c.demonym(), NAME); b.writeUtf(c.code(), 8);

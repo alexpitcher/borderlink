@@ -10,7 +10,7 @@ BorderLink brings international travel to Minecraft transport networks. Build co
 
 - **Passports and kiosks:** In-game travel documents, right-click passport booklet with visas and travel stamps, self-service issuance, renewal and lost-document replacement.
 - **Automated e-gates:** Two-door passenger lanes with document checks inside the chamber, approval or refusal, and safe return on rejection.
-- **Staffed passport booths:** an airport-style booth with a glazed counter, an officer's cubicle under a lit canopy and an immigration officer who takes the passport, inspects it, stamps it and hands it back, on the same checkpoint engine as the e-gates ([guide](docs/guides/staffed-booth.md)).
+- **Staffed passport booths:** an airport-style booth you walk up to: a counter window, an enclosed officer's cabin under a lit canopy and an immigration officer who takes the passport, inspects it, stamps it and hands it back before the gate beside the booth opens, on the same checkpoint engine as the e-gates ([guide](docs/guides/staffed-booth.md)).
 - **Country administration:** Configure fictional countries, territories and checkpoints through in-game administration tools.
 - **Immigration policy:** Passport control, visa-free travel, visas, electronic travel authorizations (ETAs), nationality groups and international agreements.
 - **Border Management System:** Search crossing records and passports, manage checkpoints, revoke documents and export scoped records to CSV.

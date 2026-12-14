@@ -30,9 +30,10 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Staffed passport booths (issue #61, ADR 0013): a chamber-layout lane with a booth desk behind its reader and an officer at the desk.
- * Every decision is still the lane's; these tests prove that the officer shows it, that nothing is lost, duplicated or acted on twice,
- * and that every interruption ends the way it does at an automated gate.
+ * Staffed passport booths (issue #61, ADR 0013): an entry-layout lane with a booth desk beside its reader (away from the lane), whose window
+ * faces the approach, and an officer at the desk. The passenger walks up to the desk, the officer inspects and stamps, and only then does
+ * the entry door open. Every decision is still the lane's; these tests prove that the officer shows it, that nothing is lost, duplicated or
+ * acted on twice, and that every interruption ends the way it does at an automated gate.
  */
 @GameTestHolder(Init.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -43,7 +44,10 @@ public class BoothGameTests {
     private static final int T = 1200;
     private static final BoothTimings FAST = new BoothTimings(6, 14, 6, 8);
 
-    /** A chamber lane with a desk behind the reader (lane coordinates: reader a=1,l=-1; desk a=0,l=-1; officer a=0,l=-2). */
+    /**
+     * An entry lane with a desk beside its reader (rig coordinates: entry door a=-2 l=0, reader a=-2 l=-1, desk a=-2 l=-2, officer a=-1
+     * l=-2). The passenger stands in front of the desk at a=-3 l=-2.
+     */
     private static final class Booth {
         final GameTestHelper h;
         final LaneRig lane;
@@ -52,8 +56,8 @@ public class BoothGameTests {
         Booth(GameTestHelper h, Direction dir, String checkpoint) {
             BorderLinkConfig.overrideBoothTimingsForTests(FAST);
             this.h = h;
-            this.lane = LaneRig.chamber(h, dir, 1, checkpoint);
-            this.deskRel = lane.rel(0, -1);
+            this.lane = new LaneRig(h, dir, 1, checkpoint);
+            this.deskRel = lane.rel(-2, -2);
             h.setBlock(deskRel, Blocks.BOOTH_DESK.get().defaultBlockState()
                     .setValue(BlockBoothDesk.FACING, BlockBoothDesk.passengerSide(h.getBlockState(lane.readerRel))));
         }
@@ -70,11 +74,18 @@ public class BoothGameTests {
         void ready() {
             if (!desk().staffed()) h.fail("waiting for the officer: " + lane.dbg());
             if (lane.reader().phase() != GatePhase.IDLE) h.fail("waiting for the lane to open: " + lane.dbg());
-            if (lane.entry() != DoorPhase.OPEN) h.fail("entry rests open: " + lane.dbg());
         }
+
+        /** In front of the desk, where the passengers stand. */
+        void standAtDesk(ServerPlayer p) { lane.moveTo(p, -3, -2); }
+
+        /** Walk into the chamber once the entry is open. */
+        void enter(ServerPlayer p) { lane.moveTo(p, -1, 0); }
     }
 
     private static UUID heldId(ServerPlayer p) { return ItemPassport.passportId(p.getMainHandItem()).orElse(null); }
+
+    private static boolean verifying(Booth b) { return b.lane.reader().machineForTests().verifying(); }
 
     // ---------------------------------------------------------------------------------------------- staffing
 
@@ -90,6 +101,9 @@ public class BoothGameTests {
                     ImmigrationOfficer o = b.officer();
                     if (!o.isInvulnerable() || !o.isNoAi() || o.isPushable()) h.fail("the officer is pinned and invulnerable");
                     if (!o.atPost()) h.fail("the officer stands at its post: " + o.position());
+                    // it faces the passengers, against the lane's direction of travel
+                    Direction want = Direction.EAST.getOpposite();
+                    if (Direction.fromYRot(o.getYRot()) != want) h.fail("the officer faces the approach: " + o.getYRot());
                     // it cannot be hurt, knocked off its post or shoved
                     ServerPlayer p = b.lane.player();
                     o.hurt(h.getLevel().damageSources().playerAttack(p), 1000F);
@@ -136,10 +150,11 @@ public class BoothGameTests {
                     if (b.lane.reader().phase() != GatePhase.OUT_OF_SERVICE || !Status.UNSTAFFED.equals(b.lane.reader().displayKey())) h.fail("unstaffed: " + b.lane.dbg());
                 })
                 .thenExecute(() -> {
-                    if (b.lane.entry() != DoorPhase.CLOSED && b.lane.entry() != DoorPhase.CLOSING) h.fail("an empty unstaffed booth shuts: " + b.lane.dbg());
-                    b.lane.moveTo(p, -4, 0);
+                    b.standAtDesk(p);
                     b.lane.tap(p);   // an automated tap must not get through either
+                    b.desk().serve(p);
                     if (b.lane.reader().machineForTests().hasActiveTransaction()) h.fail("no transaction while unstaffed");
+                    if (b.lane.entry() != DoorPhase.CLOSED) h.fail("the entry stays shut: " + b.lane.dbg());
                 })
                 .thenWaitUntil(b::ready)
                 .thenExecute(() -> { if (b.officers().size() != 1) h.fail("one replacement officer"); })
@@ -157,16 +172,17 @@ public class BoothGameTests {
                 .thenIdle(5)
                 .thenExecute(() -> {
                     if (!b.officers().isEmpty()) h.fail("the officer goes with its desk");
-                    b.lane.moveTo(p, -1, 0);
+                    b.lane.moveTo(p, -3, -1);
+                    b.lane.tap(p);
                 })
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.AWAITING_PASSPORT) h.fail("automated again: " + b.lane.dbg(p)); })
-                .thenExecute(() -> b.lane.tap(p))
-                .thenWaitUntil(() -> { if (b.lane.exit() != DoorPhase.OPEN) h.fail("the reader works as it always did: " + b.lane.dbg(p)); })
+                .thenWaitUntil(() -> { if (b.lane.entry() != DoorPhase.OPEN) h.fail("the reader works as it always did, with no officer in between: " + b.lane.dbg(p)); })
+                .thenExecute(() -> b.enter(p))
+                .thenWaitUntil(() -> { if (b.lane.exit() != DoorPhase.OPEN) h.fail("and the lane lets the passenger through: " + b.lane.dbg(p)); })
                 .thenSucceed();
     }
 
     @GameTest(template = "empty", timeoutTicks = T)
-    public static void aDeskThatDoesNotFaceTheChamberIsReportedAndNeverFailsOpen(GameTestHelper h) {
+    public static void aDeskThatDoesNotFaceTheApproachIsReportedAndNeverFailsOpen(GameTestHelper h) {
         Booth b = new Booth(h, Direction.EAST, BOR_TO_AUR);
         h.startSequence()
                 .thenWaitUntil(b::ready)
@@ -198,7 +214,7 @@ public class BoothGameTests {
     // ---------------------------------------------------------------------------------------------- inspections
 
     @GameTest(template = "empty", timeoutTicks = T)
-    public static void anApprovedPassengerIsInspectedStampedAndHandedTheirPassportBackBeforeTheBarrierLifts(GameTestHelper h) { approved(h, Direction.EAST); }
+    public static void anApprovedPassengerIsInspectedStampedAndHandedTheirPassportBackBeforeTheEntryOpens(GameTestHelper h) { approved(h, Direction.EAST); }
 
     @GameTest(template = "empty", timeoutTicks = T)
     public static void approvedNorth(GameTestHelper h) { approved(h, Direction.NORTH); }
@@ -213,38 +229,39 @@ public class BoothGameTests {
         Booth b = new Booth(h, dir, BOR_TO_AUR);
         ServerPlayer p = b.lane.player();
         UUID passport = b.lane.give(p, "borealis");
-        b.lane.moveTo(p, -4, 0);
+        b.standAtDesk(p);
         h.startSequence()
                 .thenWaitUntil(b::ready)
-                .thenExecute(() -> b.lane.moveTo(p, -1, 0))
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.AWAITING_PASSPORT) h.fail("waiting for the passport: " + b.lane.dbg(p)); })
                 .thenExecute(() -> {
                     b.lane.tap(p);   // the reader itself refers the passenger to the officer
                     if (b.lane.reader().machineForTests().hasActiveTransaction()) h.fail("the reader of a staffed lane does not take the passport");
                     if (!passport.equals(heldId(p))) h.fail("holding the passport");
                     b.officer().interact(p, InteractionHand.MAIN_HAND);   // talking to the officer is the way in
                 })
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.PROCESSING || !b.officer().inspecting()) h.fail("the inspection runs as PROCESSING and the officer shows it: " + b.lane.dbg(p)); })
+                .thenWaitUntil(() -> { if (!verifying(b) || !b.officer().inspecting()) h.fail("the inspection runs with the entry shut and the officer shows it: " + b.lane.dbg(p)); })
+                .thenExecute(() -> { if (b.lane.reader().boothSignState() != io.github.alexpitcher.borderlink.core.gate.OverheadState.IN_USE) h.fail("the sign shows processing while the officer inspects"); })
                 .thenExecute(() -> {
                     ImmigrationOfficer o = b.officer();
                     if (!o.inspecting() || o.passengerId() != p.getId()) h.fail("the officer is serving this passenger");
-                    if (o.verdict() != Choreography.Verdict.PENDING) h.fail("no verdict is shown before the decision");
                     if (o.proxy().getTag() == null || o.proxy().getTag().contains(ItemPassport.KEY_ID) || o.proxy().getTag().contains(ItemPassport.KEY_HOLDER) || o.proxy().getTag().contains(ItemPassport.KEY_SERIAL))
                         h.fail("the shown passport is cosmetic only: " + o.proxy().getTag());
                     if (!passport.equals(heldId(p))) h.fail("the real passport never leaves the passenger");
-                    if (b.lane.exit() != DoorPhase.CLOSED) h.fail("exit closed while inspecting");
+                    if (b.lane.entry() != DoorPhase.CLOSED || b.lane.exit() != DoorPhase.CLOSED) h.fail("both doors shut while the officer inspects");
                 })
-                .thenWaitUntil(() -> { if (b.officer().verdict() != Choreography.Verdict.APPROVED) h.fail("the stamp shows the approval: " + b.lane.dbg(p)); })
+                .thenIdle(FAST.totalTicks() - 12)
                 .thenExecute(() -> {
-                    if (b.lane.exit() != DoorPhase.CLOSED || b.lane.reader().phase() != GatePhase.PROCESSING) h.fail("the barrier waits for the stamp and the return: " + b.lane.dbg(p));
+                    if (!verifying(b) || b.lane.entry() != DoorPhase.CLOSED) h.fail("the entry waits for the stamp and the return of the passport: " + b.lane.dbg(p));
+                    if (b.officer().verdict() != Choreography.Verdict.APPROVED) h.fail("the stamp shows the approval");
+                    if (b.lane.reader().boothSignState() != io.github.alexpitcher.borderlink.core.gate.OverheadState.AVAILABLE) h.fail("the sign agrees with the stamp and the gate's lights: " + b.lane.reader().boothSignState());
                     if (!passport.equals(heldId(p))) h.fail("passport still held");
-                    if (b.lane.crossingsOf(p) != 0) h.fail("not crossed");
                 })
-                .thenWaitUntil(() -> { if (b.lane.exit() != DoorPhase.OPEN) h.fail("the barrier lifts after the release: " + b.lane.dbg(p)); })
+                .thenWaitUntil(() -> { if (b.lane.entry() != DoorPhase.OPEN) h.fail("the entry opens once the officer is done: " + b.lane.dbg(p)); })
                 .thenExecute(() -> {
                     if (b.officer().inspecting()) h.fail("the officer is idle again");
-                    b.lane.moveTo(p, 3, 0);
+                    b.enter(p);   // the passenger steps to the side and through the gate
                 })
+                .thenWaitUntil(() -> { if (b.lane.exit() != DoorPhase.OPEN) h.fail("the exit opens after the short check: " + b.lane.dbg(p)); })
+                .thenExecute(() -> b.lane.moveTo(p, 3, 0))
                 .thenWaitUntil(() -> { if (b.lane.crossingsOf(p) != 1) h.fail("exactly one crossing: " + b.lane.dbg(p)); })
                 .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.IDLE) h.fail("idle again: " + b.lane.dbg(p)); })
                 .thenExecute(() -> {
@@ -258,57 +275,25 @@ public class BoothGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = T)
-    public static void aRevocationDuringTheInspectionIsStampedRefusedAndTheEntryOnlyReopensAfterTheReturn(GameTestHelper h) {
+    public static void anApprovalRevokedWhileTheOfficerStampsKeepsTheEntryShutAndIsRecordedRefused(GameTestHelper h) {
         Booth b = new Booth(h, Direction.EAST, BOR_TO_AUR);
         ServerPlayer p = b.lane.player();
         UUID passport = b.lane.give(p, "borealis");
-        b.lane.moveTo(p, -4, 0);
+        b.standAtDesk(p);
         h.startSequence()
                 .thenWaitUntil(b::ready)
-                .thenExecute(() -> b.lane.moveTo(p, -1, 0))
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.AWAITING_PASSPORT) h.fail("await: " + b.lane.dbg(p)); })
                 .thenExecute(() -> b.desk().serve(p))
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.PROCESSING) h.fail("PROCESSING: " + b.lane.dbg(p)); })
-                .thenExecute(() -> b.lane.data.passports().revoke(passport, h.getLevel().getGameTime(), "revoked while at the desk"))
-                .thenWaitUntil(() -> { if (b.officer().verdict() != Choreography.Verdict.REFUSED) h.fail("the stamp shows the refusal: " + b.lane.dbg(p)); })
+                .thenWaitUntil(() -> { if (!verifying(b) || b.officer().verdict() != Choreography.Verdict.APPROVED) h.fail("the stamp shows the approval: " + b.lane.dbg(p)); })
+                .thenExecute(() -> b.lane.data.passports().revoke(passport, h.getLevel().getGameTime(), "revoked after the stamp, before the entry opens"))
+                .thenWaitUntil(() -> { if (verifying(b)) h.fail("waiting for the officer to finish: " + b.lane.dbg(p)); })
                 .thenExecute(() -> {
-                    if (b.lane.entry() != DoorPhase.CLOSED) h.fail("the entry waits for the passport to be handed back: " + b.lane.dbg(p));
-                    if (b.lane.exit() != DoorPhase.CLOSED) h.fail("the exit never opens");
+                    if (b.lane.entry() == DoorPhase.OPEN || b.lane.entry() == DoorPhase.OPENING) h.fail("a stale approval must not open the entry: " + b.lane.dbg(p));
+                    if (b.lane.reader().phase() != GatePhase.IDLE) h.fail("the lane is back at rest: " + b.lane.dbg(p));
+                    if (b.lane.reader().boothSignState() != io.github.alexpitcher.borderlink.core.gate.OverheadState.CLOSED) h.fail("the sign shows the refusal while the lane holds it: " + b.lane.reader().boothSignState());
                 })
-                .thenWaitUntil(() -> { if (b.lane.entry() != DoorPhase.OPEN) h.fail("then the passenger is sent back out: " + b.lane.dbg(p)); })
+                .thenIdle(40)
                 .thenExecute(() -> {
-                    if (b.lane.exit() != DoorPhase.CLOSED) h.fail("exit stays closed");
-                    if (b.lane.crossingsOf(p) != 0) h.fail("no crossing");
-                    if (!passport.equals(heldId(p))) h.fail("the passenger keeps their (revoked) passport");
-                    var ev = b.lane.data.ledger().query(Scope.ALL, EventQuery.all(0, 50)).rows().stream().filter(e -> p.getUUID().equals(e.playerId())).toList();
-                    if (ev.stream().filter(e -> e.outcome() == Outcome.REFUSED).count() != 1) h.fail("one REFUSED event expected: " + ev);
-                })
-                .thenSucceed();
-    }
-
-    @GameTest(template = "empty", timeoutTicks = T)
-    public static void anApprovalRevokedWhileTheOfficerStampsAndReturnsItNeverOpensTheBarrier(GameTestHelper h) {
-        Booth b = new Booth(h, Direction.EAST, BOR_TO_AUR);
-        ServerPlayer p = b.lane.player();
-        UUID passport = b.lane.give(p, "borealis");
-        b.lane.moveTo(p, -4, 0);
-        h.startSequence()
-                .thenWaitUntil(b::ready)
-                .thenExecute(() -> b.lane.moveTo(p, -1, 0))
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.AWAITING_PASSPORT) h.fail("await: " + b.lane.dbg(p)); })
-                .thenExecute(() -> b.desk().serve(p))
-                .thenWaitUntil(() -> { if (b.officer() == null || b.officer().verdict() != Choreography.Verdict.APPROVED) h.fail("the stamp shows the approval: " + b.lane.dbg(p)); })
-                .thenExecute(() -> {
-                    if (b.lane.exit() != DoorPhase.CLOSED) h.fail("still held");
-                    b.lane.data.passports().revoke(passport, h.getLevel().getGameTime(), "revoked after the approval, before the barrier lifts");
-                })
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() == GatePhase.PROCESSING) h.fail("waiting for the release: " + b.lane.dbg(p)); })
-                .thenExecute(() -> {
-                    if (b.lane.exit() == DoorPhase.OPEN || b.lane.reader().phase() == GatePhase.OPENING_EXIT) h.fail("a stale approval must not lift the barrier: " + b.lane.dbg(p));
-                })
-                .thenWaitUntil(() -> { if (b.lane.entry() != DoorPhase.OPEN) h.fail("the passenger is sent back: " + b.lane.dbg(p)); })
-                .thenExecute(() -> {
-                    if (b.lane.exit() != DoorPhase.CLOSED) h.fail("the exit stays closed");
+                    if (b.lane.entry() != DoorPhase.CLOSED || b.lane.exit() != DoorPhase.CLOSED) h.fail("both doors stay shut");
                     if (b.lane.crossingsOf(p) != 0) h.fail("no crossing from a stale approval");
                     var ev = b.lane.data.ledger().query(Scope.ALL, EventQuery.all(0, 50)).rows().stream().filter(e -> p.getUUID().equals(e.playerId())).toList();
                     if (ev.stream().filter(e -> e.outcome() == Outcome.REFUSED).count() != 1 || ev.stream().anyMatch(e -> e.outcome() == Outcome.CLEARED)) h.fail("one REFUSED event and no CLEARED: " + ev);
@@ -322,24 +307,22 @@ public class BoothGameTests {
         Booth b = new Booth(h, Direction.NORTH, AUR_TO_BOR);   // a nationals-only lane
         ServerPlayer p = b.lane.player();
         UUID passport = b.lane.give(p, "borealis");
-        b.lane.moveTo(p, -4, 0);
+        b.standAtDesk(p);
         h.startSequence()
                 .thenWaitUntil(b::ready)
-                .thenExecute(() -> b.lane.moveTo(p, -1, 0))
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.AWAITING_PASSPORT) h.fail("await: " + b.lane.dbg(p)); })
                 .thenExecute(() -> b.desk().serve(p))
                 .thenIdle(2)
                 .thenExecute(() -> {
                     ImmigrationOfficer o = b.officer();
                     if (!o.inspecting() || o.plan().inspect() != 0) h.fail("a refusal at the document check is a quick stamp, with no inspection");
                     if (o.verdict() != Choreography.Verdict.REFUSED) h.fail("refused");
-                })
-                .thenWaitUntil(() -> { if (b.lane.entry() != DoorPhase.OPEN) h.fail("sent back: " + b.lane.dbg(p)); })
-                .thenExecute(() -> {
-                    if (b.lane.exit() != DoorPhase.CLOSED || b.lane.crossingsOf(p) != 0) h.fail("never through");
-                    if (!passport.equals(heldId(p))) h.fail("passport kept");
+                    if (b.lane.reader().machineForTests().hasActiveTransaction()) h.fail("nothing was admitted");
                 })
                 .thenWaitUntil(() -> { if (b.officer().inspecting()) h.fail("the officer finishes the return"); })
+                .thenExecute(() -> {
+                    if (b.lane.entry() != DoorPhase.CLOSED || b.lane.exit() != DoorPhase.CLOSED || b.lane.crossingsOf(p) != 0) h.fail("the doors never moved and nobody crossed: " + b.lane.dbg(p));
+                    if (!passport.equals(heldId(p))) h.fail("passport kept");
+                })
                 .thenSucceed();
     }
 
@@ -349,15 +332,13 @@ public class BoothGameTests {
         ServerPlayer p = b.lane.player();
         b.lane.give(p, "borealis");
         p.getInventory().selected = 5;   // the passport is in slot 0, not in hand
-        b.lane.moveTo(p, -4, 0);
+        b.standAtDesk(p);
         h.startSequence()
                 .thenWaitUntil(b::ready)
-                .thenExecute(() -> b.lane.moveTo(p, -1, 0))
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.AWAITING_PASSPORT) h.fail("await"); })
                 .thenExecute(() -> b.desk().serve(p))
                 .thenIdle(10)
                 .thenExecute(() -> {
-                    if (b.lane.reader().phase() != GatePhase.AWAITING_PASSPORT || b.lane.reader().machineForTests().hasActiveTransaction()) h.fail("keeps waiting: " + b.lane.dbg(p));
+                    if (b.lane.reader().phase() != GatePhase.IDLE || b.lane.reader().machineForTests().hasActiveTransaction()) h.fail("nothing starts: " + b.lane.dbg(p));
                     if (b.officer().inspecting()) h.fail("the officer has nothing to inspect");
                 })
                 .thenSucceed();
@@ -366,44 +347,88 @@ public class BoothGameTests {
     // ---------------------------------------------------------------------------------------------- interruptions
 
     @GameTest(template = "empty", timeoutTicks = T)
-    public static void walkingAwayDuringTheInspectionEndsItWithoutACrossingOrAStamp(GameTestHelper h) {
+    public static void walkingAwayDuringTheInspectionEndsItAtOnceAndTheEntryNeverOpens(GameTestHelper h) {
         Booth b = new Booth(h, Direction.EAST, BOR_TO_AUR);
         ServerPlayer p = b.lane.player();
         UUID passport = b.lane.give(p, "borealis");
-        b.lane.moveTo(p, -4, 0);
+        b.standAtDesk(p);
+        long[] left = {0};
         h.startSequence()
                 .thenWaitUntil(b::ready)
-                .thenExecute(() -> b.lane.moveTo(p, -1, 0))
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.AWAITING_PASSPORT) h.fail("await"); })
                 .thenExecute(() -> b.desk().serve(p))
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.PROCESSING) h.fail("PROCESSING"); })
-                .thenExecute(() -> b.lane.moveTo(p, -6, 0))   // walked (or was teleported) out of the lane
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() == GatePhase.PROCESSING) h.fail("the inspection must end: " + b.lane.dbg(p)); })
+                .thenWaitUntil(() -> { if (!verifying(b)) h.fail("inspecting"); })
+                .thenExecute(() -> { b.lane.moveTo(p, -8, -2); left[0] = h.getTick(); })   // walked away from the desk, still online
+                .thenWaitUntil(() -> { if (b.lane.reader().machineForTests().hasActiveTransaction()) h.fail("the attempt ends when the passenger walks away: " + b.lane.dbg(p)); })
                 .thenExecute(() -> {
-                    if (b.lane.exit() == DoorPhase.OPEN) h.fail("never opens");
-                    if (b.lane.crossingsOf(p) != 0) h.fail("no crossing");
-                    if (!passport.equals(heldId(p))) h.fail("passport intact");
+                    if (h.getTick() - left[0] > 10) h.fail("ended promptly, not by a timeout: " + (h.getTick() - left[0]) + " ticks");
+                    if (b.lane.reader().phase() != GatePhase.IDLE) h.fail("back at rest: " + b.lane.dbg(p));
+                    if (!p.isAlive() || h.getLevel().getEntity(p.getUUID()) == null) h.fail("the passenger is still online");
                 })
-                .thenWaitUntil(() -> { if (b.officer().inspecting()) h.fail("the officer goes back to idle"); })
+                .thenIdle(FAST.totalTicks() + 20)
+                .thenExecute(() -> {
+                    if (b.lane.entry() != DoorPhase.CLOSED || b.lane.exit() != DoorPhase.CLOSED) h.fail("the entry never opened: " + b.lane.dbg(p));
+                    if (b.lane.crossingsOf(p) != 0) h.fail("no crossing");
+                    if (b.officer().inspecting()) h.fail("the officer goes back to idle");
+                    if (!passport.equals(heldId(p))) h.fail("passport intact");
+                    var ev = b.lane.data.ledger().query(Scope.ALL, EventQuery.all(0, 50)).rows().stream().filter(e -> p.getUUID().equals(e.playerId())).toList();
+                    if (ev.stream().noneMatch(e -> e.outcome() == Outcome.INTERRUPTED)) h.fail("the abandoned attempt is recorded once as interrupted: " + ev);
+                })
+                .thenSucceed();
+    }
+
+    // ---------------------------------------------------------------------------------------------- the first layout (PR #72)
+
+    /**
+     * A booth built by the first staffed-booth prefab: a chamber-layout lane (reader at the exit line) with the desk one cell behind the reader,
+     * facing the chamber. It must stay closed as unstaffed until rebuilt, never fall back to an automated e-gate, and refuse a direct reader tap.
+     */
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void aBoothFromTheFirstLayoutStaysClosedUntilRebuiltAndItsReaderRefusesTaps(GameTestHelper h) {
+        BorderLinkConfig.overrideBoothTimingsForTests(FAST);
+        LaneRig lane = LaneRig.chamber(h, Direction.EAST, 1, BOR_TO_AUR);
+        BlockPos deskRel = lane.rel(0, -1);   // #72: CheckpointPlan put the desk at depth, the reader at depth + 1, in the same column
+        h.setBlock(deskRel, Blocks.BOOTH_DESK.get().defaultBlockState().setValue(BlockBoothDesk.FACING,
+                io.github.alexpitcher.borderlink.block.LaneAssembler.lateral(Direction.EAST, true)));   // #72's passenger side: towards the chamber
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        h.startSequence()
+                .thenWaitUntil(() -> {
+                    if (lane.reader().phase() != GatePhase.OUT_OF_SERVICE || !Status.UNSTAFFED.equals(lane.reader().displayKey()) || !lane.reader().legacyBooth())
+                        h.fail("an old booth is closed as unstaffed: " + lane.dbg());
+                })
+                .thenExecute(() -> {
+                    if (h.getBlockState(lane.readerRel).getValue(io.github.alexpitcher.borderlink.block.BlockGateReader.STAFFED)) h.fail("the old reader keeps its own look");
+                    if (lane.entry() != DoorPhase.CLOSED) h.fail("nobody inside: the entry is shut: " + lane.dbg());
+                    lane.moveTo(p, -1, 0);   // in the chamber, where an automated chamber reader would take the passport
+                    lane.tap(p);
+                    ((BlockEntityBoothDesk) h.getBlockEntity(deskRel)).serve(p);
+                    if (lane.reader().machineForTests().hasActiveTransaction()) h.fail("neither the reader nor the officer starts anything: " + lane.dbg(p));
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    if (lane.exit() != DoorPhase.CLOSED || lane.crossingsOf(p) != 0) h.fail("never through: " + lane.dbg(p));
+                    if (lane.reader().phase() != GatePhase.OUT_OF_SERVICE) h.fail("still closed: " + lane.dbg(p));
+                    lane.moveTo(p, -4, 0);
+                    h.destroyBlock(deskRel);   // the owner takes the old booth down ...
+                })
+                .thenWaitUntil(() -> { if (lane.reader().phase() != GatePhase.IDLE || lane.reader().legacyBooth()) h.fail("... and the lane is an ordinary chamber gate again: " + lane.dbg()); })
                 .thenSucceed();
     }
 
     @GameTest(template = "empty", timeoutTicks = T)
-    public static void theOfficerDisappearingMidInspectionEndsItSafelyAndOpensTheEntry(GameTestHelper h) {
+    public static void theOfficerDisappearingMidInspectionEndsItSafelyAndNothingOpens(GameTestHelper h) {
         Booth b = new Booth(h, Direction.SOUTH, BOR_TO_AUR);
         ServerPlayer p = b.lane.player();
         UUID passport = b.lane.give(p, "borealis");
-        b.lane.moveTo(p, -4, 0);
+        b.standAtDesk(p);
         h.startSequence()
                 .thenWaitUntil(b::ready)
-                .thenExecute(() -> b.lane.moveTo(p, -1, 0))
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.AWAITING_PASSPORT) h.fail("await"); })
                 .thenExecute(() -> b.desk().serve(p))
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.PROCESSING) h.fail("PROCESSING"); })
+                .thenWaitUntil(() -> { if (!verifying(b)) h.fail("inspecting"); })
                 .thenExecute(() -> b.officer().discard())
-                .thenWaitUntil(() -> { if (b.lane.entry() != DoorPhase.OPEN) h.fail("somebody is inside: the entry opens. " + b.lane.dbg(p)); })
+                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.OUT_OF_SERVICE) h.fail("unstaffed: " + b.lane.dbg(p)); })
                 .thenExecute(() -> {
-                    if (b.lane.exit() == DoorPhase.OPEN) h.fail("no exit");
+                    if (b.lane.entry() == DoorPhase.OPEN || b.lane.exit() == DoorPhase.OPEN) h.fail("nobody is inside, so nothing opens: " + b.lane.dbg(p));
                     if (b.lane.crossingsOf(p) != 0) h.fail("no crossing");
                     if (!passport.equals(heldId(p))) h.fail("passport intact");
                     var ev = b.lane.data.ledger().query(Scope.ALL, EventQuery.all(0, 50)).rows().stream().filter(e -> p.getUUID().equals(e.playerId())).toList();
@@ -413,29 +438,29 @@ public class BoothGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = T)
-    public static void aRestartDuringTheInspectionInterruptsItAndNeverApprovesLater(GameTestHelper h) {
+    public static void aRestartDuringTheInspectionInterruptsItAndNeverAdmitsLater(GameTestHelper h) {
         Booth b = new Booth(h, Direction.EAST, BOR_TO_AUR);
         ServerPlayer p = b.lane.player();
         UUID passport = b.lane.give(p, "borealis");
-        b.lane.moveTo(p, -4, 0);
+        b.standAtDesk(p);
         h.startSequence()
                 .thenWaitUntil(b::ready)
-                .thenExecute(() -> b.lane.moveTo(p, -1, 0))
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.AWAITING_PASSPORT) h.fail("await"); })
                 .thenExecute(() -> b.desk().serve(p))
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.PROCESSING) h.fail("PROCESSING"); })
+                .thenWaitUntil(() -> { if (!verifying(b)) h.fail("inspecting"); })
                 .thenExecute(() -> {
                     BlockPos abs = h.absolutePos(b.lane.readerRel);
                     var tag = b.lane.reader().saveWithFullMetadata();
                     h.getLevel().setBlockEntity(BlockEntity.loadStatic(abs, h.getLevel().getBlockState(abs), tag));
                 })
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.RETURN_OPEN) h.fail("recovery reopens the entry: " + b.lane.dbg(p)); })
-                .thenIdle(50)
+                .thenWaitUntil(() -> { if (b.lane.reader().machineForTests().hasActiveTransaction() || verifying(b)) h.fail("recovery ends the attempt: " + b.lane.dbg(p)); })
+                .thenIdle(80)
                 .thenExecute(() -> {
                     if (b.lane.exit() == DoorPhase.OPEN) h.fail("a stale approval is never replayed");
                     if (b.lane.crossingsOf(p) != 0) h.fail("no crossing");
                     if (b.officer().inspecting()) h.fail("the officer is idle");
                     if (!passport.equals(heldId(p))) h.fail("passport intact");
+                    var ev = b.lane.data.ledger().query(Scope.ALL, EventQuery.all(0, 50)).rows().stream().filter(e -> p.getUUID().equals(e.playerId())).toList();
+                    if (ev.stream().noneMatch(e -> e.outcome() == Outcome.INTERRUPTED)) h.fail("the interruption is recorded: " + ev);
                 })
                 .thenSucceed();
     }
@@ -447,24 +472,61 @@ public class BoothGameTests {
         UUID passport = b.lane.give(p, "borealis");
         ServerPlayer q = b.lane.player();
         UUID otherPassport = b.lane.give(q, "borealis");
-        b.lane.moveTo(p, -4, 0);
-        b.lane.moveTo(q, -5, 0);
+        b.standAtDesk(p);
+        b.lane.moveTo(q, -3, -3);
         h.startSequence()
                 .thenWaitUntil(b::ready)
-                .thenExecute(() -> b.lane.moveTo(p, -1, 0))
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.AWAITING_PASSPORT) h.fail("await"); })
+                .thenExecute(() -> b.desk().serve(p))
+                .thenWaitUntil(() -> { if (!verifying(b) || !b.officer().inspecting()) h.fail("inspecting"); })
                 .thenExecute(() -> {
-                    b.desk().serve(q);   // not in the chamber: nothing happens
-                    if (b.lane.reader().machineForTests().hasActiveTransaction()) h.fail("a passenger outside cannot start an inspection");
-                    b.desk().serve(p);
-                })
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.PROCESSING || !b.officer().inspecting()) h.fail("PROCESSING"); })
-                .thenExecute(() -> {
-                    b.lane.moveTo(q, 0, 0);   // forces their way into the chamber
-                    b.desk().serve(q);
+                    b.desk().serve(q);   // the next passenger asks for the desk while it is busy
                     if (!p.getUUID().equals(b.lane.reader().machineForTests().playerId())) h.fail("the inspection belongs to the first passenger");
                     if (!passport.equals(b.lane.reader().machineForTests().passportId())) h.fail("with the first passenger's passport, never " + otherPassport);
                     if (b.officer().passengerId() != p.getId()) h.fail("the officer keeps serving the first passenger");
+                })
+                .thenSucceed();
+    }
+
+    // ---------------------------------------------------------------------------------------------- the administrator's settings
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void anAdminSetsTheBoothNumberTitleInspectionAndAppearanceAndCanCloseAndReopenIt(GameTestHelper h) {
+        Booth b = new Booth(h, Direction.EAST, BOR_TO_AUR);
+        ServerPlayer admin = b.lane.player();
+        ServerPlayer passenger = b.lane.player();
+        h.startSequence()
+                .thenWaitUntil(b::ready)
+                .thenExecute(() -> {
+                    var id = b.lane.reader().equipmentId();
+                    var settings = new io.github.alexpitcher.borderlink.core.booth.BoothSettings("b7", "Arrivals", true, 3, 2);
+                    var req = new io.github.alexpitcher.borderlink.core.dashboard.Request.ConfigureBooth(id, null, settings);
+                    // a player who administers nothing is refused, and nothing changes
+                    var refused = io.github.alexpitcher.borderlink.admin.DashboardSessions.configureBooth(passenger, b.lane.data, req);
+                    if (refused.ok() || !b.lane.reader().laneLabel().isEmpty()) h.fail("a non-administrator cannot change a booth: " + refused);
+                    h.getLevel().getServer().getPlayerList().getOps().add(new net.minecraft.server.players.ServerOpListEntry(admin.getGameProfile(), 4, false));
+                    var bad = io.github.alexpitcher.borderlink.admin.DashboardSessions.configureBooth(admin,
+                            b.lane.data, new io.github.alexpitcher.borderlink.core.dashboard.Request.ConfigureBooth(id, null, new io.github.alexpitcher.borderlink.core.booth.BoothSettings("TOOLONG", "", true, 0, 0)));
+                    if (bad.ok()) h.fail("invalid settings are refused by the server whatever the client sent");
+                    var ok = io.github.alexpitcher.borderlink.admin.DashboardSessions.configureBooth(admin, b.lane.data, req);
+                    if (!ok.ok()) h.fail("an operator may set up the booth: " + ok);
+                    if (!"B7".equals(b.lane.reader().laneLabel())) h.fail("the booth number is the lane label: " + b.lane.reader().laneLabel());
+                    if (!"Arrivals".equals(b.desk().title())) h.fail("the sign title is kept on the desk");
+                    if (b.desk().timings().inspectTicks() != 60) h.fail("a 3 s inspection: " + b.desk().timings());
+                    if (b.officer().appearance() != 2) h.fail("the officer takes the chosen appearance");
+                    var snap = io.github.alexpitcher.borderlink.admin.DashboardSessions.snapshotFor(admin);
+                    if (snap.equipment().stream().noneMatch(e -> id.equals(e.id()) && e.booth() != null && "B7".equals(e.booth().laneLabel()) && "Arrivals".equals(e.booth().title())))
+                        h.fail("the dashboard shows the booth's settings with its gate");
+                    // close the booth
+                    io.github.alexpitcher.borderlink.admin.DashboardSessions.configureBooth(admin, b.lane.data, new io.github.alexpitcher.borderlink.core.dashboard.Request.ConfigureBooth(id, null,
+                            new io.github.alexpitcher.borderlink.core.booth.BoothSettings("B7", "Arrivals", false, 3, 2)));
+                })
+                .thenWaitUntil(() -> { if (!b.officers().isEmpty() || !Status.UNSTAFFED.equals(b.lane.reader().displayKey())) h.fail("a closed booth has no officer and is out of service: " + b.lane.dbg()); })
+                .thenExecute(() -> io.github.alexpitcher.borderlink.admin.DashboardSessions.configureBooth(admin, b.lane.data, new io.github.alexpitcher.borderlink.core.dashboard.Request.ConfigureBooth(
+                        b.lane.reader().equipmentId(), null, new io.github.alexpitcher.borderlink.core.booth.BoothSettings("B7", "Arrivals", true, 3, 2))))
+                .thenWaitUntil(b::ready)
+                .thenExecute(() -> {
+                    if (b.officer().appearance() != 2) h.fail("the officer who comes back on duty has the chosen appearance");
+                    h.getLevel().getServer().getPlayerList().getOps().remove(admin.getGameProfile());
                 })
                 .thenSucceed();
     }

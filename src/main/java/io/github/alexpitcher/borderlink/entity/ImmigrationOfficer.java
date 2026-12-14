@@ -51,6 +51,8 @@ public final class ImmigrationOfficer extends Mob {
     private static final EntityDataAccessor<Integer> DATA_PASSENGER = SynchedEntityData.defineId(ImmigrationOfficer.class, EntityDataSerializers.INT);
     /** What the passport looks like (cover, flag, country name): no id, serial or holder. */
     private static final EntityDataAccessor<ItemStack> DATA_PROXY = SynchedEntityData.defineId(ImmigrationOfficer.class, EntityDataSerializers.ITEM_STACK);
+    /** Which appearance (0 .. BoothSettings.APPEARANCES - 1), set by the booth's administrator through the desk. */
+    private static final EntityDataAccessor<Integer> DATA_APPEARANCE = SynchedEntityData.defineId(ImmigrationOfficer.class, EntityDataSerializers.INT);
 
     private BlockPos desk;
     /** Where the officer stands (the desk block entity supplies and re-supplies it). */
@@ -78,6 +80,7 @@ public final class ImmigrationOfficer extends Mob {
         entityData.define(DATA_TIMES, 0L);
         entityData.define(DATA_VERDICT, 0);
         entityData.define(DATA_PASSENGER, -1);
+        entityData.define(DATA_APPEARANCE, 0);
         entityData.define(DATA_PROXY, ItemStack.EMPTY);
     }
 
@@ -120,6 +123,10 @@ public final class ImmigrationOfficer extends Mob {
     }
 
     public boolean inspecting() { return entityData.get(DATA_START) != NONE; }
+
+    public int appearance() { return entityData.get(DATA_APPEARANCE); }
+
+    public void setAppearance(int a) { if (entityData.get(DATA_APPEARANCE) != a) entityData.set(DATA_APPEARANCE, a); }
 
     // ---------------------------------------------------------------- client: what to draw
 
@@ -172,13 +179,37 @@ public final class ImmigrationOfficer extends Mob {
         }
         setYRot(postYaw);
         setYBodyRot(postYaw);
-        float head = postYaw;
+        // Serving: look at the passenger. Otherwise: look at whoever is walking up to the window (in front of the booth, within a few blocks).
         int id = passengerId();
-        if (id >= 0 && sl.getEntity(id) instanceof Player p) {
+        Player p = id >= 0 && sl.getEntity(id) instanceof Player serving ? serving : approaching(sl);
+        float head = postYaw, pitch = 0F;
+        if (p != null) {
             float want = (float) (Math.toDegrees(Math.atan2(p.getZ() - getZ(), p.getX() - getX())) - 90.0);
             head = postYaw + Mth.clamp(Mth.wrapDegrees(want - postYaw), -55F, 55F);
+            double dy = p.getEyeY() - getEyeY(), dist = Math.sqrt(p.distanceToSqr(getX(), p.getY(), getZ()));
+            pitch = Mth.clamp((float) -Math.toDegrees(Math.atan2(dy, Math.max(0.5, dist))), -25F, 25F);
         }
-        setYHeadRot(head);
+        // turn the head smoothly rather than snapping to each new position
+        setYHeadRot(getYHeadRot() + Mth.wrapDegrees(head - getYHeadRot()) * 0.35F);
+        setXRot(getXRot() + (pitch - getXRot()) * 0.35F);
+    }
+
+    /** How far in front of the window a person is noticed. */
+    private static final double NOTICE = 6.0;
+
+    /** The nearest player in front of the officer's window, within {@link #NOTICE} blocks, or null. */
+    private Player approaching(ServerLevel sl) {
+        double fx = -Math.sin(Math.toRadians(postYaw)), fz = Math.cos(Math.toRadians(postYaw));
+        Player best = null;
+        double bestD = NOTICE * NOTICE;
+        for (Player p : sl.players()) {
+            if (p.isSpectator() || !p.isAlive()) continue;
+            double dx = p.getX() - getX(), dz = p.getZ() - getZ(), d = dx * dx + dz * dz + (p.getY() - getY()) * (p.getY() - getY());
+            if (d >= bestD || dx * fx + dz * fz < 0.4) continue;   // only people in front of the window
+            best = p;
+            bestD = d;
+        }
+        return best;
     }
 
     @Override
@@ -214,6 +245,7 @@ public final class ImmigrationOfficer extends Mob {
             tag.putDouble("PostZ", post.z);
             tag.putFloat("PostYaw", postYaw);
         }
+        tag.putInt("Appearance", appearance());
     }
 
     @Override
@@ -226,6 +258,7 @@ public final class ImmigrationOfficer extends Mob {
         if (d.length == 3) desk = new BlockPos(d[0], d[1], d[2]);
         if (tag.contains("PostX")) post = new Vec3(tag.getDouble("PostX"), tag.getDouble("PostY"), tag.getDouble("PostZ"));
         postYaw = tag.getFloat("PostYaw");
+        setAppearance(Math.max(0, Math.min(io.github.alexpitcher.borderlink.core.booth.BoothSettings.APPEARANCES - 1, tag.getInt("Appearance"))));
     }
 
     public UUID officerUuid() { return uuid; }

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "borderlink:block/booth_fascia"
+    },
+    "facing=east": {
+      "model": "borderlink:block/booth_fascia",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "borderlink:block/booth_fascia",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "borderlink:block/booth_fascia",
+      "y": 270
+    }
+  }
+}

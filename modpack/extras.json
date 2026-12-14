@@ -8,7 +8,8 @@
     "sha256": "af15f92729d83b13f6f9f8ee03970c9bb418cf288b8b19dcc78b88cb6e49292c",
     "size": 35564,
     "role": "planned/candidate: schematic preview",
-    "license": null
+    "license": null,
+    "server": "optional"
   },
   {
     "project": "Realistic Elevators and Escalators",
@@ -19,7 +20,8 @@
     "sha256": "d65bd4bae8ed2c4856b3be2c4de523af49f253841f47a16176911653ca32e769",
     "size": 18633050,
     "role": "optional: vertical circulation",
-    "license": null
+    "license": null,
+    "server": "optional"
   },
   {
     "project": "Saro's Road Blocks",
@@ -30,7 +32,8 @@
     "sha256": "2bc7cd6bc097b9c7f5b399331970a183c1cb3f5d4ca065d7fca0b87cf25b52b0",
     "size": 1875296,
     "role": "candidate: roads and markings",
-    "license": null
+    "license": null,
+    "server": "optional"
   },
   {
     "project": "JINZAI Street Props",
@@ -41,7 +44,8 @@
     "sha256": "fda663b3655d9f0a8b0e945864e360942daffcb38cea1db037a23579b2cc2da7",
     "size": 3076953,
     "role": "candidate: street fixtures",
-    "license": null
+    "license": null,
+    "server": "optional"
   },
   {
     "project": "Mishang Urban Construction (Forge port)",
@@ -52,7 +56,9 @@
     "sha256": "d7f769a78446393c133304c22527fd2f36ea7814c371311bece96da87f52175d",
     "size": 6689000,
     "role": "candidate: markings, railings",
-    "license": null
+    "license": null,
+    "server": "unsupported",
+    "server_why": "1.6.5 loads net.minecraft.client.renderer.RenderType during mod construction; a dedicated server fails to start (#47). Client/single-player only."
   },
   {
     "project": "Signs & Signals",
@@ -63,6 +69,7 @@
     "sha256": "a8ec29352cce52b52a00e78f8a53dc7ae3ff4dd87ca890fb6f5f55d16d818c98",
     "size": 1880806,
     "role": "candidate: signs and traffic infrastructure",
-    "license": null
+    "license": null,
+    "server": "optional"
   }
 ]

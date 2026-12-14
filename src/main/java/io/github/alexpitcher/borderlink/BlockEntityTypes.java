@@ -19,6 +19,8 @@ public final class BlockEntityTypes {
             () -> BlockEntityType.Builder.of(BlockEntityGateReader::new, Blocks.GATE_READER.get()).build(null));
     public static final RegistryObject<BlockEntityType<io.github.alexpitcher.borderlink.block.BlockEntityBoothDesk>> BOOTH_DESK = REGISTER.register("booth_desk",
             () -> BlockEntityType.Builder.of(io.github.alexpitcher.borderlink.block.BlockEntityBoothDesk::new, Blocks.BOOTH_DESK.get()).build(null));
+    public static final RegistryObject<BlockEntityType<io.github.alexpitcher.borderlink.block.BlockEntityBoothFascia>> BOOTH_FASCIA = REGISTER.register("booth_fascia",
+            () -> BlockEntityType.Builder.of(io.github.alexpitcher.borderlink.block.BlockEntityBoothFascia::new, Blocks.BOOTH_FASCIA.get()).build(null));
     public static final RegistryObject<BlockEntityType<BlockEntityPassportKiosk>> PASSPORT_KIOSK = REGISTER.register("passport_kiosk",
             () -> BlockEntityType.Builder.of(BlockEntityPassportKiosk::new, Blocks.PASSPORT_KIOSK.get()).build(null));
 

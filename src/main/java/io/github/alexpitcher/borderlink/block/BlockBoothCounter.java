@@ -42,4 +42,7 @@ public final class BlockBoothCounter extends Block {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) { return SHAPE; }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) { return BlockBoothDesk.counterCollision(state.getValue(FACING)); }
 }
