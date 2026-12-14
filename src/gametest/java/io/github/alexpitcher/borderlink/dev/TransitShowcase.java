@@ -269,8 +269,10 @@ public final class TransitShowcase {
         log("selected packs {}", repo.getSelectedIds());
     }
 
-    private static void shotAt(String name, double x, double z) {
-        act("camera " + name, () -> server().execute(() -> player().connection.teleport(x, -59.0, z, 180f, 0f)));
+    private static void shotAt(String name, double x, double z) { shotAt(name, x, -59.0, z, 0f); }
+
+    private static void shotAt(String name, double x, double y, double z, float pitch) {
+        act("camera " + name, () -> server().execute(() -> player().connection.teleport(x, y, z, 180f, pitch)));
         pause(200);
         act("client sees " + name, () -> {
             var p = mc().player; var lvl = mc().level;
@@ -290,6 +292,11 @@ public final class TransitShowcase {
         for (Board b : BOARDS) {
             if (Boolean.getBoolean("borderlink.transit.quick") && !b.tag().equals("paris_arrivals_projector")) continue;
             net.minecraft.core.BlockPos p = boardPos(b);
+            if (b.tag().equals("paris_arrivals_projector")) {   // control: a plain stone block beside the board, and a look-down shot, to separate camera problems from rendering problems
+                act("control block", () -> server().execute(() -> server().overworld().setBlockAndUpdate(p.offset(3, 0, 0), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState())));
+                shotAt("control_looking_north_at_stone_and_board", p.getX() + 1.5, -59.0, p.getZ() + 6.5, 10f);
+                shotAt("control_from_above", p.getX() + 0.5, -52.0, p.getZ() + 0.5, 90f);
+            }
             for (int d : BOARD_DISTANCES) shotAt(b.tag() + "_" + d + "m", p.getX() + 0.5, p.getZ() + 0.5 + d);
         }
     }
