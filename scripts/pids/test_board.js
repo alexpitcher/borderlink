@@ -87,6 +87,50 @@ const cj = JSON.parse(fs.readFileSync(path.join(PACK, "..", "jsblock", "joban_cu
 assert.strictEqual(cj.length, THEMES.length); assert.strictEqual(new Set(cj.map(p => p.id)).size, cj.length);
 for (const p of cj) for (const f of p.scriptFiles) assert(fs.existsSync(path.join(PACK, f.replace("borderlink_pids:", ""))), "missing " + f);
 
+// ---- arrivals mode (dedicated presets *_arr.js); departure themes must behave exactly as before
+{
+  const ca = sandbox([]); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", "fra_arr.js"), "utf8"), ca);
+  const A = vm.runInContext("BL", ca);
+  const ar = (arr, dev, rt, term, extra) => Object.assign({ arrival: arr, departure: arr + 30000, deviation: dev, realtime: rt, terminating: !!term, departed: false }, extra || {});
+  assert.strictEqual(vm.runInContext("BL_THEME.mode", ca), "arrivals");
+  assert.strictEqual(vm.runInContext("BL_THEME.mode", c0), "departures");
+  assert.strictEqual(A.collect([ar(NOW + MIN, 0, true, true)], NOW).length, 1, "terminating services ARE arrivals");
+  assert.strictEqual(A.collect([ar(NOW + MIN, 0, true), Object.assign(ar(NOW + 2 * MIN, 0, true), { departed: true })], NOW).length, 1, "already departed are dropped");
+  const c = A.classify(ar(NOW + 8 * MIN, 3 * MIN, true), NOW);
+  assert.strictEqual(c.expected, NOW + 8 * MIN, "expected ARRIVAL time, not departure"); assert.strictEqual(c.sched, NOW + 5 * MIN); assert.strictEqual(c.late, 3);
+  assert.strictEqual(A.classify(ar(NOW + MIN, 0, true), NOW).at, false);
+  assert.strictEqual(A.classify(ar(NOW - MIN, 0, true), NOW).at, false, "elapsed ETA alone does not prove a train is at the platform");
+  assert.strictEqual(A.classify(ar(NOW - MIN, 0, true, false, { arrived: true }), NOW).at, true, "arrived and not departed = at platform");
+  assert.strictEqual(A.classify(ar(NOW + 5 * MIN, 0, false), NOW).kind, "sched", "schedule-only never says on time");
+  assert.strictEqual(A.statusText(A.classify(ar(NOW - MIN, 0, true, false, { arrived: true }), NOW)).split("|").length, 2);
+  assert.strictEqual(A.destText({ terminating: true, destination: "Here" }).includes("Terminus"), true, "terminating shows 'terminates here', not a destination");
+  assert.strictEqual(c0 && BL.destText({ terminating: true, destination: "X" }), "X", "departure boards unchanged");
+  // origin: never the destination, never guessed
+  const stops = [{ stationName: "Paris" }, { stationName: "Metz" }, { stationName: "Strasbourg" }];
+  assert.strictEqual(A.originOf("NONE", stops, 1), "Paris");
+  assert.strictEqual(A.originOf("NONE", stops, 0), null, "first stop: the service starts here, no origin");
+  assert.strictEqual(A.originOf("CLOCKWISE", stops, 1), null, "circular routes have no origin");
+  assert.strictEqual(A.originOf("NONE", stops, -1), null, "unknown platform index");
+  assert.strictEqual(A.originOf("NONE", [{ stationName: "A" }], 0), null);
+  assert.strictEqual(A.originOf("NONE", [{ stationName: "A" }, { stationName: "A" }], 1), null, "same station: omit");
+  assert.strictEqual(A.hasOrigin([{ a: { origin: "Paris" } }, { a: { origin: null } }]), false, "column omitted unless every shown row has an origin");
+  assert.strictEqual(A.hasOrigin([{ a: { origin: "Paris" } }]), true);
+  assert.strictEqual(BL.hasOrigin([{ a: { origin: "Paris" } }]), false, "departure boards never show an origin column");
+  // fromWrapper tolerates a wrapper without route data (origin omitted, no exception)
+  assert.strictEqual(A.fromWrapper(w({ dest: "X", arr: NOW, dep: NOW, dev: 0, rt: true, pl: "1" })).origin, null);
+  const mkRoute = (circ, names, idx) => ({ getCircularState: () => circ, getPlatformIndex: () => idx, getPlatforms: () => ({ size: () => names.length, get: i => ({ getStationName: () => names[i] }) }) });
+  assert.strictEqual(A.fromWrapper(Object.assign(w({ dest: "Strasbourg", arr: NOW, dep: NOW, dev: 0, rt: true, pl: "1" }), { route: () => mkRoute("NONE", ["Paris", "Metz", "Strasbourg"], 1), platformId: () => 5 })).origin, "Paris");
+  // an arrivals board that shows an origin draws it, and the origin text is never the destination text of the same row
+  const calls = [], cc = sandbox(calls); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", "deu_arr.js"), "utf8"), cc);
+  const rn = Date.now; Date.now = () => NOW;
+  const mkW = (o, origin) => Object.assign(w(o), { route: () => mkRoute("NONE", [origin, "Metz", o.dest], 1), platformId: () => 1, arrived: () => false });
+  const pids = { width: 128, height: 32, arrivals: () => ({ length: () => 2, get: i => mkW(E(["Strasbourg", "Nancy"][i], 6 + i, 0, true, "1"), "Paris") }) };
+  cc.render({}, {}, pids); Date.now = rn;
+  const texts = calls.filter(d => d.kind === "text").map(d => d.text);
+  assert(texts.includes("Paris") && texts.includes("Strasbourg"), "origin and destination both drawn, as separate cells");
+  assert(texts.some(t => /Ankunft/.test(t)), "title says arrivals");
+}
+
 const out = process.argv.indexOf("--dump");
 if (out > 0) fs.writeFileSync(process.argv[out + 1], JSON.stringify(dump));
 console.log(`board tests passed: ${Object.keys(dump).length} theme/layout/scenario renders, pure logic checks`);

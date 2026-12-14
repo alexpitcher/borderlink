@@ -10,11 +10,29 @@
       "blacklist": []
     },
     {
+      "id": "borderlink_arrivals_fra",
+      "name": "BorderLink Arrivals France (LCD)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/fra_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
       "id": "borderlink_board_gbr",
       "name": "BorderLink United Kingdom (amber LED)",
       "builtin": false,
       "scriptFiles": [
         "borderlink_pids:scripts/themes/gbr.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_arrivals_gbr",
+      "name": "BorderLink Arrivals United Kingdom (amber LED)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/gbr_arr.js"
       ],
       "blacklist": []
     },
@@ -28,11 +46,29 @@
       "blacklist": []
     },
     {
+      "id": "borderlink_arrivals_deu",
+      "name": "BorderLink Arrivals Germany (LCD)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/deu_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
       "id": "borderlink_board_aut",
       "name": "BorderLink Austria (LCD, proposed)",
       "builtin": false,
       "scriptFiles": [
         "borderlink_pids:scripts/themes/aut.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_arrivals_aut",
+      "name": "BorderLink Arrivals Austria (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/aut_arr.js"
       ],
       "blacklist": []
     },
@@ -46,11 +82,29 @@
       "blacklist": []
     },
     {
+      "id": "borderlink_arrivals_bel",
+      "name": "BorderLink Arrivals Belgium (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/bel_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
       "id": "borderlink_board_irl",
       "name": "BorderLink Ireland (LCD, proposed)",
       "builtin": false,
       "scriptFiles": [
         "borderlink_pids:scripts/themes/irl.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_arrivals_irl",
+      "name": "BorderLink Arrivals Ireland (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/irl_arr.js"
       ],
       "blacklist": []
     },
@@ -64,11 +118,29 @@
       "blacklist": []
     },
     {
+      "id": "borderlink_arrivals_lux",
+      "name": "BorderLink Arrivals Luxembourg (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/lux_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
       "id": "borderlink_board_neutral",
       "name": "BorderLink Neutral high-contrast (unknown country)",
       "builtin": false,
       "scriptFiles": [
         "borderlink_pids:scripts/themes/neutral.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_arrivals_neutral",
+      "name": "BorderLink Arrivals Neutral high-contrast (unknown country)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/neutral_arr.js"
       ],
       "blacklist": []
     }
