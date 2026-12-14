@@ -1,0 +1,76 @@
+{
+  "objects": [
+    {
+      "id": "borderlink_ohle_mast",
+      "name": "object.borderlink_railway.ohle_mast",
+      "color": "80868C",
+      "modelResource": "borderlink_railway:models/ohle_mast.obj",
+      "textureResource": "borderlink_railway:textures/ohle_mast.png",
+      "flipTextureV": true
+    },
+    {
+      "id": "borderlink_ohle_span_8",
+      "name": "object.borderlink_railway.ohle_span_8",
+      "color": "3A3028",
+      "modelResource": "borderlink_railway:models/ohle_span_8.obj",
+      "textureResource": "borderlink_railway:textures/ohle_span_8.png",
+      "flipTextureV": true
+    },
+    {
+      "id": "borderlink_ohle_span_16",
+      "name": "object.borderlink_railway.ohle_span_16",
+      "color": "3A3028",
+      "modelResource": "borderlink_railway:models/ohle_span_16.obj",
+      "textureResource": "borderlink_railway:textures/ohle_span_16.png",
+      "flipTextureV": true
+    },
+    {
+      "id": "borderlink_sector_a",
+      "name": "object.borderlink_railway.sector_a",
+      "color": "173A63",
+      "modelResource": "borderlink_railway:models/sector_a.obj",
+      "textureResource": "borderlink_railway:textures/sector_a.png",
+      "flipTextureV": true
+    },
+    {
+      "id": "borderlink_sector_b",
+      "name": "object.borderlink_railway.sector_b",
+      "color": "173A63",
+      "modelResource": "borderlink_railway:models/sector_b.obj",
+      "textureResource": "borderlink_railway:textures/sector_b.png",
+      "flipTextureV": true
+    },
+    {
+      "id": "borderlink_sector_c",
+      "name": "object.borderlink_railway.sector_c",
+      "color": "173A63",
+      "modelResource": "borderlink_railway:models/sector_c.obj",
+      "textureResource": "borderlink_railway:textures/sector_c.png",
+      "flipTextureV": true
+    },
+    {
+      "id": "borderlink_sector_d",
+      "name": "object.borderlink_railway.sector_d",
+      "color": "173A63",
+      "modelResource": "borderlink_railway:models/sector_d.obj",
+      "textureResource": "borderlink_railway:textures/sector_d.png",
+      "flipTextureV": true
+    },
+    {
+      "id": "borderlink_sector_e",
+      "name": "object.borderlink_railway.sector_e",
+      "color": "173A63",
+      "modelResource": "borderlink_railway:models/sector_e.obj",
+      "textureResource": "borderlink_railway:textures/sector_e.png",
+      "flipTextureV": true
+    },
+    {
+      "id": "borderlink_sector_f",
+      "name": "object.borderlink_railway.sector_f",
+      "color": "173A63",
+      "modelResource": "borderlink_railway:models/sector_f.obj",
+      "textureResource": "borderlink_railway:textures/sector_f.png",
+      "flipTextureV": true
+    }
+  ]
+}
