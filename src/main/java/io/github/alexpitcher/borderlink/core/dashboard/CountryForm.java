@@ -104,6 +104,7 @@ public final class CountryForm {
     /** Gives the pattern the colours it needs (a cross needs two, a union three) so a half-edited flag still draws. */
     private void padFlagColours(List<Integer> c) {
         if (flagPattern == Flag.Pattern.CROSS) while (c.size() < 2) c.add(0xFFFFFF);
+        if (flagPattern == Flag.Pattern.CANTON) while (c.size() < 2) c.add(0xFFD700);
         if (flagPattern == Flag.Pattern.UNION) while (c.size() < 3) c.add(c.size() == 1 ? 0xFFFFFF : 0xC8102E);
     }
 

@@ -49,6 +49,13 @@ final class DisplayPlane {
             case VERTICAL -> {
                 for (int i = 0; i < c.size(); i++) rect(vc, m, x + w * i / c.size(), y, x + w * (i + 1) / c.size(), y + h, zz, 0xFF000000 | c.get(i), light);
             }
+            case CANTON -> {
+                rect(vc, m, x, y, x + w, y + h, zz, 0xFF000000 | c.get(0), light);
+                int n = Flag.EMBLEM.length;
+                float cw = (float) (w * Flag.EMBLEM_W / n), ch = (float) (h * Flag.EMBLEM_H / n), ex = (float) (x + w * Flag.EMBLEM_X), ey = (float) (y + h * Flag.EMBLEM_Y);
+                for (int r = 0; r < n; r++) for (int k = 0; k < n; k++) if (Flag.EMBLEM[r].charAt(k) == '#')
+                    rect(vc, m, ex + k * cw, ey + r * ch, ex + (k + 1) * cw, ey + (r + 1) * ch, zz + 0.01F, 0xFF000000 | c.get(1), light);
+            }
             case UNION -> {
                 rect(vc, m, x, y, x + w, y + h, zz, 0xFF000000 | c.get(0), light);
                 diagonals(vc, m, x, y, w, h, Math.max(1.0F, h / 4), zz + 0.01F, 0xFF000000 | c.get(1), light);

@@ -148,7 +148,7 @@ public final class DefinitionsParser {
         try {
             pattern = Flag.Pattern.valueOf(pat);
         } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("flag.pattern must be one of horizontal, vertical, cross, union (got '" + pat.toLowerCase(Locale.ROOT) + "')");
+            throw new IllegalArgumentException("flag.pattern must be one of horizontal, vertical, cross, union, canton (got '" + pat.toLowerCase(Locale.ROOT) + "')");
         }
         if (!f.has("colours") || !f.get("colours").isJsonArray()) throw new IllegalArgumentException("flag.colours must be an array of colours");
         List<Integer> colours = new ArrayList<>();

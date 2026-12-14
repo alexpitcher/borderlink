@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "display_name": "Soviet Union (historical)",
+  "demonym": "Soviet",
+  "code": "SUN",
+  "colour": "#CC0000",
+  "languages": ["ru", "en"],
+  "flag": { "pattern": "canton", "colours": ["#CC0000", "#FFD700"] },
+  "passport": { "validity_days": 30, "self_service": true },
+  "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
+}

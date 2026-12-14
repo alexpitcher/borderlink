@@ -28,6 +28,7 @@ public final class FlagRaster {
         switch (flag.pattern()) {
             case HORIZONTAL: return c.get(Math.min(c.size() - 1, (int) (v * c.size())));
             case VERTICAL: return c.get(Math.min(c.size() - 1, (int) (u * c.size())));
+            case CANTON: return Flag.emblemAt(u, v) ? c.get(1) : c.get(0);
             case UNION: {
                 int col = c.get(0);
                 double dd = y - hh * x / w, de = y - (hh - hh * x / w);
