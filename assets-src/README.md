@@ -19,6 +19,8 @@ patterns listed under `borderlink.outputs` in the `.bbmodel`. Keep names stable:
 
 ## Workflow
 
+**Look before you build.** After every edit, render a preview and show it to the owner before anything below: `python3 scripts/preview/preview.py --bb assets-src/blockbench/<name>.bbmodel --output <model>` (about half a second, no Java; see [`docs/guides/design-preview.md`](../docs/guides/design-preview.md)). Export, build and test only once the design is accepted.
+
 ```
 # edit assets-src/blockbench/<name>.bbmodel in Blockbench, save, then:
 python3 scripts/export_assets.py            # writes models + textures (stdlib only, deterministic, byte-exact)

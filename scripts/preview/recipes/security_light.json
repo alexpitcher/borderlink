@@ -1,0 +1,120 @@
+{
+ "name": "security_light",
+ "parts": [
+  {
+   "model": "block/security_ceiling_light"
+  }
+ ],
+ "views": [
+  "below",
+  "iso_below",
+  "right",
+  "gui"
+ ],
+ "states": {
+  "idle": {
+   "extras": [
+    {
+     "from": [
+      2.5,
+      14.5,
+      5.5
+     ],
+     "to": [
+      13.5,
+      14.51,
+      10.5
+     ],
+     "faces": {
+      "down": {
+       "color": [
+        226,
+        230,
+        234
+       ]
+      }
+     },
+     "emissive": true
+    }
+   ]
+  },
+  "alarm bright": {
+   "dark": true,
+   "extras": [
+    {
+     "from": [
+      2.5,
+      14.5,
+      5.5
+     ],
+     "to": [
+      13.5,
+      14.51,
+      10.5
+     ],
+     "faces": {
+      "down": {
+       "color": [
+        255,
+        40,
+        32
+       ]
+      }
+     },
+     "emissive": true
+    }
+   ]
+  },
+  "alarm dim": {
+   "dark": true,
+   "extras": [
+    {
+     "from": [
+      2.5,
+      14.5,
+      5.5
+     ],
+     "to": [
+      13.5,
+      14.51,
+      10.5
+     ],
+     "faces": {
+      "down": {
+       "color": [
+        110,
+        14,
+        12
+       ]
+      }
+     },
+     "emissive": true
+    }
+   ]
+  }
+ },
+ "extras": [
+  {
+   "context": true,
+   "from": [
+    -24,
+    16,
+    -24
+   ],
+   "to": [
+    40,
+    18,
+    40
+   ],
+   "faces": {
+    "down": {
+     "color": [
+      205,
+      200,
+      192
+     ]
+    }
+   }
+  }
+ ]
+}

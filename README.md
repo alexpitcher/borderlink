@@ -43,6 +43,7 @@ Start with the default Passport Control policy before configuring more complex v
 
 ## Documentation
 
+- [Design preview: see an asset before building it](docs/guides/design-preview.md)
 - [Staffed passport control booths](docs/guides/staffed-booth.md) ([design](docs/adr/0013-staffed-passport-booth.md))
 - [Immigration, visas and agreements](docs/guides/immigration.md)
 - [Border Management System](docs/guides/border-management.md)

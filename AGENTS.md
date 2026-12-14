@@ -12,6 +12,7 @@ Read README.md and the issue tracker before starting. BorderLink is a new standa
 - Commit editable original asset sources and provenance for external assets. No copying protected code/models/textures/audio, no unapproved licence choice, no secrets, real biometric data or external identity services.
 - Treat the server as authoritative. Multiplayer, persistence, safe egress after refusal or failure, and compatibility with creative-mode servers are product requirements; don't claim anti-cheat guarantees.
 - Test on the pinned Minecraft/Forge target. Separate automated tests, local runtime tests, dedicated-server tests and unverified manual client checks. Never fabricate a pass. Include commands, results, versions and remaining blockers in the PR.
+- Design before build: for any new or changed in-game asset or item, render a preview with `scripts/preview/preview.py` (`docs/guides/design-preview.md`), show it to the owner and iterate on it before you build, run GameTests or start a client.
 - CI should use reproducible pinned inputs and report useful failures. Don't weaken tests simply to turn CI green. If a test requires a client, document a repeatable procedure.
 - Keep optional MTR integration out of the core dependency chain. Do not modify another repository, the live Minecraft server or its world from this project without explicit authorization.
 - Surface actual product tradeoffs or owner-only decisions; do not seek approval for every routine engineering choice. The project uses MIT; changes to licensing remain with the maintainers.
