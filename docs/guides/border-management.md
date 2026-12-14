@@ -1,6 +1,8 @@
 # Border Management System — administrator guide
 
 ## Getting a terminal
+For a seated workstation with physical displays and the same gate operations, see [Border Operations Console](operations-console.md).
+
 Get the **Border Management Terminal** from the creative tab or with `/give @s borderlink:border_management` (no crafting recipe exists yet).
 Place it anywhere; right-click it to open the BMS. Only global server administrators and country administrators (named in the
 territory dashboard) can use it; everyone else gets a short refusal.

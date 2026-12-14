@@ -9,6 +9,9 @@ import net.minecraftforge.registries.RegistryObject;
 
 public final class BorderLinkEntities {
     public static final DeferredRegister<EntityType<?>> REGISTER = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, Init.MOD_ID);
+    public static final RegistryObject<EntityType<io.github.alexpitcher.console.ConsoleSeat>> SEAT = REGISTER.register("console_seat",
+            () -> EntityType.Builder.of(io.github.alexpitcher.console.ConsoleSeat::new, MobCategory.MISC)
+                    .sized(.1F, .1F).noSave().noSummon().build(Init.MOD_ID + ":console_seat"));
 
     /** Never spawned by the world (MISC, no spawn egg): only a booth desk creates one. */
     public static final RegistryObject<EntityType<ImmigrationOfficer>> IMMIGRATION_OFFICER = REGISTER.register("immigration_officer",

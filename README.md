@@ -14,6 +14,7 @@ BorderLink brings international travel to Minecraft transport networks. Build co
 - **Country administration:** Configure fictional countries, territories and checkpoints through in-game administration tools.
 - **Immigration policy:** Passport control, visa-free travel, visas, electronic travel authorizations (ETAs), nationality groups and international agreements.
 - **Border Management System:** Search crossing records and passports, manage checkpoints, revoke documents and export scoped records to CSV.
+- **[Border Operations Console](docs/guides/operations-console.md):** Sit at a three-display desk to follow crossings, acknowledge incidents and operate gates in the world. Sneak and right-click with an empty hand to configure it.
 - **Optional railway integration:** Display the Minecraft Transit Railway network on the territory map when MTR is installed.
 
 BorderLink is designed for multiplayer and creative-mode transport worlds. Decisions are server-authoritative; it is a roleplay system, not an anti-cheat or real-world identity verification product. It does not require external identity services or real personal documents.
@@ -47,6 +48,7 @@ Start with the default Passport Control policy before configuring more complex v
 - [Staffed passport control booths](docs/guides/staffed-booth.md) ([design](docs/adr/0013-staffed-passport-booth.md))
 - [Immigration, visas and agreements](docs/guides/immigration.md)
 - [Border Management System](docs/guides/border-management.md)
+- [Border Operations Console: setup and controls](docs/guides/operations-console.md)
 - [MTR integration design](docs/adr/0006-mtr-map-integration.md)
 - [Border management design](docs/adr/0007-border-management-system.md)
 - [Immigration policy design](docs/adr/0008-immigration-policy-agreements-authorizations.md)

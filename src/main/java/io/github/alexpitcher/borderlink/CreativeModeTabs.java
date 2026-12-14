@@ -34,6 +34,7 @@ public final class CreativeModeTabs {
                 out.accept(Items.PASSPORT_KIOSK.get());
                 out.accept(Items.COUNTRY_ADMIN.get());
                 out.accept(Items.BORDER_MANAGEMENT.get());
+                out.accept(Items.CONSOLE.get());
                 out.accept(Items.QUEUE_POST.get());
                 out.accept(Items.GLASS_PARTITION.get());
                 out.accept(Items.EGATE_STANDARD.get());

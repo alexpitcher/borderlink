@@ -21,6 +21,9 @@ public final class InitClient {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            net.minecraft.client.renderer.entity.EntityRenderers.register(io.github.alexpitcher.borderlink.BorderLinkEntities.SEAT.get(),
+                    net.minecraft.client.renderer.entity.NoopRenderer::new);
+            BlockEntityRenderers.register(BlockEntityTypes.CONSOLE.get(), io.github.alexpitcher.borderlink.render.RenderConsole::new);
             BlockEntityRenderers.register(BlockEntityTypes.GATE_READER.get(), RenderGateReader::new);
             BlockEntityRenderers.register(BlockEntityTypes.PASSPORT_KIOSK.get(), io.github.alexpitcher.borderlink.render.RenderPassportKiosk::new);
             BlockEntityRenderers.register(BlockEntityTypes.GATE_DOOR.get(), RenderGateDoor::new);

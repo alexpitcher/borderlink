@@ -12,6 +12,10 @@ import net.minecraftforge.registries.RegistryObject;
 public final class BlockEntityTypes {
     public static final DeferredRegister<BlockEntityType<?>> REGISTER = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, Init.MOD_ID);
 
+    public static final RegistryObject<BlockEntityType<io.github.alexpitcher.borderlink.block.ConsoleDesk>> CONSOLE =
+            REGISTER.register("operations_console", () -> BlockEntityType.Builder.of(
+                    io.github.alexpitcher.borderlink.block.ConsoleDesk::new, Blocks.CONSOLE.get()).build(null));
+
     public static final RegistryObject<BlockEntityType<BlockEntityGateDoor>> GATE_DOOR = REGISTER.register("gate_door",
             () -> BlockEntityType.Builder.of(BlockEntityGateDoor::new, Blocks.GATE_DOOR.get(), Blocks.GATE_DOOR_COMPACT.get(), Blocks.GATE_DOOR_BOOTH.get(),
                     Blocks.GATE_DOOR_PREMIUM.get(), Blocks.GATE_DOOR_WIDE.get()).build(null));

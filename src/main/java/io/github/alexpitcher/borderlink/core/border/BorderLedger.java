@@ -39,6 +39,7 @@ public final class BorderLedger {
 
     private final LinkedList<BorderEvent> events = new LinkedList<>();
     private final Set<UUID> ids = new HashSet<>();
+    private final Set<UUID> acknowledged = new HashSet<>();
     private final Set<UUID> txIds = new HashSet<>();
     private Runnable onChange = () -> {};
 
@@ -88,6 +89,7 @@ public final class BorderLedger {
     }
 
     private void forget(BorderEvent e) {
+        acknowledged.remove(e.id());
         ids.remove(e.id());
         if (e.txId() != null) txIds.remove(e.txId());
     }
@@ -106,11 +108,24 @@ public final class BorderLedger {
     // ------------------------------------------------------------------ reads (all scoped)
 
     public Page<BorderEvent> query(Scope scope, EventQuery q) {
+        return query(scope, q, event -> true);
+    }
+
+    public boolean acknowledged(UUID id) { return acknowledged.contains(id); }
+    public Set<UUID> acknowledgements() { return Set.copyOf(acknowledged); }
+
+    public boolean acknowledge(UUID id) {
+        if (!ids.contains(id) || !acknowledged.add(id)) return false;
+        onChange.run();
+        return true;
+    }
+
+    public Page<BorderEvent> query(Scope scope, EventQuery q, java.util.function.Predicate<BorderEvent> include) {
         List<BorderEvent> rows = new ArrayList<>();
         int total = 0;
         for (Iterator<BorderEvent> it = events.descendingIterator(); it.hasNext(); ) {
             BorderEvent e = it.next();
-            if (!scope.allows(e) || !q.matches(e)) continue;
+            if (!scope.allows(e) || !q.matches(e) || !include.test(e)) continue;
             if (total >= q.offset() && rows.size() < q.limit()) rows.add(e);
             total++;
         }

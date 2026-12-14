@@ -295,8 +295,12 @@ public class BoothGameTests {
                 .thenExecute(() -> {
                     if (b.lane.entry() != DoorPhase.CLOSED || b.lane.exit() != DoorPhase.CLOSED) h.fail("both doors stay shut");
                     if (b.lane.crossingsOf(p) != 0) h.fail("no crossing from a stale approval");
-                    var ev = b.lane.data.ledger().query(Scope.ALL, EventQuery.all(0, 50)).rows().stream().filter(e -> p.getUUID().equals(e.playerId())).toList();
+                    var ev = b.lane.data.ledger().query(Scope.ALL, EventQuery.all(0, 50),
+                            e -> p.getUUID().equals(e.playerId()) && b.lane.reader().equipmentId().equals(e.equipmentId())).rows();
                     if (ev.stream().filter(e -> e.outcome() == Outcome.REFUSED).count() != 1 || ev.stream().anyMatch(e -> e.outcome() == Outcome.CLEARED)) h.fail("one REFUSED event and no CLEARED: " + ev);
+                    if (ev.stream().noneMatch(e -> io.github.alexpitcher.borderlink.core.security.SecurityAlarm.incidentKind(e)
+                            .orElse(null) == io.github.alexpitcher.borderlink.core.security.SecurityAlarm.Kind.REVOKED_DOCUMENT
+                            && !b.lane.data.ledger().acknowledged(e.id()))) h.fail("the console must see the unacknowledged booth incident");
                     if (!passport.equals(heldId(p))) h.fail("the passenger keeps their passport");
                 })
                 .thenSucceed();
