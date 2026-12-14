@@ -7,6 +7,7 @@ import io.github.alexpitcher.borderlink.block.BlockBoothFascia;
 import io.github.alexpitcher.borderlink.block.BlockEntityBoothFascia;
 import io.github.alexpitcher.borderlink.client.OverheadFace;
 import io.github.alexpitcher.borderlink.config.BorderLinkConfig;
+import io.github.alexpitcher.borderlink.core.booth.SignTitle;
 import io.github.alexpitcher.borderlink.core.gate.OverheadInfo;
 import io.github.alexpitcher.borderlink.core.gate.OverheadState;
 import io.github.alexpitcher.borderlink.core.model.Look;
@@ -86,14 +87,23 @@ public final class RenderBoothFascia implements BlockEntityRenderer<BlockEntityB
         // the title in the lane's first language; beneath it the lane's passport category (the overhead signs' wayfinding line), or else the
         // title in the next language
         float avail = bx1 - x - M - 2F;
-        // an administrator's own title is shown as written; the default is "Passport control" in the lane's languages
-        String custom = be.title();
-        String primary = custom.isEmpty() ? SignFace.word(langs.get(0), "borderlink.booth.sign") : custom;
+        // an administrator's own title is shown as written (several wordings, separated by |, take turns on the second row); the default is
+        // "Passport control" in the lane's languages
+        List<String> custom = SignTitle.wordings(be.title());
+        String primary = custom.isEmpty() ? SignFace.word(langs.get(0), "borderlink.booth.sign") : custom.get(0);
         String secondary = null;
-        if (SignFace.showsCategory(state, info)) secondary = SignFace.categoryTitle(langs.get(0), info, face.width(SignFace.categoryTitle(langs.get(0), info)) * 0.78F > avail);
-        else {
+        String category = SignFace.showsCategory(state, info)
+                ? SignFace.categoryTitle(langs.get(0), info, face.width(SignFace.categoryTitle(langs.get(0), info)) * 0.78F > avail) : null;
+        if (custom.size() > 1) {
+            // the extra wordings take turns on the second row, with the lane's category line among them when it applies
+            List<String> rows = new ArrayList<>(custom.subList(1, custom.size()));
+            if (category != null) rows.add(0, category);
+            secondary = rows.get((int) ((System.currentTimeMillis() / CYCLE_MS) % rows.size()));
+        } else if (category != null) {
+            secondary = category;
+        } else if (custom.isEmpty()) {
             int sec = OverheadFace.secondaryIndex(langs.size(), System.currentTimeMillis(), CYCLE_MS);
-            if (sec >= 0 && custom.isEmpty()) secondary = SignFace.word(langs.get(sec), "borderlink.booth.sign");
+            if (sec >= 0) secondary = SignFace.word(langs.get(sec), "borderlink.booth.sign");
         }
         float p = Math.min(1.45F, avail / Math.max(1F, face.width(primary)));
         if (secondary == null) {

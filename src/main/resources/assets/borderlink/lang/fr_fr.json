@@ -1152,6 +1152,7 @@
   "borderlink.dash.booth.number": "Numéro de guérite",
   "borderlink.dash.booth.title_label": "Titre du panneau",
   "borderlink.dash.booth.title_hint": "Contrôle des passeports (défaut)",
+  "borderlink.dash.booth.title_tip": "Remplace « Contrôle des passeports ». Séparez plusieurs libellés par | pour les faire défiler (3 au plus).",
   "borderlink.dash.booth.open": "Guérite ouverte",
   "borderlink.dash.booth.closed": "Guérite fermée",
   "borderlink.dash.booth.inspect_default": "Contrôle : défaut",
