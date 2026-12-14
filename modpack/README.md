@@ -178,12 +178,15 @@ sprites; the 34 train resource packs add nothing to it. A simulation, checked ag
 was removed from the default pack. Measure any instance with `python3 -I modpack/tools/atlas_budget.py --instance "<instance>/minecraft" --sweep`; numbers, limits and the confirm-it procedure are in
 [`docs/audit/atlas-budget-28.md`](../docs/audit/atlas-budget-28.md). Mac and 8 GB machines are untested.
 
-## Shaders
-The pack downloads stock Complementary Reimagined r5.9.3 from Modrinth and enables it by default (**K** toggles). Shaders by EminGT
-([Complementary](https://www.complementary.dev/)); problems from using them in this pack are this pack's responsibility, not theirs.
-The HDR fork is not in the committed pack: its licence only lets a modpack include it through Modrinth or CurseForge. For your own machine,
-`python3 modpack/build_mrpack.py --personal-shader <path to the ComplementaryReimagined-HDR folder>` builds a `-personal.mrpack` with it selected.
-That file is git-ignored; don't share it.
+## Shaders and HDR
+The pack includes the HDR Mod (with Cubes Without Borders and Architectury), turns Forge's early window off, and enables
+[Revelation](https://github.com/HaringPro/Revelation) by HaringPro (Apache-2.0), which has HDR Mod support. The launcher downloads it from
+GitHub at a pinned commit (`resolve_hdr_shader.py`). Turn on HDR in Windows first. Bloom is off: with it on, BorderLink's gates render as a white blob.
+Revelation needs compute buffers macOS OpenGL lacks, so on a Mac pick Complementary in the shader menu; the HDR Mod is untested there.
+
+Stock Complementary Reimagined r5.9.3 by EminGT ([Complementary](https://www.complementary.dev/)) comes from Modrinth as the non-HDR choice;
+problems from using it in this pack are this pack's responsibility, not theirs.
+`python3 modpack/build_mrpack.py --personal-shader <folder>` builds a git-ignored `-personal.mrpack` with your own shader selected; don't share it.
 
 ## MTR signs with shaders
 The pack ships `config/mtr.json` with `disableShadowsForShaders: true`. Without it, MTR's signs and arrival boards are blank with Oculus shaders on

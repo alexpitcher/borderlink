@@ -503,6 +503,33 @@
       "kind": "shaderpack",
       "plan": "optional",
       "note": "stock Complementary Reimagined shaders, downloaded from Modrinth"
+    },
+    {
+      "slug": "rrtt217-s-hdr-mod",
+      "version_id": "waFqZxfE",
+      "kind": "mod",
+      "plan": "optional",
+      "note": "HDR output",
+      "env": {"client": "required", "server": "unsupported"},
+      "env_why": "display output only"
+    },
+    {
+      "slug": "cubes-without-borders",
+      "version_id": "goWapNEn",
+      "kind": "mod",
+      "plan": "optional",
+      "note": "borderless fullscreen, as in the tested HDR setup",
+      "env": {"client": "required", "server": "unsupported"},
+      "env_why": "display output only"
+    },
+    {
+      "slug": "architectury-api",
+      "version_id": "1MKTLiiG",
+      "kind": "mod",
+      "plan": "optional",
+      "note": "required by the HDR Mod",
+      "env": {"client": "required", "server": "unsupported"},
+      "env_why": "display output only"
     }
   ],
   "not_included": {

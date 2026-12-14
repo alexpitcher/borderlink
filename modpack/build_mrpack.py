@@ -93,6 +93,12 @@ def resolve():
           + ", ".join(sorted({d for o in out for d in o['_requires']})))
 
 
+def index_files():
+    """The mrpack's download list: third-party.json, then the HDR shader's files (hdr-shader.json, see resolve_hdr_shader.py)."""
+    files = [{k: v for k, v in f.items() if not k.startswith("_")} for f in json.load(open(os.path.join(HERE, "third-party.json")))]
+    return files + json.load(open(os.path.join(HERE, "hdr-shader.json")))
+
+
 def check(artifact=None):
     """Offline validation (CI). Every file has a valid env; resource packs are server-unsupported; every slug in pack.json's
     `server_required` is server-required; and, if given, a built .mrpack's index carries exactly third-party.json's files."""
@@ -118,8 +124,8 @@ def check(artifact=None):
         errors.append(f"server_required names {slug!r}, which is not a slug in pack.json entries")
     if artifact:
         index = json.loads(zipfile.ZipFile(artifact).read("modrinth.index.json"))
-        if index["files"] != [{k: v for k, v in f.items() if not k.startswith("_")} for f in files]:
-            errors.append(f"{artifact}: its modrinth.index.json files differ from third-party.json (stale artifact: rebuild it)")
+        if index["files"] != index_files():
+            errors.append(f"{artifact}: its modrinth.index.json files differ from third-party.json + hdr-shader.json (stale artifact: rebuild it)")
         z = zipfile.ZipFile(artifact)
         mtr = "client-overrides/config/mtr.json"
         if mtr not in z.namelist() or json.loads(z.read(mtr))["client"].get("disableShadowsForShaders") is not True:
@@ -151,8 +157,8 @@ def main():
     name = os.path.basename(jar)
     index = {
         "formatVersion": 1, "game": "minecraft", "versionId": PACK_VERSION, "name": "BorderLink",
-        "summary": "BorderLink on Forge 1.20.1 with MTR, tuned for local single-player. Shaders: Complementary Reimagined by EminGT.",
-        "files": [{k: v for k, v in f.items() if not k.startswith("_")} for f in json.load(open(os.path.join(HERE, "third-party.json")))],
+        "summary": "BorderLink on Forge 1.20.1 with MTR, tuned for local single-player. Shaders: Revelation by HaringPro (HDR), Complementary Reimagined by EminGT.",
+        "files": index_files(),
         "dependencies": {"minecraft": "1.20.1", "forge": "47.4.28"},
     }
     out = os.path.join(HERE, f"BorderLink-{PACK_VERSION}{'-personal' if personal else ''}.mrpack")
@@ -165,8 +171,12 @@ def main():
         # MTR's shadow pass blanks its own signs and arrival boards under Oculus shaders (docs/audit/shader-sign-visibility.md).
         # Parsed and re-serialised so the bytes don't depend on the checkout's line endings; client-overrides keeps it off servers.
         add("client-overrides/config/mtr.json", json.dumps(json.load(open(os.path.join(HERE, "config", "mtr.json"))), indent=2) + "\n")
-        # Shaders on by default: the bundled stock pack, or your own folder in a --personal-shader build.
-        shader = next(os.path.basename(f["path"]) for f in index["files"] if f["path"].startswith("shaderpacks/"))
+        # HDR: the HDR Mod needs Forge's early window off. Revelation is the bundled HDR shader; its bloom is off because it
+        # turns BorderLink's gates into a white blob. Stock Complementary is in the shader menu as the non-HDR choice.
+        for cfg in ("fml.toml", "hdr_mod.toml"):
+            add("client-overrides/config/" + cfg, open(os.path.join(HERE, "config", cfg), encoding="utf-8").read())
+        shader = "Revelation"
+        add("client-overrides/shaderpacks/Revelation.txt", "BLOOM=false\n")
         if personal:
             shader = os.path.basename(personal)
             for root, dirs, names in os.walk(personal):
