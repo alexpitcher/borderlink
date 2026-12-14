@@ -8,6 +8,8 @@ from PIL import Image, ImageDraw, ImageFont
 dump = json.load(open(sys.argv[1])); keys = sys.argv[3:]; K = 8
 fonts = glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "main", "resources", "assets", "borderlink", "font", "*.ttf"))
 FONT = fonts[0] if fonts else "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+# Barlow has no Cyrillic: Russian text is drawn with the repository's PT Sans instead (JCM itself uses Minecraft's font).
+CYRILLIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets-src", "fonts", "PTSans-Bold.ttf")
 panels = []
 for key in keys:
     b = dump[key]; W, H = int(b["W"] * K), int(b["H"] * K); im = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(im)
@@ -17,7 +19,8 @@ for key in keys:
             d.rectangle([c["x"] * K, c["y"] * K, (c["x"] + c["w"]) * K, (c["y"] + c["h"]) * K], fill=col)
         else:
             s = str(c["text"]).split("|")[0]; th = 9 * c["scale"] * K; tw = c["w"] * c["scale"] * K
-            f = ImageFont.truetype(FONT, max(6, int(th * 0.85))); bb = d.textbbox((0, 0), s, font=f); sw = max(1, bb[2] - bb[0])
+            face = CYRILLIC if any("\u0400" <= ch <= "\u04FF" for ch in s) and os.path.exists(CYRILLIC) else FONT
+            f = ImageFont.truetype(face, max(6, int(th * 0.85))); bb = d.textbbox((0, 0), s, font=f); sw = max(1, bb[2] - bb[0])
             t = Image.new("RGBA", (sw + 4, int(th) + 8), (0, 0, 0, 0)); ImageDraw.Draw(t).text((2, 0), s, font=f, fill=col + (255,))
             t = t.resize((int(min(sw + 4, tw)), t.height))
             x = c["x"] * K - (t.width if c["align"] == "r" else t.width / 2 if c["align"] == "c" else 0)

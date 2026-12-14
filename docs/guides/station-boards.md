@@ -41,10 +41,29 @@ Same eight themes, same shared renderer (`board.js`, switched by `BL_THEME.mode 
 3. Place a JCM PIDS block per layout, choose `BorderLink Arrivals ...` and `BorderLink ...` presets, select the platform(s).
 4. Check from 3, 6, 10 m: readability, terminating row, delay row, platform; repeat with a shader pack; record screenshots in `docs/evidence/station-boards/`.
 
-## Russian boards (Core jump box, 14 December 2026)
+## Russian boards: RZD layout (#106)
 
-`borderlink_board_rus` and `borderlink_arrivals_rus`: Russian first, English second, on a deep navy LCD with a red accent. Placed on a JCM 2.3.0
-LCD PIDS with MTR 4.0.5 in a real client: JCM's own text cycling alternates «Отправление / Нет данных об отправлении» with the English, and the
-longest Russian line fits the board. No platform or train was attached (no service data), so only the header and empty state were seen.
+`borderlink_board_rus` and `borderlink_arrivals_rus` use their own layout in `board.js` (`layout: "rzd"`). It follows the RZD unified wayfinding guide (2013), section 5.3, pp. 114–118.
 
-![Russian board cycling, ten frames 0.7 s apart](../evidence/russia/pids_cycle.png)
+- **Concourse board** (wide PIDS): a blue-grey frieze with the white «i» disc, the Russian title over the English one, and a black clock. Below it is a red band of column headings in Russian, with English beneath, then alternating white and light-grey rows.
+- **Platform board:** the same frieze with «Путь N / Track», and yellow-green LED rows on black. The number appears only when every train shown uses that track.
+- **Columns:** train, destination, time, track and delay. Trains are in timetable order.
+- **Only data MTR supplies:** there is no train category or origin column. The delay cell is blank when MTR has no real-time data, so the board never shows a guessed value.
+- **Portrait boards** keep the shared layout in the RZD colours.
+
+| Guide (top) and simulated layouts | Live on Core |
+|---|---|
+| ![reference](../evidence/russia/rzd_reference_vs_simulated.png) | ![live](../evidence/russia/rzd_live_boards.png) |
+
+**Live-service check (Core jump box, 14 December 2026).** Environment: Minecraft 1.20.1, Forge 47.4.28, MTR 4.0.5, JCM 2.3.0, and the 81-717 pack.
+
+A fixture built MTR's own three-station line through `update_data`:
+- a route;
+- a depot with a two-car 81-717 formation on a siding, generated and deployed;
+- five vehicles running.
+
+The LCD and RV boards at Paris Nord, bound to its platform, showed the live departures and arrivals («Channel Line · Berlin Hbf · 22:44»), with the track number in the header. The delay column stayed blank because the depot ran on its timetable without real-time data.
+
+![train at the platform](../evidence/russia/rzd_live_train.png)
+
+Not done: a Soviet/MPS-era board. It needs dated period references (owner scope in #106) and is still open.

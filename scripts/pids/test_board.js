@@ -73,6 +73,16 @@ const p0 = BL.page(rows, 5, NOW), p1 = BL.page(rows, 5, NOW + 5000);
 assert.strictEqual(p0.pages, 3); assert.notDeepStrictEqual(p0.rows, p1.rows); assert.deepStrictEqual(BL.page(rows, 5, NOW + 100).rows, p0.rows, "stable within a page interval");
 assert.strictEqual(BL.words("on_time").split("|").length, 2, "FRA: two languages");
 assert.strictEqual(vm.runInContext("BL_THEME.langs.join()", c0), "fr,en");
+{ // RZD layout: timetable order, track number only when shared, empty delay without real-time data
+  const cr = sandbox([]); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", "rus.js"), "utf8"), cr);
+  const R = vm.runInContext("BL", cr), row = (sched, pl, kind, late) => ({ a: { platformName: pl }, c: { sched, kind, late } });
+  assert.deepStrictEqual(R.rzdOrder([row(5, "1"), row(2, "1")]).map(r => r.c.sched), [2, 5]);
+  assert.strictEqual(R.rzdTrack([row(1, "2"), row(2, "2")]), "2");
+  assert.strictEqual(R.rzdTrack([row(1, "2"), row(2, "1")]), "");
+  assert.strictEqual(R.rzdDelay(row(1, "1", "delayed", 7)), "7");
+  assert.strictEqual(R.rzdDelay(row(1, "1", "sched")), "");
+  assert.strictEqual(R.rzdDelay(row(1, "1", "unknown")), "");
+}
 { // Russian-first board: every string has Russian, and the Russian title leads
   const cr = sandbox([]); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", "rus.js"), "utf8"), cr);
   const BR = vm.runInContext("BL", cr);
