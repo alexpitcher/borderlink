@@ -179,8 +179,11 @@ was removed from the default pack. Measure any instance with `python3 -I modpack
 [`docs/audit/atlas-budget-28.md`](../docs/audit/atlas-budget-28.md). Mac and 8 GB machines are untested.
 
 ## Shaders
-The pack downloads stock Complementary Reimagined r5.9.3 from Modrinth and selects it in Oculus, switched off. Press **K** in game to turn it on.
-The HDR fork is still a manual install (see the HDR profile above): its licence forbids redistribution.
+The pack downloads stock Complementary Reimagined r5.9.3 from Modrinth and enables it by default (**K** toggles). Shaders by EminGT
+([Complementary](https://www.complementary.dev/)); problems from using them in this pack are this pack's responsibility, not theirs.
+The HDR fork is not in the committed pack: its licence only lets a modpack include it through Modrinth or CurseForge. For your own machine,
+`python3 modpack/build_mrpack.py --personal-shader <path to the ComplementaryReimagined-HDR folder>` builds a `-personal.mrpack` with it selected.
+That file is git-ignored; don't share it.
 
 ## MTR signs with shaders
 The pack ships `config/mtr.json` with `disableShadowsForShaders: true`. Without it, MTR's signs and arrival boards are blank with Oculus shaders on

@@ -4,6 +4,7 @@
     python3 modpack/build_mrpack.py --resolve   # (network) re-pin pack.json into third-party.json
     ./gradlew build                      # produces build/libs/borderlink-<version>.jar
     python3 modpack/build_mrpack.py      # writes modpack/BorderLink-<pack version>.mrpack
+    python3 modpack/build_mrpack.py --personal-shader <folder>   # also copies your own shader folder in; for your own use, never share
     python3 modpack/build_mrpack.py --check [file.mrpack]   # offline: validate each file's env (CI); optionally that .mrpack too
 
 Third-party mods are NOT bundled: third-party.json lists exact files, URLs and SHA hashes, which the launcher downloads and
@@ -135,7 +136,14 @@ def main():
     if "--check" in sys.argv:
         rest = [a for a in sys.argv[sys.argv.index("--check") + 1:] if not a.startswith("--")]
         return check(rest[0] if rest else None)
-    jar = sys.argv[1] if len(sys.argv) > 1 else None
+    args, personal = sys.argv[1:], None
+    if "--personal-shader" in args:
+        i = args.index("--personal-shader")
+        personal = os.path.abspath(args[i + 1])
+        del args[i:i + 2]
+        if not os.path.isdir(os.path.join(personal, "shaders")):
+            raise SystemExit(f"{personal}: not a shader pack folder (no shaders/ inside)")
+    jar = args[0] if args else None
     if jar is None:
         props = dict(l.strip().split("=", 1) for l in open(os.path.join(ROOT, "gradle.properties")) if "=" in l and not l.startswith("#"))
         jar = os.path.join(ROOT, "build", "libs", f"borderlink-{props['mod_version']}.jar")
@@ -143,11 +151,11 @@ def main():
     name = os.path.basename(jar)
     index = {
         "formatVersion": 1, "game": "minecraft", "versionId": PACK_VERSION, "name": "BorderLink",
-        "summary": "BorderLink on Forge 1.20.1 with MTR, tuned for local single-player (Apple Silicon friendly).",
+        "summary": "BorderLink on Forge 1.20.1 with MTR, tuned for local single-player. Shaders: Complementary Reimagined by EminGT.",
         "files": [{k: v for k, v in f.items() if not k.startswith("_")} for f in json.load(open(os.path.join(HERE, "third-party.json")))],
         "dependencies": {"minecraft": "1.20.1", "forge": "47.4.28"},
     }
-    out = os.path.join(HERE, f"BorderLink-{PACK_VERSION}.mrpack")
+    out = os.path.join(HERE, f"BorderLink-{PACK_VERSION}{'-personal' if personal else ''}.mrpack")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         def add(path, content):
             i = zipfile.ZipInfo(path, (2026, 1, 1, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; i.external_attr = 0o644 << 16
@@ -157,9 +165,16 @@ def main():
         # MTR's shadow pass blanks its own signs and arrival boards under Oculus shaders (docs/audit/shader-sign-visibility.md).
         # Parsed and re-serialised so the bytes don't depend on the checkout's line endings; client-overrides keeps it off servers.
         add("client-overrides/config/mtr.json", json.dumps(json.load(open(os.path.join(HERE, "config", "mtr.json"))), indent=2) + "\n")
-        # Selects the bundled stock shader but leaves it off: the pack also targets machines that can't afford it. K toggles in game.
+        # Shaders on by default: the bundled stock pack, or your own folder in a --personal-shader build.
         shader = next(os.path.basename(f["path"]) for f in index["files"] if f["path"].startswith("shaderpacks/"))
-        add("client-overrides/config/oculus.properties", f"shaderPack={shader}\nenableShaders=false\n")
+        if personal:
+            shader = os.path.basename(personal)
+            for root, dirs, names in os.walk(personal):
+                dirs.sort()
+                for n in sorted(names):
+                    full = os.path.join(root, n)
+                    add(f"client-overrides/shaderpacks/{shader}/" + os.path.relpath(full, personal).replace(os.sep, "/"), open(full, "rb").read())
+        add("client-overrides/config/oculus.properties", f"shaderPack={shader}\nenableShaders=true\n")
         entries = json.load(open(os.path.join(HERE, "pack.json")))["entries"]
         files = json.load(open(os.path.join(HERE, "third-party.json")))  # same order as entries (see resolve)
         rp = [("file/" + os.path.basename(f["path"]), e.get("pack_format")) for e, f in zip(entries, files) if f["path"].startswith("resourcepacks/")]
