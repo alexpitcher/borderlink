@@ -92,7 +92,7 @@ Left out: ShulkerBoxTooltip, AppleSkin and Better Advancements (low value for a 
 **Not tested (needs a person with a client):** launching the client with these mods, Jade on BorderLink/MTR/Create blocks, keybind conflicts (Just Zoom default key vs the pack), F3, zoom, screenshot-to-clipboard,
 Embeddium/Oculus with shaders on and off (#59), joining the existing server without the mods installed server-side, macOS and Windows. Remove them by deleting those nine jars from `mods/`; nothing in a world depends on them.
 
-### Resource packs (34; all enabled by the shipped `options.txt`)
+### Resource packs (37; all enabled by the shipped `options.txt`)
 | Note | File | Plan status |
 |---|---|---|
 | intercity | `IET Pack v1.0.zip` | candidate |
@@ -102,6 +102,9 @@ Embeddium/Oculus with shaders on and off (#59), joining the existing server with
 | tram | `Manchester_MetroLink_M5000.zip` | candidate |
 | tram appearance | `Modular Tram Tracks.zip` | candidate |
 | Eurostar 345 | `Eurostar_345.zip` | candidate |
+| Class 755 (Greater Anglia bi-mode FLIRT; MIT) | `class75 5.zip` | candidate |
+| British FLIRTs: Class 745/755 Greater Anglia and Class 231 (MIT) | `lert-flirts.zip` | candidate |
+| UK LED PIDS for JCM (CC BY 4.0, needs Joban Client Mod) | `UK_LED_PIDS_Pack_v1.zip` | candidate |
 | Class 67 (~44 MB) | `MTR4_BR_Class_67.zip` | candidate |
 | Mark 2 coaches for the HST/Class 67 set | `MTR_BRMark_srt_4.0_251214.zip` | candidate |
 | UK train announcements (Custom World Project extension) | `CWP Extension - Announcements.zip` | candidate |
@@ -137,7 +140,8 @@ Embeddium/Oculus with shaders on and off (#59), joining the existing server with
 - **CityMod**: tested: on its own it overflows the block texture atlas (32768x16384, over the 16384 limit) in this pack and crashes the client at startup; the plan also asks for one coherent road palette
 - **Nemo's Transit Expansion**: its own page says it is not compatible with MTR 4 (it references MTR 3 classes and crashes MTR 4.0.5 at startup, reproduced); World Tram Pack 2.0.0 for MTR 4 lists it as incompatible, so the two are consistent without it
 - **World Tram Pack 1.2.5f and older**: the MTR 3 / Nemo's Transit Expansion line; superseded here by 2.0.0 alpha-5
-- **ICE 3neo/Velaro, CR400, Eurostar e320, HS2-style stock, Class 195/196/197, Class 745/755 FLIRT, Citadis/Avenio**: plan lists these as research targets only; no matching 1.20.1/MTR 4 file was found in the two discovery modpacks or by Modrinth search (the closest Stadler FLIRT pack is a different class)
+- **ICE 3neo/Velaro, CR400, Eurostar e320, HS2-style stock, Class 196/197, Citadis/Avenio**: searched again on 14 December 2026 (Modrinth by class and common names, GitHub; CurseForge search is closed to scripts): no MTR 4 pack for any of them. The installed Eurostar 345 is a reskin of the Elizabeth line 345 in the e320 livery, not a Velaro. These stay genuine gaps for original model work (#80).
+- **Found, loads, not pinned (rights need an owner decision)**: Class 195 (CC-BY-NC-SA-4.0; an MTR 3-era pack that MTR 4.0.5 loads as 24 vehicles when forced as incompatible), CRH3C ICE 3 (all rights reserved, a secondary creation, 4 vehicles), SNCF PIDS 0.2 (CC-BY-NC-4.0, beta; one of its 7 presets fails on a missing include, the other 6 load). **Already covered:** the installed N700 pack (DEWON N700 & Kamome 4.0) includes the N700S; Class 745/755 FLIRT, Class 195 and the UK LED PIDS are now found (above).
 - **Simple Voice Chat, Sound Physics Remastered**: multiplayer/audio extras; no value in local single-player (Simple Voice Chat is all-rights-reserved)
 - **Create Pattern Schematics' and the rest of the 426 packs in All The Trains MTR 5.1.0**: that modpack is 9.3 GB of resource packs; only items the plan names or lists as research targets were taken
 - **Fabric-only content (All The Trains' Fabric mods, Iris, Lithium, etc.)**: not applicable to Forge 1.20.1
@@ -154,7 +158,7 @@ is in `overrides/mods/` (not the index), so it goes to a server as an override.
 | `required` | 19 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands, MapSyncer for Xaero's World Map |
 | `optional` | 6 | spark, ModernFix, FerriteCore, Chunky, JEI, MezzConfig |
 | `unsupported` | 15 | Embeddium, Oculus, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains, and the nine client QoL files (Jade, Controlling, Searchables, Mouse Tweaks, BetterF3, Just Zoom, Konkrete, Screenshot to Clipboard, Better Ping Display) |
-| resource packs | 34 | all `unsupported` |
+| resource packs | 37 | all `unsupported` |
 
 Several values are **not** Modrinth's, each set in `pack.json` with its reason: WorldEdit (Modrinth: unknown both sides; set required), Cloth Config (Modrinth: server optional; Building Wands' `mods.toml`
 declares it mandatory on both sides, so required), and the two Xaero mods (Modrinth: server optional; client-only here, so unsupported). Filters API stays `unsupported` on purpose: Tianjin Metro's `mods.toml`
@@ -215,9 +219,6 @@ The pack downloads stock Complementary Reimagined r5.9.3 from Modrinth and enabl
 ([Complementary](https://www.complementary.dev/)); problems from using them in this pack are this pack's responsibility, not theirs.
 This is the SDR shader. HDR is not in the pack yet: see issue #73.
 
-The pack turns the shader's bloom off. With bloom on (the shader's default, and still at its lowest strength) white MTR-style signs glare and their icons wash out. 
-To change it: Video Settings, Shader Packs, Shader Pack Settings, Bloom. An instance imported before this change needs that switch turned off by hand. Lamps lose their glow with it.
-
 ## MTR signs with shaders
 The pack ships `config/mtr.json` with `disableShadowsForShaders: true`. Without it, MTR's signs and arrival boards are blank with Oculus shaders on
 ([audit](../docs/audit/shader-sign-visibility.md)). An instance imported before this change needs the line edited by hand, with the game closed.
@@ -226,7 +227,7 @@ The pack ships `config/mtr.json` with `disableShadowsForShaders: true`. Without 
 BorderLink: MIT (see repository LICENSE; third-party materials retain their own licences). Create: Create Mod License. MTR, Station Decoration, JCM, Pattern Schematics,
 FerriteCore, The Tube: MIT. WorldEdit and spark: GPL-3.0. ModernFix, Embeddium: LGPL-3.0. Xaero's World Map: all rights
 reserved. London Underground Trains: CC-BY-4.0. Oculus LGPL-3.0; Building Wands Apache-2.0; TrafficCraft GPL-3.0; World Tram Pack, Xaero's Minimap, Saro's Road Blocks and several others are all-rights-reserved or custom: check each project page before reuse. Several train packs: CC-BY-NC-SA or CC-BY-SA, IET Pack GPL-3.0. Added in this revision: JEI, MezzConfig (licence: see its Modrinth page), France/British Transport/Ultra Metro/Tianjin/Metro Deco add-ons MIT; Chunky GPL-3.0;
-Russian Metro LGPL-3.0; MTR Renfe Addon custom licence; Saro's Road Signs and the UK announcements extension all rights reserved; Eurostar 345 CC-BY-ND-4.0; Class 67 and Mark 2 CC-BY-NC-SA. Check each project page before reuse. Nothing third-party is
+Russian Metro LGPL-3.0; MTR Renfe Addon custom licence; Saro's Road Signs and the UK announcements extension all rights reserved; Eurostar 345 CC-BY-ND-4.0; Class 755 and the British FLIRTs MIT; UK LED PIDS CC-BY-4.0 (credit: sleepysapphire); Class 67 and Mark 2 CC-BY-NC-SA. Check each project page before reuse. Nothing third-party is
 redistributed from this repository: the launcher downloads each file from Modrinth.
 
 ## Rebuild
