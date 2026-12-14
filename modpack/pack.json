@@ -303,6 +303,73 @@
       "env_why": "Client-only minimap (issue #39); Modrinth says the server side is optional, but a dedicated server has no use for it."
     },
     {
+      "slug": "jade",
+      "version": "11.13.3+forge",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "Jade: block/entity identification overlay (#64)",
+      "env": {"client": "required", "server": "unsupported"},
+      "env_why": "Client QoL suite (#64): Modrinth says the server side is optional (extra detail only). Baseline block and mod identification works without it, and the pack must not need a server-side install."
+    },
+    {
+      "slug": "controlling",
+      "version": "12.0.2",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "Controlling: keybind search and conflict filter (#64)"
+    },
+    {
+      "slug": "searchables",
+      "version": "1.0.3",
+      "kind": "mod",
+      "plan": "dependency",
+      "note": "Searchables, required by Controlling (#64)"
+    },
+    {
+      "slug": "mouse-tweaks",
+      "version": "1.20.1-2.25.1-forge",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "Mouse Tweaks: inventory dragging and scrolling (#64)"
+    },
+    {
+      "slug": "betterf3",
+      "version": "7.0.2",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "BetterF3: configurable debug overlay (#64); uses the pack's existing Cloth Config"
+    },
+    {
+      "slug": "just-zoom",
+      "version": "3.1.0-1.20.1-forge",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "Just Zoom: adjustable zoom (#64)"
+    },
+    {
+      "slug": "konkrete",
+      "version": "1.8.0-1.20-1.20.1-forge",
+      "kind": "mod",
+      "plan": "dependency",
+      "note": "Konkrete, required by Just Zoom (#64)",
+      "env": {"client": "required", "server": "unsupported"},
+      "env_why": "Modrinth says both sides optional (unknown); only the client-only Just Zoom needs it here (#64)."
+    },
+    {
+      "slug": "screenshot-to-clipboard",
+      "version": "1.0.9+forge",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "Screenshot to Clipboard: share playtest screenshots (#64)"
+    },
+    {
+      "slug": "better-ping-display",
+      "version": "1.20.1-1.1",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "Better Ping Display: numeric multiplayer latency (#64)"
+    },
+    {
       "slug": "gwr387mtr4",
       "version": "1.0",
       "kind": "resourcepack",

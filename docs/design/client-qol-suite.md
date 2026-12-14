@@ -27,4 +27,6 @@ Keep existing JEI, Xaero maps and performance mods. Avoid duplicate functionalit
 - Use a disposable client instance to test startup, creative inventory, block identification on BorderLink/MTR/Create blocks, keybind conflicts, zoom, F3 and screenshot workflow; test Oculus/Embeddium with shaders off/on, and Windows/macOS where available. Do not claim successful launches or compatibility without evidence. Check #59 rendering regressions are not worsened.
 - Default HUD should be unobtrusive, zoom should have no conflicting keybind, and no server permission or policy changes are needed. Include exact pins, test evidence, limitations and removal/rollback instructions.
 
-This document is an implementation handoff; no mod pins or runtime tests have been completed yet.
+## Status
+Pinned in `modpack/pack.json` / `third-party.json`: Jade, Controlling (+ Searchables), Mouse Tweaks, BetterF3, Just Zoom (+ Konkrete), Screenshot to Clipboard, Better Ping Display. All `env.server=unsupported`; the server install set is unchanged. Not included: ShulkerBoxTooltip, AppleSkin, Better Advancements (little value for creative building), Zoomify (no 1.20.1 Forge build), OK Zoomer (all rights reserved).
+Offline checks (SHA-1, mods.toml dependencies) are done; the runtime items in Implementation (client launch, Jade overlay, keybind conflicts, zoom, F3, screenshots, shaders on/off, joining the existing server without these mods) are **not yet tested** and need a client; see `modpack/README.md`.
