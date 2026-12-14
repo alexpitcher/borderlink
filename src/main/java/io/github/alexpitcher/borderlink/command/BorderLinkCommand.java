@@ -94,6 +94,8 @@ public final class BorderLinkCommand {
                     reply(c, "checkpoint=" + (be.checkpointId().isEmpty() ? "(unbound)" : be.checkpointId()) + " phase=" + be.phase()
                             + " facility=" + facilityText(c.getSource().getServer(), be)
                             + " lane=" + (be.lane() != null ? "ok (" + be.lane().flow() + ", " + io.github.alexpitcher.borderlink.block.LaneSides.open(c.getSource().getLevel(), be.lane(), be.getBlockPos()).size() + " open side cell(s))" : "invalid: " + be.problem()));
+                    var pos = BlockPosArgument.getLoadedBlockPos(c, "pos");
+                    for (Component line : io.github.alexpitcher.borderlink.admin.GateDiagnosisText.lines(pos.getX() + ", " + pos.getY() + ", " + pos.getZ(), be.diagnose(c.getSource().getLevel()))) c.getSource().sendSuccess(() -> line, false);
                     if (be.equipmentId() != null) BorderLinkData.get(c.getSource().getServer()).bms().scheduleOf(be.equipmentId()).ifPresent(sc -> reply(c, "opening hours " + sc.text() + " (game clock)"));
                     return 1;
                 })))
@@ -133,11 +135,12 @@ public final class BorderLinkCommand {
                 .then(Commands.literal("schedule").then(Commands.argument("pos", BlockPosArgument.blockPos())
                         .executes(c -> schedule(c, false, null))
                         .then(Commands.literal("clear").executes(c -> schedule(c, true, null)))
-                        .then(Commands.argument("open", StringArgumentType.word()).then(Commands.argument("close", StringArgumentType.word()).executes(c -> {
-                            var s = io.github.alexpitcher.borderlink.core.gate.GateSchedule.of(StringArgumentType.getString(c, "open"), StringArgumentType.getString(c, "close"));
+                        .then(Commands.argument("hours", StringArgumentType.greedyString()).executes(c -> {
+                            String[] hours = StringArgumentType.getString(c, "hours").strip().split("\\s+");
+                            var s = hours.length == 2 ? io.github.alexpitcher.borderlink.core.gate.GateSchedule.of(hours[0], hours[1]) : java.util.Optional.<io.github.alexpitcher.borderlink.core.gate.GateSchedule>empty();
                             if (s.isEmpty()) return fail(c, "Opening hours are two different times of day on the game clock, like 08:00 20:00 (the game day starts at 06:00).");
                             return schedule(c, false, s.get());
-                        })))))
+                        }))))
                 .then(Commands.literal("sidepanels").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {
                     if (!(c.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(c, "pos")) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader there");
                     int placed = be.sealSides();
