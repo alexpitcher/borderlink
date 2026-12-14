@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "display_name": "Russia",
+  "demonym": "Russian",
+  "code": "RUS",
+  "colour": "#0039A6",
+  "languages": ["ru", "en"],
+  "flag": { "pattern": "horizontal", "colours": ["#FFFFFF", "#0039A6", "#D52B1E"] },
+  "passport": { "validity_days": 30, "self_service": true },
+  "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
+}

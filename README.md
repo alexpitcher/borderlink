@@ -45,6 +45,8 @@ Start with the default Passport Control policy before configuring more complex v
 ## Documentation
 
 - [Design preview: see an asset before building it](docs/guides/design-preview.md)
+- [Railway equipment: overhead line and platform sector markers (optional MTR objects)](docs/guides/railway-equipment.md)
+- [Russia preset and Russian passenger text](docs/evidence/russia/README.md)
 - [Station adverts for Tianjin Metro PIDS (optional)](docs/guides/station-advertising.md)
 - [Staffed passport control booths](docs/guides/staffed-booth.md) ([design](docs/adr/0013-staffed-passport-booth.md))
 - [Immigration, visas and agreements](docs/guides/immigration.md)
