@@ -238,8 +238,8 @@ BL.drawPlatform = function (ctx, pids, rows, now) {
     if (pg.rows.length === 0) BL.text(ctx, BL.words(BL.isArr() ? "none_arr" : "none"), pad, headH + rowH * 0.25, W - pad * 2, txtH, T.muted, "l");
     for (var i = 0; i < pg.rows.length; i++) {
         var r = pg.rows[i], y = headH + i * rowH + (rowH - txtH) / 2;
-        BL.text(ctx, BL.hhmm(r.c.sched), pad, y, W * 0.18, txtH, T.text, "l", true);
-        BL.text(ctx, BL.destText(r.a), W * 0.22, y, W * 0.42, txtH, T.text, "l", true);
+        BL.text(ctx, BL.hhmm(r.c.sched), pad, y, W * 0.2, txtH, T.text, "l", true);
+        BL.text(ctx, BL.destText(r.a), W * 0.27, y, W * 0.38, txtH, T.text, "l", true);
         var eta = r.c.kind === "delayed" ? "+" + r.c.late + " min" : (r.c.minutes > 0 ? r.c.minutes + " " + BL.STR.min[T.langs[0]] : BL.words("due"));
         BL.text(ctx, eta, W - pad, y, W * 0.3, txtH, BL.statusColour(r.c.kind), "r");
     }

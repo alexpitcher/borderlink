@@ -77,6 +77,12 @@ minecraft {
                 property 'borderlink.bms.phase', (project.property('bms') == '2' ? '2' : '1')
                 args '--width', '1280', '--height', '720'
             }
+            if (project.hasProperty('transit')) {
+                property 'borderlink.transit', 'true'
+                if (project.hasProperty('jcm')) property 'borderlink.transit.boards', 'true'
+                if (project.hasProperty('quick')) property 'borderlink.transit.quick', 'true'
+                args '--width', '1280', '--height', '720'
+            }
             if (project.hasProperty('distant')) {
                 property 'borderlink.distant', 'true'
                 args '--width', '1280', '--height', '720'
@@ -157,6 +163,16 @@ if (!worldEditJar.exists()) {
     tmp.renameTo(worldEditJar)
 }
 
+def jcmJar = layout.buildDirectory.file("mtr-lib/jcm-${jcm_version}.jar").get().asFile
+if (project.hasProperty('jcm') && !jcmJar.exists()) {
+    println "Fetching Joban Client Mod ${jcm_version} (${jcm_url})"
+    def tmp = new File(jcmJar.parentFile, "jcm-${jcm_version}.jar.part")
+    new URL(jcm_url).withInputStream { i -> tmp.withOutputStream { o -> o << i } }
+    def sha1 = java.security.MessageDigest.getInstance('SHA-1').digest(tmp.bytes).encodeHex().toString()
+    if (sha1 != jcm_sha1) { tmp.delete(); throw new GradleException("JCM jar has SHA-1 ${sha1}, expected ${jcm_sha1}: refusing to use it") }
+    tmp.renameTo(jcmJar)
+}
+
 repositories {
     // ForgeGradle adds the Forge maven and Maven Central automatically.
     flatDir { dirs mtrJar.parentFile }
@@ -169,6 +185,7 @@ dependencies {
     compileOnly fg.deobf("local:mtr:${mtr_version}")
     runtimeOnly fg.deobf("local:mtr:${mtr_version}")
     gametestRuntimeOnly fg.deobf("local:worldedit-mod:${worldedit_version}")
+    if (project.hasProperty('jcm')) runtimeOnly fg.deobf("local:jcm:${jcm_version}")
 
     // The pure-Java part of MTR (org.mtr.core) lets the reader be tested against the real data classes without a game.
     testImplementation files(mtrJar)

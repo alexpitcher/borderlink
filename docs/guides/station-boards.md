@@ -40,3 +40,10 @@ Same eight themes, same shared renderer (`board.js`, switched by `BL_THEME.mode 
 2. Build two stations, a route with a depot/siding (use MtrStage-style `update_data`, plus a depot and siding), deploy, wait for trains.
 3. Place a JCM PIDS block per layout, choose `BorderLink Arrivals ...` and `BorderLink ...` presets, select the platform(s).
 4. Check from 3, 6, 10 m: readability, terminating row, delay row, platform; repeat with a shader pack; record screenshots in `docs/evidence/station-boards/`.
+
+## Installing the four resource packs on a server or client
+Build the installable ZIPs reproducibly with `python3 scripts/packs/build_zips.py` (output in `build/resourcepacks/`, with `SHA256SUMS`; `--check` validates all four and proves the build is reproducible). The sign pack is **held** from published artifacts until the icon-rights decision (#116); build it locally with `--include-held`.
+- **Client (per player):** put the ZIP(s) in `resourcepacks/` and enable them in Options -> Resource Packs, above MTR's own pack. The BorderLink modpack ships `borderlink-pids`, `borderlink-totems` and `borderlink-announcements`, off by default.
+- **Server:** these are client resource packs (MTR signs, JCM PIDS scripts, totem models, chimes); a dedicated server does not load them. To make every player get them, set `resource-pack=<https URL of the ZIP>` and `resource-pack-sha1=<sha1>` in `server.properties` (host the ZIP somewhere you control; do not use the held sign pack until #116 is decided).
+- **PIDS also need** MTR 4.0.5 and JCM 2.3.0 on the client; choose a `BorderLink ...` or `BorderLink Arrivals ...` preset on a JCM PIDS block and select its platform.
+- **Reproducing the in-game test:** `./gradlew runClient -Ptransit -Pjcm` (see `docs/evidence/transit-boards/README.md`).
