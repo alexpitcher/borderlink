@@ -36,6 +36,11 @@ public final class LaneGuide {
      *         category admits {@code nationality}; open lanes first, then nearest first
      */
     public static List<Lane> near(BorderLinkData data, String dimension, double px, double pz, String destination, String nationality, int radius, int max) {
+        return near(data, dimension, px, pz, destination, nationality, radius, max, -1);
+    }
+
+    /** As above; {@code dayTime} (ticks, -1 = unknown) lets a lane outside its daily opening hours show as closed. */
+    public static List<Lane> near(BorderLinkData data, String dimension, double px, double pz, String destination, String nationality, int radius, int max, long dayTime) {
         List<Lane> out = new ArrayList<>();
         for (Equipment e : data.territory().equipment().all()) {
             if (!e.type().equals(BuiltinEquipmentTypes.GATE) || !e.dimension().equals(dimension)) continue;
@@ -54,8 +59,9 @@ public final class LaneGuide {
             int dist = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
             if (dist > radius) continue;
             BmsState.Ops ops = data.bms().opsOf(e.id());
+            boolean inHours = dayTime < 0 || data.bms().scheduleOf(e.id()).map(s -> s.isOpen(dayTime)).orElse(true);
             out.add(new Lane(e.id(), cp.map(c -> c.displayName()).orElse(""), m.authority(), m.origin(), m.destination(), m.clearance(), category,
-                    ops == BmsState.Ops.NORMAL, ops, dist, e.x(), e.y(), e.z()));
+                    ops == BmsState.Ops.NORMAL && inHours, ops, dist, e.x(), e.y(), e.z()));
         }
         out.sort(Comparator.comparing((Lane l) -> !l.open()).thenComparingInt(Lane::distance).thenComparing(l -> l.equipment().toString()));
         return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;

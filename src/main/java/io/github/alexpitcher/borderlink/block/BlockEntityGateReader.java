@@ -906,6 +906,11 @@ public final class BlockEntityGateReader extends BlockEntity {
             // (doors shut when empty, entry opens if someone is inside), with its own message and recorded reason.
             m.setOutOfService(now, ops == BmsState.Ops.CLOSED ? Status.CLOSED_BY_ADMIN : Status.MAINTENANCE, ops == BmsState.Ops.CLOSED ? "closed_by_admin" : "maintenance");
             applyEffects(sl);
+        } else if (equipmentId != null && bms.bms().scheduleOf(equipmentId).map(s -> !s.isOpen(sl.getDayTime())).orElse(false)) {
+            // Outside the gate's daily opening hours: the same safe closure (doors shut when empty, nobody inside is trapped). An
+            // administrator's own closure or maintenance (above) always takes precedence over the schedule.
+            m.setOutOfService(now, Status.CLOSED_BY_SCHEDULE, "closed_by_schedule");
+            applyEffects(sl);
         } else if (staffing == Staffing.UNSTAFFED || staffing == Staffing.MISALIGNED || staffing == Staffing.LEGACY) {
             // A booth without an officer at its desk (or with a desk that does not serve this lane) is unavailable, with the same safe
             // behaviour as any other closure: doors shut when empty, the entry opens if someone is inside, a running attempt ends as a fault.

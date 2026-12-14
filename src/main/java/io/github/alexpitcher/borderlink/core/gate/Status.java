@@ -15,6 +15,8 @@ public final class Status {
     public static final String INTERRUPTED = "borderlink.status.interrupted";
     public static final String OUT_OF_SERVICE = "borderlink.status.out_of_service";
     public static final String CLOSED_BY_ADMIN = "borderlink.status.closed_by_admin";
+    /** Outside the gate's daily opening hours (a {@link GateSchedule}). */
+    public static final String CLOSED_BY_SCHEDULE = "borderlink.status.closed_by_schedule";
     public static final String MAINTENANCE = "borderlink.status.maintenance";
     public static final String EMERGENCY = "borderlink.status.emergency";
     public static final String PRESENT_PASSPORT = "borderlink.status.present_passport";

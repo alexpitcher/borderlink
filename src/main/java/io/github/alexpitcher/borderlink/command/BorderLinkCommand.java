@@ -94,6 +94,7 @@ public final class BorderLinkCommand {
                     reply(c, "checkpoint=" + (be.checkpointId().isEmpty() ? "(unbound)" : be.checkpointId()) + " phase=" + be.phase()
                             + " facility=" + facilityText(c.getSource().getServer(), be)
                             + " lane=" + (be.lane() != null ? "ok (" + be.lane().flow() + ", " + io.github.alexpitcher.borderlink.block.LaneSides.open(c.getSource().getLevel(), be.lane(), be.getBlockPos()).size() + " open side cell(s))" : "invalid: " + be.problem()));
+                    if (be.equipmentId() != null) BorderLinkData.get(c.getSource().getServer()).bms().scheduleOf(be.equipmentId()).ifPresent(sc -> reply(c, "opening hours " + sc.text() + " (game clock)"));
                     return 1;
                 })))
                 .then(Commands.literal("width").then(Commands.argument("pos", BlockPosArgument.blockPos())
@@ -129,6 +130,14 @@ public final class BorderLinkCommand {
                             reply(c, "Lane label set to " + be.laneLabel() + ". Its overhead sign shows it unless another LOADED gate of this checkpoint within 96 blocks has the same label. This is only a local duplicate check, not a unique-ID registry: keep labels unique yourself.");
                             return 1;
                         }))))
+                .then(Commands.literal("schedule").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .executes(c -> schedule(c, false, null))
+                        .then(Commands.literal("clear").executes(c -> schedule(c, true, null)))
+                        .then(Commands.argument("open", StringArgumentType.word()).then(Commands.argument("close", StringArgumentType.word()).executes(c -> {
+                            var s = io.github.alexpitcher.borderlink.core.gate.GateSchedule.of(StringArgumentType.getString(c, "open"), StringArgumentType.getString(c, "close"));
+                            if (s.isEmpty()) return fail(c, "Opening hours are two different times of day on the game clock, like 08:00 20:00 (the game day starts at 06:00).");
+                            return schedule(c, false, s.get());
+                        })))))
                 .then(Commands.literal("sidepanels").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> {
                     if (!(c.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(c, "pos")) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader there");
                     int placed = be.sealSides();
@@ -223,6 +232,23 @@ public final class BorderLinkCommand {
         if (id == null) return "(not registered yet)";
         return data.territory().facilities().membershipOf(id)
                 .flatMap(m -> data.territory().facilities().get(m.facility()).map(f -> f.name() + " #" + m.number())).orElse("(none)");
+    }
+
+    /** Show (no change), set or clear a gate's daily opening hours. */
+    private static int schedule(CommandContext<CommandSourceStack> c, boolean clear, io.github.alexpitcher.borderlink.core.gate.GateSchedule set) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        if (!(c.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(c, "pos")) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader there");
+        if (be.equipmentId() == null) return fail(c, "That gate is not registered yet (it registers on its first tick).");
+        var data = BorderLinkData.get(c.getSource().getServer());
+        if (!clear && set == null) {
+            reply(c, data.bms().scheduleOf(be.equipmentId()).map(s -> "Opening hours " + s.text() + " on the game clock (the game day starts at 06:00).").orElse("No opening hours: the gate is open whenever it is in service."));
+            return 1;
+        }
+        var player = c.getSource().getPlayer();
+        UUID actor = player != null ? player.getUUID() : new UUID(0L, 0L);
+        String name = player != null ? player.getGameProfile().getName() : c.getSource().getTextName();
+        boolean changed = io.github.alexpitcher.borderlink.admin.GateSchedules.set(data, actor, name, be.equipmentId(), set, System.currentTimeMillis());
+        reply(c, !changed ? "Nothing changed." : set == null ? "Opening hours cleared." : "Opening hours set to " + set.text() + " on the game clock. Outside them the gate closes like an administrator's closure and never traps anyone inside; an explicit closure or maintenance always takes precedence.");
+        return 1;
     }
 
     private static int fail(CommandContext<CommandSourceStack> c, String s) {
