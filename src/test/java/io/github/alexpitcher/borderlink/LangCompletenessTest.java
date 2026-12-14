@@ -71,6 +71,29 @@ class LangCompletenessTest {
         }
     }
 
+    /** Russian ships the passenger-facing strings only (screens, signs, passport fields); everything else falls back to English. */
+    @Test
+    void russianCoversEverythingAPassengerSees() throws Exception {
+        JsonObject en = lang("en_us"), ru = lang("ru_ru");
+        List<String> keys = new ArrayList<>();
+        for (DenialReason r : DenialReason.values()) keys.add(r.translationKey());
+        for (var f : Status.class.getDeclaredFields()) {
+            if (f.getType() == String.class && java.lang.reflect.Modifier.isStatic(f.getModifiers())) keys.add((String) f.get(null));
+        }
+        for (String k : en.keySet()) {
+            if (k.startsWith("borderlink.display.") || k.startsWith("borderlink.overhead.") || k.startsWith("borderlink.pass.f.")
+                    || k.equals("borderlink.welcome") || k.equals("borderlink.booth.sign")) keys.add(k);
+        }
+        for (String k : keys) assertTrue(ru.has(k), "ru_ru lacks " + k);
+        for (String k : ru.keySet()) {
+            assertTrue(en.has(k), "ru_ru has a key en_us does not: " + k);
+            assertEquals(placeholders(en.get(k).getAsString()), placeholders(ru.get(k).getAsString()), "ru_ru placeholder count differs for " + k);
+            String v = ru.get(k).getAsString();
+            if (k.startsWith("borderlink.display.") && !k.startsWith("borderlink.display.kiosk_")) assertTrue(v.length() <= 24, "ru_ru display form too long: " + k);
+            if (k.startsWith("borderlink.overhead.") && !k.contains(".category.")) assertTrue(v.length() <= 10 && v.split(" ").length <= 2, "ru_ru overhead word too long: " + k);
+        }
+    }
+
     @Test
     void languagesHaveIdenticalKeysAndPlaceholders() throws Exception {
         JsonObject en = lang("en_us");

@@ -37,7 +37,7 @@ class FlagRasterTest {
     @Test
     void everyBundledFlagShowsEveryColourItDeclares() throws IOException {
         List<CountryPreset> all = presets();
-        assertEquals(7, all.size(), "FR, GB, DE, AT, BE, IE, LU");
+        assertEquals(8, all.size(), "FR, GB, DE, AT, BE, IE, LU, RU");
         for (CountryPreset p : all) {
             Flag f = p.country().flag();
             int[] px = FlagRaster.raster(f, W, H);

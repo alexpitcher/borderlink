@@ -38,7 +38,7 @@ class OverheadFaceTest {
             OverheadFace.Tile t = OverheadFace.tile(s);
             assertTrue(OverheadFace.contrast(t.glyph(), t.tile()) >= 4.5, s + " glyph/tile contrast " + OverheadFace.contrast(t.glyph(), t.tile()));
         }
-        for (int panel : new int[] {OverheadFace.NAVY, OverheadFace.FRENCH, OverheadFace.GERMAN, OverheadFace.GB_PANEL, OverheadFace.AT_PANEL, OverheadFace.BE_PANEL, OverheadFace.IE_PANEL, OverheadFace.LU_PANEL}) {
+        for (int panel : new int[] {OverheadFace.NAVY, OverheadFace.FRENCH, OverheadFace.GERMAN, OverheadFace.GB_PANEL, OverheadFace.AT_PANEL, OverheadFace.BE_PANEL, OverheadFace.IE_PANEL, OverheadFace.LU_PANEL, OverheadFace.RU_PANEL}) {
             assertTrue(OverheadFace.contrast(OverheadFace.PRIMARY_TEXT, panel) >= 7.0);
             assertTrue(OverheadFace.contrast(OverheadFace.SECONDARY_TEXT, panel) >= 7.0, "secondary " + OverheadFace.contrast(OverheadFace.SECONDARY_TEXT, panel));
         }
@@ -69,6 +69,7 @@ class OverheadFaceTest {
         assertEquals(OverheadFace.BE_PANEL, OverheadFace.panel("BEL"));
         assertEquals(OverheadFace.IE_PANEL, OverheadFace.panel("IRL"));
         assertEquals(OverheadFace.LU_PANEL, OverheadFace.panel("LUX"));
+        assertEquals(OverheadFace.RU_PANEL, OverheadFace.panel("RUS"));
         assertEquals(OverheadFace.NAVY, OverheadFace.panel("XXX"));
     }
 

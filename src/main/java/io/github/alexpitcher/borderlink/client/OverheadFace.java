@@ -31,7 +31,8 @@ public final class OverheadFace {
     public static final int NAVY = 0xFF173A63, FRENCH = 0xFF14263C, GERMAN = 0xFF19334F;
     public static final int PRIMARY_TEXT = 0xFFFFFFFF, SECONDARY_TEXT = 0xFFD3DEEC;
 
-    public static final int GB_PANEL = 0xFF131313, AT_PANEL = 0xFF202A36, BE_PANEL = 0xFF192638, IE_PANEL = 0xFF102C29, LU_PANEL = 0xFF102A40;
+    public static final int GB_PANEL = 0xFF131313, AT_PANEL = 0xFF202A36, BE_PANEL = 0xFF192638, IE_PANEL = 0xFF102C29, LU_PANEL = 0xFF102A40,
+            RU_PANEL = 0xFF14244A;
 
     /** The two-letter form of a country code: BorderLink's presets use ISO alpha-3 ("FRA"), older data and tests alpha-2 ("FR"). Unknown codes pass through. */
     public static String alpha2(String code) {
@@ -45,6 +46,7 @@ public final class OverheadFace {
             case "BEL" -> "BE";
             case "IRL" -> "IE";
             case "LUX" -> "LU";
+            case "RUS" -> "RU";
             default -> c;
         };
     }
@@ -61,6 +63,7 @@ public final class OverheadFace {
             case "BE" -> BE_PANEL;
             case "IE" -> IE_PANEL;
             case "LU" -> LU_PANEL;
+            case "RU" -> RU_PANEL;
             default -> NAVY;
         };
     }
