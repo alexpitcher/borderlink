@@ -165,8 +165,8 @@ BL.statusText = function (c) {
 BL.drawWide = function (ctx, pids, rows, now) {
     var W = pids.width, H = pids.height, T = BL_THEME, pad = W * 0.02;
     var headH = H * 0.14, colH = H * 0.09, footH = H * 0.07;
-    var avail = H - headH - colH - footH, per = 5;                   // five readable rows rather than a tiny six
-    var rowH = avail / per, txtH = rowH * 0.56;
+    var avail = H - headH - colH - footH, per = H >= 90 ? 5 : 3;      // 1A is 186x60: three rows at ~9px text beat five at ~5px
+    var rowH = avail / per, txtH = rowH * (per === 3 ? 0.62 : 0.56);
     BL.rect(ctx, 0, 0, W, H, T.bg);
     BL.text(ctx, BL.title(), pad, headH * 0.16, W * 0.5, headH * 0.68, T.text, "l", true);
     BL.text(ctx, BL.hhmm(now), W - pad, headH * 0.16, W * 0.2, headH * 0.68, T.text, "r", true);

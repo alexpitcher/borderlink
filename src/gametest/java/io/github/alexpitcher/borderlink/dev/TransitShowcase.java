@@ -312,7 +312,7 @@ public final class TransitShowcase {
         // 1A screens face east/west (verified: end-on it is a bare post). Looking west = yaw 90.
         java.util.function.BiConsumer<Board, int[]> side = (b, ds) -> {
             net.minecraft.core.BlockPos p = boardPos(b);
-            for (int d : ds) shotAt(b.tag() + "_" + d + "m", p.getX() + 0.5 + d, -59.0, p.getZ() + 0.5, 0f, 90f);
+            for (int d : ds) shotAt(b.tag() + "_" + d + "m", p.getX() + 0.5 + d, -59.0, p.getZ() + 0.5, (float) Math.toDegrees(Math.atan(2.0 / d)), 90f);
         };
         for (Board b : BOARDS) {
             if (b.tag().equals("theme_arr_fra") || b.tag().equals("dep_fra")) side.accept(b, new int[]{5, 10, 15, 20});
