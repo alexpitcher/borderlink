@@ -110,7 +110,7 @@ public final class RenderGateDoor implements BlockEntityRenderer<BlockEntityGate
             renderer.renderModel(pose.last(), buffers.getBuffer(Sheets.solidBlockSheet()), null, lit, 1F, 1F, 1F,
                     LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
         } else {
-            ledStrips(pose, buffers, be.led(), phase, AnimationClock.now(partialTick), be.ledPeriod());
+            ledStrips(pose, buffers, be.led(), phase, be.ledPhaseTicks(AnimationClock.now(partialTick)), be.ledPeriod());
         }
 
         if (be.accent() >= 0) accentStripes(pose, buffers, style, part, be.accent(), light);

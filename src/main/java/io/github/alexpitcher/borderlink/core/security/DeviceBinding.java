@@ -21,6 +21,14 @@ public record DeviceBinding(Kind kind, String targetId) {
 
     public static DeviceBinding lane(UUID gateEquipmentId) { return new DeviceBinding(Kind.LANE, gateEquipmentId.toString()); }
 
+    /** A lane binding from the id a client sent; anything that is not a UUID is no binding at all (never an exception). */
+    public static DeviceBinding kindOfId(Kind kind, String id) {
+        if (kind == Kind.LANE) {
+            try { return lane(UUID.fromString(id)); } catch (IllegalArgumentException e) { return NONE; }
+        }
+        return NONE;
+    }
+
     public static DeviceBinding checkpoint(String checkpointId) { return new DeviceBinding(Kind.CHECKPOINT, checkpointId); }
 
     public boolean bound() { return kind != Kind.NONE && !targetId.isEmpty(); }

@@ -18,6 +18,7 @@ public final class EquipmentTypes {
         t.register(BuiltinEquipmentTypes.KIOSK_TYPE);
         t.register(BuiltinEquipmentTypes.SECURITY_LIGHT_TYPE);
         t.register(BuiltinEquipmentTypes.SECURITY_SOUNDER_TYPE);
+        t.register(BuiltinEquipmentTypes.SECURITY_BEACON_TYPE);
         return t;
     }
 

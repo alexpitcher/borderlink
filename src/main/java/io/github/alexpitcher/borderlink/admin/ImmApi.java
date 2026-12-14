@@ -84,7 +84,8 @@ public final class ImmApi {
             case "lift" -> ImmigrationService.lift(d, who, a.getUUID("id"), c.nowMillis());
             case "blacklist" -> {
                 int days = a.getInt("days");
-                yield ImmigrationService.blacklist(d, who, country, a.getUUID("passport"), a.getString("reason"), days <= 0 ? 0 : c.nowMillis() + days * AccessResolver.DAY_MS, c.nowMillis());
+                UUID passport = a.hasUUID("passport") ? a.getUUID("passport") : d.passports().all().stream().filter(p -> p.serial().equalsIgnoreCase(a.getString("serial").strip())).map(PassportRecord::id).findFirst().orElse(null);
+                yield ImmigrationService.blacklist(d, who, country, passport, a.getString("reason"), days <= 0 ? 0 : c.nowMillis() + days * AccessResolver.DAY_MS, c.nowMillis());
             }
             case "unblacklist" -> ImmigrationService.unblacklist(d, who, a.getUUID("id"), c.nowMillis());
             default -> new ImmigrationService.Result(false, "borderlink.imm.err.bad_request", List.of(), null);

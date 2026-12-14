@@ -39,15 +39,16 @@ public final class AlarmBoard {
     }
 
     /** What a device bound to a lane or a checkpoint should do right now. */
-    public record Output(boolean visual, boolean audible, SecurityAlarm.Kind kind, long visualUntil) {
-        public static final Output IDLE = new Output(false, false, null, 0);
+    /** @param visualFrom the game time this visual window began (the activation time devices derive their flash phase from, so a zone flashes in step) */
+    public record Output(boolean visual, boolean audible, SecurityAlarm.Kind kind, long visualUntil, long visualFrom) {
+        public static final Output IDLE = new Output(false, false, null, 0, 0);
     }
 
     private static final class Entry {
         final UUID lane;
         String checkpointId;
         SecurityAlarm.Kind kind;
-        long visualUntil, audibleUntil, quietUntil;
+        long visualFrom, visualUntil, audibleUntil, quietUntil;
         Entry(UUID lane) { this.lane = lane; }
     }
 
@@ -66,6 +67,7 @@ public final class AlarmBoard {
         Entry e = lanes.computeIfAbsent(laneId, Entry::new);
         e.checkpointId = checkpointId == null ? "" : checkpointId;
         e.kind = kind;
+        if (now >= e.visualUntil) e.visualFrom = now;   // a new window begins; an incident inside a running one extends it without moving the phase
         e.visualUntil = Math.max(e.visualUntil, now + t.durationTicks());
         if (now < e.quietUntil) return Raised.STARTED_SILENT;
         e.audibleUntil = now + t.durationTicks();
@@ -78,16 +80,22 @@ public final class AlarmBoard {
         return e == null ? Output.IDLE : output(e, now);
     }
 
-    /** Everything any lane of this checkpoint is doing: flashing while any lane flashes, sounding while any lane sounds. */
+    /** Everything any lane of this checkpoint is doing: flashing while any lane flashes (from the earliest activation), sounding while any lane sounds. */
     public Output forCheckpoint(String checkpointId, long now) {
-        Output out = Output.IDLE;
+        boolean visual = false, audible = false;
+        SecurityAlarm.Kind kind = null;
+        long until = 0, from = Long.MAX_VALUE;
         for (Entry e : lanes.values()) {
             if (!e.checkpointId.equals(checkpointId)) continue;
             Output o = output(e, now);
             if (!o.visual() && !o.audible()) continue;
-            out = new Output(out.visual() || o.visual(), out.audible() || o.audible(), out.kind() == null ? o.kind() : out.kind(), Math.max(out.visualUntil(), o.visualUntil()));
+            visual |= o.visual();
+            audible |= o.audible();
+            if (kind == null) kind = o.kind();
+            until = Math.max(until, o.visualUntil());
+            if (o.visual()) from = Math.min(from, o.visualFrom());
         }
-        return out;
+        return !visual && !audible ? Output.IDLE : new Output(visual, audible, kind, until, visual ? from : 0);
     }
 
     /** Stop the sound of one lane; the flashing continues until it expires. */
@@ -114,7 +122,7 @@ public final class AlarmBoard {
 
     private static Output output(Entry e, long now) {
         boolean visual = now < e.visualUntil, audible = now < e.audibleUntil;
-        return visual || audible ? new Output(visual, audible, e.kind, e.visualUntil) : Output.IDLE;
+        return visual || audible ? new Output(visual, audible, e.kind, e.visualUntil, e.visualFrom) : Output.IDLE;
     }
 
     /** Forget lanes whose output has ended (a lane that is merely in its cooldown keeps its entry so the cooldown still holds). */

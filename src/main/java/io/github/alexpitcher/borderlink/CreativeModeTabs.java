@@ -28,6 +28,7 @@ public final class CreativeModeTabs {
                 out.accept(Items.CHECKPOINT_DISPLAY.get());
                 out.accept(Items.SECURITY_CEILING_LIGHT.get());
                 out.accept(Items.SECURITY_SOUNDER.get());
+                out.accept(Items.SECURITY_BEACON.get());
                 out.accept(Items.FLAG_POLE.get());
                 out.accept(Items.FLAG_WALL.get());
                 out.accept(Items.PASSPORT_KIOSK.get());

@@ -6,6 +6,10 @@ import io.github.alexpitcher.borderlink.admin.EquipmentSync;
 import io.github.alexpitcher.borderlink.admin.SecurityAlarms;
 import io.github.alexpitcher.borderlink.admin.SecurityDevices;
 import io.github.alexpitcher.borderlink.admin.TerritoryService;
+import io.github.alexpitcher.borderlink.admin.Authorization;
+import io.github.alexpitcher.borderlink.admin.SecuritySessions;
+import io.github.alexpitcher.borderlink.block.BlockEntitySecurityBeacon;
+import io.github.alexpitcher.borderlink.block.BlockSecurityBeacon;
 import io.github.alexpitcher.borderlink.block.BlockEntitySecurityDevice;
 import io.github.alexpitcher.borderlink.block.BlockEntitySecurityLight;
 import io.github.alexpitcher.borderlink.block.BlockEntitySecuritySounder;
@@ -207,5 +211,64 @@ public class SecurityDeviceGameTests {
             if (!h.getBlockState(p).isAir()) h.fail("a light whose ceiling is removed must drop out");
             h.succeed();
         });
+    }
+
+    private static void makeAdmin(GameTestHelper h, ServerPlayer p) {
+        h.getLevel().getServer().getPlayerList().getOps().add(new net.minecraft.server.players.ServerOpListEntry(p.getGameProfile(), 4, false));
+        if (!Authorization.isAdmin(p)) h.fail("test precondition: the operator must be an administrator");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void theCombinedBeaconFlashesAndKeepsTheSameBindingRules(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        BlockPos p = ceilingAt(h, lane, 4, 3);
+        h.setBlock(p, Blocks.SECURITY_BEACON.get().defaultBlockState().setValue(BlockSecurityBeacon.FACING, Direction.DOWN));
+        var beacon = (BlockEntitySecurityBeacon) h.getBlockEntity(p);
+        ServerPlayer pl = lane.player();
+        started(h, lane)
+                .thenExecute(() -> {
+                    if (beacon.binding().bound()) h.fail("a beacon is unbound by default");
+                    bind(h, lane, beacon, DeviceBinding.lane(lane.reader().equipmentId()));
+                    raise(lane, pl);
+                })
+                .thenWaitUntil(() -> { if (beacon.redUntil() <= h.getLevel().getGameTime()) h.fail("the beacon's lens must go red, redUntil=" + beacon.redUntil()); })
+                .thenExecute(() -> { if (!h.getBlockState(p).getValue(BlockSecurityBeacon.ACTIVE)) h.fail("ACTIVE while the incident runs"); })
+                .thenWaitUntil(() -> { if (beacon.redUntil() != 0) h.fail("the lens returns to dark by itself"); })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void deviceScreenControlsAreAuthorisedAndReCheckedOnTheServer(GameTestHelper h) {
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
+        var light = light(h, lane, 4, 3);
+        BlockPos abs = light.getBlockPos();
+        ServerPlayer plain = lane.player();
+        ServerPlayer admin = lane.player();
+        started(h, lane)
+                .thenExecute(() -> {
+                    plain.setPos(abs.getX() + 0.5, abs.getY() - 1, abs.getZ() + 1.5);
+                    SecuritySessions.open(plain, abs);
+                    if (SecuritySessions.isOpen(plain.getUUID())) h.fail("a player who administers nothing gets no screen");
+                    CompoundTag a = new CompoundTag();
+                    a.putString("id", lane.reader().equipmentId().toString());
+                    SecuritySessions.handle(plain, abs, "bind_lane", a);
+                    if (light.binding().bound()) h.fail("a request without a session changes nothing");
+                    makeAdmin(h, admin);
+                    admin.setPos(abs.getX() + 0.5, abs.getY() - 1, abs.getZ() + 1.5);
+                    SecuritySessions.open(admin, abs);
+                    if (!SecuritySessions.isOpen(admin.getUUID())) h.fail("an administrator gets the screen");
+                    SecuritySessions.handle(admin, abs, "bind_lane", a);
+                    if (!light.binding().equals(DeviceBinding.lane(lane.reader().equipmentId()))) h.fail("the screen binds the lane it was told, after the server re-checked authority");
+                    // a forged id is no binding at all, and a move out of reach ends the session without applying anything
+                    CompoundTag bad = new CompoundTag();
+                    bad.putString("id", "not-a-uuid");
+                    SecuritySessions.handle(admin, abs, "bind_lane", bad);
+                    if (!light.binding().bound()) h.fail("a malformed id must not unbind or crash");
+                    admin.setPos(abs.getX() + 50.5, abs.getY() - 1, abs.getZ() + 1.5);
+                    SecuritySessions.handle(admin, abs, "clear", new CompoundTag());
+                    if (!light.binding().bound()) h.fail("a request from out of reach must change nothing");
+                    if (SecuritySessions.isOpen(admin.getUUID())) h.fail("out of reach ends the session");
+                })
+                .thenSucceed();
     }
 }

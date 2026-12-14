@@ -77,7 +77,8 @@ public final class SecurityShowcase {
         double[] lightEye = p(5.2, -58.9, 9.2), lightTo = p(7.2, -57.1, 10.5);            // under the lights, looking up and along
         double[] sideEye = p(5.0, -57.9, 7.4), sideTo = p(7.0, -57.2, 10.5);              // from the side: housing, rim and diffuser
         double[] sounderEye = p(8.2, -58.8, 8.8), sounderTo = p(8.5, -57.2, 10.5);        // the sounder
-        double[] doorEye = p(7.6, -58.7, 8.6), doorTo = p(10.5, -59.4, 10.5);             // the gate LED
+        double[] doorEye = p(8.0, -59.2, 8.8), doorTo = p(10.3, -59.3, 10.0);             // the gate LED
+        double[] beaconEye = p(9.4, -58.7, 11.6), beaconTo = p(9.0, -57.3, 13.0);         // the combined beacon
         double[] laneEye = p(3.0, -58.0, 5.5), laneTo = p(12.5, -59.0, 11.0);             // the whole checkpoint
 
         server((mc, s) -> {
@@ -86,11 +87,21 @@ public final class SecurityShowcase {
         });
         until("the booth is staffed and open", (mc, s) -> staffedAndIdle(s));
         server((mc, s) -> bindDevices(s));
-        camera(overviewEye, overviewTo); settle(900); shot("security_01_idle_ceiling_lights_white");
+        camera(overviewEye, overviewTo); settle(1500);   // the first camera needs time to be tracked by the client
+        camera(overviewEye, overviewTo); settle(600); shot("security_01_idle_ceiling_lights_white");
         camera(lightEye, lightTo); settle(500); shot("security_02_idle_light_closeup");
         camera(sideEye, sideTo); settle(500); shot("security_03_idle_light_side");
         camera(sounderEye, sounderTo); settle(500); shot("security_04_sounder_closeup");
+        camera(beaconEye, beaconTo); settle(500); shot("security_04b_beacon_idle_closeup");
         camera(laneEye, laneTo); settle(500); shot("security_05_idle_checkpoint");
+
+        // the device screen (the real one, opened by the real right-click path on the server)
+        server((mc, s) -> { toOutside(s); player(s).connection.teleport(8.5, -60, 10.5, 270F, -40F); });
+        camera(lightEye, lightTo);
+        server((mc, s) -> io.github.alexpitcher.borderlink.admin.SecuritySessions.open(player(s), firstLight()));
+        settle(1500); shot("security_05b_device_screen");
+        server((mc, s) -> { io.github.alexpitcher.borderlink.admin.SecuritySessions.clear(); });
+        step((mc, s, ms) -> { mc.execute(() -> mc.setScreen(null)); return ms > 300; });
 
         server((mc, s) -> player(s).connection.teleport(13.5, -60, 10.5, 0F, 14F));
         until("awaiting the passport", (mc, s) -> reader(s).phase() == GatePhase.AWAITING_PASSPORT);
@@ -108,6 +119,9 @@ public final class SecurityShowcase {
         untilFlash(false); shot("security_09_alarm_light_closeup_dim");
         camera(sideEye, sideTo);
         untilFlash(true); shot("security_10_alarm_light_side");
+        camera(beaconEye, beaconTo);
+        untilFlash(true); shot("security_10b_alarm_beacon_bright");
+        untilFlash(false); shot("security_10c_alarm_beacon_dim");
         camera(doorEye, doorTo);
         untilFlash(true); shot("security_11_alarm_gate_led_on");
         camera(laneEye, laneTo);
@@ -120,13 +134,17 @@ public final class SecurityShowcase {
     }
 
     private static final BlockPos[] LIGHTS = {new BlockPos(6, -57, 9), new BlockPos(6, -57, 11), new BlockPos(8, -57, 9), new BlockPos(8, -57, 11)};
-    private static final BlockPos UNBOUND_LIGHT = new BlockPos(6, -57, 14), SOUNDER = new BlockPos(7, -57, 10);
+    private static final BlockPos UNBOUND_LIGHT = new BlockPos(6, -57, 14), SOUNDER = new BlockPos(7, -57, 10), BEACON = new BlockPos(9, -57, 13);
+
+    private static BlockPos firstLight() { return LIGHTS[0]; }
 
     /** A ceiling over the approach, four lights and a sounder bound to the lane, and one unbound light for contrast. */
     private static void placeEquipment(ServerLevel level) {
         for (int x = 4; x <= 11; x++) for (int z = 7; z <= 15; z++) level.setBlockAndUpdate(new BlockPos(x, -56, z), net.minecraft.world.level.block.Blocks.SMOOTH_QUARTZ.defaultBlockState());
         for (BlockPos lp : LIGHTS) level.setBlockAndUpdate(lp, io.github.alexpitcher.borderlink.Blocks.SECURITY_CEILING_LIGHT.get().defaultBlockState());
         level.setBlockAndUpdate(UNBOUND_LIGHT, io.github.alexpitcher.borderlink.Blocks.SECURITY_CEILING_LIGHT.get().defaultBlockState());
+        level.setBlockAndUpdate(BEACON, io.github.alexpitcher.borderlink.Blocks.SECURITY_BEACON.get().defaultBlockState()
+                .setValue(io.github.alexpitcher.borderlink.block.BlockSecurityBeacon.FACING, Direction.DOWN));
         level.setBlockAndUpdate(SOUNDER, io.github.alexpitcher.borderlink.Blocks.SECURITY_SOUNDER.get().defaultBlockState()
                 .setValue(io.github.alexpitcher.borderlink.block.BlockSecuritySounder.FACING, Direction.DOWN));
     }
@@ -138,6 +156,7 @@ public final class SecurityShowcase {
         var wanted = io.github.alexpitcher.borderlink.core.security.DeviceBinding.lane(reader(s).equipmentId());
         java.util.List<BlockPos> bound = new ArrayList<>(java.util.List.of(LIGHTS));
         bound.add(SOUNDER);
+        bound.add(BEACON);
         for (BlockPos bp : bound) {
             if (!(level.getBlockEntity(bp) instanceof io.github.alexpitcher.borderlink.block.BlockEntitySecurityDevice d)) throw new IllegalStateException("no device at " + bp);
             var r = io.github.alexpitcher.borderlink.admin.SecurityDevices.bind(data, op, io.github.alexpitcher.borderlink.admin.EquipmentSync.dimensionOf(level), d.binding(), wanted, System.currentTimeMillis());

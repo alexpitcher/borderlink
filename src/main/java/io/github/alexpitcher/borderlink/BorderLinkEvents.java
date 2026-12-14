@@ -38,6 +38,7 @@ public final class BorderLinkEvents {
         io.github.alexpitcher.borderlink.admin.BmsSessions.clear();
         io.github.alexpitcher.borderlink.admin.ImmSessions.clear();
         io.github.alexpitcher.borderlink.admin.PassengerSessions.clear();
+        io.github.alexpitcher.borderlink.admin.SecuritySessions.clear();
         BorderLinkServices.stopServer();
     }
 

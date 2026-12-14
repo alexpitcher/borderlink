@@ -40,6 +40,18 @@ public final class BlockEntityGateDoor extends BlockEntity {
 
     public int ledPeriod() { return ledPeriod; }
 
+    private long ledFrom;
+    private final AlarmPhase ledPhase = new AlarmPhase();
+
+    /** Client: ticks since the alarm LED's activation (server time), for the flash phase. */
+    public float ledPhaseTicks(float clockNow) { return ledPhase.ticks(clockNow); }
+
+    public void setLedFrom(long from) {
+        if (from == ledFrom) return;
+        ledFrom = from;
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
     public void setLedPeriod(int ticks) {
         if (ticks == ledPeriod) return;
         ledPeriod = ticks;
@@ -88,6 +100,7 @@ public final class BlockEntityGateDoor extends BlockEntity {
         t.putInt("accent", accent);
         t.putInt("led", led);
         t.putInt("led_period", ledPeriod);
+        t.putLong("led_from", ledFrom);
         return t;
     }
 
@@ -107,6 +120,8 @@ public final class BlockEntityGateDoor extends BlockEntity {
         accent = tag.contains("accent") ? tag.getInt("accent") : -1;
         led = tag.getInt("led");
         ledPeriod = tag.getInt("led_period") == 0 ? 20 : tag.getInt("led_period");
+        ledFrom = tag.getLong("led_from");
+        ledPhase.sync(ledFrom, level == null ? ledFrom : level.getGameTime(), io.github.alexpitcher.borderlink.client.AnimationClock.now(0));
     }
 
     /**

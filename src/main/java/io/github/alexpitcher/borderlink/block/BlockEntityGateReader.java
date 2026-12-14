@@ -1014,18 +1014,19 @@ public final class BlockEntityGateReader extends BlockEntity {
         // The security alarm LED only shows while it cannot contradict a green "go": with admissions paused always, otherwise only while the entry is not open.
         if (securityOutput(sl).visual() && (BorderLinkConfig.securityPauseAdmissions() || m.entryTarget() != DoorTarget.OPEN)) led = BorderLinkConfig.securitySteadyRed() ? GateLed.ALARM_STEADY : GateLed.ALARM;
         int period = (int) Math.max(10, Math.min(40, Math.round(20.0 / BorderLinkConfig.securityFlashHz())));
+        long ledFrom = led == GateLed.ALARM || led == GateLed.ALARM_STEADY ? securityOutput(sl).visualFrom() : 0;
         boolean moved = false;
         for (BlockPos p : lane.entryDoors()) {
             moved |= BlockGateDoor.setTarget(sl, p, m.entryTarget() == DoorTarget.OPEN, t);
             BlockGateDoor.settleIfStuck(sl, p);
-            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) { d.setAccent(accent); d.setLed(led); d.setLedPeriod(period); }
+            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) { d.setAccent(accent); d.setLed(led); d.setLedPeriod(period); d.setLedFrom(ledFrom); }
         }
         if (moved) motorSound(sl, lane.entryDoors().get(0), m.entryTarget() == DoorTarget.OPEN);
         moved = false;
         for (BlockPos p : lane.exitDoors()) {
             moved |= BlockGateDoor.setTarget(sl, p, m.exitTarget() == DoorTarget.OPEN, t);
             BlockGateDoor.settleIfStuck(sl, p);
-            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) { d.setAccent(accent); d.setLed(led); d.setLedPeriod(period); }
+            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) { d.setAccent(accent); d.setLed(led); d.setLedPeriod(period); d.setLedFrom(ledFrom); }
         }
         if (moved) motorSound(sl, lane.exitDoors().get(0), m.exitTarget() == DoorTarget.OPEN);
     }
@@ -1044,7 +1045,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         m.setAdmissionHold(out.visual() && BorderLinkConfig.securityPauseAdmissions());
         long now = sl.getGameTime();
         // Optional fallback (off by default): a lane with no sounder of its own sounds the same custom cue from the reader. Never both at once.
-        if (out.audible() && now % BlockEntitySecuritySounder.BEAT_TICKS == 0 && BorderLinkConfig.securityReaderFallbackSound() && BorderLinkConfig.audioEnabled()
+        if (out.audible() && now % BlockEntitySecurityDevice.BEAT_TICKS == 0 && BorderLinkConfig.securityReaderFallbackSound() && BorderLinkConfig.audioEnabled()
                 && !SecurityAlarms.servedBySounder(equipmentId, checkpointId == null || checkpointId.isEmpty() ? AutoCheckpoints.idFor(equipmentId) : checkpointId, now)) {
             float vol = BorderLinkConfig.audioVolume() * BorderLinkConfig.securitySounderVolume() * (BorderLinkConfig.securitySounderRange() / 16F);
             if (vol > 0F) sl.playSound(null, worldPosition, BorderLinkSounds.SECURITY_ALARM.get(), SoundSource.BLOCKS, vol, 1.0F);

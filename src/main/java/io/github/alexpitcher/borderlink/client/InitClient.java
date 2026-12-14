@@ -26,6 +26,7 @@ public final class InitClient {
             BlockEntityRenderers.register(BlockEntityTypes.GATE_DOOR.get(), RenderGateDoor::new);
             BlockEntityRenderers.register(BlockEntityTypes.CHECKPOINT_DISPLAY.get(), io.github.alexpitcher.borderlink.render.RenderCheckpointDisplay::new);
             BlockEntityRenderers.register(BlockEntityTypes.SECURITY_LIGHT.get(), io.github.alexpitcher.borderlink.render.RenderSecurityLight::new);
+            BlockEntityRenderers.register(BlockEntityTypes.SECURITY_BEACON.get(), io.github.alexpitcher.borderlink.render.RenderSecurityBeacon::new);
             BlockEntityRenderers.register(BlockEntityTypes.BOOTH_FASCIA.get(), io.github.alexpitcher.borderlink.render.RenderBoothFascia::new);
             BlockEntityRenderers.register(BlockEntityTypes.BOOTH_DESK.get(), io.github.alexpitcher.borderlink.render.RenderBoothDesk::new);
             BlockEntityRenderers.register(BlockEntityTypes.DECOR_FLAG.get(), io.github.alexpitcher.borderlink.render.RenderDecorFlag::new);

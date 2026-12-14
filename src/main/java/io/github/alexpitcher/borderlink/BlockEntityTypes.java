@@ -32,6 +32,9 @@ public final class BlockEntityTypes {
     public static final RegistryObject<BlockEntityType<io.github.alexpitcher.borderlink.block.BlockEntitySecuritySounder>> SECURITY_SOUNDER = REGISTER.register("security_sounder",
             () -> BlockEntityType.Builder.of(io.github.alexpitcher.borderlink.block.BlockEntitySecuritySounder::new, Blocks.SECURITY_SOUNDER.get()).build(null));
 
+    public static final RegistryObject<BlockEntityType<io.github.alexpitcher.borderlink.block.BlockEntitySecurityBeacon>> SECURITY_BEACON = REGISTER.register("security_beacon",
+            () -> BlockEntityType.Builder.of(io.github.alexpitcher.borderlink.block.BlockEntitySecurityBeacon::new, Blocks.SECURITY_BEACON.get()).build(null));
+
     public static final RegistryObject<BlockEntityType<io.github.alexpitcher.borderlink.block.BlockEntityDecorFlag>> DECOR_FLAG = REGISTER.register("decor_flag",
             () -> BlockEntityType.Builder.of(io.github.alexpitcher.borderlink.block.BlockEntityDecorFlag::new, Blocks.FLAG_POLE.get(), Blocks.FLAG_WALL.get()).build(null));
 

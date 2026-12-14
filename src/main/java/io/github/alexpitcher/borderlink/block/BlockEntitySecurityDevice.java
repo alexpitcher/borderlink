@@ -77,8 +77,32 @@ public abstract class BlockEntitySecurityDevice extends BlockEntity {
             statusAt = now;
         }
         AlarmBoard.Output o = status == SecurityDevices.Status.OK && BorderLinkConfig.securityOutputsEnabled() ? binding.outputAt(SecurityAlarms.board(), now) : AlarmBoard.Output.IDLE;
-        if (now < testUntil) return new AlarmBoard.Output(true, true, o.kind(), Math.max(o.visualUntil(), testUntil));
+        if (now < testUntil) return new AlarmBoard.Output(true, true, o.kind(), Math.max(o.visualUntil(), testUntil), o.visual() ? Math.min(o.visualFrom(), testUntil - TEST_TICKS) : testUntil - TEST_TICKS);
         return o;
+    }
+
+    /** One sample (a little under a second) per this many ticks, on the same global beat for every sounder. */
+    public static final int BEAT_TICKS = 20;
+    private static final double CLUSTER_RADIUS = 12;
+    private boolean wasAudible;
+
+    /**
+     * The sound half of a sounder or beacon, every tick: register presence (so a gate reader does not also sound itself), play the alarm sample on the global beat while the
+     * audible window runs, attenuated by how many other sounders are audible close by, and stop it promptly when the window ends.
+     * @return whether this device is audible now
+     */
+    protected final boolean tickSound(ServerLevel sl, BlockPos pos, AlarmBoard.Output o) {
+        long now = sl.getGameTime();
+        boolean audible = o.audible() && BorderLinkConfig.audioEnabled() && BorderLinkConfig.securitySounderVolume() > 0F;
+        SecurityAlarms.markPresent(sl, pos, status == SecurityDevices.Status.OK ? binding : DeviceBinding.NONE, audible, now);
+        if (audible && now % BEAT_TICKS == 0) {
+            int others = SecurityAlarms.audibleNear(sl, pos, now, CLUSTER_RADIUS);
+            float vol = BorderLinkConfig.audioVolume() * BorderLinkConfig.securitySounderVolume() * (BorderLinkConfig.securitySounderRange() / 16F) / (float) Math.sqrt(1 + others);
+            sl.playSound(null, pos, io.github.alexpitcher.borderlink.BorderLinkSounds.SECURITY_ALARM.get(), net.minecraft.sounds.SoundSource.BLOCKS, vol, 1.0F);
+        }
+        if (wasAudible && !audible) SecurityAlarms.stopAlarmSound(sl, pos);
+        wasAudible = audible;
+        return audible;
     }
 
     /** Re-validate now (after a bind or a definition change). */

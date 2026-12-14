@@ -12,6 +12,7 @@ public final class BuiltinEquipmentTypes {
     public static final String KIOSK = "borderlink:kiosk";
     public static final String SECURITY_LIGHT = "borderlink:security_light";
     public static final String SECURITY_SOUNDER = "borderlink:security_sounder";
+    public static final String SECURITY_BEACON = "borderlink:security_beacon";
 
     private BuiltinEquipmentTypes() {}
 
@@ -79,6 +80,7 @@ public final class BuiltinEquipmentTypes {
     /** A security light or sounder (#65) stands in a country like a kiosk; what it listens to is its own explicit binding, not its location. */
     public static final EquipmentType SECURITY_LIGHT_TYPE = securityDevice(SECURITY_LIGHT);
     public static final EquipmentType SECURITY_SOUNDER_TYPE = securityDevice(SECURITY_SOUNDER);
+    public static final EquipmentType SECURITY_BEACON_TYPE = securityDevice(SECURITY_BEACON);
 
     private static EquipmentType securityDevice(String id) {
         return new EquipmentType() {

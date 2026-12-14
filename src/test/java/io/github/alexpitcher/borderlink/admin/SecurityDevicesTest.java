@@ -111,4 +111,9 @@ class SecurityDevicesTest {
         assertTrue(DeviceBinding.checkpoint("x:entry_fr").outputAt(board, 10).visual(), "the checkpoint-wide device deliberately reacts to any lane of it");
         assertFalse(DeviceBinding.checkpoint("x:exit_de").outputAt(board, 10).visual());
     }
+
+    @Test void aLaneIdFromAClientThatIsNotAUuidIsNoBindingAtAll() {
+        assertEquals(DeviceBinding.NONE, DeviceBinding.kindOfId(DeviceBinding.Kind.LANE, "not-a-uuid"));
+        assertEquals(DeviceBinding.lane(gate), DeviceBinding.kindOfId(DeviceBinding.Kind.LANE, gate.toString()));
+    }
 }

@@ -143,4 +143,27 @@ class SecurityAlarmTest {
         board.prune(10_000);
         assertEquals(AlarmBoard.Raised.STARTED_AUDIBLE, board.raise(UUID.randomUUID(), lane, "cp", HM, 10_001, T));
     }
+
+    @Test
+    void theActivationTimeDevicesFlashFromIsTheStartOfTheWindowNotOfALaterIncident() {
+        var board = new AlarmBoard();
+        UUID lane = UUID.randomUUID();
+        board.raise(UUID.randomUUID(), lane, "cp", HM, 100, T);
+        assertEquals(100, board.forLane(lane, 110).visualFrom());
+        board.raise(UUID.randomUUID(), lane, "cp", HM, 150, T);   // inside the running window: extends it, does not move the phase
+        assertEquals(100, board.forLane(lane, 160).visualFrom());
+        assertEquals(270, board.forLane(lane, 160).visualUntil());
+        board.raise(UUID.randomUUID(), lane, "cp", HM, 600, T);   // a new window after the old one ended
+        assertEquals(600, board.forLane(lane, 610).visualFrom());
+    }
+
+    @Test
+    void aCheckpointFlashesFromTheEarliestLaneActivation() {
+        var board = new AlarmBoard();
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        board.raise(UUID.randomUUID(), a, "cp", HM, 100, T);
+        board.raise(UUID.randomUUID(), b, "cp", HM, 160, T);
+        assertEquals(100, board.forCheckpoint("cp", 170).visualFrom());
+        assertEquals(160, board.forCheckpoint("cp", 230).visualFrom(), "after the first lane's window ended only the later one is left");
+    }
 }

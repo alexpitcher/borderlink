@@ -98,14 +98,7 @@ public final class BlockSecurityCeilingLight extends BaseEntityBlock {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND || !player.getItemInHand(hand).isEmpty()) return InteractionResult.PASS;
-        if (!level.isClientSide && player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof BlockEntitySecurityLight be) {
-            if (!Authorization.actor(sp).any()) return InteractionResult.CONSUME;
-            BorderLinkData data = BorderLinkData.get(sp.getServer());
-            var b = be.binding();
-            sp.displayClientMessage(Component.translatable("borderlink.security.device.info", Component.translatable(getDescriptionId()),
-                    b.bound() ? SecurityDevices.describe(data, b) : Component.translatable("borderlink.security.unbound").getString(),
-                    Component.translatable(be.status().translationKey())), true);
-        }
+        if (!level.isClientSide && player instanceof ServerPlayer sp) io.github.alexpitcher.borderlink.admin.SecuritySessions.open(sp, pos);   // staff only; everyone else gets nothing
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

@@ -31,7 +31,7 @@ Control (all go through `ImmigrationService`, which checks that the actor admini
 * `ImmApi` operations `blacklist` (`country`, `passport`, `days`, `reason`) and `unblacklist` (`id`); the country view carries a `blacklist` list.
 * `/borderlink blacklist add <country> <passportUuid> <days|0> <reason>`, `remove <id>`, `list <country>` (operator level; the console acts as an operator).
 
-There is **no blacklist screen** yet: use the API/commands. A BMS pane is a follow-up.
+In the game: country dashboard, *Immigration* screen, *Issued* tab, **Blacklist** panel: a list of this country's blacklistings (with reason, expiry or when it was lifted), a serial field, days (0 = until removed), a reason and *Blacklist* / *Remove* buttons. The server resolves the serial, checks that the actor administers the country and audits it.
 
 ## What happens at the lane
 
@@ -55,11 +55,12 @@ resetting one lane never clears another. It is empty after a restart; the incide
 
 ## Equipment
 
-Two placeable blocks (creative tab, `borderlink:security_ceiling_light`, `borderlink:security_sounder`), both **unbound by default** and silent/white until explicitly bound.
+Three placeable blocks (creative tab: `borderlink:security_ceiling_light`, `borderlink:security_sounder`, `borderlink:security_beacon`), all **unbound by default** and silent/white/dark until explicitly bound.
 
 * **Security ceiling light**: a slim terminal luminaire (14 x 8 x 2 px) under a sturdy ceiling, rotates in 90 degree steps. Normally a neutral-white fixture; during an incident its whole diffuser turns red and flashes bright/dim at 1 Hz
   (`flash_hz` 0.5 to 2; `steady_red` for a steady red). Its light level is a fixed 12, so the lighting engine never works per flash; the red is an emissive surface drawn by the client, so it is bright with and without a shader pack.
-  Any coloured light or bloom around it is the shader's doing: vanilla lighting does not colour the room. The flash phase is the client's own animation clock, so every light and gate LED flashes together on one client.
+  Any coloured light or bloom around it is the shader's doing: vanilla lighting does not colour the room. The flash phase is derived from the **server's activation time** of the incident window (synced once, with the on/off state; no per-tick traffic) and then counted on the client's animation clock, so every light, beacon and gate LED of the same incident flashes in step and a client that joins mid-incident is right at once.
+* **Combined security beacon**: a compact wall/ceiling unit with a red lens above a speaker grille. The lens is dark and the unit silent until the bound lane or checkpoint has an incident; then the lens flashes red (same phase and settings as the light) and the grille plays the alarm (same sample, beat, volume and clustering as the sounder). Same binding rules.
 * **Security sounder**: a compact grille unit for walls and ceilings (the grille faces away from the surface you click). It plays the BorderLink two-tone alarm (650/900 Hz, about 0.95 s, one sample per second) from its own position;
   several sounders share the global beat and attenuate each other when clustered; `sounder_volume`, `sounder_range` (blocks) and the audio switch apply. Silence/expiry stops it promptly. Lights make no sound.
 
@@ -67,11 +68,12 @@ Binding (explicit, one target, no "nearest lane"): to **one gate lane** (its sta
 The actor must administer the country whose **authority** runs the target (so a foreign-operated checkpoint is bound by its operator), a lane must be a registered gate in the same dimension, and the binding is re-validated every 2 seconds:
 a missing gate or checkpoint leaves the device silent and shows "target missing". Copies get a fresh identity, removal forgets it, bindings persist, outputs never do.
 
+**Screen** (the primary control): right-click any of the three devices with an empty hand. Anyone who administers something gets a screen showing what it is bound to and whether that works, buttons *Test*, *Silence*, *Reset* and *Unbind*, and paged lists of the gate lanes and checkpoints that player may bind it to (only those whose authority country they administer, lanes in the device's own dimension). The client only says which button was pressed; the server re-checks authority, distance (8 blocks), dimension and that the block is still there on every request, rate-limits them, and audits each action. Everyone else gets nothing.
+
 Commands (operator level, supplementary; every action re-checks authority on the server and is audited):
 `/borderlink security bind <devicePos> lane <readerPos> | checkpoint <id> | clear`, `status <pos>`, `test <pos>`, `silence <pos>`, `reset <pos>`.
 Empty-hand right-click shows staff the binding and its status. *Test* runs one device for about four seconds and records **no** incident. *Silence* stops only the sound (the lights keep flashing until the window ends);
 *reset* ends the transient output of that lane/checkpoint; neither touches the ledger, a passport decision or any acknowledgement held elsewhere.
-There is no equipment screen yet (commands only); an authorised BMS pane is a follow-up.
 
 **Redstone** (`redstone_output`, default off): a device emits 15 while its output runs, but never into a gate reader (its emergency input). Keep a device at least one block from a reader anyway.
 
@@ -93,7 +95,7 @@ There is no equipment screen yet (commands only); an authorised BMS pane is a fo
 * **Acknowledgement** belongs to the operations centre. Remote acknowledgement or console mute never silences or clears a local alarm, and local silence/reset never acknowledges or erases anything.
 
 ## Not done / limitations
-* No equipment or blacklist screen (commands and the API only).
-* The flash phase is per client (a shared client clock), not derived from the server's activation time, so two players can see the cycle offset by less than a second.
-* The combined beacon (red lens plus speaker) is not built (the spec makes it optional).
+* The device screen is opened from the block, not from the BMS equipment list; there is no BMS pane listing every security device.
+* The flash phase is server-derived per incident window, but each client counts it on its own animation clock, so two players can differ by the network latency.
 * The alarm sample is original and synthesised (`scripts/author/sounds.py`); it has been analysed but must still be judged by ear in a client.
+* A security device lists no passenger or document detail anywhere; the staff chat notification and the BMS ledger are the only places names appear, scope-checked.

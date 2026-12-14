@@ -25,6 +25,7 @@
     "borderlink:flag_segment",
     "borderlink:flag_wall",
     "borderlink:security_ceiling_light",
-    "borderlink:security_sounder"
+    "borderlink:security_sounder",
+    "borderlink:security_beacon"
   ]
 }
