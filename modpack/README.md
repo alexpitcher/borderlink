@@ -175,18 +175,19 @@ server-required, or, given a built `.mrpack`, its index differs from `third-part
 because Modrinth says so. An installer may treat `optional` as "include" or "skip"; that choice is the server builder's.
 
 ### BorderLink's optional packs (included, off by default)
-The pack also carries BorderLink's own four optional resource packs in `resourcepacks/`, **disabled**. Turn them on per player in
+The pack also carries BorderLink's own five optional resource packs in `resourcepacks/`, **disabled**. Turn them on per player in
 **Options → Resource Packs** (put them above the MTR packs); nothing breaks if they stay off.
 
 | File | What it adds | Notes |
 |---|---|---|
 | `borderlink-mtr-signs-<version>.zip` | Bilingual border and station signs in MTR's sign block ([guide](../docs/guides/mtr-border-signs.md)) | Icons from the owner-supplied AI sheet; rights not established (`assets-src/ai-icons/PROVENANCE.md`) |
 | `borderlink-totems-<version>.zip` | 14 national welcome and border totems for MTR's Decoration Object ([guide](../docs/guides/national-totems.md)) | |
+| `borderlink-railway-<version>.zip` | Overhead line masts, contact wire spans and platform sector markers for MTR's Decoration Object ([guide](../docs/guides/railway-equipment.md)) | |
 | `borderlink-pids-<version>.zip` | Live departure-board presets for JCM PIDS ([guide](../docs/guides/station-boards.md)) | Needs **scripting** on in JCM's config |
 | `borderlink-announcements-<version>.zip` | Seven national station chimes as sound events | Chimes only; no voice yet |
 
 They are built from `resourcepacks/` by `scripts/packs/build_zips.py`, which validates each pack (pack_format 15, JSON, every referenced
-texture, model, script and sound present, no stray files) and writes reproducible ZIPs. Main builds also publish the four ZIPs and a
+texture, model, script and sound present, no stray files) and writes reproducible ZIPs. Main builds also publish the five ZIPs and a
 `SHA256SUMS` beside the jar and `.mrpack`. To uninstall, disable them or delete them from the instance's `resourcepacks/`.
 
 ## Recommended settings on a Mac (Instance → Settings → Java; an `.mrpack` cannot carry them)
@@ -253,5 +254,5 @@ python3 modpack/build_mrpack.py                  # deterministic .mrpack from th
 python3 scripts/packs/build_zips.py --check       # the optional packs alone (also run in CI on every pull request)
 python3 modpack/build_mrpack.py --check modpack/BorderLink-*.mrpack   # env sanity, and that the .mrpack matches third-party.json
 ```
-Bump `PACK_VERSION` in the script for a new pack release. After changing a pack under `resourcepacks/` without a new jar, rebuild the
-committed `.mrpack` from the jar it already carries: extract `overrides/mods/borderlink-*.jar` and pass its path to `build_mrpack.py`.
+Bump `PACK_VERSION` in the script for a new pack release. After changing a pack under `resourcepacks/`, refresh the committed
+`.mrpack` around the jar it already carries with `python3 modpack/build_mrpack.py --refresh`.

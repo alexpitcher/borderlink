@@ -5,6 +5,7 @@
     ./gradlew build                      # produces build/libs/borderlink-<version>.jar
     python3 modpack/build_mrpack.py      # writes modpack/BorderLink-<pack version>.mrpack
     python3 modpack/build_mrpack.py --check [file.mrpack]   # offline: validate each file's env (CI); optionally that .mrpack too
+    python3 modpack/build_mrpack.py --refresh   # rebuild the committed .mrpack around the jar it already carries (after a pack change)
 
 Third-party mods are NOT bundled: third-party.json lists exact files, URLs and SHA hashes, which the launcher downloads and
 verifies. Only the BorderLink jar, options.txt, config/mtr.json, config/oculus.properties and the shader settings file travel inside the pack. Standard library only; output is deterministic.
@@ -158,7 +159,15 @@ def main():
     if "--check" in sys.argv:
         rest = [a for a in sys.argv[sys.argv.index("--check") + 1:] if not a.startswith("--")]
         return check(rest[0] if rest else None)
-    jar = sys.argv[1] if len(sys.argv) > 1 else None
+    jar = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else None
+    if "--refresh" in sys.argv:
+        # Rebuild the committed .mrpack around the BorderLink jar it already carries: refreshes the optional packs and the
+        # manifest-derived files without needing a fresh jar build.
+        z = zipfile.ZipFile(os.path.join(HERE, f"BorderLink-{PACK_VERSION}.mrpack"))
+        name = next(n for n in z.namelist() if n.startswith("overrides/mods/"))
+        jar = os.path.join(ROOT, "build", "mrpack-refresh", os.path.basename(name))
+        os.makedirs(os.path.dirname(jar), exist_ok=True)
+        open(jar, "wb").write(z.read(name))
     if jar is None:
         props = dict(l.strip().split("=", 1) for l in open(os.path.join(ROOT, "gradle.properties")) if "=" in l and not l.startswith("#"))
         jar = os.path.join(ROOT, "build", "libs", f"borderlink-{props['mod_version']}.jar")
