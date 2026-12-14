@@ -85,6 +85,14 @@ public final class PassportItemRenderer extends BlockEntityWithoutLevelRenderer 
                 quad(pose, c, x0, cy - t / 2, x1, cy + t / 2, z + 0.0001f, col.get(Math.min(1, col.size() - 1)), light, overlay);
                 quad(pose, c, cx - t / 2, y0, cx + t / 2, y1, z + 0.0001f, col.get(Math.min(1, col.size() - 1)), light, overlay);
             }
+            case "CANTON" -> {
+                quad(pose, c, x0, y0, x1, y1, z, col.get(0), light, overlay);
+                int n = io.github.alexpitcher.borderlink.core.model.Flag.EMBLEM.length, em = col.get(Math.min(1, col.size() - 1));
+                float cw = w * (float) io.github.alexpitcher.borderlink.core.model.Flag.EMBLEM_W / n, ch = h * (float) io.github.alexpitcher.borderlink.core.model.Flag.EMBLEM_H / n;
+                float ex = x0 + w * (float) io.github.alexpitcher.borderlink.core.model.Flag.EMBLEM_X, top = y1 - h * (float) io.github.alexpitcher.borderlink.core.model.Flag.EMBLEM_Y;
+                for (int r = 0; r < n; r++) for (int k = 0; k < n; k++) if (io.github.alexpitcher.borderlink.core.model.Flag.EMBLEM[r].charAt(k) == '#')
+                    quad(pose, c, ex + k * cw, top - (r + 1) * ch, ex + (k + 1) * cw, top - r * ch, z + 0.0001f, em, light, overlay);   // y grows upwards here
+            }
             case "UNION" -> {
                 // same construction as FlagRaster/DisplayPlane: field, both diagonals (broad then narrow), then the upright crosses
                 quad(pose, c, x0, y0, x1, y1, z, col.get(0), light, overlay);

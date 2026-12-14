@@ -36,7 +36,7 @@ class BundledPresetsTest {
         var parsed = parseAll();
         assertEquals(List.of(), parsed.errors());
         assertEquals(List.of(), parsed.warnings());
-        assertEquals(List.of("borderlink:austria", "borderlink:belgium", "borderlink:france", "borderlink:germany", "borderlink:ireland", "borderlink:luxembourg", "borderlink:russia", "borderlink:united_kingdom"),
+        assertEquals(List.of("borderlink:austria", "borderlink:belgium", "borderlink:france", "borderlink:germany", "borderlink:ireland", "borderlink:luxembourg", "borderlink:russia", "borderlink:soviet_union", "borderlink:united_kingdom"),
                 parsed.presets().stream().map(CountryPreset::id).toList());
     }
 
@@ -48,6 +48,7 @@ class BundledPresetsTest {
         assertEquals(List.of("de", "en"), byId.get("borderlink:germany").country().languages(), "Germany: DE/EN");
         assertEquals(List.of("en"), byId.get("borderlink:united_kingdom").country().languages(), "UK: English only");
         assertEquals(List.of("ru", "en"), byId.get("borderlink:russia").country().languages(), "Russia: RU/EN");
+        assertEquals("SUN", byId.get("borderlink:soviet_union").country().code(), "USSR is its own historical jurisdiction, not Russia renamed");
         for (CountryPreset p : byId.values()) {
             EntryPolicy e = p.country().entry();
             assertEquals(EntryPolicy.Mode.OPEN, e.mode(), p.id() + ": Passport Control = a valid passport only, no ETA/visa by default");
