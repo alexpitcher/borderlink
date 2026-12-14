@@ -92,9 +92,23 @@ public record DashboardSnapshot(long revision, String dimension, int playerX, in
      * @param setting   the admin's choices so far (prefills the gate editor)
      * @param byChoice  CROSSING only: an admin chose the direction rather than the map deciding it
      */
+    /**
+     * One machine on the map. {@code booth}: the settings of the staffed booth this gate serves, or null when it is not a staffed booth (or its
+     * chunk is not loaded, so they cannot be read).
+     */
     public record EquipmentInfo(UUID id, String type, String dimension, int x, int y, int z, Status status, String location,
                                 String authority, String origin, String destination, Clearance clearance, GateSetting setting,
-                                boolean byChoice) {}
+                                boolean byChoice, io.github.alexpitcher.borderlink.core.booth.BoothSettings booth) {
+
+        public EquipmentInfo(UUID id, String type, String dimension, int x, int y, int z, Status status, String location,
+                             String authority, String origin, String destination, Clearance clearance, GateSetting setting, boolean byChoice) {
+            this(id, type, dimension, x, y, z, status, location, authority, origin, destination, clearance, setting, byChoice, null);
+        }
+
+        public EquipmentInfo withBooth(io.github.alexpitcher.borderlink.core.booth.BoothSettings b) {
+            return new EquipmentInfo(id, type, dimension, x, y, z, status, location, authority, origin, destination, clearance, setting, byChoice, b);
+        }
+    }
 
     public record AuditInfo(long epochMillisUtc, String actor, String summary) {}
 }

@@ -150,6 +150,18 @@ public final class BoothShowcase {
         camera(overviewEye, overviewTo); settle(700); shot("booth_14_unstaffed_overview");
         until("a new officer takes the post", (mc, s) -> staffedAndIdle(s));
         settle(700); shot("booth_15_officer_back_at_the_post");
+        // the administrator's view: an empty hand at the desk opens the gate's setup with the booth section
+        server((mc, s) -> {
+            ServerPlayer pl = player(s);
+            s.getPlayerList().op(pl.getGameProfile());
+            pl.getInventory().selected = 8;
+            pl.connection.teleport(9.2, -60, 12.5, 270F, 12F);
+            desk(s).serve(pl);
+        });
+        settle(1500);
+        step((mc, s, ms) -> { mc.options.hideGui = false; return ms > 200; });
+        shot("booth_16_admin_settings");
+        step((mc, s, ms) -> { if (mc.screen != null) mc.execute(() -> mc.screen.onClose()); mc.options.hideGui = true; return ms > 400; });
         server((mc, s) -> Init.LOGGER.info("[BoothShowcase] done"));
         step(( mc, s, ms) -> { mc.stop(); return true; });
     }

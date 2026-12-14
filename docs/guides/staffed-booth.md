@@ -57,7 +57,22 @@ absent, or the desk does not face the approach, the booth is **out of service** 
 when empty, the entrance opens if someone is inside, and an inspection in progress ends as a fault (recorded as `unstaffed`). It
 reopens by itself when an officer is back.
 
-## Configuration (`serverconfig/borderlink-server.toml`, `[booth]`, server ticks)
+## Setting up a booth
+An administrator of the country the booth stands in (or an operator) right-clicks the **desk** with an **empty hand**: the same gate setup
+screen as any gate opens (direction, the other country, who runs it, which passports the lane takes), with a **Staffed booth** section:
+
+| Setting | What it does |
+|---|---|
+| Booth number | 1 to 3 letters or digits, shown on the sign band (it is the gate's lane label; `/borderlink gate label` sets the same thing) |
+| Sign title | replaces "Passport control" on the band (up to 24 characters, shown as written); empty = the default in the country's languages |
+| Booth open / closed | closed: the officer goes off duty and the lane is out of service ("Booth unstaffed"); open: an officer returns |
+| Inspect | how long the officer reads a passport (2 to 20 s), or the server's default |
+| Officer | one of five appearances (the same uniform) |
+
+One **Apply** saves the gate's setup and the booth's settings together, or neither. The server checks every value and the player's
+authority again; a passenger who right-clicks with a passport in hand presents it as before.
+
+## Server defaults (`serverconfig/borderlink-server.toml`, `[booth]`, server ticks)
 | Key | Default | Meaning |
 |---|---|---|
 | `handover_ticks` | 14 | passport passed across the counter |

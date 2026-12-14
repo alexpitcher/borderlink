@@ -273,11 +273,39 @@ def build():
     return cv.img
 
 
+# The administrator-chosen appearances (BoothSettings.APPEARANCES): the same uniform, a different person. Index 0 is the original officer.
+# Each is (skin, skin_hi, skin_lo, skin_dk, hair, hair_hi, brow, iris).
+APPEARANCES = [
+    None,
+    ((228, 184, 150), (240, 198, 166), (206, 162, 128), (176, 132, 102), (156, 110, 60), (178, 130, 76), (120, 82, 44), (58, 96, 140)),
+    ((112, 76, 52), (128, 88, 62), (94, 62, 42), (74, 48, 32), (22, 18, 16), (36, 30, 26), (18, 14, 12), (46, 30, 22)),
+    ((214, 168, 128), (228, 184, 144), (192, 148, 110), (164, 120, 88), (120, 120, 124), (150, 150, 154), (96, 96, 100), (70, 90, 70)),
+    ((196, 148, 108), (210, 162, 120), (176, 128, 92), (146, 102, 72), (96, 34, 26), (122, 48, 36), (70, 26, 20), (64, 46, 34)),
+]
+
+
+def variant(i):
+    """Redraw with appearance i's palette (module globals are the palette the drawing functions use)."""
+    g = globals()
+    saved = {k: g[k] for k in ("SKIN", "SKIN_HI", "SKIN_LO", "SKIN_DK", "HAIR", "HAIR_HI", "BROW", "IRIS")}
+    if APPEARANCES[i] is not None:
+        for k, v in zip(saved, APPEARANCES[i]):
+            g[k] = v
+    global rng
+    rng = random.Random(20260)
+    try:
+        return build()
+    finally:
+        g.update(saved)
+
+
 def main():
-    img = build()
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    img.save(OUT, optimize=False)
-    print("wrote", os.path.relpath(OUT, ROOT), img.size, img.mode)
+    for i in range(len(APPEARANCES)):
+        img = variant(i)
+        out = OUT if i == 0 else OUT.replace(".png", "_%d.png" % i)
+        img.save(out, optimize=False)
+        print("wrote", os.path.relpath(out, ROOT), img.size, img.mode)
 
 
 if __name__ == "__main__":

@@ -235,6 +235,17 @@ public final class BlockEntityGateReader extends BlockEntity {
      * stamp comes down (open for an approval, closed for a refusal, as the gate's lights do), stays open while an admitted passenger walks
      * through the entry, and shows the refusal while the lane holds it on its display.
      */
+    /** The title a staffed booth's administrator gave its sign, or "" for the default. */
+    public String boothTitle() { return desk != null ? desk.title() : ""; }
+
+    /** The staffed booth's settings for the dashboard (with this reader's lane label), or null when this lane has no booth desk. */
+    public io.github.alexpitcher.borderlink.core.booth.BoothSettings boothSettings() {
+        return desk != null ? desk.settings(laneLabel) : null;
+    }
+
+    /** The desk of this lane's booth, when it has one that serves it. */
+    public BlockEntityBoothDesk boothDesk() { return desk; }
+
     public io.github.alexpitcher.borderlink.core.gate.OverheadState boothSignState() {
         var m = machine();
         if (m.verifying()) {
@@ -664,7 +675,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         }
         resolveStaffing(sl);
         showStaffing(sl);
-        m.setTimings(staffing == Staffing.NONE ? BorderLinkConfig.timings() : BorderLinkConfig.staffedTimings());
+        m.setTimings(staffing == Staffing.NONE ? BorderLinkConfig.timings() : desk != null ? desk.timings().applyTo(BorderLinkConfig.timings()) : BorderLinkConfig.staffedTimings());
         enforceOps(sl, m, now, BorderLinkData.get(sl.getServer()));
         syncTerritory(sl, m);
 
@@ -902,7 +913,7 @@ public final class BlockEntityGateReader extends BlockEntity {
     private void driveOfficer(ServerLevel sl, GateMachine m, long now) {
         ImmigrationOfficer o = staffing == Staffing.STAFFED && desk != null ? desk.officer() : null;
         if (o == null) { quickStart = -1; shownApproved = false; return; }
-        BoothTimings bt = BorderLinkConfig.boothTimings();
+        BoothTimings bt = desk.timings();   // this booth's own inspection length, when its administrator set one
         if (m.verifying() && m.hasActiveTransaction() && boothPassengerId >= 0) {
             long start = m.phaseSince();
             o.showInspection(bt, false, start, boothPassengerId, boothProxy);

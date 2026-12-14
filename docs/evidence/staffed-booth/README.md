@@ -16,6 +16,7 @@ animation reaches the named moment (the pose is read from the same `Choreography
 | `booth_10_gate_opens_after_the_return` / `booth_10b_exit_open` | the gate beside the booth opens only after the return; then the exit |
 | `booth_11_stamp_refused` / `booth_12_refused_gate_stays_shut` | a passport revoked at the desk: stamped refused, the gate's lights turn red, the gate stays shut |
 | `booth_13_unstaffed_display` / `booth_14_unstaffed_overview` / `booth_15_officer_back_at_the_post` | the officer removed: the sign shows closed; a replacement arrives and it reopens |
+| `booth_16_admin_settings` | an administrator's empty-hand click on the desk: the gate's setup screen with the booth section |
 
 ## How it was run
 A Windows Server 2025 VM with no GPU: JDK 17.0.21 (Temurin), Mesa llvmpipe software OpenGL 4.3, Minecraft 1.20.1, Forge 47.4.28.
@@ -23,8 +24,8 @@ A Windows Server 2025 VM with no GPU: JDK 17.0.21 (Temurin), Mesa llvmpipe softw
 | Check | Result |
 |---|---|
 | `./gradlew test` | exit 0 (all unit tests, including `StaffedBoothFlowTest`, `ChoreographyTest`, the staffed fuzz, `CheckpointPlanTest`, `AssetValidationTest`) |
-| `./gradlew runGameTestServer` | **All 222 required tests passed** (includes `BoothGameTests` and the staffed `PrefabGameTests`) |
-| `./gradlew runClient -Pbooth` | ran to the end, 21 frames |
+| `./gradlew runGameTestServer` | **All 223 required tests passed** (includes `BoothGameTests` and the staffed `PrefabGameTests`) |
+| `./gradlew runClient -Pbooth` | ran to the end, 22 frames |
 
 ## Not verified
 * **Shader packs** (issue #59): not run with or without a shader pack. The booth uses ordinary block models, translucent glass and an entity renderer; no shader-specific path was exercised. Needs a human check on a machine with a real GPU.

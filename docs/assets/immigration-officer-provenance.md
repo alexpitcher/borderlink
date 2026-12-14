@@ -1,6 +1,6 @@
 # Immigration officer skin: provenance
 
-`src/main/resources/assets/borderlink/textures/entity/immigration_officer.png` (64x64 RGBA) is original work, drawn
+`src/main/resources/assets/borderlink/textures/entity/immigration_officer.png` and its four alternate appearances `immigration_officer_1..4.png` (the same uniform with a different skin, hair and eye palette, chosen per booth by its administrator) (64x64 RGBA) are original work, drawn
 pixel by pixel by `scripts/author/officer_skin.py` for this project and released under the repository's MIT licence.
 No Mojang, third-party or scraped skin/texture was used or traced; the villager-style nose box and the player-skin
 layout are only UV conventions. The palette (navy tunic, teal/gold accents) is chosen to match the booth desk.

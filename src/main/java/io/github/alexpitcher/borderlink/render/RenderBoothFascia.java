@@ -86,12 +86,14 @@ public final class RenderBoothFascia implements BlockEntityRenderer<BlockEntityB
         // the title in the lane's first language; beneath it the lane's passport category (the overhead signs' wayfinding line), or else the
         // title in the next language
         float avail = bx1 - x - M - 2F;
-        String primary = SignFace.word(langs.get(0), "borderlink.booth.sign");
+        // an administrator's own title is shown as written; the default is "Passport control" in the lane's languages
+        String custom = be.title();
+        String primary = custom.isEmpty() ? SignFace.word(langs.get(0), "borderlink.booth.sign") : custom;
         String secondary = null;
         if (SignFace.showsCategory(state, info)) secondary = SignFace.categoryTitle(langs.get(0), info, face.width(SignFace.categoryTitle(langs.get(0), info)) * 0.78F > avail);
         else {
             int sec = OverheadFace.secondaryIndex(langs.size(), System.currentTimeMillis(), CYCLE_MS);
-            if (sec >= 0) secondary = SignFace.word(langs.get(sec), "borderlink.booth.sign");
+            if (sec >= 0 && custom.isEmpty()) secondary = SignFace.word(langs.get(sec), "borderlink.booth.sign");
         }
         float p = Math.min(1.45F, avail / Math.max(1F, face.width(primary)));
         if (secondary == null) {

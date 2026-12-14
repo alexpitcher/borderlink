@@ -42,6 +42,8 @@ public final class BlockEntityBoothFascia extends BlockEntity {
     private OverheadInfo info = OverheadInfo.NONE;
     /** Which cell of the row stands over the lane it is linked to (-1: none), so the lane's state is shown over the gate itself. */
     private int gate = -1;
+    /** The title its booth's administrator set ("" for the default, "Passport control" in the country's languages). */
+    private String title = "";
 
     public BlockEntityBoothFascia(BlockPos pos, BlockState state) {
         super(BlockEntityTypes.BOOTH_FASCIA.get(), pos, state);
@@ -54,6 +56,7 @@ public final class BlockEntityBoothFascia extends BlockEntity {
     public OverheadInfo info() { return info; }
     public String lane() { return info.lane(); }
     public int gate() { return gate; }
+    public String title() { return title; }
 
     /** To the right of a passenger who faces the sign. */
     public static Direction right(Direction facing) { return facing.getCounterClockWise(); }
@@ -78,6 +81,7 @@ public final class BlockEntityBoothFascia extends BlockEntity {
         Look nextLook = null;
         OverheadInfo nextInfo = OverheadInfo.NONE;
         int nextGate = -1;
+        String nextTitle = "";
         if (nextLead) {
             List<BlockEntityGateReader> readers = ReaderIndex.near(level, pos, SEARCH_RADIUS);
             List<OverheadLink.Candidate> candidates = new ArrayList<>();
@@ -96,17 +100,19 @@ public final class BlockEntityBoothFascia extends BlockEntity {
                 nextState = reader == null ? OverheadState.FAULT : reader.boothSignState();
                 nextLook = reader == null ? null : reader.displayLook();
                 nextInfo = reader == null ? OverheadInfo.NONE : reader.overheadInfo();
+                nextTitle = reader == null ? "" : reader.boothTitle();
             } else if (best != null) {
                 nextState = best.state(OverheadState.FAULT);
             }
         }
-        if (nextLead != lead || nextSpan != span || nextState != state || !Objects.equals(nextLook, look) || !nextInfo.equals(info) || nextGate != gate) {
+        if (nextLead != lead || nextSpan != span || nextState != state || !Objects.equals(nextLook, look) || !nextInfo.equals(info) || nextGate != gate || !nextTitle.equals(title)) {
             lead = nextLead;
             span = nextSpan;
             state = nextState;
             look = nextLook;
             info = nextInfo;
             gate = nextGate;
+            title = nextTitle;
             level.sendBlockUpdated(pos, getBlockState(), getBlockState(), 3);
         }
     }
@@ -123,6 +129,7 @@ public final class BlockEntityBoothFascia extends BlockEntity {
         t.putBoolean("lead", lead);
         t.putInt("span", span);
         t.putInt("gate", gate);
+        if (!title.isEmpty()) t.putString("title", title);
         BlockEntityCheckpointDisplay.writeSign(t, state, look, info);
         return t;
     }
@@ -141,6 +148,8 @@ public final class BlockEntityBoothFascia extends BlockEntity {
         lead = t.getBoolean("lead");
         span = Math.max(1, Math.min(MAX_SPAN, t.getInt("span")));
         gate = t.contains("gate") ? Math.max(-1, Math.min(MAX_SPAN - 1, t.getInt("gate"))) : -1;
+        String tt = t.getString("title");
+        title = tt.length() > io.github.alexpitcher.borderlink.core.booth.BoothSettings.MAX_TITLE ? tt.substring(0, io.github.alexpitcher.borderlink.core.booth.BoothSettings.MAX_TITLE) : tt;
         state = BlockEntityCheckpointDisplay.readState(t);
         look = BlockEntityCheckpointDisplay.readLook(t);
         info = BlockEntityCheckpointDisplay.readInfo(t);

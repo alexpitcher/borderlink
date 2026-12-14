@@ -439,4 +439,48 @@ public class BoothGameTests {
                 })
                 .thenSucceed();
     }
+
+    // ---------------------------------------------------------------------------------------------- the administrator's settings
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void anAdminSetsTheBoothNumberTitleInspectionAndAppearanceAndCanCloseAndReopenIt(GameTestHelper h) {
+        Booth b = new Booth(h, Direction.EAST, BOR_TO_AUR);
+        ServerPlayer admin = b.lane.player();
+        ServerPlayer passenger = b.lane.player();
+        h.startSequence()
+                .thenWaitUntil(b::ready)
+                .thenExecute(() -> {
+                    var id = b.lane.reader().equipmentId();
+                    var settings = new io.github.alexpitcher.borderlink.core.booth.BoothSettings("b7", "Arrivals", true, 3, 2);
+                    var req = new io.github.alexpitcher.borderlink.core.dashboard.Request.ConfigureBooth(id, null, settings);
+                    // a player who administers nothing is refused, and nothing changes
+                    var refused = io.github.alexpitcher.borderlink.admin.DashboardSessions.configureBooth(passenger, b.lane.data, req);
+                    if (refused.ok() || !b.lane.reader().laneLabel().isEmpty()) h.fail("a non-administrator cannot change a booth: " + refused);
+                    h.getLevel().getServer().getPlayerList().getOps().add(new net.minecraft.server.players.ServerOpListEntry(admin.getGameProfile(), 4, false));
+                    var bad = io.github.alexpitcher.borderlink.admin.DashboardSessions.configureBooth(admin,
+                            b.lane.data, new io.github.alexpitcher.borderlink.core.dashboard.Request.ConfigureBooth(id, null, new io.github.alexpitcher.borderlink.core.booth.BoothSettings("TOOLONG", "", true, 0, 0)));
+                    if (bad.ok()) h.fail("invalid settings are refused by the server whatever the client sent");
+                    var ok = io.github.alexpitcher.borderlink.admin.DashboardSessions.configureBooth(admin, b.lane.data, req);
+                    if (!ok.ok()) h.fail("an operator may set up the booth: " + ok);
+                    if (!"B7".equals(b.lane.reader().laneLabel())) h.fail("the booth number is the lane label: " + b.lane.reader().laneLabel());
+                    if (!"Arrivals".equals(b.desk().title())) h.fail("the sign title is kept on the desk");
+                    if (b.desk().timings().inspectTicks() != 60) h.fail("a 3 s inspection: " + b.desk().timings());
+                    if (b.officer().appearance() != 2) h.fail("the officer takes the chosen appearance");
+                    var snap = io.github.alexpitcher.borderlink.admin.DashboardSessions.snapshotFor(admin);
+                    if (snap.equipment().stream().noneMatch(e -> id.equals(e.id()) && e.booth() != null && "B7".equals(e.booth().laneLabel()) && "Arrivals".equals(e.booth().title())))
+                        h.fail("the dashboard shows the booth's settings with its gate");
+                    // close the booth
+                    io.github.alexpitcher.borderlink.admin.DashboardSessions.configureBooth(admin, b.lane.data, new io.github.alexpitcher.borderlink.core.dashboard.Request.ConfigureBooth(id, null,
+                            new io.github.alexpitcher.borderlink.core.booth.BoothSettings("B7", "Arrivals", false, 3, 2)));
+                })
+                .thenWaitUntil(() -> { if (!b.officers().isEmpty() || !Status.UNSTAFFED.equals(b.lane.reader().displayKey())) h.fail("a closed booth has no officer and is out of service: " + b.lane.dbg()); })
+                .thenExecute(() -> io.github.alexpitcher.borderlink.admin.DashboardSessions.configureBooth(admin, b.lane.data, new io.github.alexpitcher.borderlink.core.dashboard.Request.ConfigureBooth(
+                        b.lane.reader().equipmentId(), null, new io.github.alexpitcher.borderlink.core.booth.BoothSettings("B7", "Arrivals", true, 3, 2))))
+                .thenWaitUntil(b::ready)
+                .thenExecute(() -> {
+                    if (b.officer().appearance() != 2) h.fail("the officer who comes back on duty has the chosen appearance");
+                    h.getLevel().getServer().getPlayerList().getOps().remove(admin.getGameProfile());
+                })
+                .thenSucceed();
+    }
 }
