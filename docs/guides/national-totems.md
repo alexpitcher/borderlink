@@ -1,14 +1,38 @@
 # National entrance totems (optional MTR objects)
 
-`resourcepacks/borderlink-totems/` adds 14 slim totems (7 countries x welcome / border control) as MTR 4.0.5 **objects** (`assets/mtr/mtr_custom_resources.json`, `"objects"` list: `modelResource`, `textureResource`, as MTR's own teapot object). No new Java block, no BorderLink dependency on MTR. Place them with MTR's decoration tool.
+`resourcepacks/borderlink-totems/` adds 14 decorative MTR 4.0.5 objects: welcome and border control for France, the UK, Germany, Austria, Belgium, Ireland and Luxembourg. No BorderLink installation is needed. Placing a sign does not create a crossing.
 
 - Shared master model `models/totem.obj`: 1 x 3 blocks, 0.125 block thick, centred, standing on y=0 (units: blocks). Texture 128 x 384 per totem.
 - Palettes follow the overhead signs (FR #14263C, GB #131313, DE #19334F, AT #202A36, BE #192638, IE #102C29, LU #102A40), keyline frame, dark plinth band, flag, local-language heading, footer in the second language; border variants carry a passport pictogram.
-- Regenerate: `python3 scripts/totems/build_pack.py resourcepacks/borderlink-totems` (Pillow, DejaVu Sans). Flags are simple geometric drawings made in the script; no external artwork or copied crests. Text is unreviewed by native speakers (FR/DE/AT/BE/IE/LU).
-- Licence: not chosen (maintainers).
+- The editable source draws the flags and passport symbol directly. Text uses the repository's [Barlow SemiBold](../../assets-src/fonts/README.md). Secondary greetings occupy two lines; the generator rejects text that would need to shrink below 16 px.
+- The OBJ uses V=1 at the top. The MTR object entries request `flipTextureV` to convert to image coordinates. Both broad faces read left to right.
+- The OBJ declares `g totem` and `usemtl default.png`. MTR 4.0.5 drops faces without a material group, and only the material name `default.png` maps to the object's `textureResource`. An empty or `_` name renders plain white.
 
-## Verification status (honest)
-- Generated and checked as flat textures only (`docs/evidence/totems/texture-sheet-flat.png`): **this is not an in-game render**.
-- **Never loaded in MTR or Minecraft.** I have not confirmed MTR's `.obj` units/scale for objects (the built-in teapot uses scale 0.15), whether it needs `scale`/`translation` fields, or whether the thin sides sample correctly. Expect to adjust `scale`/`translation` after a first in-game placement. No player-scale screenshots exist yet.
-- FR is not yet individually verified in-game before the others, as the handoff asks; all seven were generated from one data table.
-- Footer text is very small on GB/LU (long strings): needs a design decision.
+## Preview and package
+
+From the repository root with Pillow 11.3.0 (and NumPy for preview only):
+
+```sh
+python3 scripts/totems/preview_totems.py
+# After reviewing build/preview/totems-{welcome,border}.png:
+python3 scripts/totems/build_pack.py
+python3 scripts/totems/build_pack.py --check --zip
+```
+
+The preview uses `scripts/preview/preview.py` to draw the source OBJ quads, not Minecraft lighting or the MTR renderer. `--check` regenerates in a temporary directory and checks the file list, metadata, geometry and image pixels. `--zip` packages only verified files with fixed timestamps and prints the SHA-256. The optional ZIP is separate from the Prism import.
+
+## Placement check
+
+1. In a disposable Core jump-box instance (Forge 1.20.1, MTR 4.0.5), put `build/resourcepacks/borderlink-totems-<version>.zip` in `resourcepacks/` and enable it. Leave three clear blocks above a solid floor.
+2. Place MTR's **Decoration Object**, open its object selector and choose **France welcome totem**. Place **France border totem** beside it. Use default transforms.
+3. At player height, check that both stand on the floor, reach three blocks high, show the flag above the lettering and read correctly from both sides. Check the thin edges from an angle. Remove the objects before disabling the pack.
+
+## Verified on the Core jump box (14 December 2026)
+
+Minecraft 1.20.1, Forge 47.4.28, MTR 4.0.5, Java 17, Mesa llvmpipe, fresh flat world, `borderlink-totems-0.1.0.zip` enabled. A dev-only fixture placed MTR's Decoration Object (`mtrsteamloco:eye_candy`) three times with default transforms: MTR's own teapot as a control, **France welcome** and **France border**. The client resolved all three object IDs. Both totems stand on the floor at three blocks high, textured, with the flag above the lettering. Both broad faces read correctly. Thin edges are visible at an angle.
+
+| Front | Back | Angle |
+|---|---|---|
+| ![front](../evidence/totems/core_mtr405_front.png) | ![back](../evidence/totems/core_mtr405_back.png) | ![angle](../evidence/totems/core_mtr405_angle.png) |
+
+The first two Core runs found the two OBJ defects described above (no faces, then plain white faces). Not checked: the other twelve objects individually (same model and generator), shaders, the object selector screen and native-speaker review of the text.

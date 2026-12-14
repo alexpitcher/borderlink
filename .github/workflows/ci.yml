@@ -55,6 +55,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
+      - name: Check and package optional MTR entrance totems
+        run: |
+          python3 -m venv "$RUNNER_TEMP/totems"
+          "$RUNNER_TEMP/totems/bin/pip" install --only-binary=:all: Pillow==11.3.0
+          "$RUNNER_TEMP/totems/bin/python" scripts/totems/build_pack.py --check --zip
+
       - name: Announcement pack is valid
         run: python3 scripts/announcements/build_pack.py --check
 
@@ -100,6 +106,7 @@ jobs:
           name: borderlink-main-${{ github.sha }}
           path: |
             build/libs/borderlink-*.jar
+            build/resourcepacks/borderlink-totems-*.zip
             modpack/BorderLink-*.mrpack
             modpack/build-commit.txt
             modpack/README.md
