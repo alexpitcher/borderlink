@@ -220,6 +220,73 @@ public final class TransitShowcase {
         for (var v : d.vehicles) log("  vehicle moving={} platform={} route={}", v.isMoving(), v.vehicleExtraData.getThisPlatformId(), v.vehicleExtraData.getThisRouteName());
     }
 
+    // ---- stage 2: JCM PIDS boards (needs -Pjcm and the borderlink-pids pack in run/resourcepacks)
+    private record Board(String block, int stop, int dx, String preset, String tag) {}
+    private static final List<Board> BOARDS = List.of(
+            new Board("jsblock:pids_projector", 1, 0, "borderlink_arrivals_fra", "paris_arrivals_projector"),
+            new Board("jsblock:pids_projector", 1, 14, "borderlink_board_fra", "paris_departures_projector"),
+            new Board("jsblock:pids_1a", 1, 28, "borderlink_arrivals_fra", "paris_arrivals_1a"),
+            new Board("jsblock:pids_projector", 2, 0, "borderlink_arrivals_deu", "berlin_arrivals_projector"),
+            new Board("jsblock:pids_projector", 0, 0, "borderlink_board_gbr", "london_departures_projector"));
+
+    private static void placeBoard(Board b) {
+        ServerLevel level = server().overworld();
+        net.minecraft.world.level.block.Block block = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation(b.block()));
+        if (block == null || block == net.minecraft.world.level.block.Blocks.AIR) { log("FAIL: no block {}", b.block()); fails++; return; }
+        net.minecraft.core.BlockPos pos = boardPos(b);
+        var state = block.defaultBlockState();
+        if (state.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)) state = state.setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.SOUTH);
+        level.setBlockAndUpdate(pos, state);
+        var be = level.getBlockEntity(pos);
+        if (be == null) { log("FAIL: no block entity for {}", b.block()); fails++; return; }
+        try {
+            int rows = (int) be.getClass().getMethod("getRowAmount").invoke(be);
+            var ids = new org.mtr.libraries.it.unimi.dsi.fastutil.longs.LongAVLTreeSet();
+            ids.add(PLATFORMS.get(b.stop()).getId());
+            String[] msgs = new String[rows]; java.util.Arrays.fill(msgs, "");
+            be.getClass().getMethod("setData", String[].class, org.mtr.libraries.it.unimi.dsi.fastutil.longs.LongAVLTreeSet.class, boolean[].class, boolean.class, String.class)
+                    .invoke(be, msgs, ids, new boolean[rows], false, b.preset());
+            be.setChanged();
+            level.sendBlockUpdated(pos, state, state, 3);
+            log("board {} placed at {} rows={} preset={} platform={}", b.tag(), pos, rows, b.preset(), PLATFORMS.get(b.stop()).getId());
+        } catch (ReflectiveOperationException ex) { log("FAIL: configuring {}: {}", b.block(), ex.toString()); fails++; }
+    }
+
+    private static net.minecraft.core.BlockPos boardPos(Board b) {
+        Stop st = STOPS.get(b.stop());
+        return new net.minecraft.core.BlockPos(st.platMin() + 6 + b.dx(), Y, Z + 8);
+    }
+
+    private static void selectPidsPack() {
+        var repo = mc().getResourcePackRepository();
+        repo.reload();
+        List<String> sel = new ArrayList<>(repo.getSelectedIds());
+        String id = "file/borderlink-pids";
+        if (!repo.getAvailableIds().contains(id)) { log("FAIL: pack {} not in run/resourcepacks (available: {})", id, repo.getAvailableIds()); fails++; return; }
+        if (!sel.contains(id)) sel.add(id);
+        repo.setSelected(sel);
+        mc().reloadResourcePacks();
+        log("selected packs {}", repo.getSelectedIds());
+    }
+
+    private static void shotAt(String name, double x, double z) {
+        act("camera " + name, () -> server().execute(() -> player().connection.teleport(x, -58.4, z, 180f, 0f)));
+        pause(60);
+        act("shot " + name, () -> net.minecraft.client.Screenshot.grab(mc().gameDirectory, "transit_" + name + ".png", mc().getMainRenderTarget(), c -> log("{}", c.getString())));
+        pause(20);
+    }
+
+    private static void boards() {
+        act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
+        pause(300);
+        act("place and configure boards", () -> server().execute(() -> { for (Board b : BOARDS) placeBoard(b); }));
+        pause(200);
+        for (Board b : BOARDS) {
+            net.minecraft.core.BlockPos p = boardPos(b);
+            for (int d : new int[]{3, 6, 10}) shotAt(b.tag() + "_" + d + "m", p.getX() + 0.5, p.getZ() + 0.5 + d);
+        }
+    }
+
     private static void phase() {
         act("daylight, fly", () -> server().execute(() -> {
             server().overworld().setDayTime(6000);
@@ -242,7 +309,8 @@ public final class TransitShowcase {
         act("depot status", () -> logClient("after generate"));
         pause(40);
         act("instant deploy", () -> server().execute(() -> command("mtr instantDeploy depot " + DEPOT)));
-        for (int i = 0; i < 4; i++) {
+        if (Boolean.getBoolean("borderlink.transit.boards")) { pause(600); boards(); pause(400); }
+        for (int i = 0; i < (Boolean.getBoolean("borderlink.transit.boards") ? 2 : 4); i++) {
             pause(400);
             act("arrivals " + i, () -> { logClient("poll"); server().execute(() -> { logArrivals("poll"); pollArrivals(); }); });
         }
