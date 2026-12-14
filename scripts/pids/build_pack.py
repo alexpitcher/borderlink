@@ -16,6 +16,7 @@ THEMES = [
     ("BEL", "Belgium (LCD, proposed)", False, 0x192638, 0xFFFFFF, 0xF5D547, 0xBBCFE5, ["fr", "de", "en"], False),
     ("IRL", "Ireland (LCD, proposed)", False, 0x102C29, 0xFFFFFF, 0x90E0AE, 0xBBCFE5, ["en"], False),
     ("LUX", "Luxembourg (LCD, proposed)", False, 0x102A40, 0xFFFFFF, 0x146F9B, 0xBBCFE5, ["fr", "de", "en"], False),
+    ("RUS", "Russia (LCD, proposed)", False, 0x14244A, 0xFFFFFF, 0xE4312B, 0xBBCFE5, ["ru", "en"], False),
     ("NEUTRAL", "Neutral high-contrast (unknown country)", True, 0x0B0F14, 0xFFFFFF, 0x7BCFFC, 0xB8CBDC, ["en"], False),
 ]
 

@@ -6,7 +6,7 @@ BorderLink itself does not depend on MTR or on this pack; live lane status stays
 
 Signs (29 base signs including welcome/decoration; German, Austrian, Belgian, Irish, Luxembourg passports added): passport control (+ departure / arrival), UK Border, border control, UK / French / EU / French and EU / other / all passports, international departures / arrivals, exit, platform access, scan passport.
 border control, proceed to passport control, international departures / arrivals.
-Each exists French-first (`_fr`), English-first with French second (`_uk`) and German-first with English second (`_de`; the German is unreviewed), each with a `_flipped` variant that puts the text on the **left** of the icon for the right-hand end of a board. The icon is never mirrored, so arrows keep their direction and flags read correctly. A flipped sign needs empty slots to its left: in the first slot of a board it shows only its icon. Wayfinding signs (passport control, border control, departures, arrivals, exit, platform access) also come with `_straight`, `_left`, `_right` and `_down` arrows. Background navy #173A63; MTR draws the text itself (its own colour and font), so the off-white #F5F7FA applies to the icons only. Icons are cut from the AI-generated sheet in `assets-src/ai-icons` (supplied by the owner; distribution approved by Alex in #114, see its PROVENANCE.md); only the scan-passport icon is from the CC0 `assets-src/symbols`. Category signs refer to the fictional configured eligibility, not real law.
+Each exists French-first (`_fr`), English-first with French second (`_uk`), German-first with English second (`_de`; the German is unreviewed) and Russian-first with English second (`_ru`; unreviewed by a native speaker), each with a `_flipped` variant that puts the text on the **left** of the icon for the right-hand end of a board. The icon is never mirrored, so arrows keep their direction and flags read correctly. A flipped sign needs empty slots to its left: in the first slot of a board it shows only its icon. Wayfinding signs (passport control, border control, departures, arrivals, exit, platform access) also come with `_straight`, `_left`, `_right` and `_down` arrows. Background navy #173A63; MTR draws the text itself (its own colour and font), so the off-white #F5F7FA applies to the icons only. Icons are cut from the AI-generated sheet in `assets-src/ai-icons` (supplied by the owner; distribution approved by Alex in #114, see its PROVENANCE.md); only the scan-passport icon is from the CC0 `assets-src/symbols`. Category signs refer to the fictional configured eligibility, not real law.
 
 Install: enable `borderlink-mtr-signs` in Options → Resource Packs above MTR's pack (the BorderLink modpack ships it, off by default; otherwise copy the folder or `build/resourcepacks/borderlink-mtr-signs-<version>.zip` into `resourcepacks/`), then pick the signs in MTR's sign block.
 Regenerate: `python3 scripts/mtr_signs/build_pack.py resourcepacks/borderlink-mtr-signs` (needs Pillow and CairoSVG with the cairo library).
@@ -31,3 +31,16 @@ Reviewed by the implementation agent (not a native speaker; a native-speaker sig
 
 ## Icon provenance
 Maintainer Alex approved distribution of the owner-supplied icon sheet with the optional development packs in #114; #116 is superseded. This does not establish blanket third-party licensing or full public-release clearance. See `assets-src/ai-icons/PROVENANCE.md`.
+
+## Russian signs (#106)
+
+Every sign also has a Russian-first order (`_ru`, Russian then English), and three Russia signs exist in every order: `russian_passports` (the
+sheet's passport with a drawn Russian flag tab), `welcome_russia` and `russian_border` (a drawn tricolour; no sheet artwork). `assets/mtr/lang/ru_ru.json`
+carries the same texts as the other language files. The 318 earlier signs and their texts are unchanged.
+
+Placed on MTR 4.0.5 sign blocks on the Core jump box: Cyrillic renders in MTR's sign font, and flipped Russian signs at the right-hand end keep their
+arrows and flags the right way round.
+
+| | |
+|---|---|
+| ![top](../evidence/russia/mtr_signs_top.png) | ![bottom](../evidence/russia/mtr_signs_bottom.png) |

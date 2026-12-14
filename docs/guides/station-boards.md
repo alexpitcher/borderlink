@@ -1,7 +1,7 @@
 # Station boards (optional JCM PIDS presets)
 
-`resourcepacks/borderlink-pids` adds sixteen PIDS presets (eight departure boards and eight matching **arrivals** boards) to **JCM 2.3.0** (MTR 4.0.5, Forge 1.20.1) that show MTR arrivals and departures:
-`borderlink_board_fra`, `_gbr`, `_deu` (approved themes), `_aut`, `_bel`, `_irl`, `_lux` (proposed, awaiting review) and `_neutral`
+`resourcepacks/borderlink-pids` adds eighteen PIDS presets (nine departure boards and nine matching **arrivals** boards) to **JCM 2.3.0** (MTR 4.0.5, Forge 1.20.1) that show MTR arrivals and departures:
+`borderlink_board_fra`, `_gbr`, `_deu` (approved themes), `_aut`, `_bel`, `_irl`, `_lux`, `_rus` (proposed, awaiting review; Russia is Russian first, then English) and `_neutral`
 (unknown country, high contrast). One shared renderer (`scripts/board.js`) chooses its layout from the block's own size:
 wide concourse board (>= 2.5:1 and tall enough for five rows), portrait (taller than wide), otherwise a platform board.
 No BorderLink dependency, no new block, no Java, no external API; JCM's and MTR's own presets stay available.
@@ -40,3 +40,11 @@ Same eight themes, same shared renderer (`board.js`, switched by `BL_THEME.mode 
 2. Build two stations, a route with a depot/siding (use MtrStage-style `update_data`, plus a depot and siding), deploy, wait for trains.
 3. Place a JCM PIDS block per layout, choose `BorderLink Arrivals ...` and `BorderLink ...` presets, select the platform(s).
 4. Check from 3, 6, 10 m: readability, terminating row, delay row, platform; repeat with a shader pack; record screenshots in `docs/evidence/station-boards/`.
+
+## Russian boards (Core jump box, 14 December 2026)
+
+`borderlink_board_rus` and `borderlink_arrivals_rus`: Russian first, English second, on a deep navy LCD with a red accent. Placed on a JCM 2.3.0
+LCD PIDS with MTR 4.0.5 in a real client: JCM's own text cycling alternates «Отправление / Нет данных об отправлении» with the English, and the
+longest Russian line fits the board. No platform or train was attached (no service data), so only the header and empty state were seen.
+
+![Russian board cycling, ten frames 0.7 s apart](../evidence/russia/pids_cycle.png)
