@@ -1,0 +1,371 @@
+{
+  "name": "BorderLink",
+  "parts": [
+    {
+      "bb": "assets-src/blockbench/console.bbmodel",
+      "output": "console_dl",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bb": "assets-src/blockbench/console.bbmodel",
+      "output": "console_dc",
+      "at": [
+        16,
+        0,
+        0
+      ]
+    },
+    {
+      "bb": "assets-src/blockbench/console.bbmodel",
+      "output": "console_dr",
+      "at": [
+        32,
+        0,
+        0
+      ]
+    },
+    {
+      "bb": "assets-src/blockbench/console.bbmodel",
+      "output": "console_wl",
+      "at": [
+        0,
+        0,
+        16
+      ]
+    },
+    {
+      "bb": "assets-src/blockbench/console.bbmodel",
+      "output": "console_ch",
+      "at": [
+        16,
+        0,
+        16
+      ]
+    },
+    {
+      "bb": "assets-src/blockbench/console.bbmodel",
+      "output": "console_wr",
+      "at": [
+        32,
+        0,
+        16
+      ]
+    },
+    {
+      "bb": "assets-src/blockbench/console.bbmodel",
+      "output": "console_ml",
+      "at": [
+        0,
+        16,
+        0
+      ]
+    },
+    {
+      "bb": "assets-src/blockbench/console.bbmodel",
+      "output": "console_mc",
+      "at": [
+        16,
+        16,
+        0
+      ]
+    },
+    {
+      "bb": "assets-src/blockbench/console.bbmodel",
+      "output": "console_mr",
+      "at": [
+        32,
+        16,
+        0
+      ]
+    }
+  ],
+  "extras": [
+    {
+      "context": true,
+      "from": [
+        -40,
+        -0.11,
+        -48
+      ],
+      "to": [
+        88,
+        -0.01,
+        80
+      ],
+      "faces": {
+        "up": {
+          "image": "assets-src/console-concepts/floor.png"
+        }
+      }
+    }
+  ],
+  "cameras": {
+    "side": {
+      "eye": [
+        110,
+        29,
+        26
+      ],
+      "look": [
+        24,
+        11,
+        17
+      ],
+      "fov": 29,
+      "aspect": 1.45
+    },
+    "front": {
+      "eye": [
+        51,
+        44,
+        86
+      ],
+      "look": [
+        24,
+        12,
+        17
+      ],
+      "fov": 35,
+      "aspect": 1.55
+    },
+    "operator": {
+      "eye": [
+        24,
+        21.6,
+        29.5
+      ],
+      "look": [
+        24,
+        17.3,
+        3.94
+      ],
+      "fov": 70
+    },
+    "workstation": {
+      "eye": [
+        66,
+        45,
+        79
+      ],
+      "look": [
+        24,
+        11.7,
+        16
+      ],
+      "fov": 35,
+      "aspect": 1.46
+    },
+    "rear": {
+      "eye": [
+        -22,
+        35,
+        -60
+      ],
+      "look": [
+        24,
+        12.7,
+        12
+      ],
+      "fov": 31,
+      "aspect": 1.48
+    },
+    "controls": {
+      "eye": [
+        24,
+        27,
+        24
+      ],
+      "look": [
+        24,
+        12.4,
+        12
+      ],
+      "fov": 42
+    },
+    "chair": {
+      "eye": [
+        47,
+        23,
+        47
+      ],
+      "look": [
+        24,
+        11.5,
+        28
+      ],
+      "fov": 46,
+      "aspect": 1
+    },
+    "register": {
+      "eye": [
+        15.470419917841436,
+        19.200000000000003,
+        21.636642520180587
+      ],
+      "look": [
+        9.347485,
+        19.200000000000003,
+        6.854570000000001
+      ],
+      "fov": 39
+    },
+    "overview": {
+      "eye": [
+        24.0,
+        19.200000000000003,
+        19.94
+      ],
+      "look": [
+        24.0,
+        19.200000000000003,
+        3.94
+      ],
+      "fov": 39
+    },
+    "incident": {
+      "eye": [
+        32.52958008215857,
+        19.200000000000003,
+        21.636642520180587
+      ],
+      "look": [
+        38.652515,
+        19.200000000000003,
+        6.854570000000001
+      ],
+      "fov": 39
+    }
+  },
+  "states": {
+    "Gate 05": {
+      "extras": [
+        {
+          "from": [
+            2.54773,
+            14.600000000000001,
+            9.66112
+          ],
+          "to": [
+            17.26773298403842,
+            23.8,
+            9.67112
+          ],
+          "rotation": {
+            "origin": [
+              2.54773,
+              23.8,
+              9.67112
+            ],
+            "axis": "y",
+            "angle": 22.5
+          },
+          "emissive": true,
+          "faces": {
+            "south": {
+              "image": "assets-src/console-concepts/register.png"
+            }
+          }
+        },
+        {
+          "from": [
+            16.64,
+            14.600000000000001,
+            3.93
+          ],
+          "to": [
+            31.36,
+            23.8,
+            3.94
+          ],
+          "rotation": {
+            "origin": [
+              16.64,
+              23.8,
+              3.94
+            ],
+            "axis": "y",
+            "angle": 0
+          },
+          "emissive": true,
+          "faces": {
+            "south": {
+              "image": "assets-src/console-concepts/overview.png"
+            }
+          }
+        },
+        {
+          "from": [
+            31.85276,
+            14.600000000000001,
+            4.028020000000001
+          ],
+          "to": [
+            46.57276298403842,
+            23.8,
+            4.03802
+          ],
+          "rotation": {
+            "origin": [
+              31.85276,
+              23.8,
+              4.03802
+            ],
+            "axis": "y",
+            "angle": -22.5
+          },
+          "emissive": true,
+          "faces": {
+            "south": {
+              "image": "assets-src/console-concepts/incident.png"
+            }
+          }
+        },
+        {
+          "from": [
+            14.25,
+            12.87,
+            13.5
+          ],
+          "to": [
+            16.65,
+            12.91,
+            15.9
+          ],
+          "emissive": true,
+          "faces": {
+            "up": {
+              "image": "assets-src/console-concepts/mute.png"
+            }
+          }
+        },
+        {
+          "from": [
+            31.35,
+            12.87,
+            13.5
+          ],
+          "to": [
+            33.75,
+            12.91,
+            15.9
+          ],
+          "emissive": true,
+          "faces": {
+            "up": {
+              "image": "assets-src/console-concepts/ack.png"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "views": [
+    "front",
+    "operator",
+    "rear"
+  ]
+}

@@ -24,6 +24,7 @@ public final class Items {
     public static final RegistryObject<Item> BOOTH_FASCIA = REGISTER.register("booth_fascia", () -> new BlockItem(Blocks.BOOTH_FASCIA.get(), new Item.Properties()));
     public static final RegistryObject<Item> COUNTRY_ADMIN = REGISTER.register("country_admin", () -> new BlockItem(Blocks.COUNTRY_ADMIN.get(), new Item.Properties()));
     public static final RegistryObject<Item> BORDER_MANAGEMENT = REGISTER.register("border_management", () -> new BlockItem(Blocks.BORDER_MANAGEMENT.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CONSOLE = REGISTER.register("operations_console", () -> new BlockItem(Blocks.CONSOLE.get(), new Item.Properties()));
     public static final RegistryObject<Item> CHECKPOINT_BUILDER = REGISTER.register("checkpoint_builder", () -> new io.github.alexpitcher.borderlink.item.ItemCheckpointBuilder(new Item.Properties()));
     public static final RegistryObject<Item> PASSPORT = REGISTER.register("passport", () -> new ItemPassport(new Item.Properties().stacksTo(1)));
 

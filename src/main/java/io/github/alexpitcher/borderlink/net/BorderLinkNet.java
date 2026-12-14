@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  */
 public final class BorderLinkNet {
 
-    private static final String PROTOCOL = "9";
+    private static final String PROTOCOL = "10";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Init.MOD_ID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -64,6 +64,52 @@ public final class BorderLinkNet {
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(13, SecurityMessage.class, SecurityMessage::write, SecurityMessage::read, BorderLinkNet::onSecurity,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(14, ConsoleAction.class, ConsoleAction::write, ConsoleAction::read, BorderLinkNet::onConsoleAction,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(15, ConsoleView.class, ConsoleView::write, ConsoleView::read, BorderLinkNet::onConsoleView,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(16, ConsoleSetup.class, ConsoleSetup::write, ConsoleSetup::read, BorderLinkNet::onConsoleSetup,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    }
+
+    public record ConsoleAction(int mount, String action, java.util.UUID target) {
+        void write(FriendlyByteBuf b) { b.writeVarInt(mount); b.writeUtf(action, 24); b.writeUUID(target); }
+        static ConsoleAction read(FriendlyByteBuf b) { return new ConsoleAction(b.readVarInt(), b.readUtf(24), b.readUUID()); }
+    }
+
+    public record ConsoleView(int mount, net.minecraft.nbt.CompoundTag body) {
+        void write(FriendlyByteBuf b) { b.writeVarInt(mount); b.writeNbt(body); }
+        static ConsoleView read(FriendlyByteBuf b) { return new ConsoleView(b.readVarInt(), b.readNbt()); }
+    }
+
+    public record ConsoleSetup(net.minecraft.core.BlockPos pos, java.util.UUID instance, String layout, String scope) {
+        void write(FriendlyByteBuf b) { b.writeBlockPos(pos); b.writeUUID(instance); b.writeUtf(layout,3); b.writeUtf(scope,4096); }
+        static ConsoleSetup read(FriendlyByteBuf b) { return new ConsoleSetup(b.readBlockPos(),b.readUUID(),b.readUtf(3),b.readUtf(4096)); }
+    }
+
+    private static void onConsoleSetup(ConsoleSetup message, Supplier<NetworkEvent.Context> ctx) {
+        var player = ctx.get().getSender();
+        ctx.get().enqueueWork(() -> {
+            if (player != null) io.github.alexpitcher.borderlink.admin.ConsoleSettings.save(player,message);
+        });
+        ctx.get().setPacketHandled(true);
+    }
+
+    private static void onConsoleAction(ConsoleAction action, Supplier<NetworkEvent.Context> ctx) {
+        ServerPlayer player = ctx.get().getSender();
+        ctx.get().enqueueWork(() -> {
+            if (player != null && player.getVehicle() instanceof io.github.alexpitcher.console.ConsoleSeat mount
+                    && player.level().isLoaded(mount.anchor())
+                    && player.level().getBlockEntity(mount.anchor()) instanceof io.github.alexpitcher.borderlink.block.ConsoleDesk desk)
+                desk.handle(player, action.mount(), action.action(), action.target());
+        });
+        ctx.get().setPacketHandled(true);
+    }
+
+    private static void onConsoleView(ConsoleView view, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> io.github.alexpitcher.borderlink.client.ConsoleClient.receive(view)));
+        ctx.get().setPacketHandled(true);
     }
 
     /** Client to server: one button of an open security device screen. The server believes only which device and which operation; everything is re-checked (see SecuritySessions). */

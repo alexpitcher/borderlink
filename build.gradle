@@ -56,6 +56,11 @@ minecraft {
 
         client {
             property 'forge.enabledGameTestNamespaces', mod_id
+            if (project.hasProperty('console')) {
+                property 'borderlink.console', 'true'
+                property 'borderlink.console.frames', project.hasProperty('consoleFrames').toString()
+                args '--width', '1600', '--height', '900'
+            }
             // Dev-only screenshot harness (src/gametest/.../dev): ./gradlew runClient -Pscreenshots
             if (project.hasProperty('screenshots')) {
                 property 'borderlink.screenshots', 'true'

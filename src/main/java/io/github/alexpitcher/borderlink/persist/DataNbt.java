@@ -106,6 +106,9 @@ public final class DataNbt {
         for (BorderEvent e : ledger.all()) ev.add(writeEvent(e));
         root.put("ledger", ev);
         root.put("bms", writeBms(bms));
+        ListTag acknowledged = new ListTag();
+        ledger.acknowledgements().forEach(id -> acknowledged.add(NbtUtils.createUUID(id)));
+        root.put("acknowledged", acknowledged);
         root.put("immigration", ImmigrationNbt.write(immigration));
         return root;
     }
@@ -152,6 +155,10 @@ public final class DataNbt {
             ledger = BorderLedger.of(importLegacy(cs, ps, defs));   // schema < 3: see importLegacy
         }
         BmsState bms = readBms(root.getCompound("bms"), problems);
+        for (Tag id : root.getList("acknowledged", Tag.TAG_INT_ARRAY)) {
+            try { ledger.acknowledge(NbtUtils.loadUUID(id)); }
+            catch (IllegalArgumentException e) { problems.add("invalid incident reference: " + e.getMessage()); }
+        }
         ImmigrationRegistry immigration = ImmigrationNbt.read(root.getCompound("immigration"), problems);
         // No reconciliation replay of CLEARED events into authorizations here. The ledger and the immigration registry are saved
         // in the same compound, and BorderRecorder.commitCleared consumes in the same in-memory step as the ledger entry, so
