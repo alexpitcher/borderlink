@@ -101,3 +101,8 @@ Status: clock fix for the door animation and flags; sign contents still not repr
 
 ### Follow-up: symptoms reported with shaders off too
 The overhead sign is one-sided: seen from behind it is a plain black panel. In a test world, with shaders off and after reloading the world, the front drew its contents and the back of the same sign was blank (`windows/sign_front_and_back.jpg`). Similar black panels appear in the maintainer's screenshots, behind signs that draw correctly. Not yet confirmed that these are the panels the report means.
+
+### Correction after reading the server logs (14 Dec)
+The maintainer reports that in the screenshot session flags did not move and gate leaves disappeared instead of moving, with shaders off, while collision stayed correct; signs were only right with shaders off. These are the reports of record.
+
+The server logged no tick-lag warnings from 20:20 to 21:25 on 13 Dec, covering the screenshots, and both dimensions' clocks advance normally now. So the slow-server mechanism above is a real defect but is **not shown to explain these reports**. The blank-back explanation for signs does not match them either. Client and server jars are identical now (the server's file is timestamped after the screenshots). None of the three reports is explained yet.
