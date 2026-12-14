@@ -141,6 +141,22 @@ if (!mtrJar.exists()) {
     tmp.renameTo(mtrJar)
 }
 
+// WorldEdit (GPL-3.0, so never bundled, compiled against or linked into BorderLink) is loaded only at runtime by the GameTests, which drive it with its own commands, to verify that a lane copied with its
+// real //copy and //paste commands is handled safely (CopyGameTests). Same rule as MTR: one pinned release, fetched once, SHA-1 checked.
+def worldEditJar = layout.buildDirectory.file("mtr-lib/worldedit-mod-${worldedit_version}.jar").get().asFile
+if (!worldEditJar.exists()) {
+    worldEditJar.parentFile.mkdirs()
+    println "Fetching WorldEdit ${worldedit_version} (${worldedit_url})"
+    def tmp = new File(worldEditJar.parentFile, "worldedit-mod-${worldedit_version}.jar.part")
+    new URL(worldedit_url).withInputStream { i -> tmp.withOutputStream { o -> o << i } }
+    def sha1 = java.security.MessageDigest.getInstance('SHA-1').digest(tmp.bytes).encodeHex().toString()
+    if (sha1 != worldedit_sha1) {
+        tmp.delete()
+        throw new GradleException("WorldEdit jar has SHA-1 ${sha1}, expected ${worldedit_sha1}: refusing to use it")
+    }
+    tmp.renameTo(worldEditJar)
+}
+
 repositories {
     // ForgeGradle adds the Forge maven and Maven Central automatically.
     flatDir { dirs mtrJar.parentFile }
@@ -152,6 +168,7 @@ dependencies {
     // real MTR next to BorderLink, which is how the integration is verified.
     compileOnly fg.deobf("local:mtr:${mtr_version}")
     runtimeOnly fg.deobf("local:mtr:${mtr_version}")
+    gametestRuntimeOnly fg.deobf("local:worldedit-mod:${worldedit_version}")
 
     // The pure-Java part of MTR (org.mtr.core) lets the reader be tested against the real data classes without a game.
     testImplementation files(mtrJar)

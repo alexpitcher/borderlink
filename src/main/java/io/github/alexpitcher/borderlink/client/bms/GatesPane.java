@@ -4,19 +4,22 @@ import io.github.alexpitcher.borderlink.client.dashboard.Palette;
 import io.github.alexpitcher.borderlink.core.bms.BmsRequest;
 import io.github.alexpitcher.borderlink.core.bms.BmsResponse;
 import io.github.alexpitcher.borderlink.core.border.BmsState;
+import io.github.alexpitcher.borderlink.core.gate.GateSchedule;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
 import java.util.Map;
 
-/** Checkpoint monitoring and remote control: live phase, operating override, 7-day activity, and close / reopen / maintenance / safe reset. */
+/** Checkpoint monitoring and remote control: live phase, operating override, 7-day activity, close / reopen / maintenance / safe reset, and daily opening hours. */
 final class GatesPane extends Pane {
 
     private final Table<BmsResponse.GateRow> table = new Table<>();
     private Map<String, String> names = Map.of();
     private boolean truncated;
-    private Button close, reopen, maintenance, reset;
+    private Button close, reopen, maintenance, reset, setHours, clearHours;
+    private EditBox openAt, closeAt;
     private long lastPoll;
 
     GatesPane(BmsScreen s) {
@@ -38,7 +41,7 @@ final class GatesPane extends Pane {
     @Override
     void init(int x, int y, int w, int h) {
         super.init(x, y, w, h);
-        table.bounds(x, y, w, h - 60);
+        table.bounds(x, y, w, h - 96);
         int by = y + h - 18;
         int bw = Math.max(70, Math.min(110, (w - 12) / 4));
         close = s.add(Button.builder(Component.translatable("borderlink.bms.gate.close"), b -> ops(BmsState.Ops.CLOSED)).bounds(x, by, bw, 16).build());
@@ -49,8 +52,34 @@ final class GatesPane extends Pane {
             if (g != null) s.confirm(Component.translatable("borderlink.bms.gate.reset.title"), Component.translatable("borderlink.bms.gate.reset.confirm", g.name()),
                     () -> s.request(new BmsRequest.Reset(g.equipment())));
         }).bounds(x + 3 * (bw + 4), by, bw, 16).build());
+        int hy = y + h - 38;
+        openAt = new EditBox(s.font(), x, hy, 44, 16, Component.translatable("borderlink.bms.gate.hours.open"));
+        openAt.setHint(Component.translatable("borderlink.bms.gate.hours.open").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        openAt.setMaxLength(5);
+        s.add(openAt);
+        closeAt = new EditBox(s.font(), x + 48, hy, 44, 16, Component.translatable("borderlink.bms.gate.hours.close"));
+        closeAt.setHint(Component.translatable("borderlink.bms.gate.hours.close").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        closeAt.setMaxLength(5);
+        s.add(closeAt);
+        setHours = s.add(Button.builder(Component.translatable("borderlink.bms.gate.hours.set"), b -> doSetHours()).bounds(x + 96, hy, bw, 16).build());
+        clearHours = s.add(Button.builder(Component.translatable("borderlink.bms.gate.hours.clear"), b -> {
+            var g = table.selectedRow();
+            if (g != null) s.request(new BmsRequest.SetHours(g.equipment(), -1, -1));
+        }).bounds(x + 100 + bw, hy, bw, 16).build());
         buttons();
     }
+
+    private void doSetHours() {
+        var g = table.selectedRow();
+        if (g == null) return;
+        var o = GateSchedule.parseClock(openAt.getValue()); var c = GateSchedule.parseClock(closeAt.getValue());
+        if (o.isEmpty() || c.isEmpty() || o.get().equals(c.get())) { badHours = true; return; }
+        badHours = false;
+        s.request(new BmsRequest.SetHours(g.equipment(), o.get(), c.get()));
+    }
+
+    /** The last "set hours" entry was not two different times of day; shown in red until another gate is selected or a valid entry is made. */
+    private boolean badHours;
 
     private void ops(BmsState.Ops ops) {
         var g = table.selectedRow();
@@ -69,6 +98,10 @@ final class GatesPane extends Pane {
         maintenance.active = can && g.ops() != BmsState.Ops.MAINTENANCE;
         reopen.active = can && g.ops() != BmsState.Ops.NORMAL;
         reset.active = can && !g.resetPending();
+        setHours.active = can;
+        clearHours.active = can && !g.hours().isEmpty();
+        openAt.active = can;
+        closeAt.active = can;
     }
 
     @Override
@@ -99,7 +132,7 @@ final class GatesPane extends Pane {
     @Override
     boolean mouseClicked(double mx, double my, int button) {
         boolean hit = table.click(mx, my);
-        if (hit) buttons();
+        if (hit) { badHours = false; buttons(); }
         return hit;
     }
 
@@ -107,19 +140,22 @@ final class GatesPane extends Pane {
     void render(GuiGraphics g, int mx, int my) {
         var font = s.font();
         table.render(g, font, mx, my);
-        int dy = y + h - 56;
+        int dy = y + h - 92;
         var gate = table.selectedRow();
         if (gate == null) {
             g.drawString(font, Component.translatable("borderlink.bms.gate.select"), x, dy, Palette.TEXT_DIM, false);
         } else {
             g.drawString(font, Fmt.clip(font, Component.translatable("borderlink.bms.gate.detail", gate.dimension(), gate.x(), gate.y(), gate.z(),
                     Fmt.country(names, gate.origin()), Fmt.country(names, gate.destination())), w), x, dy, Palette.TEXT, false);
+            Component hours = badHours ? Component.translatable("borderlink.bms.err.hours")
+                    : gate.hours().isEmpty() ? Component.translatable("borderlink.bms.gate.hours.none") : Component.translatable("borderlink.bms.gate.hours.current", gate.hours());
+            g.drawString(font, Fmt.clip(font, hours, w), x, dy + 11, badHours ? Palette.BAD : Palette.TEXT_DIM, false);
             if (gate.ops() != BmsState.Ops.NORMAL) {
-                g.drawString(font, Fmt.clip(font, Component.translatable("borderlink.bms.gate.since", Fmt.orDash(gate.opsBy()), Fmt.shortTime(gate.opsSinceMillis())), w), x, dy + 11, Palette.WARN, false);
+                g.drawString(font, Fmt.clip(font, Component.translatable("borderlink.bms.gate.since", Fmt.orDash(gate.opsBy()), Fmt.shortTime(gate.opsSinceMillis())), w), x, dy + 22, Palette.WARN, false);
             }
-            if (!s.canAdminister(gate.authority())) g.drawString(font, Component.translatable("borderlink.bms.gate.readonly"), x, dy + 22, Palette.TEXT_DIM, false);
+            if (!s.canAdminister(gate.authority())) g.drawString(font, Component.translatable("borderlink.bms.gate.readonly"), x, dy + 33, Palette.TEXT_DIM, false);
         }
-        if (truncated) g.drawString(font, Component.translatable("borderlink.bms.gate.truncated", BmsResponse.Gates.MAX), x, dy + 33, Palette.WARN, false);
+        if (truncated) g.drawString(font, Component.translatable("borderlink.bms.gate.truncated", BmsResponse.Gates.MAX), x, dy + 44, Palette.WARN, false);
     }
 
     @Override

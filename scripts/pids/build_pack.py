@@ -49,7 +49,10 @@ def main():
         open(os.path.join(sd, code.lower() + ".js"), "w", encoding="utf-8").write(theme_js(*t))
         presets.append({"id": f"borderlink_board_{code.lower()}", "name": f"BorderLink {t[1]}", "builtin": False,
                         "scriptFiles": [f"{NS}:scripts/themes/{code.lower()}.js"], "blacklist": []})
-    json.dump({"pids_images": presets}, open(os.path.join(PACK, "assets", NS, "joban_custom_resources.json"), "w"), indent=2)
+    # JCM 2.3.0 reads exactly one file, jsblock:joban_custom_resources.json (every JCM pack puts it in the jsblock namespace); a copy under
+    # this pack's own namespace is never read, so the boards would not exist. The scripts it names stay under borderlink_pids.
+    os.makedirs(os.path.join(PACK, "assets", "jsblock"), exist_ok=True)
+    json.dump({"pids_images": presets}, open(os.path.join(PACK, "assets", "jsblock", "joban_custom_resources.json"), "w"), indent=2)
     json.dump({"pack": {"pack_format": 15, "description": "BorderLink station boards for JCM PIDS (optional)"}}, open(os.path.join(PACK, "pack.mcmeta"), "w"), indent=2)
     print(len(presets), "presets")
 

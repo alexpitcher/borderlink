@@ -13,4 +13,4 @@ Regenerate: `python3 scripts/mtr_signs/build_pack.py resourcepacks/borderlink-mt
 
 Provenance: every icon is drawn by the script (cut from the owner-supplied AI-generated sheet in assets-src/ai-icons; provenance and the open rights question are in its PROVENANCE.md). Text is lang strings, so it renders in MTR's own font.
 
-Verification status: JSON structure and field names were checked against MTR 4.0.5's own sign list; the pack has NOT been loaded in a running MTR client. Needs a human in-game check (icon sizing, text fit on long strings, flipped side).
+Verification status: JSON structure and field names were checked against MTR 4.0.5's own sign list. **Loaded in a real MTR 4.0.5 client (14 December 2026, dedicated test box, `docs/evidence/pack-load-check/`):** all 318 `borderlink_*` signs appear in MTR's own sign list (the list the sign brush offers, 460 entries in total with MTR's), none is missing, and every sign's texture resolves from the resource stack. NOT done: looking at the signs on a placed sign block (icon sizing, text fit on long strings, flipped side) and using the brush screen itself; those still need a human in-game look.

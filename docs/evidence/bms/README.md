@@ -56,3 +56,8 @@ written; after restarting the game the ledger is intact and the entry register l
 - fr/de localisation: complete (a test checks every key), but not reviewed by a native speaker; not shown in screenshots
   (all are English).
 - Rendering was software GL at 1280×720; performance on real GPUs is untested.
+
+## Gate opening hours (added with the Checkpoints tab control)
+
+`11a_opening_hours_invalid.png` (an entry that is not a time of day is refused on the screen, nothing is sent), `11b_opening_hours_set.png` (hours set from the real widgets; the server holds them and the gate list shows them), `11c_opening_hours_cleared.png`. Real client on the dedicated test box, vanilla rendering. Note: in that run two earlier steps of the scenario ("ledger holds 2 entries ... 1 abandoned" and "the search narrows the entry register") fail on the test box with or without this change (same two on unmodified main), so `showcase-log.txt` is not regenerated here.
+

@@ -135,3 +135,22 @@ The maintainer clarified that the affected signs are MTR's. This supersedes the 
 | MTR `disableShadowsForShaders: true` (`config/mtr.json`), unmodified HDR fork | **drawn** |
 
 **Workaround:** close the game, set `"disableShadowsForShaders": true` under `client` in `config/mtr.json`. This is upstream MTR behaviour; BorderLink has no change to make. The setting's effect on shadows cast by MTR objects was not checked, and the mechanism inside MTR was not traced. World screenshots are not committed.
+
+## White signs blown out with shaders (14 December 2026)
+**Cause:** Complementary's bloom. Not BorderLink, and not the HDR fork: it happens with stock Complementary Reimagined r5.9.3.
+
+Tested on Windows 11, RTX 5080, Forge 47.4.28, Oculus 1.8.0, Embeddium 0.3.31, HDR Mod 2.5.2, 3840x2160, in a throwaway copy of the area with an RATP-icon
+Tianjin Metro wall sign, at time 12000:
+
+| Setting | Sign icons |
+|---|---|
+| Bloom on, strength 0.12 (default) | washed out, glare around the sign |
+| Bloom strength 0.027 (lowest) | still washed out |
+| `BLOOM_ENABLED=-1` | full colour, close to shaders off |
+| Shaders off | full colour |
+
+BorderLink's overhead sign and passport kiosk looked the same with bloom on, bloom off and shaders off, so their rendering is unchanged. The modpack now
+ships the bloom setting. Cost: lamps lose their glow.
+
+Not tested: the HDR fork in this scene, HDR Mod off, and a close view of a vanilla glowing sign. The comparison used screenshots, not the raw HDR values, and
+was not judged on the HDR display by eye.

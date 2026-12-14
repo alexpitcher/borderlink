@@ -61,12 +61,13 @@ class BmsServiceTest {
         for (BmsRequest r : List.of(new BmsRequest.Overview(), new BmsRequest.Events(EventQuery.all(0, 10)), new BmsRequest.Visitors(EventQuery.all(0, 10)),
                 new BmsRequest.Profiles("", 0, 10), new BmsRequest.Profile(UUID.randomUUID()), new BmsRequest.Passports("", 0, 0, 10),
                 new BmsRequest.Revoke(UUID.randomUUID(), ""), new BmsRequest.Checkpoints(), new BmsRequest.SetOps(frGate, BmsState.Ops.CLOSED),
-                new BmsRequest.Reset(frGate), new BmsRequest.Audit(0, 10), new BmsRequest.Export(EventQuery.all(0, 10), 0),
+                new BmsRequest.Reset(frGate), new BmsRequest.SetHours(frGate, 60, 120), new BmsRequest.Audit(0, 10), new BmsRequest.Export(EventQuery.all(0, 10), 0),
                 new BmsRequest.SetNotifications(Set.of(BmsState.NotifyKind.REFUSAL)))) {
             var resp = ask(nobody, r);
             assertTrue(resp instanceof BmsResponse.Ack a && !a.ok() && a.key().equals("borderlink.bms.err.unauthorized"), r.toString());
         }
         assertEquals(BmsState.Ops.NORMAL, data.bms().opsOf(frGate));
+        assertTrue(data.bms().scheduleOf(frGate).isEmpty(), "an ordinary player cannot set opening hours");
         assertTrue(data.bms().allNotifications().isEmpty());
         assertTrue(data.territory().audit().all().isEmpty());
     }
@@ -145,6 +146,26 @@ class BmsServiceTest {
         assertEquals(frGate, f.gates().get(0).equipment());
         var all = (BmsResponse.Gates) ask(server, new BmsRequest.Checkpoints());
         assertEquals(2, all.gates().size());
+    }
+
+    @Test void openingHoursAreSetClearedValidatedScopedAndAudited() {
+        assertTrue(((BmsResponse.Ack) ask(fr, new BmsRequest.SetHours(frGate, 8 * 60, 20 * 60))).ok());
+        assertEquals("08:00-20:00", data.bms().scheduleOf(frGate).orElseThrow().text());
+        assertEquals("08:00-20:00", ((BmsResponse.Gates) ask(fr, new BmsRequest.Checkpoints())).gates().get(0).hours(), "the gate list shows them");
+        assertFalse(((BmsResponse.Ack) ask(fr, new BmsRequest.SetHours(frGate, 8 * 60, 20 * 60))).ok(), "no change");
+        assertEquals("borderlink.bms.err.hours", ((BmsResponse.Ack) ask(fr, new BmsRequest.SetHours(frGate, 5, 5))).key(), "open and close must differ");
+        assertEquals("borderlink.bms.err.hours", ((BmsResponse.Ack) ask(fr, new BmsRequest.SetHours(frGate, 24 * 60, 5))).key());
+        assertEquals("borderlink.bms.err.hours", ((BmsResponse.Ack) ask(fr, new BmsRequest.SetHours(frGate, -2, -1))).key());
+        assertEquals("borderlink.bms.err.hours", ((BmsResponse.Ack) ask(fr, new BmsRequest.SetHours(frGate, -1, 60))).key());
+        assertEquals("08:00-20:00", data.bms().scheduleOf(frGate).orElseThrow().text(), "malformed clear must not remove the schedule");
+        var foreign = (BmsResponse.Ack) ask(fr, new BmsRequest.SetHours(deGate, 60, 120));
+        assertEquals("borderlink.bms.err.unknown_gate", foreign.key(), "a foreign gate is not even confirmed to exist");
+        assertTrue(data.bms().scheduleOf(deGate).isEmpty());
+        assertTrue(((BmsResponse.Ack) ask(fr, new BmsRequest.SetHours(frGate, -1, -1))).ok());
+        assertTrue(data.bms().scheduleOf(frGate).isEmpty());
+        var audit = (BmsResponse.AuditPage) ask(fr, new BmsRequest.Audit(0, 50));
+        assertTrue(audit.page().rows().stream().anyMatch(a -> a.summary().contains("opening hours set to 08:00-20:00")));
+        assertTrue(audit.page().rows().stream().anyMatch(a -> a.summary().contains("opening hours cleared")));
     }
 
     @Test void remoteClosureReopeningMaintenanceAndResetAreScopedAndAudited() {

@@ -61,7 +61,7 @@ second operator sees the first ACK, and removing the role or desk during focus r
 
 
 ## Dashboard showcase (issue #4) — real client, scripted
-The first build needs network access: `build.gradle` downloads MTR 4.0.5 once into `build/mtr-lib/` and verifies its SHA-1. The dev-only `DashboardShowcase` (gametest source set, never shipped) drives the **real** client screens with synthetic mouse/keyboard events:
+The first build needs network access: `build.gradle` downloads MTR 4.0.5 once into `build/mtr-lib/` and verifies its SHA-1. It also fetches WorldEdit 7.2.15 (the release the modpack ships), the same way, for the GameTests only: `WorldEditCopyGameTests` runs the real `//pos1 //pos2 //copy //paste` on a lane and checks the copy gets its own identity and does not keep a hand binding into another country. WorldEdit is GPL-3.0, so it is a runtime-only test dependency: nothing is compiled against it and it is never bundled. **Create** is not loaded in any test: its schematics are vanilla structure NBT, which `CopyGameTests` already pastes with the same `StructureTemplate` machinery, but pasting with Create's own schematicannon has not been run. The dev-only `DashboardShowcase` (gametest source set, never shipped) drives the **real** client screens with synthetic mouse/keyboard events:
 ```
 rm -rf run/saves/bl_showcase run/screenshots/*.png
 LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.3 MESA_GLSL_VERSION_OVERRIDE=430 \

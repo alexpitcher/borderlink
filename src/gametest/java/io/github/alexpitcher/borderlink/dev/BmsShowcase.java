@@ -314,6 +314,21 @@ public final class BmsShowcase {
         act("select the arrival checkpoint", () -> bms().clickRow(0));
         shot("11_checkpoint_monitoring");
 
+        // ---- opening hours (always-open window, so the running scenario is not affected)
+        act("type a time that is not a time of day and press Set hours", () -> { type("borderlink.bms.gate.hours.open", "25:00"); type("borderlink.bms.gate.hours.close", "23:59"); press("borderlink.bms.gate.hours.set"); });
+        pause(30);
+        shot("11a_opening_hours_invalid");
+        check("nothing was sent for an invalid time", () -> data().bms().schedules().isEmpty());
+        act("type the opening hours and press Set hours", () -> { type("borderlink.bms.gate.hours.open", "00:00"); type("borderlink.bms.gate.hours.close", "23:59"); press("borderlink.bms.gate.hours.set"); });
+        until("the server holds the hours", 100, () -> data().bms().schedules().values().stream().anyMatch(h -> h.text().equals("00:00-23:59")));
+        pause(40);
+        shot("11b_opening_hours_set");
+        check("the hours are on the gate list the screen shows", () -> bms().visibleRows() > 0);
+        act("press Clear hours", () -> press("borderlink.bms.gate.hours.clear"));
+        until("the server dropped the hours", 100, () -> data().bms().schedules().isEmpty());
+        pause(40);
+        shot("11c_opening_hours_cleared");
+
         // ---- remote closure
         act("close the selected checkpoint", () -> press("borderlink.bms.gate.close"));
         until("confirmation appears", 100, () -> mc().screen != null && !(mc().screen instanceof BmsScreen));

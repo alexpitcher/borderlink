@@ -81,7 +81,9 @@ assert.strictEqual(BL.statusText({ kind: "delayed", late: 5, expected: NOW + 5 *
   assert.strictEqual(times.length, 3, "clock + planned + expected"); assert(times.includes(BL.hhmm(NOW + 7 * MIN)) && times.includes(BL.hhmm(NOW + 12 * MIN)));
 }
 assert.strictEqual(BL.withSuffix("plat", " 2"), "Voie 2|Gleis 2".replace("Gleis", "Platform"), "platform number on every language");
-const cj = JSON.parse(fs.readFileSync(path.join(PACK, "joban_custom_resources.json"), "utf8")).pids_images;
+// JCM 2.3.0 reads exactly jsblock:joban_custom_resources.json; a copy in this pack's own namespace is never loaded (verified in a real client with JCM)
+assert(!fs.existsSync(path.join(PACK, "joban_custom_resources.json")), "the definition file must not sit in the pack's own namespace, JCM would not read it");
+const cj = JSON.parse(fs.readFileSync(path.join(PACK, "..", "jsblock", "joban_custom_resources.json"), "utf8")).pids_images;
 assert.strictEqual(cj.length, THEMES.length); assert.strictEqual(new Set(cj.map(p => p.id)).size, cj.length);
 for (const p of cj) for (const f of p.scriptFiles) assert(fs.existsSync(path.join(PACK, f.replace("borderlink_pids:", ""))), "missing " + f);
 

@@ -7,7 +7,7 @@
     python3 modpack/build_mrpack.py --check [file.mrpack]   # offline: validate each file's env (CI); optionally that .mrpack too
 
 Third-party mods are NOT bundled: third-party.json lists exact files, URLs and SHA hashes, which the launcher downloads and
-verifies. Only the BorderLink jar, options.txt, config/mtr.json and config/oculus.properties travel inside the pack. Standard library only; output is deterministic.
+verifies. Only the BorderLink jar, options.txt, config/mtr.json, config/oculus.properties and the shader settings file travel inside the pack. Standard library only; output is deterministic.
 
 Each file carries the mrpack `env` ({"client", "server"}: required / optional / unsupported). A server installer that honours it
 skips every file whose server value is "unsupported", so this must not be a blanket value. The client side is always "required"
@@ -166,6 +166,8 @@ def main():
         # Selects the bundled stock shader and turns it on (K toggles in game). Its licence asks for a credit when on by default.
         shader = next(os.path.basename(f["path"]) for f in index["files"] if f["path"].startswith("shaderpacks/"))
         add("client-overrides/config/oculus.properties", f"shaderPack={shader}\nenableShaders=true\n")
+        # Bloom washes white signs out to blank glare; this is a settings file beside the unmodified pack, which the player can change in game.
+        add(f"client-overrides/shaderpacks/{shader}.txt", "BLOOM_ENABLED=-1\n")
         entries = json.load(open(os.path.join(HERE, "pack.json")))["entries"]
         files = json.load(open(os.path.join(HERE, "third-party.json")))  # same order as entries (see resolve)
         rp = [("file/" + os.path.basename(f["path"]), e.get("pack_format")) for e, f in zip(entries, files) if f["path"].startswith("resourcepacks/")]
