@@ -77,7 +77,7 @@ Not covered: a second client or a dedicated server (not available here), real mo
 
 ## Issue #9 equipment
 
-- Unit: `OverheadTest` (state mapping, geometric linking incl. ambiguous/unlinked/height window), `WelcomePolicyTest`, `FlagRasterTest` (all seven bundled flags + custom), `AssetValidationTest` (new models, overhead/deck/flag geometry vs. renderers).
+- Unit: `OverheadTest` (state mapping, geometric linking incl. ambiguous/unlinked/height window), `WelcomePolicyTest`, `FlagRasterTest` (all eight bundled flags + custom), `AssetValidationTest` (new models, overhead/deck/flag geometry vs. renderers).
 - GameTests: `WideGateGameTests` (contiguity, real `Player.move` walk-through, all four facings, adjacent standard lane, refusal, emergency, remote closure, pair integrity, structure copy + rotation + restart), `CheckpointEquipmentGameTests` (overhead sync/unlink/ambiguous, barriers, decoration, flags), `WelcomeGameTests` (welcome only on a fresh ENTRY, never on refusal).
 - Real client: `./gradlew runClient -Pequipment` (dev-only `EquipmentShowcase`) builds a checkpoint with every piece and writes `run/e*.png`. Needs `run/options.txt` with `onboardAccessibility:false`; headless: `LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.3 MESA_GLSL_VERSION_OVERRIDE=430 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pequipment`. Branding scenes force a country `Look` onto the client block entities (presentation only); gate state scenes use the real state machine.
 
