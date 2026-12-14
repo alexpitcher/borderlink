@@ -27,6 +27,7 @@ import io.github.alexpitcher.borderlink.BorderLinkSounds;
 import io.github.alexpitcher.borderlink.core.border.WelcomePolicy;
 import io.github.alexpitcher.borderlink.net.BorderLinkNet;
 import io.github.alexpitcher.borderlink.admin.EquipmentHints;
+import io.github.alexpitcher.borderlink.admin.EquipmentCopy;
 import io.github.alexpitcher.borderlink.admin.EquipmentSync;
 import io.github.alexpitcher.borderlink.admin.GateBindingPlanner;
 import io.github.alexpitcher.borderlink.BorderLinkServices;
@@ -730,8 +731,23 @@ public final class BlockEntityGateReader extends BlockEntity {
     /** Give this reader its identity (and detect a copied block) on its first tick, even before its lane is complete. */
     private void registerIdentity(ServerLevel sl) {
         if (registered) return;
-        adoptIdentity(EquipmentSync.register(sl, equipmentId, BuiltinEquipmentTypes.GATE, worldPosition));
+        var original = EquipmentCopy.originalOf(sl, equipmentId, worldPosition);
+        Equipment eq = EquipmentSync.register(sl, equipmentId, BuiltinEquipmentTypes.GATE, worldPosition);
+        adoptIdentity(eq);
+        original.ifPresent(o -> takeCopiedBinding(BorderLinkData.get(sl.getServer()), o, eq));
         registered = true;
+    }
+
+    /**
+     * This block is a copy of {@code original}. It must not keep what the original was bound to for a place it does not stand in: a generated
+     * (territory) binding is dropped so the next sync derives the copy's own, and a hand binding stays only in the same country as the original.
+     */
+    private void takeCopiedBinding(BorderLinkData data, Equipment original, Equipment copy) {
+        if (checkpointId.isEmpty()) return;
+        if (!autoBound && EquipmentCopy.keepsHandBinding(data, original, copy)) return;
+        Init.LOGGER.info("[BorderLink] gate copied from {} to {}: not keeping the binding '{}'", original.id(), copy.id(), checkpointId);
+        bind("", false);
+        stampSeen = -1;   // derive the copy's own binding from where it stands
     }
 
     /**
