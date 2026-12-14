@@ -99,6 +99,7 @@ for (const p of cj) for (const f of p.scriptFiles) assert(fs.existsSync(path.joi
   const c = A.classify(ar(NOW + 8 * MIN, 3 * MIN, true), NOW);
   assert.strictEqual(c.expected, NOW + 8 * MIN, "expected ARRIVAL time, not departure"); assert.strictEqual(c.sched, NOW + 5 * MIN); assert.strictEqual(c.late, 3);
   assert.strictEqual(A.classify(ar(NOW + MIN, 0, true), NOW).at, false);
+  assert.strictEqual(A.classify(ar(NOW - MIN, 0, true), NOW).at, false, "elapsed ETA alone does not prove a train is at the platform");
   assert.strictEqual(A.classify(ar(NOW - MIN, 0, true, false, { arrived: true }), NOW).at, true, "arrived and not departed = at platform");
   assert.strictEqual(A.classify(ar(NOW + 5 * MIN, 0, false), NOW).kind, "sched", "schedule-only never says on time");
   assert.strictEqual(A.statusText(A.classify(ar(NOW - MIN, 0, true, false, { arrived: true }), NOW)).split("|").length, 2);
