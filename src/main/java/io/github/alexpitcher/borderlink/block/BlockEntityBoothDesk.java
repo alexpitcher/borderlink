@@ -139,6 +139,16 @@ public final class BlockEntityBoothDesk extends BlockEntity {
         return null;
     }
 
+    /** The chamber-layout reader this desk stood behind in the first staffed-booth layout (PR #72), if it still does: the booth must be rebuilt. */
+    public BlockEntityGateReader legacyReader() {
+        if (level == null) return null;
+        for (Direction travel : Direction.Plane.HORIZONTAL) {
+            if (level.getBlockEntity(worldPosition.relative(travel)) instanceof BlockEntityGateReader r && r.getBlockState().getValue(BlockGateReader.FACING) == travel
+                    && r.lane() != null && r.lane().flow() == io.github.alexpitcher.borderlink.core.gate.GateFlow.CHAMBER_SCAN) return r;
+        }
+        return null;
+    }
+
     /**
      * Someone at the window. A passenger presents the passport in their hand (the lane's controller does the rest); an administrator of the
      * booth's country (or an operator) with an empty hand gets the gate's setup screen, with the booth's own settings.
@@ -146,7 +156,7 @@ public final class BlockEntityBoothDesk extends BlockEntity {
     public void serve(ServerPlayer player) {
         BlockEntityGateReader reader = reader();
         if (reader == null) {
-            player.displayClientMessage(Component.translatable("borderlink.hint.booth_no_lane"), true);
+            player.displayClientMessage(Component.translatable(legacyReader() != null ? "borderlink.hint.booth_legacy" : "borderlink.hint.booth_no_lane"), true);
             return;
         }
         if (player.getMainHandItem().isEmpty() && reader.equipmentId() != null

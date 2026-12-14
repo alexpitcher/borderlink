@@ -23,7 +23,8 @@ when you are seen beyond the exit (or the refusal event, once).
 Everything is the e-gate's: passport validity, immigration policy, visas and authorisations, territory authority, facility and lane
 number, lane mode (all / nationals / foreigners, set in the dashboard like any gate). A staffed booth never bypasses policy.
 A refusal at the document check (no passport in hand, wrong lane, expired) is immediate: the officer shows a quick stamp and hands the
-passport back. An approval is checked again when the officer is done: if your passport is revoked (or the policy changes) while the officer is
+passport back. If you walk away from the counter (more than 4 blocks) while the officer has your passport, the attempt ends and the gate
+stays shut. An approval is checked again when the officer is done: if your passport is revoked (or the policy changes) while the officer is
 stamping and handing it back, the gate stays shut, the refusal is recorded and the officer shows his displeasure.
 
 ## Building one
@@ -71,6 +72,10 @@ screen as any gate opens (direction, the other country, who runs it, which passp
 
 One **Apply** saves the gate's setup and the booth's settings together, or neither. The server checks every value and the player's
 authority again; a passenger who right-clicks with a passport in hand presents it as before.
+
+## Booths built before this layout
+A booth built with the first staffed-booth layout (desk behind a chamber-layout reader) is closed as *"Booth unstaffed"* and tells
+anyone who uses it to rebuild it: take it down and place it again with the Checkpoint Builder. It never turns into an automated gate.
 
 ## Server defaults (`serverconfig/borderlink-server.toml`, `[booth]`, server ticks)
 | Key | Default | Meaning |

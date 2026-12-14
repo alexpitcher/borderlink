@@ -1163,5 +1163,6 @@
   "borderlink.dash.err.not_a_booth": "That gate is not a staffed booth (or its area is not loaded).",
   "borderlink.dash.booth.number_hint": "No.",
   "borderlink.dash.booth.open_tip": "Open: an officer is on duty. Closed: the officer leaves and the lane is out of service.",
-  "borderlink.dash.booth.inspect_tip": "How long the officer reads the passport. Default: the server's [booth] setting."
+  "borderlink.dash.booth.inspect_tip": "How long the officer reads the passport. Default: the server's [booth] setting.",
+  "borderlink.hint.booth_legacy": "This booth was built with an older layout: it is closed until it is rebuilt with the Checkpoint Builder."
 }

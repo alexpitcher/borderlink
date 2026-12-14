@@ -1163,5 +1163,6 @@
   "borderlink.dash.err.not_a_booth": "Dieses Gate ist keine besetzte Kabine (oder sein Bereich ist nicht geladen).",
   "borderlink.dash.booth.number_hint": "Nr.",
   "borderlink.dash.booth.open_tip": "Offen: ein Beamter ist im Dienst. Zu: der Beamte geht, die Spur ist außer Betrieb.",
-  "borderlink.dash.booth.inspect_tip": "Wie lange der Beamte den Pass liest. Standard: die [booth]-Einstellung des Servers."
+  "borderlink.dash.booth.inspect_tip": "Wie lange der Beamte den Pass liest. Standard: die [booth]-Einstellung des Servers.",
+  "borderlink.hint.booth_legacy": "Diese Kabine wurde in einer älteren Bauweise errichtet: Sie bleibt geschlossen, bis sie mit dem Kontrollpunkt-Baukasten neu gebaut wird."
 }

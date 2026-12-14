@@ -347,24 +347,71 @@ public class BoothGameTests {
     // ---------------------------------------------------------------------------------------------- interruptions
 
     @GameTest(template = "empty", timeoutTicks = T)
-    public static void walkingAwayDuringTheInspectionLeavesNobodyInsideAndNothingCrosses(GameTestHelper h) {
+    public static void walkingAwayDuringTheInspectionEndsItAtOnceAndTheEntryNeverOpens(GameTestHelper h) {
         Booth b = new Booth(h, Direction.EAST, BOR_TO_AUR);
         ServerPlayer p = b.lane.player();
         UUID passport = b.lane.give(p, "borealis");
         b.standAtDesk(p);
+        long[] left = {0};
         h.startSequence()
                 .thenWaitUntil(b::ready)
                 .thenExecute(() -> b.desk().serve(p))
                 .thenWaitUntil(() -> { if (!verifying(b)) h.fail("inspecting"); })
-                .thenExecute(() -> b.lane.moveTo(p, -8, -2))   // walked away from the desk
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() == GatePhase.ADMITTING) h.fail("the lane gives up on someone who never came in: " + b.lane.dbg(p)); })
+                .thenExecute(() -> { b.lane.moveTo(p, -8, -2); left[0] = h.getTick(); })   // walked away from the desk, still online
+                .thenWaitUntil(() -> { if (b.lane.reader().machineForTests().hasActiveTransaction()) h.fail("the attempt ends when the passenger walks away: " + b.lane.dbg(p)); })
                 .thenExecute(() -> {
-                    if (b.lane.exit() == DoorPhase.OPEN) h.fail("the exit never opens");
-                    if (b.lane.crossingsOf(p) != 0) h.fail("no crossing");
-                    if (!passport.equals(heldId(p))) h.fail("passport intact");
+                    if (h.getTick() - left[0] > 10) h.fail("ended promptly, not by a timeout: " + (h.getTick() - left[0]) + " ticks");
+                    if (b.lane.reader().phase() != GatePhase.IDLE) h.fail("back at rest: " + b.lane.dbg(p));
+                    if (!p.isAlive() || h.getLevel().getEntity(p.getUUID()) == null) h.fail("the passenger is still online");
                 })
-                .thenWaitUntil(() -> { if (b.lane.reader().phase() != GatePhase.IDLE || b.lane.entry() != DoorPhase.CLOSED) h.fail("back at rest: " + b.lane.dbg(p)); })
-                .thenExecute(() -> { if (b.officer().inspecting()) h.fail("the officer goes back to idle"); })
+                .thenIdle(FAST.totalTicks() + 20)
+                .thenExecute(() -> {
+                    if (b.lane.entry() != DoorPhase.CLOSED || b.lane.exit() != DoorPhase.CLOSED) h.fail("the entry never opened: " + b.lane.dbg(p));
+                    if (b.lane.crossingsOf(p) != 0) h.fail("no crossing");
+                    if (b.officer().inspecting()) h.fail("the officer goes back to idle");
+                    if (!passport.equals(heldId(p))) h.fail("passport intact");
+                    var ev = b.lane.data.ledger().query(Scope.ALL, EventQuery.all(0, 50)).rows().stream().filter(e -> p.getUUID().equals(e.playerId())).toList();
+                    if (ev.stream().noneMatch(e -> e.outcome() == Outcome.INTERRUPTED)) h.fail("the abandoned attempt is recorded once as interrupted: " + ev);
+                })
+                .thenSucceed();
+    }
+
+    // ---------------------------------------------------------------------------------------------- the first layout (PR #72)
+
+    /**
+     * A booth built by the first staffed-booth prefab: a chamber-layout lane (reader at the exit line) with the desk one cell behind the reader,
+     * facing the chamber. It must stay closed as unstaffed until rebuilt, never fall back to an automated e-gate, and refuse a direct reader tap.
+     */
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void aBoothFromTheFirstLayoutStaysClosedUntilRebuiltAndItsReaderRefusesTaps(GameTestHelper h) {
+        BorderLinkConfig.overrideBoothTimingsForTests(FAST);
+        LaneRig lane = LaneRig.chamber(h, Direction.EAST, 1, BOR_TO_AUR);
+        BlockPos deskRel = lane.rel(0, -1);   // #72: CheckpointPlan put the desk at depth, the reader at depth + 1, in the same column
+        h.setBlock(deskRel, Blocks.BOOTH_DESK.get().defaultBlockState().setValue(BlockBoothDesk.FACING,
+                io.github.alexpitcher.borderlink.block.LaneAssembler.lateral(Direction.EAST, true)));   // #72's passenger side: towards the chamber
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        h.startSequence()
+                .thenWaitUntil(() -> {
+                    if (lane.reader().phase() != GatePhase.OUT_OF_SERVICE || !Status.UNSTAFFED.equals(lane.reader().displayKey()) || !lane.reader().legacyBooth())
+                        h.fail("an old booth is closed as unstaffed: " + lane.dbg());
+                })
+                .thenExecute(() -> {
+                    if (h.getBlockState(lane.readerRel).getValue(io.github.alexpitcher.borderlink.block.BlockGateReader.STAFFED)) h.fail("the old reader keeps its own look");
+                    if (lane.entry() != DoorPhase.CLOSED) h.fail("nobody inside: the entry is shut: " + lane.dbg());
+                    lane.moveTo(p, -1, 0);   // in the chamber, where an automated chamber reader would take the passport
+                    lane.tap(p);
+                    ((BlockEntityBoothDesk) h.getBlockEntity(deskRel)).serve(p);
+                    if (lane.reader().machineForTests().hasActiveTransaction()) h.fail("neither the reader nor the officer starts anything: " + lane.dbg(p));
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    if (lane.exit() != DoorPhase.CLOSED || lane.crossingsOf(p) != 0) h.fail("never through: " + lane.dbg(p));
+                    if (lane.reader().phase() != GatePhase.OUT_OF_SERVICE) h.fail("still closed: " + lane.dbg(p));
+                    lane.moveTo(p, -4, 0);
+                    h.destroyBlock(deskRel);   // the owner takes the old booth down ...
+                })
+                .thenWaitUntil(() -> { if (lane.reader().phase() != GatePhase.IDLE || lane.reader().legacyBooth()) h.fail("... and the lane is an ordinary chamber gate again: " + lane.dbg()); })
                 .thenSucceed();
     }
 

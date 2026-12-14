@@ -108,6 +108,26 @@ class StaffedBoothFlowTest {
     }
 
     @Test
+    void aPassengerWhoWalksAwayWhileStillOnlineEndsTheInspectionAndNothingOpens() {
+        LaneSim s = atTheDesk();
+        s.tick(10);
+        assertTrue(s.playerOnline, "still online: this is walking away, not disconnecting");
+        s.machine.passengerLeft(s.now);   // the adapter's call when the passenger is seen far from the desk
+        s.tick();
+        assertFalse(s.machine.verifying());
+        assertEquals(GatePhase.IDLE, s.machine.phase());
+        assertEquals(List.of(TxOutcome.INTERRUPTED), s.outcomes());
+        assertEquals("walked_away", s.effects(Effect.TransactionEnded.class).get(0).detail());
+        s.tick(BOOTH.totalTicks() + 40);
+        assertTrue(s.entry.solid() && s.exit.solid(), "the entry never opens for someone who walked away");
+        // and it is a no-op at any other time
+        LaneSim t = desk();
+        t.machine.passengerLeft(t.now);
+        t.tick();
+        assertTrue(t.outcomes().isEmpty());
+    }
+
+    @Test
     void walkingAwayFromTheDeskEndsTheAttemptWithNothingOpened() {
         LaneSim s = atTheDesk();
         s.tick(10);

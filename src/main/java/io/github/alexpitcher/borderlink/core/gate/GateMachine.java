@@ -295,6 +295,18 @@ public final class GateMachine {
         }
     }
 
+    /**
+     * A staffed lane's passenger walked away from the desk while the officer was dealing with them (they are still online, but no longer there
+     * to be admitted). The attempt ends as interrupted ("walked_away"): no door has moved and nobody is inside, so the lane simply rests again.
+     * Ignored unless the machine is {@link #verifying()}.
+     */
+    public void passengerLeft(long now) {
+        if (!verifying()) return;
+        verifyUntil = 0;
+        endTx(TxOutcome.INTERRUPTED, "walked_away");
+        toIdle(now);
+    }
+
     /** Lane geometry/definitions became invalid. Safe: shuts doors unless someone is inside. */
     public void setOutOfService(long now) { setOutOfService(now, Status.OUT_OF_SERVICE, ""); }
 

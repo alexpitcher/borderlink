@@ -108,7 +108,11 @@ public final class BlockEntityGateReader extends BlockEntity {
      * Whether this lane has a booth desk behind its reader, and what state it is in (ADR 0013). Resolved from the world every tick, never
      * stored, so breaking, moving or copying the desk is always re-evaluated.
      */
-    private enum Staffing { NONE, STAFFED, UNSTAFFED, MISALIGNED }
+    /**
+     * {@code LEGACY}: a booth desk where the first staffed-booth layout put it (PR #72: one cell behind a chamber-layout reader). That booth
+     * must be rebuilt; until then its lane stays out of service as unstaffed instead of silently becoming an automated e-gate.
+     */
+    private enum Staffing { NONE, STAFFED, UNSTAFFED, MISALIGNED, LEGACY }
 
     private Staffing staffing = Staffing.NONE;
     private BlockEntityBoothDesk desk;
@@ -446,6 +450,10 @@ public final class BlockEntityGateReader extends BlockEntity {
             player.displayClientMessage(Component.translatable("borderlink.hint.booth_no_lane"), true);
             return;
         }
+        if (staffing == Staffing.LEGACY) {   // neither the officer nor the reader serves anyone until the booth is rebuilt
+            player.displayClientMessage(Component.translatable("borderlink.hint.booth_legacy"), true);
+            return;
+        }
         if (viaOfficer && staffing == Staffing.MISALIGNED) {
             player.displayClientMessage(Component.translatable("borderlink.hint.booth_misaligned"), true);
             return;
@@ -690,6 +698,7 @@ public final class BlockEntityGateReader extends BlockEntity {
             if (changed != null) abortTransaction(sl, "definitions changed: " + changed);
         }
         if (!m.hasActiveTransaction()) txContext = null;
+        if (m.verifying() && desk != null && walkedAway(sl, m)) m.passengerLeft(now);
         m.tick(now, observe(sl, m));
         applyEffects(sl);
         driveOfficer(sl, m, now);
@@ -874,7 +883,7 @@ public final class BlockEntityGateReader extends BlockEntity {
             // (doors shut when empty, entry opens if someone is inside), with its own message and recorded reason.
             m.setOutOfService(now, ops == BmsState.Ops.CLOSED ? Status.CLOSED_BY_ADMIN : Status.MAINTENANCE, ops == BmsState.Ops.CLOSED ? "closed_by_admin" : "maintenance");
             applyEffects(sl);
-        } else if (staffing == Staffing.UNSTAFFED || staffing == Staffing.MISALIGNED) {
+        } else if (staffing == Staffing.UNSTAFFED || staffing == Staffing.MISALIGNED || staffing == Staffing.LEGACY) {
             // A booth without an officer at its desk (or with a desk that does not serve this lane) is unavailable, with the same safe
             // behaviour as any other closure: doors shut when empty, the entry opens if someone is inside, a running attempt ends as a fault.
             m.setOutOfService(now, Status.UNSTAFFED, "unstaffed");
@@ -890,17 +899,44 @@ public final class BlockEntityGateReader extends BlockEntity {
         if (!sl.isLoaded(dp)) return;   // keep what was known: a neighbouring chunk that is not loaded says nothing about the desk
         BlockState ds = sl.getBlockState(dp);
         desk = null;
-        if (!(ds.getBlock() instanceof BlockBoothDesk)) { staffing = Staffing.NONE; return; }
+        if (!(ds.getBlock() instanceof BlockBoothDesk)) {
+            staffing = legacyDesk(sl) ? Staffing.LEGACY : Staffing.NONE;
+            return;
+        }
         boolean aligned = lane != null && lane.flow() == GateFlow.ENTRY_SCAN && ds.getValue(BlockBoothDesk.FACING) == BlockBoothDesk.passengerSide(getBlockState());
         if (!aligned) { staffing = Staffing.MISALIGNED; return; }
         desk = sl.getBlockEntity(dp) instanceof BlockEntityBoothDesk d ? d : null;
         staffing = desk != null && desk.staffed() ? Staffing.STAFFED : Staffing.UNSTAFFED;
     }
 
+    /** How far (blocks, horizontally) a passenger may step from the desk while the officer deals with them. */
+    static final double WALK_AWAY = 4.0;
+
+    /** The passenger being served is online and in this level but has walked away from the desk. */
+    private boolean walkedAway(ServerLevel sl, GateMachine m) {
+        UUID bound = m.playerId();
+        if (bound == null) return false;
+        var e = sl.getEntity(bound);
+        if (!(e instanceof ServerPlayer p) || !p.isAlive()) return false;   // gone altogether: the machine's own disconnect path handles it
+        double dx = p.getX() - (desk.getBlockPos().getX() + 0.5), dz = p.getZ() - (desk.getBlockPos().getZ() + 0.5);
+        return dx * dx + dz * dz > WALK_AWAY * WALK_AWAY;
+    }
+
+    /** A desk in the first staffed-booth layout's place: one cell behind this chamber-layout reader, against the direction of travel. */
+    private boolean legacyDesk(ServerLevel sl) {
+        if (lane == null || lane.flow() != GateFlow.CHAMBER_SCAN) return false;
+        BlockPos behind = worldPosition.relative(getBlockState().getValue(BlockGateReader.FACING).getOpposite());
+        return sl.isLoaded(behind) && sl.getBlockState(behind).getBlock() instanceof BlockBoothDesk;
+    }
+
+    /** True when this lane is out of service because its booth was built by the first staffed-booth layout and must be rebuilt. */
+    public boolean legacyBooth() { return staffing == Staffing.LEGACY; }
+
     /** The reader takes the look of the booth's corner while a desk stands beside it, and its own look again when the desk is gone. */
     private void showStaffing(ServerLevel sl) {
         BlockState st = getBlockState();
-        boolean booth = staffing != Staffing.NONE && !st.getValue(BlockGateReader.BOOTH);
+        // only the current layout's corner looks like a counter section; a legacy booth's reader keeps its own look
+        boolean booth = (staffing == Staffing.STAFFED || staffing == Staffing.UNSTAFFED || staffing == Staffing.MISALIGNED) && !st.getValue(BlockGateReader.BOOTH);
         if (st.getValue(BlockGateReader.STAFFED) != booth) sl.setBlock(worldPosition, st.setValue(BlockGateReader.STAFFED, booth), net.minecraft.world.level.block.Block.UPDATE_ALL);
     }
 

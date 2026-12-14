@@ -75,6 +75,14 @@ out of service with the dedicated status `borderlink.status.unstaffed` using the
 empty, entry opens if anyone is inside, any transaction ends as a fault). The officer is invulnerable except to `/kill` and the void,
 so absence means an operator removed it, the desk was broken, or the chunk is not loaded.
 
+**Booths from the first layout (PR #72).** That prefab put the desk one cell behind a chamber-layout reader. Such a lane is detected
+(a desk directly behind a chamber-scan reader) and stays out of service as unstaffed, with a "rebuild this booth" hint, until it is
+rebuilt; it never falls back to an automated e-gate, and neither the reader nor the officer takes a passport. A chamber lane with no
+desk behind its reader is unaffected.
+
+**Walking away.** If the passenger, still online, steps more than 4 blocks from the desk while the officer deals with them, the attempt
+ends at once as interrupted (`walked_away`); no door has moved, so the lane simply rests again.
+
 ### 6. Interaction
 Right-click the officer or the desk while holding your passport. The reader itself refuses taps on a staffed lane with a hint to see
 the officer. Everything else (`BUSY`, one transaction at a time) is the existing entry-scan behaviour, so two players can never share
