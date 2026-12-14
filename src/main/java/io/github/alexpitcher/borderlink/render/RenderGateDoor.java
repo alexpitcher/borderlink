@@ -123,7 +123,7 @@ public final class RenderGateDoor implements BlockEntityRenderer<BlockEntityGate
      */
     private static void ledStrips(PoseStack pose, MultiBufferSource buffers, int mode, DoorPhase phase) {
         GateLed.Colour c = GateLed.colour(mode, phase);
-        float k = c.pulse() ? GateLed.pulse(System.currentTimeMillis()) : 1F;
+        float k = c.flash() ? GateLed.flash(System.currentTimeMillis()) : c.pulse() ? GateLed.pulse(System.currentTimeMillis()) : 1F;
         int rgb = c.rgb();
         VertexConsumer vc = buffers.getBuffer(RenderType.text(RenderGateReader.PIXEL));
         pose.pushPose();

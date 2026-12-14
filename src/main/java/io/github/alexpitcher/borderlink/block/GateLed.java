@@ -21,10 +21,14 @@ public final class GateLed {
     public static final int REFUSED = 2;
     /** Occupied or waiting (one at a time, closing, timed out...): amber, steady. */
     public static final int BUSY = 3;
+    /** Security alarm (#65): red, flashing fast (distinct from every steady or breathing state). Set by the lane while its alarm runs, never derived from the status key. */
+    public static final int ALARM = 4;
 
     public static final int GREEN = 0x3CFF78, AMBER = 0xFFAA28, RED = 0xFF3C32;
 
-    public record Colour(int rgb, boolean pulse) {}
+    public record Colour(int rgb, boolean pulse, boolean flash) {
+        public Colour(int rgb, boolean pulse) { this(rgb, pulse, false); }
+    }
 
     /** The lane-wide mode for the controller's status key and phase. */
     public static int mode(String statusKey, String phase) {
@@ -43,6 +47,7 @@ public final class GateLed {
         return switch (mode) {
             case PROCESSING -> new Colour(AMBER, true);
             case REFUSED -> new Colour(RED, false);
+            case ALARM -> new Colour(RED, false, true);
             case BUSY -> new Colour(AMBER, false);
             default -> switch (phase) {
                 case OPEN -> new Colour(GREEN, false);
@@ -50,6 +55,11 @@ public final class GateLed {
                 default -> new Colour(AMBER, false);
             };
         };
+    }
+
+    /** Brightness of the alarm flash at a client time in milliseconds: full on, near off, 4 Hz. */
+    public static float flash(long millis) {
+        return (millis / 125) % 2 == 0 ? 1F : 0.1F;
     }
 
     /** Brightness multiplier (0.45..1) of the pulse at a client time in milliseconds; a gentle ~1.6 s breath. */

@@ -27,7 +27,9 @@ public final class BorderLinkConfig {
     private final ForgeConfigSpec.IntValue maxRecords, maxAgeDays, adminLevel;
     private final ForgeConfigSpec.ConfigValue<List<? extends String>> languages;
     private final ForgeConfigSpec.BooleanValue audioEnabled, welcomeEnabled;
-    private final ForgeConfigSpec.DoubleValue audioVolume;
+    private final ForgeConfigSpec.DoubleValue audioVolume, alarmVolume;
+    private final ForgeConfigSpec.BooleanValue alarmEnabled;
+    private final ForgeConfigSpec.IntValue alarmSeconds, alarmCooldownSeconds;
 
     private BorderLinkConfig(ForgeConfigSpec.Builder b) {
         GateTimings d = GateTimings.defaults();
@@ -67,6 +69,16 @@ public final class BorderLinkConfig {
         audioVolume = b.comment("Volume multiplier for BorderLink equipment sounds (players can also use the Blocks volume slider).").defineInRange("volume", 1.0, 0.0, 1.0);
         welcomeEnabled = b.comment("Show a short national welcome (and chime) to the player who has just been cleared to ENTER a country. Never on departures, refusals or replays.")
                 .define("welcome", true);
+        b.pop();
+
+        b.comment("Security alarm at a lane that refuses someone else's passport or a revoked (blacklisted) one (#65). Ordinary refusals never raise it.").push("security");
+        alarmEnabled = b.comment("Beep and flash the lane's door LEDs red, and offer administrators a Security chat notification. The refusal itself and its ledger record do not depend on this.")
+                .define("alarm", true);
+        alarmSeconds = b.comment("How long one alarm sounds and flashes.").defineInRange("alarm_seconds", 6, 1, 30);
+        alarmCooldownSeconds = b.comment("Minimum time between two alarms on the same lane, counted from the start of the first. A second incident inside it is still recorded, the lane just does not ring again.")
+                .defineInRange("alarm_cooldown_seconds", 10, 0, 120);
+        alarmVolume = b.comment("Alarm volume multiplier, applied on top of the audio volume above; the audio switch above silences it too (the lights still flash).")
+                .defineInRange("alarm_volume", 1.0, 0.0, 1.0);
         b.pop();
 
         b.comment("Terminal display").push("terminal");
@@ -115,6 +127,14 @@ public final class BorderLinkConfig {
     public static boolean audioEnabled() { try { return SERVER.audioEnabled.get(); } catch (IllegalStateException e) { return true; } }
 
     public static float audioVolume() { try { return SERVER.audioVolume.get().floatValue(); } catch (IllegalStateException e) { return 1.0F; } }
+
+    public static boolean securityAlarmEnabled() { try { return SERVER.alarmEnabled.get(); } catch (IllegalStateException e) { return true; } }
+
+    public static long securityAlarmTicks() { try { return SERVER.alarmSeconds.get() * 20L; } catch (IllegalStateException e) { return 120; } }
+
+    public static long securityAlarmCooldownTicks() { try { return SERVER.alarmCooldownSeconds.get() * 20L; } catch (IllegalStateException e) { return 200; } }
+
+    public static float securityAlarmVolume() { try { return SERVER.alarmVolume.get().floatValue(); } catch (IllegalStateException e) { return 1.0F; } }
 
     public static boolean welcomeEnabled() { try { return SERVER.welcomeEnabled.get(); } catch (IllegalStateException e) { return true; } }
 

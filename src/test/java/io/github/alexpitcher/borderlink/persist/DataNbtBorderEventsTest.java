@@ -33,7 +33,7 @@ class DataNbtBorderEventsTest {
         var bms = new BmsState();
         UUID gate = UUID.randomUUID(), admin = UUID.randomUUID();
         bms.setOps(gate, BmsState.Ops.MAINTENANCE, "Bob", 55L);
-        bms.setNotifications(admin, List.of(BmsState.NotifyKind.REFUSAL));
+        bms.setNotifications(admin, List.of(BmsState.NotifyKind.REFUSAL, BmsState.NotifyKind.SECURITY));
         bms.requestReset(gate);
         bms.setHandBound(gate, "pack:gare");
         CompoundTag t = DataNbt.write(new PassportRegistry(), new CrossingLog(), defs(), new TerritoryState(), ledger, bms);
@@ -43,7 +43,7 @@ class DataNbtBorderEventsTest {
         assertEquals(List.of(e), l.ledger().all());
         assertEquals(BmsState.Ops.MAINTENANCE, l.bms().opsOf(gate));
         assertEquals("Bob", l.bms().overrideOf(gate).orElseThrow().byName());
-        assertEquals(Set.of(BmsState.NotifyKind.REFUSAL), l.bms().notificationsOf(admin));
+        assertEquals(Set.of(BmsState.NotifyKind.REFUSAL, BmsState.NotifyKind.SECURITY), l.bms().notificationsOf(admin));
         assertFalse(l.bms().resetPending(gate), "a reset request is transient");
     }
 
