@@ -28,6 +28,9 @@ A country's languages are shown on its readers and kiosks in the order you set (
 ## Adding countries without code
 Drop a JSON file at `data/<namespace>/borderlink/presets/<name>.json` in a datapack (same format as the files in `src/main/resources/data/borderlink/borderlink/presets/`); `/reload` and it appears in **+ Add country**. Addons can register presets and equipment types with `RegisterCountryPresetsEvent` / `RegisterEquipmentTypesEvent`.
 
+## Why isn't my gate working?
+Right-click a gate that is not working (as an administrator): instead of a bare "unavailable" you get a short report in chat, most serious first, each problem with the one thing to do about it. `/borderlink gate info <pos>` prints the same report for any gate. It says, for example, that the doors and reader do not form a complete lane (and why), that the gate stands outside every country, that it still needs a direction, that it is bound by hand to a checkpoint that does not exist, that it is out of service, or that it is not in a facility. A gate with nothing wrong ends with a line saying what it does ("Working: Borealis to Aurelia, run by Aurelia") and whether it is bound by the territory map or by hand. Players who are not administrators see only the public status on the gate.
+
 ## Operating
 - Emergency: power the reader with redstone — both doors open until unpowered. `/borderlink gate reset <pos>` releases anyone inside through the entry.
 - Breaking the reader opens both doors (fail-open).

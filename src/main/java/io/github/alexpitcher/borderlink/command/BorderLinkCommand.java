@@ -94,6 +94,8 @@ public final class BorderLinkCommand {
                     reply(c, "checkpoint=" + (be.checkpointId().isEmpty() ? "(unbound)" : be.checkpointId()) + " phase=" + be.phase()
                             + " facility=" + facilityText(c.getSource().getServer(), be)
                             + " lane=" + (be.lane() != null ? "ok (" + be.lane().flow() + ", " + io.github.alexpitcher.borderlink.block.LaneSides.open(c.getSource().getLevel(), be.lane(), be.getBlockPos()).size() + " open side cell(s))" : "invalid: " + be.problem()));
+                    var pos = BlockPosArgument.getLoadedBlockPos(c, "pos");
+                    for (Component line : io.github.alexpitcher.borderlink.admin.GateDiagnosisText.lines(pos.getX() + ", " + pos.getY() + ", " + pos.getZ(), be.diagnose(c.getSource().getLevel()))) c.getSource().sendSuccess(() -> line, false);
                     return 1;
                 })))
                 .then(Commands.literal("width").then(Commands.argument("pos", BlockPosArgument.blockPos())
