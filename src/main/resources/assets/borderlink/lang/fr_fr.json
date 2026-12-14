@@ -152,6 +152,8 @@
   "borderlink.dash.gate.foreign.departure": "Les voyageurs vont vers : %s",
   "borderlink.dash.gate.run_by_local": "Tenu par : l’autorité frontalière de %s",
   "borderlink.dash.gate.run_by_foreign": "Tenu par : %s (contrôle étranger)",
+  "borderlink.dash.gate.run_by_none": "Gérée par : personne (cette porte est hors de tout pays)",
+  "borderlink.dash.gate.unclaimed": "aucun pays",
   "borderlink.dash.gate.lane.all": "Voie : tous les passeports",
   "borderlink.dash.gate.lane.nationals": "Voie : ressortissants uniquement",
   "borderlink.dash.gate.lane.foreigners": "Voie : tous les autres passeports",
