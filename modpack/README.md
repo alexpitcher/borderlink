@@ -65,6 +65,12 @@ sh modpack/install-extras.sh "/path/to/instance/minecraft"
 | Mishang Urban Construction (Forge port) | `Mishang-Urban-Construction-1.20.1-1.6.5-Forge.jar` | candidate: markings, railings | 6.7 MB |
 | Signs & Signals | `signssignals-1.20.1-0.2.0.jar` | candidate: signs and traffic infrastructure | 1.9 MB |
 
+Each entry in `extras.json` carries a `server` side (`required` / `optional` / `unsupported`, same meaning as the `.mrpack` `env`); `unsupported` needs a `server_why`, and
+`build_mrpack.py --check` enforces both. **Mishang Urban Construction is `unsupported`**: 1.6.5 loads `net.minecraft.client.renderer.RenderType` during mod construction and a dedicated
+server refuses to start (#47). It stays pinned for client/single-player, but its blocks do not exist on a shared server. For a dedicated server run
+`sh modpack/install-extras.sh --server "/path/to/server"`, which skips client-only files. The other five are `optional`: a server reached `Done` with them loaded (#47 report), but
+none was tested individually. **Not tested by this change:** a dedicated-server boot with `--server` (needs the test box).
+
 ### Resource packs (34; all enabled by the shipped `options.txt`)
 | Note | File | Plan status |
 |---|---|---|
