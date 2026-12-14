@@ -2030,5 +2030,447 @@
     "_requires": [],
     "_plan": "candidate",
     "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/MP_MTR4_1.0.0.zip",
+    "hashes": {
+      "sha1": "edce9e27cdb5dba668f56d08d186543c9d0c7b46",
+      "sha512": "236f369930b42473655ea6004ff5df54c8e07519d6dc42eb59e46af34313e6da45eb7d72112fb63ad2d904841411e9390b38a3e74fb7cff36927d3ac9212ec81"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/jEN85XK3/versions/XHrQKTP7/MP_MTR4_1.0.0.zip"
+    ],
+    "fileSize": 470082316,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/[MTR4.0.4] MP Moscow Monorail 1.0.zip",
+    "hashes": {
+      "sha1": "68f10aa096f3cfc924b102c00a6050323b6188fa",
+      "sha512": "8c581e354aac482dcc70f5d766b57df721f702a4af3dd2d5be1dfa524f01c9e235795158328aa9ad12824038ea814d1cd7b36a9c720c6076fc2765c0d11109c0"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/MmiL7ks0/versions/y0hoJHhd/%5BMTR4.0.4%5D%20MP%20Moscow%20Monorail%201.0.zip"
+    ],
+    "fileSize": 33848011,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/DB train pack v1.0 beta.zip",
+    "hashes": {
+      "sha1": "d2e8de155256f03c39dcaeb46ea551412695e48a",
+      "sha512": "2281705523ed1609f8aa27128d7eb15e5a84785975159f9ad2d187b13020e1852d158e574c959a55b9e8df91ffd3ccaa99b67c25eaba578665df7c209019042b"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/v36S1g5U/versions/I0LiQcve/DB%20train%20pack%20v1.0%20beta.zip"
+    ],
+    "fileSize": 104250010,
+    "_requires": [
+      "XKPAmI6u",
+      "8pXSjgW8"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/BVGPack v1.0 (MTR4).zip",
+    "hashes": {
+      "sha1": "891cb590556833d2b9e4503b5e9ceb128a87ffa4",
+      "sha512": "cc953b05697623135bb0c1a86b3319901e03cd66f25a115cc7696b49d310fb7d86f05acd1bc8031abc0322e892dab5bb926d45a358afb81f5d2d3c5f89378dd1"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/1KhNrRSr/versions/nf2sgvZC/BVGPack%20v1.0%20%28MTR4%29.zip"
+    ],
+    "fileSize": 36212453,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/DEWON-TGV_PSE_&_postal-3.1.zip",
+    "hashes": {
+      "sha1": "8ace3a9bb236c74502dbbe095dcb8b9762d46690",
+      "sha512": "c325e0cac1c98087f08078b17272a3e53e475dba987c7f2703ae68d0f9fee74eac4cc57552bba31839bc8fd4c54865cbf1e2a77d679a3e768673f7f609ebc281"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/eqeypOh1/versions/wUjWo88e/DEWON-TGV_PSE_%26_postal-3.1.zip"
+    ],
+    "fileSize": 5850703,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/JSC U-Bahn Wien Pack BETA 3.zip",
+    "hashes": {
+      "sha1": "5b34714bb44549511e4d46dece104f8f3912f629",
+      "sha512": "b006e56b913c8cfa14a5054dba8701347d330bca0eef2c5febc99e85b74fd40748bd3f64a93fbbbe792ed353b27701b8deeb6683253a217751543ab9875328c3"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/rF3usjwy/versions/ylTWQF8i/JSC%20U-Bahn%20Wien%20Pack%20BETA%203.zip"
+    ],
+    "fileSize": 6100456,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/DEWON-TGV_Duplex_PBKA_2.0.zip",
+    "hashes": {
+      "sha1": "d1049fa43a7ed0d762cdf66c47d32ecc1e6b510c",
+      "sha512": "cb56d2d8d7ee1a8f42aa93b2291f62d48b13cf907a3ae902b3c1544209e7564c7974b6ced858adff98a9eeb9531e84b254724fa48dba5a251f9c05a357ccbf1d"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/3EoX9WnT/versions/jDkqeOjF/DEWON-TGV_Duplex_PBKA_2.0.zip"
+    ],
+    "fileSize": 8326599,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/DEWON-TGV_Atlantique_thalys-3.0-MTR4.zip",
+    "hashes": {
+      "sha1": "72040d2a8739c37066d03f0874dc962fc5ed45f3",
+      "sha512": "768a89bd219a1d148fdd96d8ed01ce4a263512ed86db633890d0c37af27045235319aee67bf4bd9140b0062c30cee4293d3e025c8d3f1b68b6304c88824ecded"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/SigIMavR/versions/cRwYQSAG/DEWON-TGV_Atlantique_thalys-3.0-MTR4.zip"
+    ],
+    "fileSize": 8501313,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/Sbahn Zug Pack v2.1 Hotfix.zip",
+    "hashes": {
+      "sha1": "c0c448c1e42e8c46ba2d7eac6e609be3dab2efd9",
+      "sha512": "f9de02866960789dee1a7b958a0c19e11d741dd7cbffb0feb5c74c65a8c27a3cb69d696d97f8958697c7d0d5b2501dd6dda06083c300363812352dce7fca1cb8"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/dkqiCqoC/versions/1c6cEyYH/Sbahn%20Zug%20Pack%20v2.1%20Hotfix.zip"
+    ],
+    "fileSize": 146092128,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/Austrian Express Collection 1 Pack [BETA 2.2].zip",
+    "hashes": {
+      "sha1": "83f44fdd974e52a29de4c2aedf7f935eaca29d1a",
+      "sha512": "bd37da2853bfae193e7c44c41ff43a3f6899786e7db719549c7d12dc582207337e9fbccefd0a90ae70c68ae2484f3308546b748568dac51434546966186617c3"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/nPH0nAO5/versions/wUtcqKf5/Austrian%20Express%20Collection%201%20Pack%20%5BBETA%202.2%5D.zip"
+    ],
+    "fileSize": 5163910,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/BVG_GI1E_V1.0.zip",
+    "hashes": {
+      "sha1": "89e20d00536711071406fd398cf1d33b79e0b57d",
+      "sha512": "ddd4371badf1ed7a200caf19d681ac25421608abfe8a4c7aaa806adc9ab0ee3209981b1670bece149a7653f30ca45fb19ce60234aa2dd0c9c1ea7f3c51c1f007"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/IyCZUS48/versions/wrg1sQCw/BVG_GI1E_V1.0.zip"
+    ],
+    "fileSize": 1949699,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/SNCB_I6_I10_Coaches.zip",
+    "hashes": {
+      "sha1": "ac126c116834d7766fd1bb0a01cf917df745e0c0",
+      "sha512": "bc37221c3000d2186f7d3b12b0af1a5e55d8b3b8d7335c303b4d752cb3b920634a89ccebd935e9e963c32c7bcb4ecd9bcec38af6d768e135f755b6553fe10efb"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/OPfA0dVl/versions/CPsVyChy/SNCB_I6_I10_Coaches.zip"
+    ],
+    "fileSize": 2538058,
+    "_requires": [
+      "XmodF98W",
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/dutchandgermanplatformpack.zip",
+    "hashes": {
+      "sha1": "96d4c4cff696f5c837ba976d9891a080d8777bb6",
+      "sha512": "8ae06a6fed8746ec1b0ddf0b34bfa7321ebf6b07967b05bdfc785efc9cf0e8d364da3eb8c1a8f5844bee443ab439c6b88728144b938096c5da185aeb554fe274"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/cB4a6xiM/versions/f9Tm1goQ/dutchandgermanplatformpack.zip"
+    ],
+    "fileSize": 3035,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/Bombardier U5 FGV Pack Release 1.zip",
+    "hashes": {
+      "sha1": "9ad1f75a499556dadcd95be03e3e6282f687a5c8",
+      "sha512": "2b4360eec8d080f8f932c365b3f601577f23a650abffa813a69d80d5419eb4ec596550887bda17bf8a97c98a69c8acb1fb73e9578d6796715eb3ba520e74bdd3"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/3FuwXrMh/versions/Zt6KC1FV/Bombardier%20U5%20FGV%20Pack%20Release%201.zip"
+    ],
+    "fileSize": 601151,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/DART SLRV v1.10.zip",
+    "hashes": {
+      "sha1": "4e5ab2dc3d3460a4d92f6a491ef0c6ea919a96c7",
+      "sha512": "00b618db8791e3e1bc7e83e90ae4c2b3fdadfdb16cd35773975884e86ad9c75c4418b6751831137e4842d6f625fc41544d154464353f27fa60527a985b3f4b2c"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/fQ1Cdil0/versions/KERgMFq3/DART%20SLRV%20v1.10.zip"
+    ],
+    "fileSize": 683321,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/MTR4_Siemens_Vectron_&_FlixTrain_Rolling_Stock.zip",
+    "hashes": {
+      "sha1": "8763f1cc5c2c77a3cf5a06dc5e145b2ca02fb65b",
+      "sha512": "dc611fd825b1c362ca73dd39bf3bed559a731e65e5433737b400088f56ef3c3aedff9058e903d406c6f73c10622a5dc586e8b15c0f44d23a93f58fde0be28806"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/8MoyW5Wz/versions/dfj1Q3P7/MTR4_Siemens_Vectron_%26_FlixTrain_Rolling_Stock.zip"
+    ],
+    "fileSize": 5022796,
+    "_requires": [
+      "XmodF98W"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/DB_signs_pack_V1.0-fix.zip",
+    "hashes": {
+      "sha1": "74b8a1bb2e8568fc945ce12cedda273da1818ecd",
+      "sha512": "3c8f984cae16b2441051a96c659c723a0f3227809e5990b046c47ad75bc99968cf133721cc8df37922d7a8faf8d4c6b8b964126d4ec9fe08b2840b6dffa044ef"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/jX7pDpvT/versions/D7BB13XU/DB_signs_pack_V1.0-fix.zip"
+    ],
+    "fileSize": 200783,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/MTR4_DB_retextured_trains_V1.0.zip",
+    "hashes": {
+      "sha1": "2e36da804241412f3f89d01cc80a2d0e25742565",
+      "sha512": "9e14fd382b0473141a1d5c19ccf492d240d432e150e7b3df748051613fefbdfe71bbadb0f5532fe40032b2e30781ba558a58cbc7e886b32b42a19860b8bb1cce"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/pWL5tDZJ/versions/vNic1bA0/MTR4_DB_retextured_trains_V1.0.zip"
+    ],
+    "fileSize": 17846529,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/DEWON-TGV_M-1.2-MTR4.zip",
+    "hashes": {
+      "sha1": "82495c26631f79e3ececf49eb834267f66f24bca",
+      "sha512": "5fa1bf9bcfd42cc11836902b4ac9e5677dd222471242d407716a06588201fa91990ad4bcba5123d349ab3df45a582b77ad9cb16c7e14b39038a783fe0dc654d3"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/2g9uylbd/versions/mGoCJQUc/DEWON-TGV_M-1.2-MTR4.zip"
+    ],
+    "fileSize": 3014416,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/Speed_Rabbit_MP05_v2.0.1.zip",
+    "hashes": {
+      "sha1": "c82f1a2d200ae44e8877533b2a123a1ada17b602",
+      "sha512": "7f0bd31bc1063a680f4ddcc55d36f4460dcbcd08adeddc64fce64c2f859966cda17dfa9172f9db47bfb8912a10963d643d531ab61ce06feb265bffc8db6c4181"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/kpEvPPAN/versions/yL0auRcw/Speed_Rabbit_MP05_v2.0.1.zip"
+    ],
+    "fileSize": 2552004,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/DEWON-TGV_IRIS320-1.0-MTR4.zip",
+    "hashes": {
+      "sha1": "881bd4cdbde1543579b720e3001bb826a1357349",
+      "sha512": "ec132af541046531dfe156726fa21615c6cb77702435be83296bb6cc934b8acbab10871254a69719a426b19f5447d4ebd987a3c362d927fbcefa0cdd649d247d"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/JpPGhbQo/versions/qy1l4HKZ/DEWON-TGV_IRIS320-1.0-MTR4.zip"
+    ],
+    "fileSize": 4781074,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/IE22K V2.zip",
+    "hashes": {
+      "sha1": "82aeda6d11f0f37e46b6c619679f5669169db018",
+      "sha512": "e67098285d7fb94b39156cb23de03bf52f5779e17c53a68d66ad91750bec4e3d0a11ca1c5d966d8d6792de6f46971f93eec28287470b715bcbf9d9f58ca1ffea"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/TWb7WTMx/versions/iwm4s3Ai/IE22K%20V2.zip"
+    ],
+    "fileSize": 2529178,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/MTR_srteuropean_continental_base_4.0_260327.zip",
+    "hashes": {
+      "sha1": "f2e230bc0646aa0e0a7afbeb1883fc32dfc1fe3c",
+      "sha512": "b9ccc08c0adfd500840dd833bb037ccdf47fc47b6e6bdd695d7fae18d1066bead56458e46dc1a20b5dd773b96522c8ffdb5b2082e51f7a438a89da191cb53b18"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/XmodF98W/versions/USaVl0tu/MTR_srteuropean_continental_base_4.0_260327.zip"
+    ],
+    "fileSize": 21857276,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   }
 ]
