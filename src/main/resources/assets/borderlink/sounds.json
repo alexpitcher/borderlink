@@ -43,5 +43,32 @@
         "stream": false
       }
     ]
+  },
+  "stamp": {
+    "subtitle": "subtitles.borderlink.stamp",
+    "sounds": [
+      {
+        "name": "borderlink:stamp",
+        "stream": false
+      }
+    ]
+  },
+  "paper_slide": {
+    "subtitle": "subtitles.borderlink.paper_slide",
+    "sounds": [
+      {
+        "name": "borderlink:paper_slide",
+        "stream": false
+      }
+    ]
+  },
+  "scanner_chirp": {
+    "subtitle": "subtitles.borderlink.scanner_chirp",
+    "sounds": [
+      {
+        "name": "borderlink:scanner_chirp",
+        "stream": false
+      }
+    ]
   }
 }

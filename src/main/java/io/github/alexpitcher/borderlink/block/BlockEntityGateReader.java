@@ -988,11 +988,14 @@ public final class BlockEntityGateReader extends BlockEntity {
         long age = now - start;
         float vol = BorderLinkConfig.audioVolume();
         if (age == 1 || age == plan.handover() + plan.inspect() + plan.stamp()) {
-            sl.playSound(null, o.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.NEUTRAL, 0.6F * vol, 1.0F);
+            sl.playSound(null, o.blockPosition(), BorderLinkSounds.PAPER_SLIDE.get(), SoundSource.NEUTRAL, 0.7F * vol, 1.0F);
+        }
+        if (plan.inspect() > 0 && age == plan.handover() + 2) {
+            sl.playSound(null, o.blockPosition(), BorderLinkSounds.SCANNER_CHIRP.get(), SoundSource.NEUTRAL, 0.6F * vol, 1.0F);
         }
         if (age >= Math.ceil(plan.impactAge()) && impactPlayedFor != start && approved != null) {
             impactPlayedFor = start;
-            sl.playSound(null, o.blockPosition(), SoundEvents.BOOK_PUT, SoundSource.NEUTRAL, 0.9F * vol, 0.7F);
+            sl.playSound(null, o.blockPosition(), BorderLinkSounds.STAMP.get(), SoundSource.NEUTRAL, 0.9F * vol, 1.0F);
             sl.sendParticles(approved ? net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER : net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER,
                     o.getX() + o.getLookAngle().x * 0.6, o.getY() + 1.0, o.getZ() + o.getLookAngle().z * 0.6, approved ? 4 : 1, 0.15, 0.1, 0.15, 0.0);
         }
