@@ -759,6 +759,174 @@
     "_env_source": "pack.json"
   },
   {
+    "path": "mods/Jade-1.20.1-Forge-11.13.3.jar",
+    "hashes": {
+      "sha1": "d08e64e66521d69e083c8525f1fc507f1c202384",
+      "sha512": "72025c4ad6d26522bafe3d5d6ac9d4702c006a868312cb34df8a7a2398a4618205839607b129c167fd176e58cb7655f08e3afbf1993925c80d4fcc559c45a037"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/nvQzSEkH/versions/xJQHCmWJ/Jade-1.20.1-Forge-11.13.3.jar"
+    ],
+    "fileSize": 553487,
+    "_requires": [],
+    "_plan": "client-qol",
+    "_env_source": "pack.json"
+  },
+  {
+    "path": "mods/Controlling-forge-1.20.1-12.0.2.jar",
+    "hashes": {
+      "sha1": "6195a3d1464f8fb641d7e165163aea1a857ce08e",
+      "sha512": "3945bf3f6d843957f13584dfc70bede253d1e48f0dcb96f647fbcc6fcd3d1748a0dd9c6ca5c882e07a41f98eb84057934f51e43ab6023ed0a19695de2e6fe9f5"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/xv94TkTM/versions/LH6Bi6Am/Controlling-forge-1.20.1-12.0.2.jar"
+    ],
+    "fileSize": 115280,
+    "_requires": [
+      "fuuu3xnx"
+    ],
+    "_plan": "client-qol",
+    "_env_source": "modrinth"
+  },
+  {
+    "path": "mods/Searchables-forge-1.20.1-1.0.3.jar",
+    "hashes": {
+      "sha1": "5b976f6e76ec74cdef21865e31f56bcb11558db7",
+      "sha512": "185617d6d446f3d4ef6c7d5c6ee4e2fb731a89f7495157313b21292ec6b8e3dbcc10c0379ab49ecb2d0c64d0a78df74750d7f7336d5e6c43516a7c92f278c0a2"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/fuuu3xnx/versions/PM9yAW1G/Searchables-forge-1.20.1-1.0.3.jar"
+    ],
+    "fileSize": 77732,
+    "_requires": [],
+    "_plan": "dependency",
+    "_env_source": "modrinth"
+  },
+  {
+    "path": "mods/MouseTweaks-forge-mc1.20.1-2.25.1.jar",
+    "hashes": {
+      "sha1": "d751153e722a4e014691c83f39f5b07c6ec5333c",
+      "sha512": "a3bb0272c0a1a3be9250dfee030bb8f86217fa6a32bd534be8c940fdd8c466c800c2df85874877983ced36ecfc28c8ced6c0d42107c1ab621385b4be9a7c65eb"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/aC3cM3Vq/versions/7JVXOe3K/MouseTweaks-forge-mc1.20.1-2.25.1.jar"
+    ],
+    "fileSize": 76237,
+    "_requires": [],
+    "_plan": "client-qol",
+    "_env_source": "modrinth"
+  },
+  {
+    "path": "mods/BetterF3-7.0.2-Forge-1.20.1.jar",
+    "hashes": {
+      "sha1": "b65cba59e87dc6c6d1aa9c47f09b9996b4e5075d",
+      "sha512": "e88ce04d601a5953de909edaabb49dad9eea2c3a9ccccb1247fd041554b30794d4d4c315be065c90b1017cbd798199e644fe8d905125f4c431ddb8eaf170dd15"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/8shC1gFX/versions/xo6HmgWj/BetterF3-7.0.2-Forge-1.20.1.jar"
+    ],
+    "fileSize": 468517,
+    "_requires": [
+      "9s6osm5g"
+    ],
+    "_plan": "client-qol",
+    "_env_source": "modrinth"
+  },
+  {
+    "path": "mods/justzoom_forge_3.1.0_MC_1.20.1.jar",
+    "hashes": {
+      "sha1": "9b421058072bc809457832227d85b7ef268892a2",
+      "sha512": "dfe39fe7fdfda16609ebd939f040577bee19655db8051d8ca26200d26927858165a9d599d5d83f745ec3c0fe8e2d7ccbd84264fba8e6c72f1e1be0e113301a16"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/iAiqcykM/versions/sWCSWicx/justzoom_forge_3.1.0_MC_1.20.1.jar"
+    ],
+    "fileSize": 355850,
+    "_requires": [
+      "J81TRJWm"
+    ],
+    "_plan": "client-qol",
+    "_env_source": "modrinth"
+  },
+  {
+    "path": "mods/konkrete_forge_1.8.0_MC_1.20-1.20.1.jar",
+    "hashes": {
+      "sha1": "2019d821bed9071daabed43979433a5473ceee49",
+      "sha512": "df79a0c64da14ca2b27dc04a72d85ce5c8e7c498e7b72da4d7bfddd592bb4bac165e70afe33fac97446e4996fffd8003350df07ede2a77233dddec77b8ff0ee7"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/J81TRJWm/versions/skYziQQL/konkrete_forge_1.8.0_MC_1.20-1.20.1.jar"
+    ],
+    "fileSize": 625185,
+    "_requires": [],
+    "_plan": "dependency",
+    "_env_source": "pack.json"
+  },
+  {
+    "path": "mods/screenshot-to-clipboard-1.0.9-forge.jar",
+    "hashes": {
+      "sha1": "52c91669e2be8f73b3d1493b3692311008b4d5a9",
+      "sha512": "da8f6254b98c69cf614a1d43f53ae1279821c64374adaa440be5e1436893d1cdd72844a5fdd3bb897d4b410a722ddb586937c8b9d99474c67f103006f15af5fa"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/1KiJRrTg/versions/1.0.9%2Bforge/screenshot-to-clipboard-1.0.9-forge.jar"
+    ],
+    "fileSize": 16472,
+    "_requires": [],
+    "_plan": "client-qol",
+    "_env_source": "modrinth"
+  },
+  {
+    "path": "mods/BetterPingDisplay-1.20.1-1.1.jar",
+    "hashes": {
+      "sha1": "6347a5bff9405c59ec7d428e5e24115f5b17a90b",
+      "sha512": "dce676dd2ad95dc0ed1d4d5ebdbdc65880d8654a457c8e9e37c560ee985806b12f7f7503fb332a6873bc69059be6587635d037cb9160838e8f93218e1e7c6e20"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/ZvaHbwoZ/versions/jXuIS25Y/BetterPingDisplay-1.20.1-1.1.jar"
+    ],
+    "fileSize": 15889,
+    "_requires": [],
+    "_plan": "client-qol",
+    "_env_source": "modrinth"
+  },
+  {
     "path": "resourcepacks/mtr4_great_western_railway_class_387.zip",
     "hashes": {
       "sha1": "5a24889485741d2247b5571ece7933084c178f78",

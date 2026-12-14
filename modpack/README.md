@@ -49,6 +49,15 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | TrafficCraft (beta) | `trafficcraft-forge-1.20.1-1.2.0-beta.3.jar` | candidate | 4.8 MB |
 | Building Wands | `BuildingWands_3.3.4_release_forge_1.20.1.jar` | candidate | 1.8 MB |
 | Xaero's Minimap (MTR European Project) | `xaerominimap-forge-1.20.1-26.6.0.jar` | candidate | 2.2 MB |
+| Jade: block/entity overlay (#64) | `Jade-1.20.1-Forge-11.13.3.jar` | client-qol | 0.6 MB |
+| Controlling: keybind search and conflicts (#64) | `Controlling-forge-1.20.1-12.0.2.jar` | client-qol | 0.1 MB |
+| Searchables, required by Controlling | `Searchables-forge-1.20.1-1.0.3.jar` | dependency | 0.1 MB |
+| Mouse Tweaks: inventory dragging/scrolling (#64) | `MouseTweaks-forge-mc1.20.1-2.25.1.jar` | client-qol | 0.1 MB |
+| BetterF3: debug overlay (#64) | `BetterF3-7.0.2-Forge-1.20.1.jar` | client-qol | 0.5 MB |
+| Just Zoom: adjustable zoom (#64) | `justzoom_forge_3.1.0_MC_1.20.1.jar` | client-qol | 0.4 MB |
+| Konkrete, required by Just Zoom | `konkrete_forge_1.8.0_MC_1.20-1.20.1.jar` | dependency | 0.6 MB |
+| Screenshot to Clipboard (#64) | `screenshot-to-clipboard-1.0.9-forge.jar` | client-qol | 0.0 MB |
+| Better Ping Display: numeric latency (#64) | `BetterPingDisplay-1.20.1-1.1.jar` | client-qol | 0.0 MB |
 
 ### Mods only on CurseForge (installed by `install-extras.sh`)
 The `.mrpack` format only allows downloads from a few hosts, and some of these are all-rights-reserved, so they are fetched from CurseForge's CDN to your own machine
@@ -70,6 +79,17 @@ Each entry in `extras.json` carries a `server` side (`required` / `optional` / `
 server refuses to start (#47). It stays pinned for client/single-player, but its blocks do not exist on a shared server. For a dedicated server run
 `sh modpack/install-extras.sh --server "/path/to/server"`, which skips client-only files. The other five are `optional`: a server reached `Done` with them loaded (#47 report), but
 none was tested individually. **Not tested by this change:** a dedicated-server boot with `--server` (needs the test box).
+
+### Client QoL suite (#64)
+Nine client-only files; design in [`docs/design/client-qol-suite.md`](../docs/design/client-qol-suite.md). The server file set is unchanged (24 files; verified from the built index), so nothing is
+added to a server and the server needs no policy change. Exact pins come from Modrinth (`build_mrpack.py --resolve`, SHA-1/512 recorded in `third-party.json`).
+Jade: Modrinth says server optional (it shows extra detail when installed on the server); it is forced to `unsupported` here because the pack must not require a server install, so block and mod identification are the client-side baseline.
+Konkrete (needed by Just Zoom) is `unsupported` for the same reason (Modrinth: unknown/optional). BetterF3 reuses the pack's existing Cloth Config (`>=11.0.0`; pinned 11.1.165), whose `server: required` is unchanged.
+Licences: all MIT/BSD/Apache/LGPL-style except Jade (CC-BY-NC-SA-4.0) and Just Zoom (DSMSLv3.1); they are fetched from Modrinth, not redistributed from this repo's source tree.
+Left out: ShulkerBoxTooltip, AppleSkin and Better Advancements (low value for a creative building project; each would add a dependency or UI change), Zoomify (no 1.20.1 Forge build), OK Zoomer (all rights reserved).
+**Verified offline:** every new jar's SHA-1 matches the pin; every mandatory `mods.toml` dependency (Forge >=47, Minecraft 1.20.1, Searchables, Konkrete, Cloth Config) is present in the pack at a satisfying version.
+**Not tested (needs a person with a client):** launching the client with these mods, Jade on BorderLink/MTR/Create blocks, keybind conflicts (Just Zoom default key vs the pack), F3, zoom, screenshot-to-clipboard,
+Embeddium/Oculus with shaders on and off (#59), joining the existing server without the mods installed server-side, macOS and Windows. Remove them by deleting those nine jars from `mods/`; nothing in a world depends on them.
 
 ### Resource packs (34; all enabled by the shipped `options.txt`)
 | Note | File | Plan status |
@@ -132,7 +152,7 @@ is in `overrides/mods/` (not the index), so it goes to a server as an override.
 |---|---|---|
 | `required` | 18 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands |
 | `optional` | 6 | spark, ModernFix, FerriteCore, Chunky, JEI, MezzConfig |
-| `unsupported` | 6 | Embeddium, Oculus, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains |
+| `unsupported` | 15 | Embeddium, Oculus, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains, and the nine client QoL files (Jade, Controlling, Searchables, Mouse Tweaks, BetterF3, Just Zoom, Konkrete, Screenshot to Clipboard, Better Ping Display) |
 | resource packs | 34 | all `unsupported` |
 
 Four values are **not** Modrinth's, each set in `pack.json` with its reason: WorldEdit (Modrinth: unknown both sides; set required), Cloth Config (Modrinth: server optional; Building Wands' `mods.toml`
