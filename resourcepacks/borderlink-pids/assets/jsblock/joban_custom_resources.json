@@ -128,7 +128,7 @@
     },
     {
       "id": "borderlink_board_rus",
-      "name": "BorderLink Russia (LCD, proposed)",
+      "name": "BorderLink Russia (RZD layout, proposed)",
       "builtin": false,
       "scriptFiles": [
         "borderlink_pids:scripts/themes/rus.js"
@@ -137,7 +137,7 @@
     },
     {
       "id": "borderlink_arrivals_rus",
-      "name": "BorderLink Arrivals Russia (LCD, proposed)",
+      "name": "BorderLink Arrivals Russia (RZD layout, proposed)",
       "builtin": false,
       "scriptFiles": [
         "borderlink_pids:scripts/themes/rus_arr.js"
