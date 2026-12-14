@@ -269,10 +269,11 @@ public final class TransitShowcase {
         log("selected packs {}", repo.getSelectedIds());
     }
 
-    private static void shotAt(String name, double x, double z) { shotAt(name, x, -59.0, z, 0f); }
+    private static void shotAt(String name, double x, double z) { shotAt(name, x, -59.0, z, 0f, 180f); }
+    private static void shotAt(String name, double x, double y, double z, float pitch) { shotAt(name, x, y, z, pitch, 180f); }
 
-    private static void shotAt(String name, double x, double y, double z, float pitch) {
-        act("camera " + name, () -> server().execute(() -> player().connection.teleport(x, y, z, 180f, pitch)));
+    private static void shotAt(String name, double x, double y, double z, float pitch, float yaw) {
+        act("camera " + name, () -> server().execute(() -> player().connection.teleport(x, y, z, yaw, pitch)));
         pause(200);
         act("client sees " + name, () -> {
             var p = mc().player; var lvl = mc().level;
@@ -290,14 +291,12 @@ public final class TransitShowcase {
         act("place and configure boards", () -> server().execute(() -> { for (Board b : BOARDS) placeBoard(b); }));
         pause(200);
         for (Board b : BOARDS) {
-            if (Boolean.getBoolean("borderlink.transit.quick") && !b.tag().equals("paris_arrivals_projector")) continue;
+            if (Boolean.getBoolean("borderlink.transit.quick") && !(b.tag().equals("paris_arrivals_projector") || b.tag().equals("paris_arrivals_1a"))) continue;
             net.minecraft.core.BlockPos p = boardPos(b);
-            if (b.tag().equals("paris_arrivals_projector")) {   // control: a plain stone block beside the board, and a look-down shot, to separate camera problems from rendering problems
-                act("control block", () -> server().execute(() -> server().overworld().setBlockAndUpdate(p.offset(3, 0, 0), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState())));
-                shotAt("control_looking_north_at_stone_and_board", p.getX() + 1.5, -59.0, p.getZ() + 6.5, 10f);
-                shotAt("control_from_above", p.getX() + 0.5, -52.0, p.getZ() + 0.5, 90f);
+            for (int d : BOARD_DISTANCES) {
+                shotAt(b.tag() + "_" + d + "m_from_south", p.getX() + 0.5, -59.0, p.getZ() + 0.5 + d, 0f, 180f);
+                shotAt(b.tag() + "_" + d + "m_from_north", p.getX() + 0.5, -59.0, p.getZ() + 0.5 - d, 0f, 0f);
             }
-            for (int d : BOARD_DISTANCES) shotAt(b.tag() + "_" + d + "m", p.getX() + 0.5, p.getZ() + 0.5 + d);
         }
     }
 
