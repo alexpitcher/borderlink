@@ -177,7 +177,7 @@ server-required, or, given a built `.mrpack`, its index differs from `third-part
 because Modrinth says so. An installer may treat `optional` as "include" or "skip"; that choice is the server builder's.
 
 ### BorderLink's optional packs (included, off by default)
-The pack also carries BorderLink's own six optional resource packs in `resourcepacks/`, **disabled**. Turn them on per player in
+The pack also carries BorderLink's own six optional resource packs in `resourcepacks/`, **disabled**, plus `borderlink-menu`, the main-menu panorama ([guide](../docs/guides/menu-panorama.md)), which the first-run `options.txt` **enables**. Turn them on per player in
 **Options → Resource Packs** (put them above the MTR packs); nothing breaks if they stay off.
 
 | File | What it adds | Notes |
