@@ -98,3 +98,6 @@ The wave used the same server-overwritten clock, so the same backward jumps repl
 - Relog, resource reload, chunk edges; linked-country signs with flags or categories; MTR signs; the gate reader screen; wide, compact and premium gates; macOS.
 
 Status: clock fix for the door animation and flags; sign contents still not reproduced. To pursue the sign symptom, a shaders-on screenshot with F3 open of an affected sign is needed.
+
+### Follow-up: symptoms reported with shaders off too
+The overhead sign is one-sided: seen from behind it is a plain black panel. In a test world, with shaders off and after reloading the world, the front drew its contents and the back of the same sign was blank (`windows/sign_front_and_back.jpg`). Similar black panels appear in the maintainer's screenshots, behind signs that draw correctly. Not yet confirmed that these are the panels the report means.
