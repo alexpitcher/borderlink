@@ -6,6 +6,8 @@ the runtime checks as blocked rather than falling back to the Mac. This does not
 
 Run all commands with JDK 17 (`export JAVA_HOME=/path/to/jdk17`).
 
+The headless `GameTestServer` disables ambient mob spawning and uses peaceful difficulty (including reused test worlds). Mock passengers remain survival players: explicit death/disconnect scenarios and gate assertions still run. This isolates border tests from unrelated hostile mob attacks; it does not change ordinary Minecraft servers or the client showcases. See #115.
+
 | Level | Command | What it proves | Status in this work |
 |---|---|---|---|
 | Unit (pure Java) | `./gradlew test` | policy, registry, lane geometry, gate state machine (scenarios + 40-seed fuzz with invariants), safe file IO, lang completeness, core isolation | run, passing |

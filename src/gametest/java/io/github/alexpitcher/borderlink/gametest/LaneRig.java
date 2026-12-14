@@ -266,7 +266,7 @@ final class LaneRig {
     String dbg(ServerPlayer p) {
         if (reader() == null) return "reader block entity is gone (the block was removed or replaced) p=" + p.position();
         var l = reader().lane();
-        return dbg() + " p=" + p.position() + " alive=" + p.isAlive() + " found=" + (h.getLevel().getEntity(p.getUUID()) != null)
+        return dbg() + " player=" + p.getGameProfile().getName() + " p=" + p.position() + " health=" + p.getHealth() + " alive=" + p.isAlive() + " found=" + (h.getLevel().getEntity(p.getUUID()) != null)
                 + " zone=" + (l == null ? "n/a" : l.layout().zoneOf(p.getX(), p.getY(), p.getZ())) + " chamber=" + (l == null ? "n/a" : l.layout().chamber());
     }
 
