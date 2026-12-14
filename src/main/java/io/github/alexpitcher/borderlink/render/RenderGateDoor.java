@@ -9,6 +9,7 @@ import io.github.alexpitcher.borderlink.block.BlockGateDoor;
 import io.github.alexpitcher.borderlink.block.DoorPart;
 import io.github.alexpitcher.borderlink.block.DoorPhase;
 import io.github.alexpitcher.borderlink.block.GateStyle;
+import io.github.alexpitcher.borderlink.client.AnimationClock;
 import io.github.alexpitcher.borderlink.block.GateLed;
 import io.github.alexpitcher.borderlink.config.BorderLinkConfig;
 import net.minecraft.client.Minecraft;
@@ -82,7 +83,7 @@ public final class RenderGateDoor implements BlockEntityRenderer<BlockEntityGate
         DoorPart part = door.part(state);
         DoorPhase phase = state.getValue(BlockGateDoor.PHASE);
         Direction facing = state.getValue(BlockGateDoor.FACING);
-        float open = be.progress(phase, level.getGameTime() + partialTick, doorTicks());
+        float open = be.progress(phase, AnimationClock.now(partialTick), doorTicks());
 
         var mm = Minecraft.getInstance().getModelManager();
         var renderer = Minecraft.getInstance().getBlockRenderer().getModelRenderer();

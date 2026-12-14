@@ -7,12 +7,12 @@
     python3 modpack/build_mrpack.py --check [file.mrpack]   # offline: validate each file's env (CI); optionally that .mrpack too
 
 Third-party mods are NOT bundled: third-party.json lists exact files, URLs and SHA hashes, which the launcher downloads and
-verifies. Only the BorderLink jar and options.txt travel inside the pack. Standard library only; output is deterministic.
+verifies. Only the BorderLink jar, options.txt, config/mtr.json and config/oculus.properties travel inside the pack. Standard library only; output is deterministic.
 
 Each file carries the mrpack `env` ({"client", "server"}: required / optional / unsupported). A server installer that honours it
 skips every file whose server value is "unsupported", so this must not be a blanket value. The client side is always "required"
 (this is the client distribution). The server side comes from, in order: an explicit `"env"` in the pack.json entry; "unsupported"
-for resource packs (a dedicated server never loads them); otherwise the Modrinth project's `server_side`. Modrinth "unknown" fails
+for resource packs and shader packs (a dedicated server never loads them); otherwise the Modrinth project's `server_side`. Modrinth "unknown" fails
 the resolve until pack.json says what it should be. pack.json's `server_required` lists the slugs that must be server-required;
 `--check` fails if one is not.
 """
@@ -28,8 +28,8 @@ def env_for(entry, project):
     """(env, source) for one pack.json entry. `project` is the Modrinth project JSON (None for resource packs and explicit env)."""
     if "env" in entry:
         env, source = dict(entry["env"]), "pack.json"
-    elif entry["kind"] == "resourcepack":
-        env, source = {"client": "required", "server": "unsupported"}, "resourcepack"
+    elif entry["kind"] in ("resourcepack", "shaderpack"):
+        env, source = {"client": "required", "server": "unsupported"}, entry["kind"]
     else:
         name = entry.get("slug") or entry.get("path")
         if project["client_side"] == "unsupported":
@@ -81,7 +81,7 @@ def resolve():
         deps = [d for d in v["dependencies"] if d["dependency_type"] == "required"]
         project = get(f"https://api.modrinth.com/v2/project/{e['slug']}") if e["kind"] == "mod" and "env" not in e else None
         env, source = env_for(e, project)
-        out.append({"path": ("mods/" if e["kind"] == "mod" else "resourcepacks/") + f["filename"],
+        out.append({"path": {"mod": "mods/", "resourcepack": "resourcepacks/", "shaderpack": "shaderpacks/"}[e["kind"]] + f["filename"],
                     "hashes": {"sha1": f["hashes"]["sha1"], "sha512": f["hashes"]["sha512"]},
                     "env": env, "downloads": [f["url"]], "fileSize": f["size"],
                     "_requires": [d["project_id"] for d in deps], "_plan": e["plan"], "_env_source": source})
@@ -107,8 +107,8 @@ def check(artifact=None):
         if not isinstance(env, dict) or set(env) != {"client", "server"} or any(v not in ENV_VALUES for v in env.values()):
             errors.append(f"{name}: invalid env {env!r}")
             continue
-        if name.startswith("resourcepacks/") and env["server"] != "unsupported":
-            errors.append(f"{name}: a resource pack must be server=unsupported, is {env['server']!r}")
+        if name.startswith(("resourcepacks/", "shaderpacks/")) and env["server"] != "unsupported":
+            errors.append(f"{name}: a resource or shader pack must be server=unsupported, is {env['server']!r}")
         if e.get("slug") in must:
             seen.add(e["slug"])
             if env["server"] != "required":
@@ -119,6 +119,10 @@ def check(artifact=None):
         index = json.loads(zipfile.ZipFile(artifact).read("modrinth.index.json"))
         if index["files"] != [{k: v for k, v in f.items() if not k.startswith("_")} for f in files]:
             errors.append(f"{artifact}: its modrinth.index.json files differ from third-party.json (stale artifact: rebuild it)")
+        z = zipfile.ZipFile(artifact)
+        mtr = "client-overrides/config/mtr.json"
+        if mtr not in z.namelist() or json.loads(z.read(mtr))["client"].get("disableShadowsForShaders") is not True:
+            errors.append(f"{artifact}: {mtr} must set disableShadowsForShaders, or MTR signs go blank with shaders on")
     if errors:
         raise SystemExit("modpack check failed:\n  " + "\n  ".join(errors))
     sides = {s: sum(1 for f in files if f["env"]["server"] == s) for s in ENV_VALUES}
@@ -139,7 +143,7 @@ def main():
     name = os.path.basename(jar)
     index = {
         "formatVersion": 1, "game": "minecraft", "versionId": PACK_VERSION, "name": "BorderLink",
-        "summary": "BorderLink on Forge 1.20.1 with MTR, tuned for local single-player (Apple Silicon friendly).",
+        "summary": "BorderLink on Forge 1.20.1 with MTR, tuned for local single-player. Shaders: Complementary Reimagined by EminGT.",
         "files": [{k: v for k, v in f.items() if not k.startswith("_")} for f in json.load(open(os.path.join(HERE, "third-party.json")))],
         "dependencies": {"minecraft": "1.20.1", "forge": "47.4.28"},
     }
@@ -150,6 +154,12 @@ def main():
             z.writestr(i, content)
         add("modrinth.index.json", json.dumps(index, indent=2) + "\n")
         add("overrides/mods/" + name, data)
+        # MTR's shadow pass blanks its own signs and arrival boards under Oculus shaders (docs/audit/shader-sign-visibility.md).
+        # Parsed and re-serialised so the bytes don't depend on the checkout's line endings; client-overrides keeps it off servers.
+        add("client-overrides/config/mtr.json", json.dumps(json.load(open(os.path.join(HERE, "config", "mtr.json"))), indent=2) + "\n")
+        # Selects the bundled stock shader and turns it on (K toggles in game). Its licence asks for a credit when on by default.
+        shader = next(os.path.basename(f["path"]) for f in index["files"] if f["path"].startswith("shaderpacks/"))
+        add("client-overrides/config/oculus.properties", f"shaderPack={shader}\nenableShaders=true\n")
         entries = json.load(open(os.path.join(HERE, "pack.json")))["entries"]
         files = json.load(open(os.path.join(HERE, "third-party.json")))  # same order as entries (see resolve)
         rp = [("file/" + os.path.basename(f["path"]), e.get("pack_format")) for e, f in zip(entries, files) if f["path"].startswith("resourcepacks/")]
