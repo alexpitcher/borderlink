@@ -605,6 +605,65 @@
     "_env_source": "resourcepack"
   },
   {
+    "path": "resourcepacks/class75 5.zip",
+    "hashes": {
+      "sha1": "9575e87719e8e0cfabe6f6d1f87eefa3f6efaf6b",
+      "sha512": "91f0d01b7d84f84eb6692ceef799358f7f623059c81b0d81acedd614b575c45e265915ca616176e1ad722305e0fe81a759f0a337bc467de64cfffb4de944af6b"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/HTRQiXyL/versions/XvJxaZFN/class75%205.zip"
+    ],
+    "fileSize": 59019,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/lert-flirts.zip",
+    "hashes": {
+      "sha1": "97741cb240db2c6e4d36168f113ba3c85b92d8fd",
+      "sha512": "3f420df4def0fa2075aa039ff8eeef7fa6a9fef0a2759a8584f8f49ab234248c5f28ec9e17ef69c910c96efe80ec0c2973f2800c35fe8b428b3eba2f75371d4c"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/o0T7gTxk/versions/KQ36sCHw/lert-flirts.zip"
+    ],
+    "fileSize": 2934919,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/UK_LED_PIDS_Pack_v1.zip",
+    "hashes": {
+      "sha1": "a80faaa490b505c44a42b07843379794f441308e",
+      "sha512": "c3bfc82b94cc2dbb2fb52f8c3664f22de34ba79e17ec3402607fd360d02e47a3b64ebde5eac2f61d9f0cf6e176397504ef252235d0f3b4ffad0e77958972958a"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/TCa1eaW7/versions/MqJuMI9l/UK_LED_PIDS_Pack_v1.zip"
+    ],
+    "fileSize": 2198659,
+    "_requires": [
+      "lQqKCDhg",
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
     "path": "resourcepacks/MTR4_BR_Class_67.zip",
     "hashes": {
       "sha1": "ea9bcfebd8df72d227827f0748871079f0d7aef1",
