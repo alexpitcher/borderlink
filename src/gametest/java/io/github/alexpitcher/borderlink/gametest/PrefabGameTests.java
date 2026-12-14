@@ -1,6 +1,8 @@
 package io.github.alexpitcher.borderlink.gametest;
 
 import io.github.alexpitcher.borderlink.Init;
+import io.github.alexpitcher.borderlink.Blocks;
+import io.github.alexpitcher.borderlink.block.BlockEntityBoothDesk;
 import io.github.alexpitcher.borderlink.block.BlockEntityGateDoor;
 import io.github.alexpitcher.borderlink.block.BlockEntityGateReader;
 import io.github.alexpitcher.borderlink.block.BlockCheckpointDisplay;
@@ -16,6 +18,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -142,6 +146,12 @@ public class PrefabGameTests {
                 .thenExecute(() -> {
                     var officers = h.getLevel().getEntitiesOfClass(io.github.alexpitcher.borderlink.entity.ImmigrationOfficer.class, new net.minecraft.world.phys.AABB(desk).inflate(4, 3, 4));
                     if (officers.size() != 1) h.fail("one officer, found " + officers.size());
+                    deskBe.load(deskBe.saveWithFullMetadata());
+                    breakDesk(h, desk);
+                    if (!officers.get(0).isRemoved()) h.fail("the officer stayed behind");
+                    for (var c : b.survey().cells()) {
+                        if (c.ok() && !h.getLevel().isEmptyBlock(c.pos())) h.fail("left behind " + c.piece());
+                    }
                     BlockPos post = BlockPos.containing(deskBe.post());
                     if (!post.equals(cell)) h.fail("the officer's cell is behind the desk: " + post + " vs " + cell);
                 })
@@ -152,6 +162,51 @@ public class PrefabGameTests {
     @GameTest(template = "empty", timeoutTicks = 600) public static void staffedPrefabSouthMirrored(GameTestHelper h) { staffed(h, Direction.SOUTH, true); }
     @GameTest(template = "empty", timeoutTicks = 600) public static void staffedPrefabWest(GameTestHelper h) { staffed(h, Direction.WEST, false); }
     @GameTest(template = "empty", timeoutTicks = 600) public static void staffedPrefabNorthMirrored(GameTestHelper h) { staffed(h, Direction.NORTH, true); }
+
+    private static void breakDesk(GameTestHelper h, BlockPos desk) {
+        var level = h.getLevel();
+        var player = LaneRig.mockPlayer(h);
+        player.moveTo(desk.getX() + 0.5, desk.getY(), desk.getZ() - 1.5);
+        var ops = level.getServer().getPlayerList().getOps();
+        ops.add(new ServerOpListEntry(player.getGameProfile(), 4, false));
+        try {
+            player.gameMode.handleBlockBreakAction(desk, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,
+                    Direction.NORTH, level.getMaxBuildHeight(), 0);
+            if (!level.isEmptyBlock(desk)) h.fail("one click did not break the desk");
+        } finally {
+            ops.remove(player.getGameProfile());
+        }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = T)
+    public static void onlyTheOriginalDeskRemovesTheBuildersOwnPieces(GameTestHelper h) {
+        new TerminalRig(h);
+        var level = h.getLevel();
+        BlockPos at = new BlockPos(5, Y, 3);
+        h.setBlock(at.above(3), Blocks.BOOTH_CANOPY.get()); // identical to a planned panel, but not placed by this builder
+        var b = build(h, at, Direction.SOUTH, new Spec(Variant.STANDARD, Layout.LEGACY, 5, true, true));
+        if (!b.placed()) h.fail("refused: " + b.survey().issues());
+        BlockPos desk = b.reader().east();
+        var original = (BlockEntityBoothDesk) level.getBlockEntity(desk);
+        BlockPos copy = desk.north(3);
+        level.setBlockAndUpdate(copy, original.getBlockState());
+        ((BlockEntityBoothDesk) level.getBlockEntity(copy)).load(original.saveWithoutMetadata());
+        var visitor = LaneRig.mockPlayer(h);
+        visitor.gameMode.destroyBlock(copy);
+        if (!level.isEmptyBlock(copy) || level.isEmptyBlock(b.reader())) h.fail("copied desk affected the original");
+        var before = snapshot(h);
+        visitor.gameMode.destroyBlock(desk);
+        expectSame(h, before, "unauthorised desk removal");
+        BlockPos replacement = at.above(3).south();
+        h.setBlock(replacement, net.minecraft.world.level.block.Blocks.STONE);
+        breakDesk(h, desk);
+        h.assertBlockPresent(Blocks.BOOTH_CANOPY.get(), at.above(3));
+        h.assertBlockPresent(net.minecraft.world.level.block.Blocks.STONE, replacement);
+        for (var c : b.survey().cells()) {
+            if (c.ok() && !c.pos().equals(h.absolutePos(replacement)) && !level.isEmptyBlock(c.pos())) h.fail("left behind " + c.piece());
+        }
+        h.succeed();
+    }
 
     private static void owned(GameTestHelper h, BlockPos door, BlockEntityGateReader reader, String what) {
         if (!(h.getLevel().getBlockEntity(door) instanceof BlockEntityGateDoor d)) { h.fail(what + ": no door at " + door); return; }

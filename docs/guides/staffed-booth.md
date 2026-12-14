@@ -57,8 +57,13 @@ behind the desk is the officer's post and must be free and floored; the counter 
 Wall*, *Booth Window Wall*, *Booth Canopy*, *Booth Header Sign*) are optional scenery. A row of *Booth Header Sign* blocks two above
 the counter row is one sign, drawn from its left-most block.
 
-Breaking the desk removes the officer and returns the lane to an ordinary e-gate. Nothing about the lane is stored in the desk: the
-reader looks for it every tick.
+## Removing a booth
+**Left-click the Booth Desk once** (the counter section with the passport tray) to remove a new builder-placed booth, its officer,
+gate and floor markings. You need permission across the whole build, and its chunks must be loaded. The builder leaves pre-existing
+blocks, different replacement blocks and shared lane walls in place. Breaking a different part does not dismantle the booth.
+
+Hand-built desks and booths placed before the builder started recording its pieces have no safe list of blocks to remove.
+Breaking those desks removes the officer but leaves the lane and the cabin in place. The same applies if the original reader is gone.
 
 ## Staffing and unavailability
 The desk keeps one officer at its post: a missing officer is replaced after about two seconds, a duplicate is removed, a displaced

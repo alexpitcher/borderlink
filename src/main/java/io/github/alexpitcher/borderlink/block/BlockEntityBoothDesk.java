@@ -34,6 +34,7 @@ public final class BlockEntityBoothDesk extends BlockEntity {
     private static final int GRACE_TICKS = 40;
 
     private UUID officerId;
+    private BoothAssembly assembly;
     /** The administrator's settings for this booth (its number is the reader's lane label, kept with the reader). */
     private String title = "";
     private boolean open = true;
@@ -55,6 +56,13 @@ public final class BlockEntityBoothDesk extends BlockEntity {
     }
 
     public UUID officerId() { return officerId; }
+
+    BoothAssembly assembly() { return assembly; }
+
+    void setAssembly(BoothAssembly assembly) {
+        this.assembly = assembly;
+        setChanged();
+    }
 
     /** The officer, if it exists, is alive and stands at its post. Called every tick by the lane controller; reads cached state only. */
     public boolean staffed() {
@@ -123,7 +131,7 @@ public final class BlockEntityBoothDesk extends BlockEntity {
         if (!(level instanceof ServerLevel sl)) return;
         Vec3 post = post();
         for (ImmigrationOfficer o : sl.getEntitiesOfClass(ImmigrationOfficer.class, new AABB(post, post).inflate(2.5, 3.0, 2.5), o -> worldPosition.equals(o.desk()))) o.discard();
-        if (officerId != null && sl.getEntity(officerId) instanceof ImmigrationOfficer o) o.discard();
+        if (officerId != null && sl.getEntity(officerId) instanceof ImmigrationOfficer o && worldPosition.equals(o.desk())) o.discard();
         officer = null;
     }
 
@@ -194,6 +202,7 @@ public final class BlockEntityBoothDesk extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
+        if (assembly != null) tag.put("Assembly", assembly.save());
         if (officerId != null) tag.putUUID("Officer", officerId);
         if (!title.isEmpty()) tag.putString("Title", title);
         tag.putBoolean("Open", open);
@@ -204,6 +213,7 @@ public final class BlockEntityBoothDesk extends BlockEntity {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
+        assembly = tag.contains("Assembly") ? BoothAssembly.load(tag.getCompound("Assembly"), worldPosition) : null;
         officerId = tag.hasUUID("Officer") ? tag.getUUID("Officer") : null;
         var s = new io.github.alexpitcher.borderlink.core.booth.BoothSettings("", tag.getString("Title"), !tag.contains("Open") || tag.getBoolean("Open"),
                 tag.getInt("InspectSeconds"), tag.getInt("Appearance"));
