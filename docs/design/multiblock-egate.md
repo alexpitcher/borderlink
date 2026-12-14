@@ -100,3 +100,9 @@ That piece is locally 12.4 px thick on the outside; its lane-facing surface stay
 and the tilted touchscreen, facing sideways into the chamber (about 90 degrees to travel). The reader block is now just the exit-end housing tower; the renderer draws the
 screen text, lamp, deck light and passport-down animation one cell back (`RenderGateReader.boothFrame`), and right-clicking the SCAN piece forwards to the reader.
 Evidence: `docs/evidence/egate-scanner-recess/`. The earlier along-the-wall-in-reader-cell attempt is superseded.
+
+## Shared dividers (minimum pitch)
+
+An assembly placed so that its side wall column coincides with an adjacent assembly's column merges into one block-wide divider (`BlockEGateWall.Part.DIV_ENTRY/DIV_MID/DIV_SCAN`, and the neighbour's reader gets `SHARED=true`), so lanes can stand at pitch `width + 1` (2 blocks for a standard lane) with no gap. The scanner side is always the lane on the divider's left; the lane on its right sees a flat back with its own LED line.
+Ownership stays signature-based: a divider belongs to both neighbours. Removing or breaking a lane hands its shared columns back (divider -> the neighbour's ordinary wall piece, shared reader -> plain reader), so the other lane is never damaged. Breaking a cell both lanes claim removes the lane whose own console it is, otherwise the lane on the divider's left.
+Merging happens only against exact, intact neighbour pieces; anything modified or hand-built blocks placement instead of being merged.

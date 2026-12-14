@@ -35,7 +35,12 @@ public class BlockEGateWall extends Block {
     public enum Part implements StringRepresentable {
         ENTRY, MID, EXIT,
         /** The chamber-side wall piece right before the exit barrier, locally thickened to hold the recessed passport scanner (its models face the chamber). */
-        SCAN;
+        SCAN,
+        /** A column shared by two lanes at the minimum pitch: the lane on its left (the scanner side) and the lane on its right. A full block-wide housing, never placed by hand. */
+        DIV_ENTRY, DIV_MID, DIV_SCAN;
+
+        public boolean divider() { return this == DIV_ENTRY || this == DIV_MID || this == DIV_SCAN; }
+        public boolean scanner() { return this == SCAN || this == DIV_SCAN; }
         @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
@@ -75,7 +80,13 @@ public class BlockEGateWall extends Block {
         };
     }
 
-    private static VoxelShape shapeOf(BlockState s) { return s.getValue(PART) == Part.SCAN ? scanShape(inner(s)) : shape(inner(s)); }
+    /** A shared divider fills its whole cell (24 px high) so both lanes keep a flush, fence-height side. */
+    public static final VoxelShape DIVIDER = Block.box(0, 0, 0, 16, 24, 16);
+
+    private static VoxelShape shapeOf(BlockState s) {
+        Part part = s.getValue(PART);
+        return part.divider() ? DIVIDER : part == Part.SCAN ? scanShape(inner(s)) : shape(inner(s));
+    }
 
     @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return shapeOf(s); }
     @Override public VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return shapeOf(s); }
@@ -84,7 +95,7 @@ public class BlockEGateWall extends Block {
     @Override
     public net.minecraft.world.InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand,
                                                       net.minecraft.world.phys.BlockHitResult hit) {
-        if (state.getValue(PART) != Part.SCAN) return net.minecraft.world.InteractionResult.PASS;
+        if (!state.getValue(PART).scanner()) return net.minecraft.world.InteractionResult.PASS;
         BlockPos reader = pos.relative(state.getValue(FACING));
         BlockState rs = level.getBlockState(reader);
         if (!(rs.getBlock() instanceof BlockGateReader)) return net.minecraft.world.InteractionResult.PASS;

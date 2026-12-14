@@ -48,7 +48,7 @@ public class RegressionGameTests {
                 .thenExecute(() -> lane.moveTo(p, -1, 0))
                 .thenWaitUntil(() -> { if (lane.reader().phase() != GatePhase.PROCESSING) h.fail("expected PROCESSING, " + lane.dbg(p)); })
                 .thenExecute(() -> h.destroyBlock(lane.rel(1, 0)))
-                .thenIdle(15)
+                .thenIdle(40)   // longer than the door animation (default 16 ticks) so a door that is still opening counts as released
                 .thenExecute(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("passenger trapped: entry must open when the lane becomes invalid, " + lane.dbg(p)); })
                 .thenSucceed();
     }
@@ -64,7 +64,7 @@ public class RegressionGameTests {
                 .thenExecute(() -> lane.moveTo(p, -1, 0))
                 .thenWaitUntil(() -> { if (lane.reader().phase() != GatePhase.PROCESSING) h.fail("expected PROCESSING"); })
                 .thenExecute(() -> h.setBlock(lane.rel(0, 0), Blocks.STONE)) // someone builds into the chamber
-                .thenIdle(15)
+                .thenIdle(40)   // longer than the door animation (default 16 ticks) so a door that is still opening counts as released
                 .thenExecute(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("passenger trapped by obstruction, " + lane.dbg(p)); })
                 .thenSucceed();
     }

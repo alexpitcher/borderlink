@@ -1,6 +1,7 @@
 package io.github.alexpitcher.borderlink;
 
 import io.github.alexpitcher.borderlink.block.BlockEntityGateDoor;
+import io.github.alexpitcher.borderlink.block.BlockEntityCountryAdmin;
 import io.github.alexpitcher.borderlink.block.BlockEntityGateReader;
 import io.github.alexpitcher.borderlink.block.BlockEntityPassportKiosk;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -24,6 +25,9 @@ public final class BlockEntityTypes {
 
     public static final RegistryObject<BlockEntityType<io.github.alexpitcher.borderlink.block.BlockEntityDecorFlag>> DECOR_FLAG = REGISTER.register("decor_flag",
             () -> BlockEntityType.Builder.of(io.github.alexpitcher.borderlink.block.BlockEntityDecorFlag::new, Blocks.FLAG_POLE.get(), Blocks.FLAG_WALL.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<BlockEntityCountryAdmin>> COUNTRY_ADMIN = REGISTER.register("country_admin",
+            () -> BlockEntityType.Builder.of(BlockEntityCountryAdmin::new, Blocks.COUNTRY_ADMIN.get()).build(null));
 
     private BlockEntityTypes() {}
 }

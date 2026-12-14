@@ -85,6 +85,20 @@ public class DashboardGameTests {
             DashboardSessions.handle(p, new Request.Close());
             if (DashboardSessions.isOpen(p.getUUID())) h.fail("Close ends the session");
             unmakeAdmin(h, p);
+        }).thenIdle(45).thenExecute(() -> {
+            // A closed session still leaves a public map. Other GameTests may own nearby regions.
+            var table = h.getLevel().getBlockEntity(h.absolutePos(TABLE));
+            if (table == null) throw new AssertionError("missing table entity");
+            var tag = table.getUpdateTag();
+            if (!tag.getAllKeys().equals(java.util.Set.of("areas"))) h.fail("unexpected public fields: " + tag);
+            int[] areas = tag.getIntArray("areas");
+            var r = TerritoryGameTests.zone(h, lane, -5, -1);
+            boolean found = false;
+            for (int i = 0; i + 4 < areas.length; i += 5) {
+                if (areas[i] == r.minX() && areas[i + 1] == r.minZ() && areas[i + 2] == r.maxX()
+                        && areas[i + 3] == r.maxZ() && areas[i + 4] == lane.data.definitions().countries().get(AUR).colour()) found = true;
+            }
+            if (!found) h.fail("the public tabletop did not reflect the saved zone");
         }).thenSucceed();
     }
 
