@@ -178,6 +178,10 @@ sprites; the 34 train resource packs add nothing to it. A simulation, checked ag
 was removed from the default pack. Measure any instance with `python3 -I modpack/tools/atlas_budget.py --instance "<instance>/minecraft" --sweep`; numbers, limits and the confirm-it procedure are in
 [`docs/audit/atlas-budget-28.md`](../docs/audit/atlas-budget-28.md). Mac and 8 GB machines are untested.
 
+## Shaders
+The pack downloads stock Complementary Reimagined r5.9.3 from Modrinth and selects it in Oculus, switched off. Press **K** in game to turn it on.
+The HDR fork is still a manual install (see the HDR profile above): its licence forbids redistribution.
+
 ## MTR signs with shaders
 The pack ships `config/mtr.json` with `disableShadowsForShaders: true`. Without it, MTR's signs and arrival boards are blank with Oculus shaders on
 ([audit](../docs/audit/shader-sign-visibility.md)). An instance imported before this change needs the line edited by hand, with the game closed.

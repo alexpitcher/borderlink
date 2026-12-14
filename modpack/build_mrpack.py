@@ -7,12 +7,12 @@
     python3 modpack/build_mrpack.py --check [file.mrpack]   # offline: validate each file's env (CI); optionally that .mrpack too
 
 Third-party mods are NOT bundled: third-party.json lists exact files, URLs and SHA hashes, which the launcher downloads and
-verifies. Only the BorderLink jar, options.txt and config/mtr.json travel inside the pack. Standard library only; output is deterministic.
+verifies. Only the BorderLink jar, options.txt, config/mtr.json and config/oculus.properties travel inside the pack. Standard library only; output is deterministic.
 
 Each file carries the mrpack `env` ({"client", "server"}: required / optional / unsupported). A server installer that honours it
 skips every file whose server value is "unsupported", so this must not be a blanket value. The client side is always "required"
 (this is the client distribution). The server side comes from, in order: an explicit `"env"` in the pack.json entry; "unsupported"
-for resource packs (a dedicated server never loads them); otherwise the Modrinth project's `server_side`. Modrinth "unknown" fails
+for resource packs and shader packs (a dedicated server never loads them); otherwise the Modrinth project's `server_side`. Modrinth "unknown" fails
 the resolve until pack.json says what it should be. pack.json's `server_required` lists the slugs that must be server-required;
 `--check` fails if one is not.
 """
@@ -28,8 +28,8 @@ def env_for(entry, project):
     """(env, source) for one pack.json entry. `project` is the Modrinth project JSON (None for resource packs and explicit env)."""
     if "env" in entry:
         env, source = dict(entry["env"]), "pack.json"
-    elif entry["kind"] == "resourcepack":
-        env, source = {"client": "required", "server": "unsupported"}, "resourcepack"
+    elif entry["kind"] in ("resourcepack", "shaderpack"):
+        env, source = {"client": "required", "server": "unsupported"}, entry["kind"]
     else:
         name = entry.get("slug") or entry.get("path")
         if project["client_side"] == "unsupported":
@@ -81,7 +81,7 @@ def resolve():
         deps = [d for d in v["dependencies"] if d["dependency_type"] == "required"]
         project = get(f"https://api.modrinth.com/v2/project/{e['slug']}") if e["kind"] == "mod" and "env" not in e else None
         env, source = env_for(e, project)
-        out.append({"path": ("mods/" if e["kind"] == "mod" else "resourcepacks/") + f["filename"],
+        out.append({"path": {"mod": "mods/", "resourcepack": "resourcepacks/", "shaderpack": "shaderpacks/"}[e["kind"]] + f["filename"],
                     "hashes": {"sha1": f["hashes"]["sha1"], "sha512": f["hashes"]["sha512"]},
                     "env": env, "downloads": [f["url"]], "fileSize": f["size"],
                     "_requires": [d["project_id"] for d in deps], "_plan": e["plan"], "_env_source": source})
@@ -107,8 +107,8 @@ def check(artifact=None):
         if not isinstance(env, dict) or set(env) != {"client", "server"} or any(v not in ENV_VALUES for v in env.values()):
             errors.append(f"{name}: invalid env {env!r}")
             continue
-        if name.startswith("resourcepacks/") and env["server"] != "unsupported":
-            errors.append(f"{name}: a resource pack must be server=unsupported, is {env['server']!r}")
+        if name.startswith(("resourcepacks/", "shaderpacks/")) and env["server"] != "unsupported":
+            errors.append(f"{name}: a resource or shader pack must be server=unsupported, is {env['server']!r}")
         if e.get("slug") in must:
             seen.add(e["slug"])
             if env["server"] != "required":
@@ -157,6 +157,9 @@ def main():
         # MTR's shadow pass blanks its own signs and arrival boards under Oculus shaders (docs/audit/shader-sign-visibility.md).
         # Parsed and re-serialised so the bytes don't depend on the checkout's line endings; client-overrides keeps it off servers.
         add("client-overrides/config/mtr.json", json.dumps(json.load(open(os.path.join(HERE, "config", "mtr.json"))), indent=2) + "\n")
+        # Selects the bundled stock shader but leaves it off: the pack also targets machines that can't afford it. K toggles in game.
+        shader = next(os.path.basename(f["path"]) for f in index["files"] if f["path"].startswith("shaderpacks/"))
+        add("client-overrides/config/oculus.properties", f"shaderPack={shader}\nenableShaders=false\n")
         entries = json.load(open(os.path.join(HERE, "pack.json")))["entries"]
         files = json.load(open(os.path.join(HERE, "third-party.json")))  # same order as entries (see resolve)
         rp = [("file/" + os.path.basename(f["path"]), e.get("pack_format")) for e, f in zip(entries, files) if f["path"].startswith("resourcepacks/")]
