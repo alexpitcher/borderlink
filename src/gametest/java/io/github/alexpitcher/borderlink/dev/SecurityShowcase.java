@@ -55,7 +55,7 @@ public final class SecurityShowcase {
 
     private static final boolean ON = Boolean.getBoolean("borderlink.security");
     private static final BlockPos ANCHOR = new BlockPos(10, -60, 10);
-    private static final BlockPos DESK = new BlockPos(13, -60, 11), READER = new BlockPos(14, -60, 11);
+    private static final BlockPos DESK = new BlockPos(10, -60, 12), READER = new BlockPos(10, -60, 11);
     private static final String CHECKPOINT = "borderlink_example:borealis_to_aurelia";
 
     private interface Step { boolean run(Minecraft mc, MinecraftServer s, long ms); }
@@ -83,9 +83,10 @@ public final class SecurityShowcase {
 
         server((mc, s) -> {
             BorderLinkConfig.overrideBoothTimingsForTests(new BoothTimings(20, 40, 20, 20));
+            longAlarm();
             build(s);
         });
-        until("the booth is staffed and open", (mc, s) -> staffedAndIdle(s));
+        until("the booth is staffed and idle", (mc, s) -> staffedAndIdle(s));
         server((mc, s) -> bindDevices(s));
         camera(overviewEye, overviewTo); settle(1500);   // the first camera needs time to be tracked by the client
         camera(overviewEye, overviewTo); settle(600); shot("security_01_idle_ceiling_lights_white");
@@ -103,8 +104,7 @@ public final class SecurityShowcase {
         server((mc, s) -> { io.github.alexpitcher.borderlink.admin.SecuritySessions.clear(); });
         step((mc, s, ms) -> { mc.execute(() -> mc.setScreen(null)); return ms > 300; });
 
-        server((mc, s) -> player(s).connection.teleport(13.5, -60, 10.5, 0F, 14F));
-        until("awaiting the passport", (mc, s) -> reader(s).phase() == GatePhase.AWAITING_PASSPORT);
+        server((mc, s) -> player(s).connection.teleport(9.2, -60, 12.5, 270F, 12F));   // at the front of the desk
         server((mc, s) -> {
             BorderLinkData.get(s).passports().revoke(heldPassport(s), s.overworld().getGameTime(), "blacklisted for the showcase");
             desk(s).serve(player(s));
@@ -136,11 +136,22 @@ public final class SecurityShowcase {
     private static final BlockPos[] LIGHTS = {new BlockPos(6, -57, 9), new BlockPos(6, -57, 11), new BlockPos(8, -57, 9), new BlockPos(8, -57, 11)};
     private static final BlockPos UNBOUND_LIGHT = new BlockPos(6, -57, 14), SOUNDER = new BlockPos(7, -57, 10), BEACON = new BlockPos(9, -57, 13);
 
+    /** Capture only: the camera changes take a second each, so one incident has to ring long enough to be photographed from every angle. */
+    private static void longAlarm() {
+        try {
+            var f = BorderLinkConfig.class.getDeclaredField("alarmSeconds");
+            f.setAccessible(true);
+            ((net.minecraftforge.common.ForgeConfigSpec.IntValue) f.get(BorderLinkConfig.SERVER)).set(30);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static BlockPos firstLight() { return LIGHTS[0]; }
 
     /** A ceiling over the approach, four lights and a sounder bound to the lane, and one unbound light for contrast. */
     private static void placeEquipment(ServerLevel level) {
-        for (int x = 4; x <= 11; x++) for (int z = 7; z <= 15; z++) level.setBlockAndUpdate(new BlockPos(x, -56, z), net.minecraft.world.level.block.Blocks.SMOOTH_QUARTZ.defaultBlockState());
+        for (int x = 4; x <= 9; x++) for (int z = 7; z <= 15; z++) level.setBlockAndUpdate(new BlockPos(x, -56, z), net.minecraft.world.level.block.Blocks.SMOOTH_QUARTZ.defaultBlockState());
         for (BlockPos lp : LIGHTS) level.setBlockAndUpdate(lp, io.github.alexpitcher.borderlink.Blocks.SECURITY_CEILING_LIGHT.get().defaultBlockState());
         level.setBlockAndUpdate(UNBOUND_LIGHT, io.github.alexpitcher.borderlink.Blocks.SECURITY_CEILING_LIGHT.get().defaultBlockState());
         level.setBlockAndUpdate(BEACON, io.github.alexpitcher.borderlink.Blocks.SECURITY_BEACON.get().defaultBlockState()
@@ -212,8 +223,10 @@ public final class SecurityShowcase {
     }
 
     private static void camera(double[] eye, double[] to) {
+        boolean[] placed = {false};
         step((mc, s, ms) -> {
-            if (ms < 50) {
+            if (!placed[0]) {
+                placed[0] = true;
                 s.execute(() -> look(s, eye, to));
                 camPlayer = false;
                 return false;
@@ -269,12 +282,10 @@ public final class SecurityShowcase {
     private static BlockEntityBoothDesk desk(MinecraftServer s) { return (BlockEntityBoothDesk) s.overworld().getBlockEntity(DESK); }
 
     private static boolean staffedAndIdle(MinecraftServer s) {
-        return desk(s).staffed() && reader(s).phase() == GatePhase.IDLE && entryPhase(s) == DoorPhase.OPEN;
+        return desk(s).staffed() && reader(s).phase() == GatePhase.IDLE && entryPhase(s) == DoorPhase.CLOSED;
     }
 
     private static DoorPhase entryPhase(MinecraftServer s) { return phase(s, ANCHOR); }
-
-    private static DoorPhase exitPhase(MinecraftServer s) { return phase(s, new BlockPos(14, -60, 10)); }
 
     private static DoorPhase phase(MinecraftServer s, BlockPos p) {
         var st = s.overworld().getBlockState(p);
@@ -288,12 +299,12 @@ public final class SecurityShowcase {
         level.setDayTime(6000);
         BorderLinkData.get(s).setDefinitions(ExampleData.load().definitions());
         // a plain concourse floor (cosmetic); the booth itself, cubicle and canopy included, comes from the real prefab
-        for (int x = 3; x <= 30; x++) for (int z = 2; z <= 18; z++) level.setBlockAndUpdate(new BlockPos(x, -61, z), net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE.defaultBlockState());
-        var built = CheckpointPrefab.place(level, ANCHOR, Direction.EAST, new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.CHAMBER, 3, false, true), null);
+        for (int x = 3; x <= 30; x++) for (int z = 2; z <= 28; z++) level.setBlockAndUpdate(new BlockPos(x, -61, z), net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE.defaultBlockState());
+        var built = CheckpointPrefab.place(level, ANCHOR, Direction.EAST, new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.LEGACY, 2, false, true), null);
         if (!built.placed()) throw new IllegalStateException("the booth did not build: " + built.survey().issues());
         ((BlockEntityGateReader) level.getBlockEntity(built.reader())).bind(CHECKPOINT);
         // a second booth in the row, as at a real concourse (it just stands there with its own officer)
-        var second = CheckpointPrefab.place(level, ANCHOR.offset(9, 0, 0), Direction.EAST, new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.CHAMBER, 3, false, true), null);
+        var second = CheckpointPrefab.place(level, ANCHOR.offset(9, 0, 0), Direction.EAST, new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.LEGACY, 2, false, true), null);
         if (second.placed()) ((BlockEntityGateReader) level.getBlockEntity(second.reader())).bind(CHECKPOINT);
         placeEquipment(level);
         toOutside(s);
@@ -315,28 +326,24 @@ public final class SecurityShowcase {
         pl.getAbilities().flying = false;
         pl.getAbilities().mayfly = false;
         pl.onUpdateAbilities();
-        pl.connection.teleport(8.5, -60, 10.5, 270F, 8F);
+        pl.connection.teleport(6.5, -60, 3.5, 270F, 8F);   // out of every camera's way
     }
 
     /** A new passenger: step outside, wait for the lane to rest open, then walk in (a teleport; the lane only cares where they stand). */
     private static void enterChamber(boolean freshPassport) {
         server((mc, s) -> { toOutside(s); if (freshPassport) giveFresh(s); });
-        until("the lane rests open", (mc, s) -> staffedAndIdle(s));
-        server((mc, s) -> player(s).connection.teleport(13.5, -60, 10.5, 0F, 14F));
-    }
-
-    private static void crossAndCheck(MinecraftServer s) {
-        player(s).connection.teleport(16.5, -60, 10.5, 270F, 8F);
+        until("the booth is idle", (mc, s) -> staffedAndIdle(s));
+        server((mc, s) -> player(s).connection.teleport(9.2, -60, 12.5, 270F, 12F));
     }
 
     private static void look(MinecraftServer s, double[] eye, double[] to) {
-        if (cam == null) {
-            cam = new ArmorStand(s.overworld(), eye[0], eye[1], eye[2]);
-            cam.setInvisible(true);
-            cam.setNoGravity(true);
-            s.overworld().addFreshEntity(cam);
-            camId = cam.getId();
-        }
+        // a fresh entity per view: its spawn packet carries the exact position, while moving a tracked armor stand was not reliably followed by the client
+        if (cam != null) cam.discard();
+        cam = new ArmorStand(s.overworld(), eye[0], eye[1], eye[2]);
+        cam.setInvisible(true);
+        cam.setNoGravity(true);
+        s.overworld().addFreshEntity(cam);
+        camId = cam.getId();
         double dx = to[0] - eye[0], dy = to[1] - eye[1], dz = to[2] - eye[2];
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
         float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
