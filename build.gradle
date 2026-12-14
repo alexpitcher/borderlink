@@ -77,6 +77,10 @@ minecraft {
                 property 'borderlink.bms.phase', (project.property('bms') == '2' ? '2' : '1')
                 args '--width', '1280', '--height', '720'
             }
+            if (project.hasProperty('transit')) {
+                property 'borderlink.transit', 'true'
+                args '--width', '1280', '--height', '720'
+            }
             if (project.hasProperty('distant')) {
                 property 'borderlink.distant', 'true'
                 args '--width', '1280', '--height', '720'
