@@ -269,13 +269,38 @@ public class RegressionGameTests {
         lane.give(p, "borealis");
         h.startSequence()
                 .thenExecute(() -> lane.tap(p))
-                .thenWaitUntil(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("entry should open, " + lane.dbg()); })
+                .thenWaitUntil(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("entry should open, " + lane.dbg() + lane.volumeDiag()); })
                 .thenExecute(() -> lane.moveTo(p, -1, 0))
-                .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.OPEN) h.fail("exit should open across the chunk boundary, " + lane.dbg()); })
+                .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.OPEN) h.fail("exit should open across the chunk boundary, " + lane.dbg() + lane.volumeDiag()); })
                 .thenExecute(() -> lane.moveTo(p, 3, 0))
-                .thenWaitUntil(() -> { if (lane.crossingsOf(p) != 1) h.fail("crossing recorded; " + lane.dbg(p) + " playerChunkLoaded=" + h.getLevel().hasChunkAt(p.blockPosition()) + " playerChunk=" + p.chunkPosition() + " entryChunk=" + entryChunk + " exitChunk=" + exitChunk); })
-                .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.CLOSED || lane.entry() != DoorPhase.CLOSED) h.fail("doors close again, " + lane.dbg(p)); })
+                .thenWaitUntil(() -> { if (lane.crossingsOf(p) != 1) h.fail("crossing recorded; " + lane.dbg(p) + " playerChunkLoaded=" + h.getLevel().hasChunkAt(p.blockPosition()) + " playerChunk=" + p.chunkPosition() + " entryChunk=" + entryChunk + " exitChunk=" + exitChunk + lane.volumeDiag()); })
+                .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.CLOSED || lane.entry() != DoorPhase.CLOSED) h.fail("doors close again, " + lane.dbg(p) + lane.volumeDiag()); })
                 .thenExecute(() -> { for (int cx = minChunkX; cx <= maxChunkX; cx++) level.setChunkForced(cx, chunkZ, false); })
+                .thenSucceed();
+    }
+
+    /**
+     * #122: a lane shifted across a chunk boundary lies outside the structure area the test runner clears, i.e. in natural terrain,
+     * and the world seed is fixed, so which column holds gravel at the ceiling layer depends on where the test grid puts the lane
+     * (a different number of tests moves it). The rig roofed only AIR at the ceiling layer, so gravel there was left in place and
+     * fell into the chamber once the cells below were cleared, putting the lane out of service. Own batch, like the test above.
+     */
+    @GameTest(template = "empty", timeoutTicks = T, batch = "chunk-boundary-gravel")
+    public static void gravelAtTheCeilingLayerAboveAShiftedLaneDoesNotFallIntoItsChamber(GameTestHelper h) {
+        int shift = 15;
+        int ceiling = LaneRig.Y + 6;
+        for (int dx = -1; dx <= 0; dx++) h.setBlock(new BlockPos(LaneRig.CX + shift + dx, ceiling, LaneRig.CZ), Blocks.GRAVEL);
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR, shift);
+        var level = h.getLevel();
+        var column = h.absolutePos(lane.rel(0, 0));
+        for (int dx = -1; dx <= 1; dx++) level.setChunkForced((column.getX() >> 4) + dx, column.getZ() >> 4, true);
+        h.startSequence()
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    for (int dx = -1; dx <= 1; dx++) level.setChunkForced((column.getX() >> 4) + dx, column.getZ() >> 4, false);
+                    for (int a = -1; a <= 0; a++) if (!h.getBlockState(lane.rel(a, 0)).isAir()) h.fail("gravel fell into the shifted lane's chamber at a=" + a + lane.volumeDiag());
+                    if (lane.reader().phase() != GatePhase.IDLE) h.fail("the lane should stay IDLE, " + lane.dbg() + lane.volumeDiag());
+                })
                 .thenSucceed();
     }
 

@@ -109,6 +109,7 @@ final class LaneRig {
                 BlockPos q = rel(a, l).atY(y);
                 if (!h.getBlockState(q).isAir()) h.setBlock(q, net.minecraft.world.level.block.Blocks.AIR);
             }
+            shieldFromFallingBlocks(h, shift);   // the ceiling over the template's own area stops short of a lane shifted across a chunk boundary
         }
         if (shift != 0) { // shifted lanes leave the template's floor: lay our own
             for (int a = -4; a <= 6; a++) for (int l = -2; l <= width + 1; l++) h.setBlock(rel(a, l).below(), net.minecraft.world.level.block.Blocks.STONE);
@@ -158,14 +159,23 @@ final class LaneRig {
      * some seconds into the run, whenever the timing of block updates allows. Close the volume with an invisible ceiling that the
      * gravel lands on, and discard anything already falling inside. The lane's own blocks are all far below the ceiling.
      */
-    private static void shieldFromFallingBlocks(GameTestHelper h) {
+    private static void shieldFromFallingBlocks(GameTestHelper h) { shieldFromFallingBlocks(h, 0); }
+
+    /**
+     * {@code shift} widens the shielded footprint along X for a lane placed across a chunk boundary. The ceiling also replaces blocks
+     * that fall (gravel, sand): natural terrain can hold them exactly at the ceiling layer, where "only air" left them to fall into
+     * the cells cleared beneath (#122).
+     */
+    private static void shieldFromFallingBlocks(GameTestHelper h, int shift) {
         int ceiling = Y + 6;
-        for (int x = -10; x <= 20; x++) for (int z = -10; z <= 20; z++) {
+        int maxX = 20 + Math.max(shift, 0);
+        for (int x = -10; x <= maxX; x++) for (int z = -10; z <= 20; z++) {
             BlockPos p = new BlockPos(x, ceiling, z);
-            if (h.getBlockState(p).isAir()) h.setBlock(p, net.minecraft.world.level.block.Blocks.BARRIER);
+            var st = h.getBlockState(p);
+            if (st.isAir() || st.getBlock() instanceof net.minecraft.world.level.block.FallingBlock) h.setBlock(p, net.minecraft.world.level.block.Blocks.BARRIER);
         }
         var lo = h.absolutePos(new BlockPos(-10, 0, -10));
-        var hi = h.absolutePos(new BlockPos(20, ceiling, 20));
+        var hi = h.absolutePos(new BlockPos(maxX, ceiling, 20));
         var box = new net.minecraft.world.phys.AABB(Math.min(lo.getX(), hi.getX()), lo.getY(), Math.min(lo.getZ(), hi.getZ()),
                 Math.max(lo.getX(), hi.getX()) + 1, hi.getY(), Math.max(lo.getZ(), hi.getZ()) + 1);
         for (var f : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class, box)) f.discard();
@@ -268,6 +278,33 @@ final class LaneRig {
         var l = reader().lane();
         return dbg() + " player=" + p.getGameProfile().getName() + " p=" + p.position() + " health=" + p.getHealth() + " alive=" + p.isAlive() + " found=" + (h.getLevel().getEntity(p.getUUID()) != null)
                 + " zone=" + (l == null ? "n/a" : l.layout().zoneOf(p.getX(), p.getY(), p.getZ())) + " chamber=" + (l == null ? "n/a" : l.layout().chamber());
+    }
+
+    /**
+     * For intermittent CI-only failures (#122): what actually occupies the lane's cells, what is falling nearby and how loaded the
+     * chunks are, at the moment of failure. Never throws, because it runs while a failure message is being built.
+     */
+    String volumeDiag() {
+        try {
+            var level = h.getLevel();
+            var cells = new java.util.ArrayList<String>();
+            for (int a = -3; a <= 2; a++) for (int l = -1; l <= width; l++) for (int y = Y; y <= Y + 4; y++) {
+                BlockPos q = rel(a, l).atY(y);
+                var st = h.getBlockState(q);
+                if (st.isAir()) continue;
+                String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath();
+                if (name.startsWith("gate_") || name.startsWith("glass_") || name.equals("barrier")) continue;   // the lane's own blocks and the ceiling
+                cells.add(h.absolutePos(q).toShortString() + "=" + name);
+            }
+            var centre = h.absolutePos(rel(0, 0));
+            var falling = level.getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class, new net.minecraft.world.phys.AABB(centre).inflate(48))
+                    .stream().map(f -> f.blockPosition().toShortString() + "/" + f.getBlockState().getBlock().getDescriptionId().replace("block.minecraft.", "") + "/age" + f.time).toList();
+            return " [diag gameTime=" + level.getGameTime() + " foreign=" + cells + " falling=" + falling
+                    + " entryDoorBlock=" + h.getBlockState(rel(-2, 0)).getBlock().getDescriptionId() + " exitDoorBlock=" + h.getBlockState(rel(1, 0)).getBlock().getDescriptionId()
+                    + " entryChunkLoaded=" + level.hasChunkAt(h.absolutePos(rel(-2, 0))) + " exitChunkLoaded=" + level.hasChunkAt(h.absolutePos(rel(1, 0))) + "]";
+        } catch (RuntimeException e) {
+            return " [diag failed: " + e + "]";
+        }
     }
 
     /** Never throws: it is called while building a failure message, and an exception there would crash the server tick loop. */
