@@ -1,0 +1,263 @@
+{
+  "textures": {
+    "0": "borderlink:block/egate_booth",
+    "particle": "borderlink:block/egate_booth"
+  },
+  "elements": [
+    {
+      "name": "div_tower/led_w",
+      "from": [
+        -0.03,
+        2.3,
+        0
+      ],
+      "to": [
+        0,
+        2.9,
+        16
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            13,
+            2,
+            16,
+            3
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "div_tower/led_e",
+      "from": [
+        16,
+        2.3,
+        0
+      ],
+      "to": [
+        16.03,
+        2.9,
+        16
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            13,
+            2,
+            16,
+            3
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "div_tower/plinth",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        5,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            0,
+            9,
+            5
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            9,
+            5
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            5,
+            0,
+            9,
+            5
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            5,
+            0,
+            9,
+            5
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            5,
+            0,
+            9,
+            5
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            5,
+            0,
+            9,
+            5
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "div_tower/tower",
+      "from": [
+        0,
+        5,
+        0.8
+      ],
+      "to": [
+        16,
+        22.8,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            5,
+            5
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            5,
+            5
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            5,
+            5
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            5,
+            5
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            5,
+            5
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            5,
+            5
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "div_tower/tower_cap",
+      "from": [
+        0,
+        22.8,
+        0.6
+      ],
+      "to": [
+        16,
+        24,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            0,
+            9,
+            1.2
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            9,
+            1.2
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            5,
+            0,
+            9,
+            1.2
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            5,
+            0,
+            9,
+            1.2
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            5,
+            0,
+            9,
+            5
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            5,
+            0,
+            9,
+            5
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

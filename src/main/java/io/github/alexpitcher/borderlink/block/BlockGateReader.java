@@ -42,15 +42,17 @@ public final class BlockGateReader extends BaseEntityBlock {
 
     /** True for the integrated booth console placed by the e-gate assembly (a model variant: same controller, same display and deck geometry). */
     public static final BooleanProperty BOOTH = BooleanProperty.create("booth");
+    /** A booth console whose other side is also a lane's wall (two lanes at the minimum pitch share this column): a full block-wide housing. */
+    public static final BooleanProperty SHARED = BooleanProperty.create("shared");
 
     public BlockGateReader(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(DOORS_LEFT, true).setValue(WIDTH, 1).setValue(BOOTH, false));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(DOORS_LEFT, true).setValue(WIDTH, 1).setValue(BOOTH, false).setValue(SHARED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, DOORS_LEFT, WIDTH, BOOTH);
+        builder.add(FACING, DOORS_LEFT, WIDTH, BOOTH, SHARED);
     }
 
     @Override
@@ -81,7 +83,7 @@ public final class BlockGateReader extends BaseEntityBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return state.getValue(BOOTH) ? EquipmentShapes.readerBooth(state.getValue(FACING), state.getValue(DOORS_LEFT)) : EquipmentShapes.reader(state.getValue(FACING));
+        return state.getValue(BOOTH) && state.getValue(SHARED) ? BlockEGateWall.DIVIDER : state.getValue(BOOTH) ? EquipmentShapes.readerBooth(state.getValue(FACING), state.getValue(DOORS_LEFT)) : EquipmentShapes.reader(state.getValue(FACING));
     }
 
     /** Breaking the console of an e-gate assembly takes the whole assembly with it (one item back), like every other piece of it. */

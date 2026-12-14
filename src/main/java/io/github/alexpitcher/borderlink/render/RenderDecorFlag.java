@@ -66,7 +66,7 @@ public final class RenderDecorFlag implements BlockEntityRenderer<BlockEntityDec
         pose.scale(1F / 16, 1F / 16, 1F / 16);
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(texture(flag)));
+        VertexConsumer vc = buffers.getBuffer(RenderType.text(texture(flag)));   // lightmap only: the entity render types add vanilla directional shading that dimmed every flag to ~70 % of its true colour
         double time = (Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0) + partialTick + Math.floorMod(be.getBlockPos().hashCode(), 97) * 0.7;
         // The cloth is a small grid whose depth follows a drape: a flag on a staff streams from the hoist with travelling waves that grow
         // towards the fly and a slight sag; a wall flag hangs from its rod in soft vertical pleats that deepen towards the hem.
@@ -84,7 +84,8 @@ public final class RenderDecorFlag implements BlockEntityRenderer<BlockEntityDec
                 if (len > 0) { nx /= len; ny /= len; nz /= len; }
                 if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
                 float lit = Math.max(0F, nx * 0.35F + ny * -0.45F + nz * 0.82F);          // key light from upper right, in front
-                int sh = Math.round(255 * Math.max(0.62F, Math.min(1F, 0.55F + 0.5F * lit)));
+                // flat cloth facing the viewer keeps its exact colour; only the folds darken (never below 72 %), so light blue stays light blue
+                int sh = FlagGeometry.shade(lit);
                 // front, hoist on the left; the back sits 0.06 px behind so the faces never z-fight
                 vert(vc, m, n, p00[0], p00[1], p00[2] + 0.03F, ua, va, light, overlay, 0, 0, 1, sh);
                 vert(vc, m, n, p01[0], p01[1], p01[2] + 0.03F, ua, vb, light, overlay, 0, 0, 1, sh);
@@ -119,6 +120,6 @@ public final class RenderDecorFlag implements BlockEntityRenderer<BlockEntityDec
     }
 
     private static void vert(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float z, float u, float v, int light, int overlay, float nx, float ny, float nz, int sh) {
-        vc.vertex(m, x, y, z).color(sh, sh, sh, 255).uv(u, v).overlayCoords(overlay).uv2(light).normal(n, nx, ny, nz).endVertex();
+        vc.vertex(m, x, y, z).color(sh, sh, sh, 255).uv(u, v).uv2(light).endVertex();
     }
 }

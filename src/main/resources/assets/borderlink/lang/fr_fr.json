@@ -1061,6 +1061,7 @@
   "borderlink.overhead.emergency": "Urgence",
   "borderlink.overhead.unlinked": "Non relié",
   "borderlink.overhead.ambiguous": "Non relié",
+  "borderlink.overhead.no_entry": "Interdit",
   "block.borderlink.floor_arrow": "Marquage au sol : flèche",
   "block.borderlink.floor_double_arrow": "Marquage au sol : double flèche",
   "block.borderlink.floor_chevrons": "Marquage au sol : chevrons",
@@ -1129,5 +1130,19 @@
   "borderlink.builder.problem.obstructed": "La chambre des passagers est bloquée par %4$s en %1$s, %2$s, %3$s.",
   "borderlink.builder.problem.no_floor": "Pas de sol solide sous %1$s, %2$s, %3$s.",
   "borderlink.builder.problem.other_lane": "Cela chevauche une autre voie en %1$s, %2$s, %3$s.",
-  "borderlink.builder.problem.protected": "Construire n'est pas autorisé en %1$s, %2$s, %3$s."
+  "borderlink.builder.problem.protected": "Construire n'est pas autorisé en %1$s, %2$s, %3$s.",
+  "block.borderlink.booth_desk": "Comptoir de poste-frontière",
+  "entity.borderlink.immigration_officer": "Agent d'immigration",
+  "borderlink.status.unstaffed": "Poste sans agent",
+  "borderlink.display.unstaffed": "Aucun agent",
+  "borderlink.hint.see_officer": "Poste tenu par un agent : tenez votre passeport en main et parlez à l'agent.",
+  "borderlink.hint.booth_no_lane": "Ce comptoir n'a pas de voie : placez-le derrière un lecteur de portique à chambre, côté chambre.",
+  "borderlink.hint.booth_misaligned": "Ce comptoir ne fait pas face à la chambre de la voie, ou le lecteur n'est pas un lecteur de chambre.",
+  "borderlink.bms.reason.unstaffed": "Poste sans agent",
+  "borderlink.builder.button.staffed": "Poste tenu par un agent : %s",
+  "block.borderlink.booth_wall": "Cloison de poste",
+  "block.borderlink.booth_wall_glass": "Cloison vitrée de poste",
+  "block.borderlink.booth_canopy": "Auvent de poste",
+  "block.borderlink.booth_counter": "Comptoir de poste (section)",
+  "block.borderlink.booth_sign": "Enseigne de poste"
 }

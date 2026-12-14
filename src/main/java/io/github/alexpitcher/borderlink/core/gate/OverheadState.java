@@ -19,7 +19,9 @@ public enum OverheadState {
     /** No controller lane lies below this display. Installer-facing, never silently bound to a neighbour. */
     UNLINKED,
     /** More than one controller lane lies below this display, or it faces the wrong way: refuses to guess. */
-    AMBIGUOUS;
+    AMBIGUOUS,
+    /** The display hangs facing the exit side of a lane (its screen looks back along the direction of travel): it tells anyone walking the lane backwards: no entry. */
+    NO_ENTRY;
 
     /** True for the two states that mean "this display is not connected to a lane", which always read as unavailable. */
     public boolean unavailable() { return this == UNLINKED || this == AMBIGUOUS; }
@@ -31,7 +33,7 @@ public enum OverheadState {
             case IDLE -> AVAILABLE;
             case ADMITTING, SECURING, AWAITING_PASSPORT, PROCESSING, OPENING_EXIT, EXIT_OPEN, OPENING_RETURN, RETURN_OPEN, RESETTING -> IN_USE;
             case EMERGENCY -> EMERGENCY;
-            case OUT_OF_SERVICE -> Status.CLOSED_BY_ADMIN.equals(statusKey) || Status.MAINTENANCE.equals(statusKey) ? CLOSED : FAULT;
+            case OUT_OF_SERVICE -> Status.CLOSED_BY_ADMIN.equals(statusKey) || Status.MAINTENANCE.equals(statusKey) || Status.UNSTAFFED.equals(statusKey) ? CLOSED : FAULT;
         };
     }
 

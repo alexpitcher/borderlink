@@ -1061,6 +1061,7 @@
   "borderlink.overhead.emergency": "Emergency",
   "borderlink.overhead.unlinked": "No link",
   "borderlink.overhead.ambiguous": "No link",
+  "borderlink.overhead.no_entry": "No entry",
   "block.borderlink.floor_arrow": "Floor Marking: Arrow",
   "block.borderlink.floor_double_arrow": "Floor Marking: Double Arrow",
   "block.borderlink.floor_chevrons": "Floor Marking: Chevrons",
@@ -1129,5 +1130,19 @@
   "borderlink.builder.problem.obstructed": "The passenger chamber is blocked by %4$s at %1$s, %2$s, %3$s.",
   "borderlink.builder.problem.no_floor": "No solid floor under %1$s, %2$s, %3$s.",
   "borderlink.builder.problem.other_lane": "This overlaps another lane at %1$s, %2$s, %3$s.",
-  "borderlink.builder.problem.protected": "Building is not allowed at %1$s, %2$s, %3$s."
+  "borderlink.builder.problem.protected": "Building is not allowed at %1$s, %2$s, %3$s.",
+  "block.borderlink.booth_desk": "Booth Desk",
+  "entity.borderlink.immigration_officer": "Immigration Officer",
+  "borderlink.status.unstaffed": "Booth unstaffed: no officer",
+  "borderlink.display.unstaffed": "No officer",
+  "borderlink.hint.see_officer": "This is a staffed booth: hold your passport and talk to the officer.",
+  "borderlink.hint.booth_no_lane": "This desk has no lane: place it behind a chamber-layout gate reader, on the chamber side.",
+  "borderlink.hint.booth_misaligned": "This booth desk does not face the lane's chamber, or the reader is not a chamber-layout reader.",
+  "borderlink.bms.reason.unstaffed": "Booth had no officer",
+  "borderlink.builder.button.staffed": "Staffed booth: %s",
+  "block.borderlink.booth_wall": "Booth Wall",
+  "block.borderlink.booth_wall_glass": "Booth Window Wall",
+  "block.borderlink.booth_canopy": "Booth Canopy",
+  "block.borderlink.booth_counter": "Booth Counter",
+  "block.borderlink.booth_sign": "Booth Sign"
 }

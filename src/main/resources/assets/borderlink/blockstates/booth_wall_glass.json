@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "borderlink:block/booth_wall_glass"
+    },
+    "facing=east": {
+      "model": "borderlink:block/booth_wall_glass",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "borderlink:block/booth_wall_glass",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "borderlink:block/booth_wall_glass",
+      "y": 270
+    }
+  }
+}

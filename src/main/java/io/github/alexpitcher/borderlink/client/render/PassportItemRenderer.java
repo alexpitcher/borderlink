@@ -86,15 +86,28 @@ public final class PassportItemRenderer extends BlockEntityWithoutLevelRenderer 
                 quad(pose, c, cx - t / 2, y0, cx + t / 2, y1, z + 0.0001f, col.get(Math.min(1, col.size() - 1)), light, overlay);
             }
             case "UNION" -> {
+                // same construction as FlagRaster/DisplayPlane: field, both diagonals (broad then narrow), then the upright crosses
                 quad(pose, c, x0, y0, x1, y1, z, col.get(0), light, overlay);
-                float cx = (x0 + x1) / 2f, cy = (y0 + y1) / 2f, t = h / 3f;
                 int broad = col.get(Math.min(1, col.size() - 1)), narrow = col.get(Math.min(2, col.size() - 1));
-                quad(pose, c, x0, cy - t / 2, x1, cy + t / 2, z + 0.0001f, broad, light, overlay);
-                quad(pose, c, cx - t / 2, y0, cx + t / 2, y1, z + 0.0001f, broad, light, overlay);
-                quad(pose, c, x0, cy - t / 5, x1, cy + t / 5, z + 0.0002f, narrow, light, overlay);
-                quad(pose, c, cx - t / 5, y0, cx + t / 5, y1, z + 0.0002f, narrow, light, overlay);
+                diagonals(pose, c, x0, y0, w, h, Math.max(0.2f, h / 4), z + 0.0001f, broad, light, overlay);
+                diagonals(pose, c, x0, y0, w, h, Math.max(0.1f, h / 8), z + 0.0002f, narrow, light, overlay);
+                float cx = (x0 + x1) / 2f, cy = (y0 + y1) / 2f, t = h / 3f;
+                quad(pose, c, x0, cy - t / 2, x1, cy + t / 2, z + 0.0003f, broad, light, overlay);
+                quad(pose, c, cx - t / 2, y0, cx + t / 2, y1, z + 0.0003f, broad, light, overlay);
+                quad(pose, c, x0, cy - t / 5, x1, cy + t / 5, z + 0.0004f, narrow, light, overlay);
+                quad(pose, c, cx - t / 5, y0, cx + t / 5, y1, z + 0.0004f, narrow, light, overlay);
             }
             default -> { for (int i = 0; i < col.size(); i++) quad(pose, c, x0, y1 - h * (i + 1) / col.size(), x1, y1 - h * i / col.size(), z, col.get(i), light, overlay); }   // bands, first colour on top
+        }
+    }
+
+    /** Both diagonals of the flag box as thin vertical slices (24 across), clipped to the box. */
+    private static void diagonals(PoseStack pose, VertexConsumer c, float x, float y, float w, float h, float t, float z, int rgb, int light, int overlay) {
+        int n = 24;
+        for (int i = 0; i < n; i++) {
+            float x0 = x + w * i / n, x1 = x + w * (i + 1) / n, d = h * (i + 0.5f) / n, e = h - d;
+            quad(pose, c, x0, Math.max(y, y + d - t / 2), x1, Math.min(y + h, y + d + t / 2), z, rgb, light, overlay);
+            quad(pose, c, x0, Math.max(y, y + e - t / 2), x1, Math.min(y + h, y + e + t / 2), z, rgb, light, overlay);
         }
     }
 

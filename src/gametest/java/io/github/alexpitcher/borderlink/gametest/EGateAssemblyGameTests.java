@@ -3,6 +3,7 @@ package io.github.alexpitcher.borderlink.gametest;
 import io.github.alexpitcher.borderlink.Blocks;
 import io.github.alexpitcher.borderlink.Init;
 import io.github.alexpitcher.borderlink.block.BlockEntityGateReader;
+import io.github.alexpitcher.borderlink.block.BlockGateReader;
 import io.github.alexpitcher.borderlink.block.LaneSides;
 import io.github.alexpitcher.borderlink.core.gate.GateFlow;
 import io.github.alexpitcher.borderlink.item.ItemEGateAssembly;
@@ -24,6 +25,10 @@ public class EGateAssemblyGameTests {
             if (!h.getLevel().getBlockState(h.absolutePos(p)).isAir()) h.setBlock(p, net.minecraft.world.level.block.Blocks.AIR);
         }
         for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) h.setBlock(centre.offset(x, -1, z), net.minecraft.world.level.block.Blocks.STONE);
+        // entities left by neighbouring tests (dropped items, mobs) must not block a placement
+        BlockPos abs = h.absolutePos(centre);
+        h.getLevel().getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(abs).inflate(8, 4, 8), e -> !(e instanceof net.minecraft.world.entity.player.Player))
+                .forEach(net.minecraft.world.entity.Entity::discard);
         return centre;
     }
 
@@ -78,9 +83,12 @@ public class EGateAssemblyGameTests {
         if (wall == null) h.fail("the assembly must contain wall pieces");
         var state = level.getBlockState(wall);
         var player = h.makeMockSurvivalPlayer();
+        var around = new net.minecraft.world.phys.AABB(base).inflate(4);
+        // items dropped by neighbouring tests must not be counted: clear the area first, count only the area of this assembly
+        level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around).forEach(net.minecraft.world.entity.Entity::discard);
         state.getBlock().playerWillDestroy(level, wall, state, player);
         for (BlockPos p : ItemEGateAssembly.footprint(base, Direction.EAST, 1)) if (!level.getBlockState(p).isAir()) h.fail("the whole assembly must be gone: " + p + " " + level.getBlockState(p));
-        long drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(base).inflate(8)).stream().filter(e -> e.getItem().is(io.github.alexpitcher.borderlink.Items.EGATE_STANDARD.get())).count();
+        long drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around).stream().filter(e -> e.getItem().is(io.github.alexpitcher.borderlink.Items.EGATE_STANDARD.get())).count();
         if (drops != 1) h.fail("exactly one assembly item is returned, got " + drops);
         h.succeed();
     }
@@ -122,6 +130,84 @@ public class EGateAssemblyGameTests {
         if (count(level, a, Direction.EAST, 1) != 0) h.fail("the broken assembly is gone");
         if (count(level, b, Direction.EAST, 1) != before) h.fail("the neighbouring assembly is untouched");
         if (ItemEGateAssembly.ownedCells(level, rb) == null) h.fail("the neighbour is still an intact assembly");
+        h.succeed();
+    }
+
+    private static final Direction F = Direction.EAST;
+
+    /** Three lanes at the minimum pitch (2): a shared one-block divider between neighbours. Returns the readers, leftmost lane first. */
+    private static BlockPos[] bank(GameTestHelper h, BlockPos centre, int[] widthsAndOrder) {
+        var level = h.getLevel();
+        BlockPos base = h.absolutePos(centre);
+        BlockPos[] readers = new BlockPos[3];
+        // lanes grow to the right of the first one: base, base + cw*2, base + cw*4 (pitch = width + 1 = 2 for the standard lane)
+        for (int i = 0; i < 3; i++) {
+            BlockPos b = base.relative(F.getClockWise(), 2 * i);
+            String why = ItemEGateAssembly.problem(level, b, F, 1);
+            if (why != null) h.fail("lane " + i + " must be placeable next to its neighbour: " + why);
+            readers[i] = ItemEGateAssembly.place(level, b, F, 1);
+        }
+        return readers;
+    }
+
+    private static void requireLane(GameTestHelper h, BlockPos reader, String what) {
+        var level = h.getLevel();
+        if (ItemEGateAssembly.ownedCells(level, reader) == null) h.fail(what + " must be an intact assembly");
+        var be = (io.github.alexpitcher.borderlink.block.BlockEntityGateReader) level.getBlockEntity(reader);
+        if (be == null || be.lane() == null) h.fail(what + " must assemble as a lane: " + (be == null ? "no reader" : be.problem()));
+        if (!LaneSides.open(level, be.lane(), reader).isEmpty()) h.fail(what + " must stay sealed: " + LaneSides.open(level, be.lane(), reader));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void lanesAtPitchTwoShareADividerAndStayIndependentLanes(GameTestHelper h) {
+        BlockPos centre = clear(h, new BlockPos(8, LaneRig.Y, 5));
+        var level = h.getLevel();
+        BlockPos[] r = bank(h, centre, null);
+        for (int i = 0; i < 3; i++) requireLane(h, r[i], "lane " + i);
+        // the column between lane 0 and lane 1: its three wall rows are dividers, the reader row is lane 0's shared console
+        for (int i = 0; i < 2; i++) {
+            for (int a = 0; a < 3; a++) {
+                BlockPos p = r[i].relative(F, a - 3);
+                var st = level.getBlockState(p);
+                if (!(st.getBlock() instanceof io.github.alexpitcher.borderlink.block.BlockEGateWall) || !st.getValue(io.github.alexpitcher.borderlink.block.BlockEGateWall.PART).divider())
+                    h.fail("lane " + i + "'s right column row " + a + " is a shared divider, got " + st);
+            }
+            if (!level.getBlockState(r[i]).getValue(BlockGateReader.SHARED)) h.fail("a console with a lane beside it is shared");
+        }
+        if (level.getBlockState(r[2]).getValue(BlockGateReader.SHARED)) h.fail("the outer console has nothing beside it");
+        // the shared column is exactly one block wide: no gap between neighbouring lanes
+        if (r[0].distSqr(r[1]) != 4) h.fail("neighbouring consoles are two blocks apart");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void removingTheMiddleLaneHandsItsColumnsBackToTheNeighbours(GameTestHelper h) {
+        BlockPos centre = clear(h, new BlockPos(8, LaneRig.Y, 5));
+        var level = h.getLevel();
+        BlockPos[] r = bank(h, centre, null);
+        if (ItemEGateAssembly.remove(level, r[1]) == 0) h.fail("the middle assembly is intact and removable");
+        if (level.getBlockState(r[1]).getBlock() instanceof BlockGateReader) h.fail("the middle console is gone (its cell is now the right lane's exit wall piece)");
+        requireLane(h, r[0], "the left lane");
+        requireLane(h, r[2], "the right lane");
+        if (level.getBlockState(r[0]).getValue(BlockGateReader.SHARED)) h.fail("the left console is no longer shared");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void breakingAnOuterLaneOrADividerNeverDamagesAnotherLane(GameTestHelper h) {
+        BlockPos centre = clear(h, new BlockPos(8, LaneRig.Y, 5));
+        var level = h.getLevel();
+        BlockPos[] r = bank(h, centre, null);
+        var player = h.makeMockSurvivalPlayer();
+        // break a divider between lanes 1 and 2: it belongs to lane 1's scanner side, so lane 1 goes and lanes 0 and 2 stay whole
+        BlockPos divider = r[1].relative(F, -2);
+        level.getBlockState(divider).getBlock().playerWillDestroy(level, divider, level.getBlockState(divider), player);
+        if (ItemEGateAssembly.ownedCells(level, r[1]) != null) h.fail("the lane that owns the broken divider is gone");
+        requireLane(h, r[0], "lane 0");
+        requireLane(h, r[2], "lane 2");
+        // breaking lane 0's console (shared with lane 1's absence now: converted) must not touch lane 2
+        level.getBlockState(r[0]).getBlock().playerWillDestroy(level, r[0], level.getBlockState(r[0]), player);
+        requireLane(h, r[2], "lane 2");
         h.succeed();
     }
 
