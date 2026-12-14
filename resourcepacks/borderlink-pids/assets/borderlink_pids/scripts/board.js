@@ -75,7 +75,7 @@ BL.classify = function (e, now) {
     else if (e.deviation > BL.ON_TIME_MS) { kind = "delayed"; late = Math.round(e.deviation / 60000); }
     else if (e.deviation < -BL.ON_TIME_MS) kind = "early";
     else kind = "on_time";
-    var at = BL.isArr() && !e.departed && (e.arrived === true || (e.arrived === undefined && dep <= now));
+    var at = BL.isArr() && !e.departed && e.arrived === true;
     return { kind: kind, sched: sched, expected: dep, minutes: minutes, late: late, at: at };
 };
 
@@ -122,6 +122,7 @@ BL.hasOrigin = function (rows) {
 BL.fromWrapper = function (w) {
     var origin = null;
     try {
+        if (!BL.isArr()) throw new Error("origin not needed for departures");
         var r = w.route(), st = r.getPlatforms(), stops = [];
         for (var k = 0; k < st.size(); k++) stops.push({ stationName: String(st.get(k).getStationName()) });
         origin = BL.originOf(String(r.getCircularState()), stops, r.getPlatformIndex(w.platformId()));

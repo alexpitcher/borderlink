@@ -195,7 +195,7 @@ def main(out):
                 for flipped in (False, True):
                     signs.append({"id": f"borderlink_{sid}{suffix}_{order}" + ("_flipped" if flipped else ""),
                                   "textureResource": f"borderlink_signs:textures/sign/{sid}{suffix}.png", "customText": key,
-                                  "small": False, "flipTexture": flipped, "flipCustomText": flipped, "backgroundColor": BG})
+                                  "small": False, "flipTexture": False, "flipCustomText": flipped, "backgroundColor": BG})
     json.dump({"signs": signs}, open(os.path.join(root, "mtr_custom_resources.json"), "w"), indent=2, ensure_ascii=False)
     for code in ("en_us", "fr_fr", "de_de"):
         json.dump(lang, open(os.path.join(root, "lang", code + ".json"), "w"), indent=2, ensure_ascii=False)
