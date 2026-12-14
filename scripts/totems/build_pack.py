@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
-"""Builds the optional BorderLink national totems pack (MTR 4.0.5 "objects": a model + a texture, placed with MTR's decoration tool).
-One shared master model (1 x 3 blocks, 2 px / 0.125 block thick) and a 128x384 texture per country and variant (welcome, border).
-Everything is drawn here with Pillow + DejaVu Sans (stdlib-style, deterministic); flags are simple geometric drawings.
-Usage: build_pack.py <out_dir>"""
-import json, os, sys
+"""Generate the optional MTR Decoration Object pack with Pillow and the repository's Barlow typeface."""
+import argparse
+import hashlib
+import json
+import tempfile
+import zipfile
+from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 128, 384
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-FONT_R = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-# country: (alpha-3 id, panel colour, flag kind, welcome (l1,l2), border (l1,l2), footer)
+FLIP_TEXTURE_V = True  # OBJ V increases upwards; MTR image coordinates increase downwards.
+ROOT = Path(__file__).resolve().parents[2]
+FONT = ROOT / "assets-src/fonts/Barlow-SemiBold.ttf"
+PACK = ROOT / "resourcepacks/borderlink-totems"
+# Country: name, panel colour, flag dimensions, welcome, border, second language.
 C = {
-    "fr": ("france", "14263C", "fr", ("Bienvenue", "en France"), ("Contrôle", "aux frontières"), "Welcome to France"),
-    "gb": ("united_kingdom", "131313", "uk", ("Welcome", "to the UK"), ("UK Border", "Control"), "Bienvenue au Royaume-Uni"),
-    "de": ("germany", "19334F", "de", ("Willkommen", "in Deutschland"), ("Grenz-", "kontrolle"), "Welcome to Germany"),
-    "at": ("austria", "202A36", "at", ("Willkommen", "in Österreich"), ("Grenz-", "kontrolle"), "Welcome to Austria"),
-    "be": ("belgium", "192638", "be", ("Welkom", "Bienvenue"), ("Grens-", "controle"), "Willkommen in Belgien"),
-    "ie": ("ireland", "102C29", "ie", ("Fáilte", "go hÉirinn"), ("Border", "Control"), "Welcome to Ireland"),
-    "lu": ("luxembourg", "102A40", "lu", ("Wëllkomm", "zu Lëtzebuerg"), ("Grenz-", "kontroll"), "Bienvenue au Luxembourg"),
+    "fr": ("france", "14263C", (96, 64), ("Bienvenue", "en France"), ("Contrôle", "aux frontières"), ("Welcome", "to France")),
+    "gb": ("united_kingdom", "131313", (108, 54), ("Welcome", "to the UK"), ("UK Border", "Control"), ("Bienvenue au", "Royaume-Uni")),
+    "de": ("germany", "19334F", (100, 60), ("Willkommen", "in Deutschland"), ("Grenz-", "kontrolle"), ("Welcome", "to Germany")),
+    "at": ("austria", "202A36", (96, 64), ("Willkommen", "in Österreich"), ("Grenz-", "kontrolle"), ("Welcome", "to Austria")),
+    "be": ("belgium", "192638", (90, 78), ("Welkom", "Bienvenue"), ("Grens-", "controle"), ("Willkommen", "in Belgien")),
+    "ie": ("ireland", "102C29", (108, 54), ("Fáilte", "go hÉirinn"), ("Border", "Control"), ("Welcome", "to Ireland")),
+    "lu": ("luxembourg", "102A40", (100, 60), ("Wëllkomm", "zu Lëtzebuerg"), ("Grenz-", "kontroll"), ("Bienvenue au", "Luxembourg")),
 }
 
 
@@ -36,46 +40,57 @@ def flag(kind, w, h):
     elif kind == "be": bands([(0, 0, 0), (253, 218, 36), (239, 51, 64)], True)
     elif kind == "ie": bands([(22, 155, 98), (255, 255, 255), (255, 136, 62)], True)
     elif kind == "lu": bands([(237, 41, 57), (255, 255, 255), (0, 161, 222)], False)
-    elif kind == "uk":
-        d.rectangle([0, 0, w, h], fill=(1, 33, 105))
-        for a, b in (((0, 0), (w, h)), ((0, h), (w, 0))): d.line([a, b], fill=(255, 255, 255), width=max(2, h // 5))
-        for a, b in (((0, 0), (w, h)), ((0, h), (w, 0))): d.line([a, b], fill=(200, 16, 46), width=max(1, h // 12))
-        d.rectangle([0, h * .35, w, h * .65], fill=(255, 255, 255)); d.rectangle([w * .5 - h * .15, 0, w * .5 + h * .15, h], fill=(255, 255, 255))
-        d.rectangle([0, h * .42, w, h * .58], fill=(200, 16, 46)); d.rectangle([w * .5 - h * .08, 0, w * .5 + h * .08, h], fill=(200, 16, 46))
+    elif kind == "gb":
+        # 60 x 30 construction grid. The red saltire is offset, not centred on white.
+        f = Image.new("RGBA", (600, 300), "#012169")
+        d = ImageDraw.Draw(f)
+        red = "#C8102E"
+        for y in (0, 300):
+            d.line((0, y, 600, 300 - y), "white", 60)
+        for y in (0, 300):
+            d.polygon([(0, y), (300, 150), (300, 172), (0, y + 22)], red)
+            d.polygon([(600, y), (300, 150), (300, 128), (600, y - 22)], red)
+        for half, colour in ((50, "white"), (30, red)):
+            d.rectangle((300 - half, 0, 299 + half, 299), colour)
+            d.rectangle((0, 150 - half, 599, 149 + half), colour)
+        return f.resize((w, h), Image.Resampling.LANCZOS)
+    else:
+        raise ValueError(f"Unknown flag: {kind}")
     return f
 
 
-def fit(d, text, size, maxw, path=FONT):
-    while size > 6:
-        f = ImageFont.truetype(path, size)
-        if d.textlength(text, font=f) <= maxw: return f
-        size -= 1
-    return ImageFont.truetype(path, 6)
-
-
-def centred(d, y, text, font, fill):
-    d.text(((W - d.textlength(text, font=font)) / 2, y), text, font=font, fill=fill)
+def centred(d, y, text, maximum, fill="white"):
+    for size in range(maximum, 15, -1):
+        font = ImageFont.truetype(str(FONT), size, layout_engine=ImageFont.Layout.BASIC)
+        box = d.textbbox((W // 2, y), text, font=font, anchor="mm")
+        if box[0] >= 7 and box[2] <= W - 7:
+            d.text((W // 2, y), text, font=font, fill=fill, anchor="mm")
+            return
+    raise ValueError(f"Split the line instead of shrinking below 16 px: {text}")
 
 
 def totem(code, variant):
-    name, col, fk, welcome, border, foot = C[code]
+    _, col, dimensions, welcome, border, foot = C[code]
     im = Image.new("RGBA", (W, H), rgb(col)); d = ImageDraw.Draw(im)
     d.rectangle([0, 0, W - 1, H - 1], outline=(245, 247, 250, 255), width=2)          # keyline frame
     d.rectangle([0, H - 20, W, H], fill=(10, 12, 16, 255))                              # plinth band (lowest 20 px)
-    fl = flag(fk, 96, 64).convert("RGBA"); fx = (W - 98) // 2
-    d.rectangle([fx - 1, 27, fx + 98, 94], fill=(245, 247, 250, 255)); im.paste(fl, (fx + 1, 29))
+    fl = flag(code, *dimensions)
+    x, y = (W - fl.width) // 2, 73 - fl.height // 2
+    d.rectangle((x - 2, y - 2, x + fl.width + 1, y + fl.height + 1), "#F5F7FA")
+    im.paste(fl, (x, y))
     lines = welcome if variant == "welcome" else border
-    y = 120
-    for i, t in enumerate(lines):
-        f = fit(d, t, 24 if i == 0 else 18, W - 14); centred(d, y, t, f, (255, 255, 255, 255)); y += f.size + 8
-    d.line([20, y + 6, W - 20, y + 6], fill=(245, 247, 250, 255), width=2)
-    if variant == "border":                                                              # passport pictogram: the BorderLink eligibility cue
-        px, py = W // 2 - 20, y + 24
-        d.rounded_rectangle([px, py, px + 40, py + 54], 4, outline=(245, 247, 250, 255), width=3)
-        d.ellipse([px + 11, py + 12, px + 29, py + 30], outline=(245, 247, 250, 255), width=3)
-        d.line([px + 8, py + 42, px + 32, py + 42], fill=(245, 247, 250, 255), width=3)
+    centred(d, 147, lines[0], 25)
+    centred(d, 175, lines[1], 23 if variant == "border" else 21)
+    d.line((18, 206, 109, 206), "#CEDBE9", 2)
+    if variant == "border":
+        d.rounded_rectangle((37, 232, 90, 303), 5, outline="white", width=4)
+        d.ellipse((48, 244, 79, 275), outline="white", width=3)
+        d.ellipse((57, 244, 70, 275), outline="white", width=2)
+        d.line((49, 259, 78, 259), "white", 2)
+        d.line((50, 287, 77, 287), "white", 4)
     else:
-        f = fit(d, foot, 13, W - 14, FONT_R); centred(d, y + 22, foot, f, (205, 214, 226, 255))
+        for i, line in enumerate(foot):
+            centred(d, 243 + i * 23, line, 18, "#D3DEEC")
     return im
 
 
@@ -95,25 +110,74 @@ def obj():
     return "\n".join(out) + "\n"
 
 
-def main(out):
-    ns = os.path.join(out, "assets", "borderlink_totems")
-    os.makedirs(os.path.join(ns, "textures", "totem"), exist_ok=True); os.makedirs(os.path.join(ns, "models"), exist_ok=True)
-    os.makedirs(os.path.join(out, "assets", "mtr", "lang"), exist_ok=True)
-    open(os.path.join(ns, "models", "totem.obj"), "w").write(obj())
+def generate(out):
+    ns = out / "assets/borderlink_totems"
+    mtr = out / "assets/mtr"
+    for folder in (ns / "textures/totem", ns / "models", mtr / "lang"):
+        folder.mkdir(parents=True, exist_ok=True)
+    (ns / "models/totem.obj").write_bytes(obj().encode())
     objects, lang = [], {}
     for code in C:
         for variant in ("welcome", "border"):
-            totem(code, variant).save(os.path.join(ns, "textures", "totem", f"{code}_{variant}.png"))
+            totem(code, variant).save(ns / f"textures/totem/{code}_{variant}.png")
             oid = f"borderlink_totem_{code}_{variant}"
             objects.append({"id": oid, "name": f"object.borderlink_totems.{code}_{variant}", "color": C[code][1],
                             "modelResource": "borderlink_totems:models/totem.obj",
+                            "flipTextureV": FLIP_TEXTURE_V,
                             "textureResource": f"borderlink_totems:textures/totem/{code}_{variant}.png"})
             lang[f"object.borderlink_totems.{code}_{variant}"] = f"{C[code][0].replace('_', ' ').title()} {variant} totem"
-    json.dump({"objects": objects}, open(os.path.join(out, "assets", "mtr", "mtr_custom_resources.json"), "w"), indent=2)
-    json.dump(lang, open(os.path.join(out, "assets", "mtr", "lang", "en_us.json"), "w"), indent=2, ensure_ascii=False)
-    json.dump({"pack": {"pack_format": 15, "description": "BorderLink national totems (optional, MTR decorations)"}}, open(os.path.join(out, "pack.mcmeta"), "w"), indent=2)
-    print("wrote", len(objects), "totems to", out)
+    metadata = {"pack": {"pack_format": 15, "description": "BorderLink national totems (optional, MTR decorations)"}}
+    for path, data in ((mtr / "mtr_custom_resources.json", {"objects": objects}),
+                       (mtr / "lang/en_us.json", lang), (out / "pack.mcmeta", metadata)):
+        path.write_bytes(json.dumps(data, indent=2, ensure_ascii=False).encode())
+
+
+def files(folder):
+    return {p.relative_to(folder) for p in folder.rglob("*") if p.is_file()}
+
+
+def check(out):
+    with tempfile.TemporaryDirectory() as tmp:
+        expected = Path(tmp)
+        generate(expected)
+        paths = files(expected)
+        changed = paths ^ files(out)
+        for path in paths - changed:
+            if path.suffix == ".png":
+                # PNG compression can differ across platforms. Compare the actual pixels.
+                with Image.open(expected / path) as a, Image.open(out / path) as b:
+                    if a.size != b.size or a.mode != b.mode or a.tobytes() != b.tobytes():
+                        changed.add(path)
+            elif (expected / path).read_bytes() != (out / path).read_bytes():
+                changed.add(path)
+        if changed:
+            raise SystemExit("Totem pack differs from source: " + ", ".join(map(str, sorted(changed))))
+    print(f"Verified {len(paths)} files in {out}")
+
+
+def package(out):
+    version = next(line.split("=", 1)[1] for line in (ROOT / "gradle.properties").read_text().splitlines()
+                   if line.startswith("mod_version="))
+    archive = ROOT / f"build/resourcepacks/borderlink-totems-{version}.zip"
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(archive, "w") as z:
+        for path in sorted(files(out)):
+            entry = zipfile.ZipInfo(path.as_posix(), (2026, 1, 1, 0, 0, 0))
+            entry.create_system = 3
+            entry.external_attr = 0o644 << 16
+            z.writestr(entry, (out / path).read_bytes())
+    print(hashlib.sha256(archive.read_bytes()).hexdigest(), archive)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path, nargs="?", default=PACK)
+    parser.add_argument("--check", action="store_true", help="Check the pack without rewriting it")
+    parser.add_argument("--zip", action="store_true", help="Package the verified files under build/resourcepacks")
+    args = parser.parse_args()
+    if not args.check:
+        generate(args.out)
+    if args.check or args.zip:
+        check(args.out)
+    if args.zip:
+        package(args.out)
