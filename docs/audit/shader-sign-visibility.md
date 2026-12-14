@@ -120,3 +120,18 @@ Reproduced in a test world with its game time set to that value, shaders off, wi
 Evidence: `windows/aged_world_flags_released_vs_fixed.jpg`. `AnimationClock` no longer uses game time, which fixes both. The passport animation in `BlockEntityGateReader` subtracts two `long` values before converting, so it is not affected.
 
 **Signs missing with shaders on: still not reproduced**, including at this game time.
+
+## Cause found for the missing sign contents: MTR signs, not BorderLink (14 Dec)
+The maintainer clarified that the affected signs are MTR's. This supersedes the earlier "not reproduced" results, which looked at BorderLink's signs.
+
+**Repro:** MTR 4.0.5 railway signs, an arrival board and a platform-door route strip, in a temporary local copy of the affected station, with Oculus 1.8.0 and Embeddium 0.3.31. With shaders off all draw their contents. With shaders on, signs are blank white, the board is blank black and the route strip is gone.
+
+| Change | Result with shaders on |
+|---|---|
+| Complementary HDR fork | missing |
+| Stock Complementary Reimagined r5.9.3 | missing |
+| HDR Mod and BorderLink both removed | missing |
+| Pack's beacon-beam program patched to remove its glow | missing |
+| MTR `disableShadowsForShaders: true` (`config/mtr.json`), unmodified HDR fork | **drawn** |
+
+**Workaround:** close the game, set `"disableShadowsForShaders": true` under `client` in `config/mtr.json`. This is upstream MTR behaviour; BorderLink has no change to make. The setting's effect on shadows cast by MTR objects was not checked, and the mechanism inside MTR was not traced. World screenshots are not committed.
