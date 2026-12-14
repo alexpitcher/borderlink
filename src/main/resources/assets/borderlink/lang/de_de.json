@@ -1155,6 +1155,7 @@
   "borderlink.dash.booth.number": "Kabinennummer",
   "borderlink.dash.booth.title_label": "Schildtitel",
   "borderlink.dash.booth.title_hint": "Passkontrolle (Standard)",
+  "borderlink.dash.booth.title_tip": "Ersetzt „Passkontrolle“. Mehrere Texte mit | trennen, dann wechseln sie sich ab (höchstens 3).",
   "borderlink.dash.booth.open": "Kabine offen",
   "borderlink.dash.booth.closed": "Kabine zu",
   "borderlink.dash.booth.inspect_default": "Prüfung: Standard",

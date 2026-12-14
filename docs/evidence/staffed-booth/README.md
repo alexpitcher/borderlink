@@ -17,6 +17,7 @@ animation reaches the named moment (the pose is read from the same `Choreography
 | `booth_11_stamp_refused` / `booth_12_refused_gate_stays_shut` | a passport revoked at the desk: stamped refused, the gate's lights turn red, the gate stays shut |
 | `booth_13_unstaffed_display` / `booth_14_unstaffed_overview` / `booth_15_officer_back_at_the_post` | the officer removed: the sign shows closed; a replacement arrives and it reopens |
 | `booth_16_admin_settings` | an administrator's empty-hand click on the desk: the gate's setup screen with the booth section |
+| `booth_17_sign_wording_a` / `_b` | a sign title with two wordings (`Border Control \| Contrôle aux frontières`): the second row alternates between the other wording and the lane's category line |
 
 ## How it was run
 A Windows Server 2025 VM with no GPU: JDK 17.0.21 (Temurin), Mesa llvmpipe software OpenGL 4.3, Minecraft 1.20.1, Forge 47.4.28.

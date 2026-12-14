@@ -163,6 +163,11 @@ public final class BoothShowcase {
         step((mc, s, ms) -> { mc.options.hideGui = false; return ms > 200; });
         shot("booth_16_admin_settings");
         step((mc, s, ms) -> { if (mc.screen != null) mc.execute(() -> mc.screen.onClose()); mc.options.hideGui = true; return ms > 400; });
+        // a sign with two wordings: they take turns on the second row (with the lane's category line)
+        server((mc, s) -> desk(s).apply(new io.github.alexpitcher.borderlink.core.booth.BoothSettings("1", "Border Control | Contrôle aux frontières", true, 0, 0)));
+        camera(frontEye, frontTo); settle(2500); shot("booth_17_sign_wording_a");
+        settle(3600); shot("booth_17_sign_wording_b");
+        settle(3600); shot("booth_17_sign_wording_c");
         server((mc, s) -> Init.LOGGER.info("[BoothShowcase] done"));
         step(( mc, s, ms) -> { mc.stop(); return true; });
     }

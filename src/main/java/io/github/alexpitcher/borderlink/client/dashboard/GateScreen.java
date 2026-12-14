@@ -99,7 +99,7 @@ final class GateScreen extends Screen {
             titleBox.setMaxLength(io.github.alexpitcher.borderlink.core.booth.BoothSettings.MAX_TITLE);
             titleBox.setValue(booth.title());
             titleBox.setHint(Component.translatable("borderlink.dash.booth.title_hint").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
-            titleBox.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("borderlink.dash.booth.title_label")));
+            titleBox.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("borderlink.dash.booth.title_tip")));
             titleBox.setResponder(v -> refresh());
             int cw = (w - 8) / 3;
             openButton = addRenderableWidget(Button.builder(Component.empty(), b -> { boothOpen = !boothOpen; refresh(); }).bounds(x, y + 164, cw, 20)

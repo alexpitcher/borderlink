@@ -1155,6 +1155,7 @@
   "borderlink.dash.booth.number": "Booth number",
   "borderlink.dash.booth.title_label": "Sign title",
   "borderlink.dash.booth.title_hint": "Passport control (default)",
+  "borderlink.dash.booth.title_tip": "Replaces “Passport control”. Separate wordings with | to show them in turn, e.g. Border Control | Contrôle aux frontières (up to 3).",
   "borderlink.dash.booth.open": "Booth open",
   "borderlink.dash.booth.closed": "Booth closed",
   "borderlink.dash.booth.inspect_default": "Inspect: default",
