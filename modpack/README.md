@@ -175,19 +175,23 @@ server-required, or, given a built `.mrpack`, its index differs from `third-part
 because Modrinth says so. An installer may treat `optional` as "include" or "skip"; that choice is the server builder's.
 
 ### BorderLink's optional packs (included, off by default)
-The pack also carries BorderLink's own four optional resource packs in `resourcepacks/`, **disabled**. Turn them on per player in
+The pack also carries three of BorderLink's own optional resource packs in `resourcepacks/`, **disabled**. Turn them on per player in
 **Options → Resource Packs** (put them above the MTR packs); nothing breaks if they stay off.
 
 | File | What it adds | Notes |
 |---|---|---|
-| `borderlink-mtr-signs-<version>.zip` | Bilingual border and station signs in MTR's sign block ([guide](../docs/guides/mtr-border-signs.md)) | Icons from the owner-supplied AI sheet; rights not established (`assets-src/ai-icons/PROVENANCE.md`) |
 | `borderlink-totems-<version>.zip` | 14 national welcome and border totems for MTR's Decoration Object ([guide](../docs/guides/national-totems.md)) | |
 | `borderlink-pids-<version>.zip` | Live departure-board presets for JCM PIDS ([guide](../docs/guides/station-boards.md)) | Needs **scripting** on in JCM's config |
 | `borderlink-announcements-<version>.zip` | Seven national station chimes as sound events | Chimes only; no voice yet |
 
 They are built from `resourcepacks/` by `scripts/packs/build_zips.py`, which validates each pack (pack_format 15, JSON, every referenced
-texture, model, script and sound present, no stray files) and writes reproducible ZIPs. Main builds also publish the four ZIPs and a
+texture, model, script and sound present, no stray files) and writes reproducible ZIPs. Main builds also publish these three ZIPs and a
 `SHA256SUMS` beside the jar and `.mrpack`. To uninstall, disable them or delete them from the instance's `resourcepacks/`.
+
+**Held:** the MTR sign pack (`borderlink-mtr-signs`) is validated with the others but neither published nor carried in the `.mrpack`
+until the rights to its owner-supplied icon sheet are confirmed (`docs/assets/public-release-audit.md`,
+`assets-src/ai-icons/PROVENANCE.md`). For local use, `python3 scripts/packs/build_zips.py --include-held` writes it to
+`build/resourcepacks/`. `build_mrpack.py --check` fails if a held pack is in the `.mrpack`.
 
 ## Recommended settings on a Mac (Instance → Settings → Java; an `.mrpack` cannot carry them)
 - Memory: 1024 MB min, **6144 MB max on a 16 GB Mac** (4096 on 8 GB). Create plus MTR plus many mods needs more than vanilla.

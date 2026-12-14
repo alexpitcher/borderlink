@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Validate and package BorderLink's optional resource packs as reproducible versioned ZIPs.
 
-    python3 scripts/packs/build_zips.py           # validate, then write build/resourcepacks/<pack>-<version>.zip and SHA256SUMS
-    python3 scripts/packs/build_zips.py --check   # validate and confirm two builds are byte-identical; writes nothing
+    python3 scripts/packs/build_zips.py                  # validate all, write the distributable ZIPs and SHA256SUMS to build/resourcepacks/
+    python3 scripts/packs/build_zips.py --include-held   # also write packs on a distribution hold, for local use only
+    python3 scripts/packs/build_zips.py --check          # validate all and confirm two builds are byte-identical; writes nothing
 
 Packages the committed folders under resourcepacks/ as they are; each pack's own generator remains its source.
 Standard library only, so the modpack build can import it.
@@ -17,6 +18,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PACKS = ("borderlink-announcements", "borderlink-mtr-signs", "borderlink-pids", "borderlink-totems")
 OUT = ROOT / "build" / "resourcepacks"
+# Validated and buildable, but never published or put in the modpack until the hold is lifted (docs/assets/public-release-audit.md).
+HELD = {"borderlink-mtr-signs": "icon sheet rights not yet confirmed (assets-src/ai-icons/PROVENANCE.md)"}
+DISTRIBUTABLE = tuple(p for p in PACKS if p not in HELD)
 JUNK = (".DS_Store", "Thumbs.db", "desktop.ini")
 
 
@@ -130,9 +134,18 @@ def main():
         return
     OUT.mkdir(parents=True, exist_ok=True)
     sums = []
+    for pack in HELD:
+        if "--include-held" in sys.argv:
+            print(f"{pack}: on hold ({HELD[pack]}); written for local use, not for distribution")
+        else:
+            (OUT / zip_name(pack)).unlink(missing_ok=True)
+            print(f"{pack}: on hold ({HELD[pack]}); not written (use --include-held for local use)")
     for pack, data in built.items():
+        if pack in HELD and "--include-held" not in sys.argv:
+            continue
         (OUT / zip_name(pack)).write_bytes(data)
-        sums.append(f"{hashlib.sha256(data).hexdigest()}  {zip_name(pack)}")
+        if pack not in HELD:
+            sums.append(f"{hashlib.sha256(data).hexdigest()}  {zip_name(pack)}")
     (OUT / "SHA256SUMS").write_text("\n".join(sums) + "\n")
     print("\n".join(sums))
 

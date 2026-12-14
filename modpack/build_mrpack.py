@@ -25,11 +25,17 @@ ENV_VALUES = ("required", "optional", "unsupported")
 
 
 def own_packs():
-    """{zip name: bytes} for BorderLink's own optional resource packs, validated and built reproducibly (scripts/packs)."""
+    """{zip name: bytes} for BorderLink's own distributable optional resource packs (scripts/packs; held packs are left out)."""
     sys.path.insert(0, os.path.join(ROOT, "scripts", "packs"))
     import build_zips
     build_zips.validate_all()
-    return {build_zips.zip_name(p): build_zips.zip_bytes(p) for p in build_zips.PACKS}
+    return {build_zips.zip_name(p): build_zips.zip_bytes(p) for p in build_zips.DISTRIBUTABLE}
+
+
+def held_packs():
+    sys.path.insert(0, os.path.join(ROOT, "scripts", "packs"))
+    import build_zips
+    return [build_zips.zip_name(p) for p in build_zips.HELD]
 
 
 def env_for(entry, project):
@@ -146,6 +152,9 @@ def check(artifact=None):
                 errors.append(f"{artifact}: {path} differs from the committed pack (stale artifact: rebuild it)")
             if "file/" + name in enabled:
                 errors.append(f"{artifact}: {name} must stay disabled by default (optional pack)")
+        for name in held_packs():
+            if "client-overrides/resourcepacks/" + name in z.namelist():
+                errors.append(f"{artifact}: {name} is on a distribution hold and must not be in the pack")
     if errors:
         raise SystemExit("modpack check failed:\n  " + "\n  ".join(errors))
     sides = {s: sum(1 for f in files if f["env"]["server"] == s) for s in ENV_VALUES}
