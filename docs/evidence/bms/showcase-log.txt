@@ -1,7 +1,8 @@
-[BmsShowcase] phase 1 starts with 183 steps
+[BmsShowcase] phase 1 starts with 204 steps
 [BmsShowcase] territory: true 
+[BmsShowcase] PASS: the world is fresh: no ledger entries from an earlier run (delete run/saves/bl_bms_showcase first)
 [BmsShowcase] configureGate arrival ok=true departure ok=true
-[BmsShowcase] bindings: borderlink:gate/84af94bca16b44afa0aa21077c1ff12a | borderlink:gate/3fc9f45b47b643a0a76fd20d7b9c6331
+[BmsShowcase] bindings: borderlink:gate/28b4a0b46eb14df59cdcf525732c1227 | borderlink:gate/e678ddb91c004bb28e54464bf9e2b6e8
 [BmsShowcase] player enters Aurelia after tap: phase=ADMITTING status=borderlink.status.please_enter problem=
 [BmsShowcase] player enters Aurelia zone=CHAMBER pos=(101.5, -60.0, -29.5) chamber=Box[minX=101.0, minY=-60.5, minZ=-30.0, maxX=103.0, maxY=-57.0, maxZ=-29.0] state=phase=SECURING status=borderlink.status.closing problem=
 [BmsShowcase] player enters Aurelia exit state: phase=EXIT_OPEN status=borderlink.status.approved problem=
@@ -30,10 +31,15 @@
 [BmsShowcase] gate rows visible: 2
 [BmsShowcase] reader state: phase=IDLE status=borderlink.status.ready problem=
 [BmsShowcase] Saved screenshot as 11_checkpoint_monitoring.png
+[BmsShowcase] Saved screenshot as 11a_opening_hours_invalid.png
+[BmsShowcase] PASS: nothing was sent for an invalid time
+[BmsShowcase] Saved screenshot as 11b_opening_hours_set.png
+[BmsShowcase] PASS: the hours are on the gate list the screen shows
+[BmsShowcase] Saved screenshot as 11c_opening_hours_cleared.png
 [BmsShowcase] Saved screenshot as 12_close_confirmation.png
 [BmsShowcase] Saved screenshot as 13_checkpoint_closed.png
 [BmsShowcase] PASS: the server now holds a CLOSED override for a real gate
-[BmsShowcase] closed equipment 84af94bc-a16b-44af-a0aa-21077c1ff12a is the lane at x=100
+[BmsShowcase] closed equipment 28b4a0b4-6eb1-4df5-9cdc-f525732c1227 is the lane at x=100
 [BmsShowcase] closed gate state: phase=OUT_OF_SERVICE status=borderlink.status.closed_by_admin problem=
 [BmsShowcase] PASS: the closed gate did not admit anyone and shows 'closed by administrator'
 [BmsShowcase] PASS: the override is gone after reopening
@@ -41,7 +47,7 @@
 [BmsShowcase] Saved screenshot as 14_export_done.png
 [BmsShowcase] Saved screenshot as 15_audit_log.png
 [BmsShowcase] Saved screenshot as 16_notification_settings.png
-[BmsShowcase] phase 1 finished: 6 passed, 0 failed
+[BmsShowcase] phase 1 finished: 9 passed, 0 failed
 [BmsShowcase] phase 2 starts with 24 steps
 [BmsShowcase] PASS: the ledger survived the restart with real timestamps
 [BmsShowcase] Saved screenshot as 20_overview_after_restart.png

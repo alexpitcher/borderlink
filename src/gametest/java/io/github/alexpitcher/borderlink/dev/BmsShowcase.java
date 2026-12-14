@@ -242,6 +242,7 @@ public final class BmsShowcase {
             p.connection.teleport(100.5, -59, -3.5, 0f, 10f);
         }));
         pause(40);
+        check("the world is fresh: no ledger entries from an earlier run (delete run/saves/bl_bms_showcase first)", () -> data().ledger().all().isEmpty());
         act("configure the gates as the Aurelian administrator would", () -> onServer(() -> {
             var actor = io.github.alexpitcher.borderlink.admin.Authorization.actor(player());
             long now = System.currentTimeMillis();
@@ -272,6 +273,8 @@ public final class BmsShowcase {
             reader(ENTRY_X).tap(nobody);
         }));
         serverUntil("the second refusal is recorded", 200, () -> count(Outcome.REFUSED, Clearance.ENTRY) >= 2);
+        // Pierre's revoked passport raises the security alarm, which holds the lane; a tap during the hold is ignored, so wait it out.
+        serverUntil("the security hold has cleared and the lane is ready again", 1200, () -> reader(ENTRY_X).phase().name().equals("IDLE") && io.github.alexpitcher.borderlink.core.gate.Status.READY.equals(reader(ENTRY_X).displayKey()));
         act("someone is admitted but never steps in (abandoned)", () -> onServer(() -> {
             var late = mock("Lena_Fischer");
             give(late, "borealis");
