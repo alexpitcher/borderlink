@@ -57,9 +57,9 @@ public final class CheckpointPlan {
     /**
      * {@code DESK}: the booth desk of a staffed lane (it takes the side-wall cell behind the reader); {@code POST}: the cell behind the
      * desk where the officer stands, which must be free and floored but receives no block. {@code WALL}/{@code WALL_TOP}: the frosted panel and the clear
-     * glazed panels above it of the officer's cabin (one cell each, stacked); {@code FASCIA}: the live sign band across the front, above the counter's screens and the gate beside them; {@code WAIT_MARK}/{@code GATE_ARROW}: floor marks for where to stand at the counter and where to walk on; {@code CANOPY}: the booth's roof, in the cell above the walls
+     * glazed panels above it of the officer's cabin (one cell each, stacked); {@code FASCIA}: the live sign band across the front, above the counter's screens and the gate beside them; {@code WAIT_MARK}/{@code GATE_ARROW}: floor marks for where to stand at the counter and where to walk on; {@code GATE_POST}: the column on the gate's far side that carries the sign band; {@code CANOPY}: the booth's roof, in the cell above the walls
      */
-    public enum Kind { DOOR, DOOR_WIDE_LEFT, DOOR_WIDE_RIGHT, READER, PARTITION, DISPLAY, DESK, POST, WALL, WALL_TOP, CANOPY, COUNTER, STOP_LINE, FASCIA, WAIT_MARK, GATE_ARROW }
+    public enum Kind { DOOR, DOOR_WIDE_LEFT, DOOR_WIDE_RIGHT, READER, PARTITION, DISPLAY, DESK, POST, WALL, WALL_TOP, CANOPY, COUNTER, STOP_LINE, FASCIA, WAIT_MARK, GATE_ARROW, GATE_POST }
 
     /** A staffed booth is four cells deep (the counter row, two interior cells and the back wall): a chamber of two cells runs exactly alongside it. */
     public static final int STAFFED_MIN_DEPTH = 2;
@@ -155,6 +155,8 @@ public final class CheckpointPlan {
         for (int k = BOOTH_FAR + 1; k <= w; k++) out.add(new Piece(Kind.STOP_LINE, STOP_LINE_A, k, 0));
         out.add(new Piece(Kind.WAIT_MARK, -1, -1, 0));
         for (int k = 1; k <= w; k++) out.add(new Piece(Kind.GATE_ARROW, -1, k, 0));
+        // the band's far end over the gate stands on a slim column, rising from the gate's own side wall
+        for (int dy = 1; dy < CABIN_HEIGHT; dy++) out.add(new Piece(Kind.GATE_POST, 0, w + 1, dy));
     }
 
     /** Where the passengers wait: one cell back from the cell they stand in at the counter. */

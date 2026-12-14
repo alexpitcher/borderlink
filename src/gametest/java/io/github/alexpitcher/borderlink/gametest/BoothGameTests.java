@@ -239,6 +239,7 @@ public class BoothGameTests {
                     b.officer().interact(p, InteractionHand.MAIN_HAND);   // talking to the officer is the way in
                 })
                 .thenWaitUntil(() -> { if (!verifying(b) || !b.officer().inspecting()) h.fail("the inspection runs with the entry shut and the officer shows it: " + b.lane.dbg(p)); })
+                .thenExecute(() -> { if (b.lane.reader().boothSignState() != io.github.alexpitcher.borderlink.core.gate.OverheadState.IN_USE) h.fail("the sign shows processing while the officer inspects"); })
                 .thenExecute(() -> {
                     ImmigrationOfficer o = b.officer();
                     if (!o.inspecting() || o.passengerId() != p.getId()) h.fail("the officer is serving this passenger");
@@ -251,6 +252,7 @@ public class BoothGameTests {
                 .thenExecute(() -> {
                     if (!verifying(b) || b.lane.entry() != DoorPhase.CLOSED) h.fail("the entry waits for the stamp and the return of the passport: " + b.lane.dbg(p));
                     if (b.officer().verdict() != Choreography.Verdict.APPROVED) h.fail("the stamp shows the approval");
+                    if (b.lane.reader().boothSignState() != io.github.alexpitcher.borderlink.core.gate.OverheadState.AVAILABLE) h.fail("the sign agrees with the stamp and the gate's lights: " + b.lane.reader().boothSignState());
                     if (!passport.equals(heldId(p))) h.fail("passport still held");
                 })
                 .thenWaitUntil(() -> { if (b.lane.entry() != DoorPhase.OPEN) h.fail("the entry opens once the officer is done: " + b.lane.dbg(p)); })
@@ -287,6 +289,7 @@ public class BoothGameTests {
                 .thenExecute(() -> {
                     if (b.lane.entry() == DoorPhase.OPEN || b.lane.entry() == DoorPhase.OPENING) h.fail("a stale approval must not open the entry: " + b.lane.dbg(p));
                     if (b.lane.reader().phase() != GatePhase.IDLE) h.fail("the lane is back at rest: " + b.lane.dbg(p));
+                    if (b.lane.reader().boothSignState() != io.github.alexpitcher.borderlink.core.gate.OverheadState.CLOSED) h.fail("the sign shows the refusal while the lane holds it: " + b.lane.reader().boothSignState());
                 })
                 .thenIdle(40)
                 .thenExecute(() -> {

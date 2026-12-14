@@ -2,6 +2,7 @@ package io.github.alexpitcher.borderlink.block;
 
 import io.github.alexpitcher.borderlink.BlockEntityTypes;
 import io.github.alexpitcher.borderlink.core.gate.OverheadInfo;
+import io.github.alexpitcher.borderlink.core.gate.OverheadLink;
 import io.github.alexpitcher.borderlink.core.gate.OverheadState;
 import io.github.alexpitcher.borderlink.core.model.Look;
 import net.minecraft.core.BlockPos;
@@ -15,27 +16,31 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
- * A booth's header sign. Every refresh the block works out the row of header blocks it belongs to (the same facing, side by side) and, if it is the
- * row's left-most block as the passengers see it, the lane of the booth desk below the row; that lane's public state, governing look and lane
- * number are synchronised to clients, which draw the sign across the whole row. Public presentation only: nothing about a passenger or a decision.
+ * A booth's sign band: a lane sign like the overhead display, with the same data and the same link. Every refresh the block works out the row of
+ * band blocks it belongs to (same facing, side by side); the row's left-most block (as the passengers see it) links to a lane exactly as an
+ * overhead display does ({@link OverheadLink}: the one lane directly below one of the row's cells, read from the side the passengers come from)
+ * and synchronises that lane's public state, governing look and {@link OverheadInfo} (category and lane label), plus which cell stands over the
+ * lane, to clients. The client draws it across the row with the shared {@code SignFace}. Public presentation only.
  */
 public final class BlockEntityBoothFascia extends BlockEntity {
 
-    public static final int REFRESH_TICKS = 10;
+    /** Often enough that the sign changes with the stamp and the gate's lights, not a moment after them. */
+    public static final int REFRESH_TICKS = 2;
     /** The longest row a single sign spans. */
     public static final int MAX_SPAN = 6;
-    /** How far below the band the booth's counter row is. */
-    private static final int COUNTER_BELOW = 2;
+    private static final int SEARCH_RADIUS = 10;
 
     private boolean lead;
     private int span = 1;
     private OverheadState state = OverheadState.UNLINKED;
     private Look look;
-    private String lane = "";
-    /** Which cell of the row stands over the gate's entry door (-1: none), so the lane's state is shown over the gate itself. */
+    private OverheadInfo info = OverheadInfo.NONE;
+    /** Which cell of the row stands over the lane it is linked to (-1: none), so the lane's state is shown over the gate itself. */
     private int gate = -1;
 
     public BlockEntityBoothFascia(BlockPos pos, BlockState state) {
@@ -46,7 +51,8 @@ public final class BlockEntityBoothFascia extends BlockEntity {
     public int span() { return span; }
     public OverheadState state() { return state; }
     public Look look() { return look; }
-    public String lane() { return lane; }
+    public OverheadInfo info() { return info; }
+    public String lane() { return info.lane(); }
     public int gate() { return gate; }
 
     /** To the right of a passenger who faces the sign. */
@@ -62,7 +68,7 @@ public final class BlockEntityBoothFascia extends BlockEntity {
         be.refresh(level, pos, bs.getValue(BlockBoothFascia.FACING));
     }
 
-    /** Re-evaluate the row and its lane now (the tick does this periodically). */
+    /** Re-evaluate the row, its link and its lane's state now (the tick does this periodically; tests call it directly). */
     public void refresh(Level level, BlockPos pos, Direction facing) {
         Direction right = right(facing);
         boolean nextLead = !sameRow(level, pos.relative(right.getOpposite()), facing);
@@ -70,29 +76,36 @@ public final class BlockEntityBoothFascia extends BlockEntity {
         while (nextSpan < MAX_SPAN && sameRow(level, pos.relative(right, nextSpan), facing)) nextSpan++;
         OverheadState nextState = OverheadState.UNLINKED;
         Look nextLook = null;
-        String nextLane = "";
+        OverheadInfo nextInfo = OverheadInfo.NONE;
         int nextGate = -1;
         if (nextLead) {
-            for (int i = 0; i < nextSpan && nextGate < 0; i++) if (level.getBlockState(pos.relative(right, i).below(COUNTER_BELOW)).getBlock() instanceof BlockGateDoor) nextGate = i;
-            BlockEntityGateReader reader = null;
-            for (int i = 0; i < nextSpan && reader == null; i++) {
-                BlockPos below = pos.relative(right, i).below(COUNTER_BELOW);
-                if (level.getBlockEntity(below) instanceof BlockEntityBoothDesk desk) reader = desk.reader();
-                else if (level.getBlockEntity(below) instanceof BlockEntityGateReader r) reader = r;
+            List<BlockEntityGateReader> readers = ReaderIndex.near(level, pos, SEARCH_RADIUS);
+            List<OverheadLink.Candidate> candidates = new ArrayList<>();
+            for (BlockEntityGateReader r : readers) candidates.add(r.overheadCandidate());
+            OverheadLink.Result best = null;
+            for (int i = 0; i < nextSpan; i++) {
+                BlockPos c = pos.relative(right, i);
+                // the band faces the passengers, i.e. against the lane's direction of travel, exactly like an overhead display's screen
+                OverheadLink.Result res = OverheadLink.resolve(c.getX(), c.getY(), c.getZ(), facing.getStepX(), facing.getStepZ(), candidates);
+                if (res.kind() == OverheadLink.Kind.LINKED) { best = res; nextGate = i; break; }
+                if (res.kind() != OverheadLink.Kind.UNLINKED && best == null) best = res;
             }
-            if (reader != null) {
-                nextState = reader.overheadState();
-                nextLook = reader.displayLook();
-                OverheadInfo info = reader.overheadInfo();
-                nextLane = info.lane();
+            if (best != null && best.kind() == OverheadLink.Kind.LINKED) {
+                BlockEntityGateReader reader = null;
+                for (BlockEntityGateReader r : readers) if (r.overheadCandidate().id().equals(best.id())) reader = r;
+                nextState = reader == null ? OverheadState.FAULT : reader.boothSignState();
+                nextLook = reader == null ? null : reader.displayLook();
+                nextInfo = reader == null ? OverheadInfo.NONE : reader.overheadInfo();
+            } else if (best != null) {
+                nextState = best.state(OverheadState.FAULT);
             }
         }
-        if (nextLead != lead || nextSpan != span || nextState != state || !Objects.equals(nextLook, look) || !nextLane.equals(lane) || nextGate != gate) {
+        if (nextLead != lead || nextSpan != span || nextState != state || !Objects.equals(nextLook, look) || !nextInfo.equals(info) || nextGate != gate) {
             lead = nextLead;
             span = nextSpan;
             state = nextState;
             look = nextLook;
-            lane = nextLane;
+            info = nextInfo;
             gate = nextGate;
             level.sendBlockUpdated(pos, getBlockState(), getBlockState(), 3);
         }
@@ -109,10 +122,8 @@ public final class BlockEntityBoothFascia extends BlockEntity {
         CompoundTag t = new CompoundTag();
         t.putBoolean("lead", lead);
         t.putInt("span", span);
-        t.putString("state", state.name());
-        if (look != null) t.put("look", LookNbt.write(look));
-        if (!lane.isEmpty()) t.putString("lane", lane);
         t.putInt("gate", gate);
+        BlockEntityCheckpointDisplay.writeSign(t, state, look, info);
         return t;
     }
 
@@ -129,10 +140,9 @@ public final class BlockEntityBoothFascia extends BlockEntity {
     public void handleUpdateTag(CompoundTag t) {
         lead = t.getBoolean("lead");
         span = Math.max(1, Math.min(MAX_SPAN, t.getInt("span")));
-        try { state = OverheadState.valueOf(t.getString("state")); } catch (IllegalArgumentException unreadable) { state = OverheadState.UNLINKED; }
-        look = t.contains("look") ? LookNbt.read(t.getCompound("look")) : null;
-        String l = OverheadInfo.cleanLabel(t.getString("lane"));
-        lane = l == null ? "" : l;
         gate = t.contains("gate") ? Math.max(-1, Math.min(MAX_SPAN - 1, t.getInt("gate"))) : -1;
+        state = BlockEntityCheckpointDisplay.readState(t);
+        look = BlockEntityCheckpointDisplay.readLook(t);
+        info = BlockEntityCheckpointDisplay.readInfo(t);
     }
 }

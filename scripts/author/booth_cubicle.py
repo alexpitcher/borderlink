@@ -53,7 +53,7 @@ def display(translation=(0, 0, 0)):
 
 
 MULLION = 0.6   # half of the slim intermediate mullion: two neighbouring pieces make a 1.2 px frame
-CORNER = 2.5    # the substantial corner support, on the pieces at the cabin's corners only
+CORNER = 1.6    # the substantial corner support, on the pieces at the cabin's corners only
 
 
 def posts(m, prefix, y0, y1):

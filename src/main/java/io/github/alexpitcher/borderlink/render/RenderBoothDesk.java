@@ -31,9 +31,9 @@ public final class RenderBoothDesk implements BlockEntityRenderer<BlockEntityBoo
     private static final int CYAN = 0x58D6E8;
     /** The tray's rim strips and front lip, in the desk's own frame (authored FACING = NORTH, the passenger side at z = 0), 1/16 block units. */
     private static final float[][] STRIPS = {
-            {4.0F, -1.6F, 4.2F, 4.6F},     // left rim
-            {11.8F, -1.6F, 12.0F, 4.6F},   // right rim
-            {4.0F, -1.8F, 12.0F, -1.6F},   // front lip
+            {3.0F, -2.0F, 3.2F, 4.6F},     // left rim
+            {12.8F, -2.0F, 13.0F, 4.6F},   // right rim
+            {3.0F, -2.2F, 13.0F, -2.0F},   // front lip
     };
     private static final float Y = 14.33F;
 

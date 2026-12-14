@@ -154,7 +154,7 @@ def model():
         b("body", 0, PIER_W, PLINTH_H, CAP_Y0, PIER_Z0, PIER_Z1, "steel", {inner: "panel", outer: None})
         slot = dict(hide)
         slot[inner] = "slot"
-        a, c = _mirror(mirror, PIER_W - 0.02, PIER_W)
+        a, c = _mirror(mirror, PIER_W, PIER_W + 0.06)   # proud of the panel: a channel on the same plane flickers
         m.box(f"{prefix}/slot", (a, 3.5, 7.4), (c, 21.4, 8.6), "slot", slot)
         b("cap", 0, PIER_W + 0.2, CAP_Y0, CAP_Y1, PIER_Z0 - 0.2, PIER_Z1 + 0.2, "graphite", {outer: None})
         # status LED channel in the pier's front and back (the renderer lays a slim emissive strip in it)
@@ -165,7 +165,7 @@ def model():
     pier("pier_r", True)
     # the status line sits on the pier's inner face
     for prefix, mirror in (("pier_l", False), ("pier_r", True)):
-        a, c = _mirror(mirror, PIER_W, PIER_W + 0.03)
+        a, c = _mirror(mirror, PIER_W + 0.06, PIER_W + 0.09)
         inner = "west" if mirror else "east"
         f = dict(hide)
         f[inner] = "led"
@@ -179,14 +179,14 @@ def model():
 
         faces = {f: "glass" for f in ("north", "south")}
         faces.update({f: "glass_edge" for f in ("east", "west", "up", "down")})
-        b("pane", 1.5, 7.9, 3, 22, 7.7, 8.3, "glass", faces)
+        b("pane", 1.7, 7.3, 4.0, 21.0, 7.7, 8.3, "glass", faces)   # inside its stile, seal and rails: no edge shares a plane with them
         b("hinge_stile", HINGE, 1.7, 3, 22, 7.4, 8.6, "graphite")
         b("clamp_top", 2.6, 4.2, 19.6, 20.8, 7.5, 8.5, "steel")
         b("clamp_bottom", 2.6, 4.2, 4.2, 5.4, 7.5, 8.5, "steel")
         b("tip_seal", 7.3, 7.95, 3, 22, 7.5, 8.5, "rubber")
         # the leaf has to read as a moving part even when the pane itself is almost clear: a steel rail along its top and bottom edge
-        b("rail_top", 1.5, 7.3, 21.0, 22, 7.45, 8.55, "steel")
-        b("rail_bottom", 1.5, 7.3, 3, 4.0, 7.45, 8.55, "steel")
+        b("rail_top", 1.7, 7.3, 21.0, 22, 7.45, 8.55, "steel")
+        b("rail_bottom", 1.7, 7.3, 3, 4.0, 7.45, 8.55, "steel")
 
     leaf("leaf_l", False)
     leaf("leaf_r", True)
@@ -205,7 +205,7 @@ def model():
         b("plinth", 0, WALL_T, 0, PLINTH_H, 0, 16, "graphite")
         lf = dict(hide)
         lf[inner] = "led"
-        a, c = _mirror(mirror, -0.03, 0)
+        a, c = _mirror(mirror, -0.06, 0)
         m.box(f"wall_{part}_{'r' if mirror else 'l'}/led_line", (a, 2.3, 0), (c, 2.9, 16), "led", lf)
         if part == "mid":
             b("lip", 0.15, WALL_T - 0.15, PLINTH_H, PLINTH_H + 0.5, 0, 16, "steel")
@@ -234,7 +234,7 @@ def model():
 
         lf = dict(hide)
         lf["east" if mirror else "west"] = "led"
-        a, c = _mirror(mirror, -0.03, 0)
+        a, c = _mirror(mirror, -0.06, 0)
         m.box(f"{prefix}/led_line", (a, 2.3, 0), (c, 2.9, 16), "led", lf)
         b("plinth", 0, WALL_T, 0, PLINTH_H, 0, 16, "graphite")
         b("tower", 0, WALL_T, PLINTH_H, CAP_Y0, 0.8, 16, "steel")
@@ -273,7 +273,7 @@ def model():
         lane_face = "east" if mirror else "west"
         lf = dict(hide)
         lf[lane_face] = "led"
-        a, c = _mirror(mirror, -0.03, 0)
+        a, c = _mirror(mirror, -0.06, 0)
         m.box(f"{prefix}/led_line", (a, 2.3, 0), (c, 2.9, 16), "led", lf)
         b("plinth", 0, WALL_T, 0, PLINTH_H, 0, 16, "graphite")
         b("base", WALL_T, 12.2, 0, PLINTH_H, 1.6, 14.4, "graphite")
@@ -286,7 +286,7 @@ def model():
         b("floor", 0, 10.6, PLINTH_H, 14.2, 1.6, 14.4, "steel", {lane_face: "panel"})   # the pocket's floor block, its lane face flush with the wall
         s("deck/slab", (3.2, 14.2, 8.2), (12.8, 15.0, 14.6), "graphite")
         s("deck/pad", (4, 15, 9.8), (12, 15.15, 14.1), "graphite", {"up": "pad"})
-        s("head/neck", (6.8, 14.2, 7.0), (9.2, 16.0, 8.4), "steel")
+        s("head/neck", (6.8, 14.3, 7.0), (9.2, 16.0, 8.4), "steel")
         s("head/shell", (1.9, 15.6, 8.35), (14.1, 24.0, 9.0), "graphite", tilt=True)
         s("head/bezel_bottom", (1.9, 15.6, 9), (14.1, 16.3, 9.2), "graphite", tilt=True)
         s("head/bezel_top", (1.9, 22.8, 9), (14.1, 24.0, 9.4), "graphite", tilt=True)
@@ -305,10 +305,10 @@ def model():
     def led_lines(prefix):
         lf = dict(hide)
         lf["west"] = "led"
-        m.box(f"{prefix}/led_w", (-0.03, 2.3, 0), (0, 2.9, 16), "led", lf)
+        m.box(f"{prefix}/led_w", (-0.06, 2.3, 0), (0, 2.9, 16), "led", lf)
         rf = dict(hide)
         rf["east"] = "led"
-        m.box(f"{prefix}/led_e", (16, 2.3, 0), (16.03, 2.9, 16), "led", rf)
+        m.box(f"{prefix}/led_e", (16, 2.3, 0), (16.06, 2.9, 16), "led", rf)
 
     def div_end(prefix, z0, z1, cz0, cz1):
         led_lines(prefix)
@@ -330,7 +330,7 @@ def model():
     # the scanner piece of a divider: the pod (lane on the left) plus the solid back that closes the column for the lane on its right
     rf = dict(hide)
     rf["east"] = "led"
-    m.box("div_scan_fill/led_e", (16, 2.3, 0), (16.03, 2.9, 16), "led", rf)
+    m.box("div_scan_fill/led_e", (16, 2.3, 0), (16.06, 2.9, 16), "led", rf)
     m.box("div_scan_fill/plinth", (12.2, 0, 0), (16, PLINTH_H, 16), "graphite")
     m.box("div_scan_fill/body", (12.2, PLINTH_H, 0), (16, CAP_Y0, 16), "steel")
     m.box("div_scan_fill/cap", (12.4, CAP_Y0, 0), (16, CAP_Y1, 16), "graphite")

@@ -104,7 +104,7 @@ downlights) are drawn at full brightness through Forge's per-face light override
 
 The sign band is a live sign, not a texture: its left-most block draws the lane label (an administrator's lane number), "Passport
 control" in the governing country's languages, and the lane's public state (the overhead signs' pictogram tile, never colour alone)
-over the gate cell itself. It replaces the overhead lane display for a staffed lane. The passenger's way is painted on the floor: a
+over the gate cell itself. It is the same kind of sign as the overhead lane display, not a parallel one: it links to its lane with the same `OverheadLink` rule (the one lane directly below one of its cells, read from the approach), carries the same synchronised data (`OverheadState`, `OverheadInfo`, the governing `Look`) and draws through the same `SignFace` (pictograms, panel colours, lane tile, category line, typeface); only its layout is its own. It replaces the overhead lane display for a staffed lane. The passenger's way is painted on the floor: a
 waiting line across booth and gate, a box at the desk, an arrow into the gate.
 
 The handover point is the desk: a framed opening low in its glass, a recessed tray with a lit rim under it and a lit "passport here"

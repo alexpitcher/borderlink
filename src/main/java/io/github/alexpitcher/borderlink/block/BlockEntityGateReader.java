@@ -231,6 +231,23 @@ public final class BlockEntityGateReader extends BlockEntity {
     }
 
     /**
+     * What a staffed booth's sign band shows for this lane: the overhead state, except that it follows the officer's decision the moment the
+     * stamp comes down (open for an approval, closed for a refusal, as the gate's lights do), stays open while an admitted passenger walks
+     * through the entry, and shows the refusal while the lane holds it on its display.
+     */
+    public io.github.alexpitcher.borderlink.core.gate.OverheadState boothSignState() {
+        var m = machine();
+        if (m.verifying()) {
+            var v = m.pendingVerdict();
+            return v.isEmpty() ? io.github.alexpitcher.borderlink.core.gate.OverheadState.IN_USE
+                    : v.get() ? io.github.alexpitcher.borderlink.core.gate.OverheadState.AVAILABLE : io.github.alexpitcher.borderlink.core.gate.OverheadState.CLOSED;
+        }
+        if (m.phase() == GatePhase.ADMITTING) return io.github.alexpitcher.borderlink.core.gate.OverheadState.AVAILABLE;
+        if (m.phase() == GatePhase.IDLE && m.statusKey().startsWith("borderlink.denial.")) return io.github.alexpitcher.borderlink.core.gate.OverheadState.CLOSED;
+        return overheadState();
+    }
+
+    /**
      * This lane as an overhead-link candidate: its door lines and chamber when the lane is valid, otherwise the door columns that
      * can be found beside the reader (so a faulty lane still reads as a fault under its display instead of as "no lane").
      */

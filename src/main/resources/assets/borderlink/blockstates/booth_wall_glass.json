@@ -2,7 +2,8 @@
   "multipart": [
     {
       "when": {
-        "facing": "north"
+        "facing": "north",
+        "panel": "true"
       },
       "apply": {
         "model": "borderlink:block/booth_wall_glass"
@@ -28,7 +29,8 @@
     },
     {
       "when": {
-        "facing": "east"
+        "facing": "east",
+        "panel": "true"
       },
       "apply": {
         "model": "borderlink:block/booth_wall_glass",
@@ -57,7 +59,8 @@
     },
     {
       "when": {
-        "facing": "south"
+        "facing": "south",
+        "panel": "true"
       },
       "apply": {
         "model": "borderlink:block/booth_wall_glass",
@@ -86,7 +89,8 @@
     },
     {
       "when": {
-        "facing": "west"
+        "facing": "west",
+        "panel": "true"
       },
       "apply": {
         "model": "borderlink:block/booth_wall_glass",

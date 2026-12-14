@@ -28,16 +28,18 @@ public final class BlockBoothWall extends Block {
      */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty POST_LO = net.minecraft.world.level.block.state.properties.BooleanProperty.create("post_lo");
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty POST_HI = net.minecraft.world.level.block.state.properties.BooleanProperty.create("post_hi");
+    /** False: only the corner support(s), no panel; a free-standing column, e.g. the one that carries a booth's sign band over its gate. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty PANEL = net.minecraft.world.level.block.state.properties.BooleanProperty.create("panel");
     private static final VoxelShape NORTH = Block.box(0, 0, 0, 16, 16, 3), SOUTH = Block.box(0, 0, 13, 16, 16, 16),
             WEST = Block.box(0, 0, 0, 3, 16, 16), EAST = Block.box(13, 0, 0, 16, 16, 16);
 
     public BlockBoothWall(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(POST_LO, false).setValue(POST_HI, false));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(POST_LO, false).setValue(POST_HI, false).setValue(PANEL, true));
     }
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING, POST_LO, POST_HI); }
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING, POST_LO, POST_HI, PANEL); }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) { return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite()); }

@@ -98,7 +98,9 @@ public class PrefabGameTests {
         for (var c : b.survey().cells()) {
             var st = h.getLevel().getBlockState(c.pos());
             int along = (c.pos().getX() - desk.getX()) * f.getStepX() + (c.pos().getZ() - desk.getZ()) * f.getStepZ();
-            if (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_WALL.get()) || st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_WALL_GLASS.get())) {
+            boolean gatePost = c.piece().kind() == io.github.alexpitcher.borderlink.core.prefab.CheckpointPlan.Kind.GATE_POST;
+            if (gatePost && st.getValue(io.github.alexpitcher.borderlink.block.BlockBoothWall.PANEL)) h.fail("the band's column over the gate is a column, not a panel");
+            if (!gatePost && (st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_WALL.get()) || st.is(io.github.alexpitcher.borderlink.Blocks.BOOTH_WALL_GLASS.get()))) {
                 var fl = st.getValue(io.github.alexpitcher.borderlink.block.BlockBoothWall.FACING);
                 Direction want = along == io.github.alexpitcher.borderlink.core.prefab.CheckpointPlan.BOOTH_BACK ? f.getOpposite() : toLane;
                 if (fl != want) h.fail("a wall stands on the booth's outline: " + c.piece() + " " + fl + ", wanted " + want);
@@ -116,7 +118,7 @@ public class PrefabGameTests {
             }
             if (st.getBlock() instanceof io.github.alexpitcher.borderlink.block.BlockFloorMarking) stopLines++;
         }
-        if (walls != 9 || glass != 19 || fascia != 5) h.fail("a three-block-high booth: 9 solid panels, 19 glazed panels, a sign band over booth and gate: walls " + walls + ", glass " + glass + ", band " + fascia);
+        if (walls != 9 || glass != 21 || fascia != 5) h.fail("a three-block-high booth: 9 solid panels, 19 glazed panels, a sign band over booth and gate: walls " + walls + ", glass " + glass + ", band " + fascia);
         if (canopy != 15) h.fail("a roof over the booth and its gate: " + canopy);
         if (!h.getLevel().getBlockState(reader.getBlockPos()).getValue(io.github.alexpitcher.borderlink.block.BlockGateReader.STAFFED)) h.fail("the reader is the booth's corner counter section");
         if (counterSections != 2) h.fail("two counter sections beside the desk: " + counterSections);
@@ -127,6 +129,15 @@ public class PrefabGameTests {
                 .thenWaitUntil(() -> {
                     if (!deskBe.staffed()) h.fail("waiting for the officer");
                     if (reader.phase() != io.github.alexpitcher.borderlink.core.gate.GatePhase.IDLE) h.fail("waiting for the lane: " + reader.phase() + " " + reader.displayKey());
+                })
+                .thenWaitUntil(() -> {
+                    // the sign band links to the lane like an overhead display: through the cell over the lane, which shows the lane's state
+                    boolean linked = false;
+                    for (var c : b.survey().cells()) {
+                        if (!(h.getLevel().getBlockEntity(c.pos()) instanceof io.github.alexpitcher.borderlink.block.BlockEntityBoothFascia band) || !band.lead()) continue;
+                        linked = band.gate() >= 0 && band.state() == io.github.alexpitcher.borderlink.core.gate.OverheadState.AVAILABLE;
+                    }
+                    if (!linked) h.fail("the booth's sign band links to its lane and shows it open");
                 })
                 .thenExecute(() -> {
                     var officers = h.getLevel().getEntitiesOfClass(io.github.alexpitcher.borderlink.entity.ImmigrationOfficer.class, new net.minecraft.world.phys.AABB(desk).inflate(4, 3, 4));

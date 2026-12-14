@@ -81,6 +81,7 @@ class CheckpointPlanTest {
             assertEquals(0, count(ps, Kind.DISPLAY), "the band is the lane's sign: " + staffed.describe());
             assertEquals(1, count(ps, Kind.WAIT_MARK), staffed.describe());
             assertEquals(staffed.width(), count(ps, Kind.GATE_ARROW), staffed.describe());
+            assertEquals(CheckpointPlan.CABIN_HEIGHT - 1, count(ps, Kind.GATE_POST), "a column carries the band's end over the gate: " + staffed.describe());
             assertTrue(ps.stream().filter(p -> p.kind() == Kind.FASCIA).allMatch(p -> p.a() == 0 && p.dy() == CheckpointPlan.CABIN_HEIGHT - 1), staffed.describe());
             assertEquals(3L * (4 + staffed.width()), count(ps, Kind.CANOPY), "a roof over the cabin and the gate's first cells: " + staffed.describe());
             assertEquals(4 + staffed.width(), count(ps, Kind.STOP_LINE), "the waiting line spans booth and gate: " + staffed.describe());

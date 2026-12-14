@@ -174,18 +174,18 @@ def add_screen(m, opening=False):
     ends so a row of sections reads as framed glazing. With ``opening`` (the desk), a framed pass-through opening low in the glass (x4..12, y14..19)
     and a lit 'insert passport' pictogram above it mark where the passport is handed over."""
     both = dict(NO, north="glass", south="glass")
-    m.box("screen/post_l", (0, 14, 1.8), (0.75, 32, 2.9), "graphite")
-    m.box("screen/post_r", (15.25, 14, 1.8), (16, 32, 2.9), "graphite")
-    m.box("screen/rail_top", (0.75, 31.25, 1.8), (15.25, 32, 2.9), "graphite")
+    m.box("screen/post_l", (0, 14, 2.0), (0.3, 32, 2.7), "graphite")
+    m.box("screen/post_r", (15.7, 14, 2.0), (16, 32, 2.7), "graphite")
+    m.box("screen/rail_top", (0.3, 31.6, 2.0), (15.7, 32, 2.7), "graphite")
     if opening:
-        m.box("screen/open_head", (3.4, 19, 1.7), (12.6, 19.8, 3.0), "graphite")
-        m.box("screen/open_l", (3.4, 14, 1.7), (4, 19, 3.0), "graphite")
-        m.box("screen/open_r", (12, 14, 1.7), (12.6, 19, 3.0), "graphite")
-        m.box("glass/upper", (0.75, 19.8, 2.2), (15.25, 31.25, 2.5), "glass", both)
-        m.box("glass/left", (0.75, 14, 2.2), (3.4, 19.8, 2.5), "glass", both)
-        m.box("glass/right", (12.6, 14, 2.2), (15.25, 19.8, 2.5), "glass", both)
+        m.box("screen/open_head", (2.7, 20.6, 1.8), (13.3, 21.0, 2.9), "graphite")
+        m.box("screen/open_l", (2.7, 14, 1.8), (3.1, 20.6, 2.9), "graphite")
+        m.box("screen/open_r", (12.9, 14, 1.8), (13.3, 20.6, 2.9), "graphite")
+        m.box("glass/upper", (0.3, 21.0, 2.2), (15.7, 31.6, 2.5), "glass", both)
+        m.box("glass/left", (0.3, 14, 2.2), (2.7, 21.0, 2.5), "glass", both)
+        m.box("glass/right", (13.3, 14, 2.2), (15.7, 21.0, 2.5), "glass", both)
     else:
-        m.box("glass/pane", (0.75, 14, 2.2), (15.25, 31.25, 2.5), "glass", both)
+        m.box("glass/pane", (0.3, 14, 2.2), (15.7, 31.6, 2.5), "glass", both)
 
 
 def display():
@@ -201,12 +201,12 @@ def model():
 
     # passenger side: the handover point. A recessed document tray that runs out under the opening in the glass, with a lit cyan rim, and the
     # status lamps (go | stop) on the front, to the right of the emblem
-    m.box("tray/well", (4.2, 13.2, -1.6), (11.8, 13.9, 4.6), "graphite", {"up": "tray"})
-    m.box("tray/lip_front", (4, 13.2, -1.8), (12, 14.3, -1.6), "steel")
-    m.box("tray/rim_l", (4, 13.9, -1.6), (4.2, 14.3, 4.6), "graphite")   # lit by the desk's renderer, in the colour of the moment
-    m.box("tray/rim_r", (11.8, 13.9, -1.6), (12, 14.3, 4.6), "graphite")
-    m.box("tray/apron", (4, 12, -1.8), (12, 13.2, 0), "graphite")
-    m.box("tray/insert", (6.4, 12.1, -1.9), (9.6, 13.1, -1.8), "graphite", only("north", "insert"))   # lit 'passport here' pictogram on the tray's front
+    m.box("tray/well", (3.2, 13.2, -2.0), (12.8, 13.9, 4.6), "graphite", {"up": "tray"})
+    m.box("tray/lip_front", (3.0, 13.2, -2.2), (13.0, 14.3, -2.0), "steel")
+    m.box("tray/rim_l", (3.0, 13.9, -2.0), (3.2, 14.3, 4.6), "graphite")   # lit by the desk's renderer, in the colour of the moment
+    m.box("tray/rim_r", (12.8, 13.9, -2.0), (13.0, 14.3, 4.6), "graphite")
+    m.box("tray/apron", (3.0, 12, -2.2), (13.0, 13.2, 0), "graphite")
+    m.box("tray/insert", (6.4, 12.1, -2.3), (9.6, 13.1, -2.2), "graphite", only("north", "insert"))   # lit 'passport here' pictogram on the tray's front
     m.box("lamp/green", (11, 9.6, 2.8), (12.6, 10.8, 3), "graphite", only("north", "lamp_green"))
     m.box("lamp/red", (12.8, 9.6, 2.8), (14.4, 10.8, 3), "graphite", only("north", "lamp_red"))
     m.box("nameplate/plate", (1.2, 14, 0.4), (3.4, 15.4, 0.8), "graphite", {"north": "nameplate"}, rot=("x", 22.5, (2.3, 14, 0.6)))

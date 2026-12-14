@@ -81,7 +81,7 @@ public final class CheckpointPrefab {
         Set<BlockPos> reported = new HashSet<>();
         for (Piece piece : CheckpointPlan.pieces(spec)) {
             BlockPos p = pos(anchor, facing, spec, piece);
-            boolean optional = piece.kind() == Kind.PARTITION || piece.kind() == Kind.DISPLAY || piece.kind() == Kind.WALL || piece.kind() == Kind.WALL_TOP || piece.kind() == Kind.CANOPY || piece.kind() == Kind.STOP_LINE || piece.kind() == Kind.FASCIA || piece.kind() == Kind.WAIT_MARK || piece.kind() == Kind.GATE_ARROW;
+            boolean optional = piece.kind() == Kind.PARTITION || piece.kind() == Kind.DISPLAY || piece.kind() == Kind.WALL || piece.kind() == Kind.WALL_TOP || piece.kind() == Kind.CANOPY || piece.kind() == Kind.STOP_LINE || piece.kind() == Kind.FASCIA || piece.kind() == Kind.WAIT_MARK || piece.kind() == Kind.GATE_ARROW || piece.kind() == Kind.GATE_POST;
             Problem problem = optional ? optionalProblem(level, p, piece) : cellProblem(level, p, foreign, player, false);
             if (problem == null && piece.kind() == Kind.POST && !level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()) problem = Problem.OBSTRUCTED;
             if (problem != null && !optional && reported.add(p)) issues.add(new Issue(problem, p, level.getBlockState(p).getBlock().getName().getString()));
@@ -138,6 +138,9 @@ public final class CheckpointPrefab {
             if (k == Kind.STOP_LINE || k == Kind.WAIT_MARK || k == Kind.GATE_ARROW) {
                 String mark = k == Kind.STOP_LINE ? "stop_line" : k == Kind.WAIT_MARK ? "wait_corners" : "arrow";
                 level.setBlock(cell.pos(), Blocks.FLOOR.get(mark).get().defaultBlockState().setValue(BlockFloorMarking.FACING, facing), Block.UPDATE_ALL);
+            } else if (k == Kind.GATE_POST) {
+                level.setBlock(cell.pos(), BlockBoothWall.withPost(Blocks.BOOTH_WALL_GLASS.get().defaultBlockState().setValue(BlockBoothWall.FACING, toLane.getOpposite())
+                        .setValue(BlockBoothWall.PANEL, false), front), Block.UPDATE_ALL);
             } else if (k == Kind.FASCIA) {
                 level.setBlock(cell.pos(), Blocks.BOOTH_FASCIA.get().defaultBlockState().setValue(BlockBoothFascia.FACING, front), Block.UPDATE_ALL);
             } else if (k == Kind.CANOPY) {
