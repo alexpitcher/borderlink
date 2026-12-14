@@ -66,6 +66,9 @@ jobs:
           "$RUNNER_TEMP/totems/bin/pip" install --only-binary=:all: Pillow==11.3.0
           "$RUNNER_TEMP/totems/bin/python" scripts/totems/build_pack.py --check
 
+      - name: Railway construction templates match their generator
+        run: python3 scripts/railway_templates/build.py --check
+
       - name: Railway equipment pack matches its generator
         run: |
           python3 -m venv "$RUNNER_TEMP/railway"
