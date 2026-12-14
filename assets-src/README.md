@@ -10,6 +10,10 @@ embedded texture sheet. Open them in [Blockbench](https://www.blockbench.net/) (
 | `kiosk.bbmodel` | `passport_kiosk` | `textures/block/kiosk.png` (128²) |
 | `passport.bbmodel` | `passport` (booklet body, drawn by `PassportItemRenderer`; elements carry tint indices 0 cover / 1 foil / 2 ribbon) | `textures/block/passport.png` (128²) |
 | `bms.bbmodel` | `bms` (Border Management System workstation) | `textures/block/bms.png` (128²) |
+| `booth_desk.bbmodel` | `booth_desk` (staffed passport-control desk, steel and frosted glass, with a clear glazed passenger screen; the glass is its own translucent model `booth_desk_glass`, `booth_desk_item` is everything in one model for the item: counter, officer monitor/keyboard/ink pad/stamp, passenger tray, status lamp, nameplate; authored FACING=NORTH, passenger side north, officer side south) | `textures/block/booth_desk.png` (128²) |
+| `booth_counter.bbmodel` | `booth_counter` (glazed counter section beside the desk: same cabinet, top and glazed screen with slot, pen holder, 'wait' plate), `booth_counter_glass` (its translucent panes), `booth_counter_item` (all in one, for the item) | `textures/block/booth_counter.png` (128², the desk's sheet plus the plate) |
+| `booth_cubicle.bbmodel` | `booth_wall` (lower wall: frosted lit white glass in a steel frame), `booth_wall_glass` (upper wall: clear glass, translucent), `booth_canopy` (steel roof slab, y0..3 of the cell above the walls); walls are 3 px slabs flush to the north edge, authored FACING=NORTH | `textures/block/booth_cubicle.png` (128²) |
+| `booth_sign.bbmodel` | `booth_sign_0/1/2` (roof slab + black "PASSPORT CONTROL" sign band, one model per third of the 3-block sign; segment 0 = passenger's left) | `textures/block/booth_sign.png` (256²) |
 
 Element names are `group/part` (e.g. `housing_l/post`, `leaf_r/pane`, `head/glass`); each runtime model is a set of name
 patterns listed under `borderlink.outputs` in the `.bbmodel`. Keep names stable: the exporter and renderer rely on them.

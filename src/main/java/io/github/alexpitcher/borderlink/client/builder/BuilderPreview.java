@@ -85,6 +85,7 @@ public final class BuilderPreview {
             float[] col = colour(c);
             AABB b = new AABB(c.pos());
             if (c.piece().kind() == CheckpointPlan.Kind.PARTITION) b = b.deflate(0.3, 0, 0.3).setMaxY(c.pos().getY() + 1.5);
+            else if (c.piece().kind() == CheckpointPlan.Kind.CANOPY) b = b.deflate(0.05, 0, 0.05).setMaxY(c.pos().getY() + 0.2);
             else if (c.piece().kind() != CheckpointPlan.Kind.DISPLAY) b = b.deflate(0.05).setMaxY(c.pos().getY() + 1.5);
             box(pose, lines, b, col[0], col[1], col[2]);
         }

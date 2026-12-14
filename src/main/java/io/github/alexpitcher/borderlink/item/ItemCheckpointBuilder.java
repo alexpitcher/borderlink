@@ -40,7 +40,7 @@ public final class ItemCheckpointBuilder extends Item {
         CheckpointPlan.Variant[] vs = CheckpointPlan.Variant.values();
         CheckpointPlan.Layout[] ls = CheckpointPlan.Layout.values();
         return new Spec(vs[Math.floorMod(t.getInt("variant"), vs.length)], ls[Math.floorMod(t.getInt("layout"), ls.length)],
-                t.contains("depth") ? t.getInt("depth") : CheckpointPlan.DEFAULT_DEPTH, t.getBoolean("mirror"));
+                t.contains("depth") ? t.getInt("depth") : CheckpointPlan.DEFAULT_DEPTH, t.getBoolean("mirror"), t.getBoolean("staffed"));
     }
 
     public static void setSpec(ItemStack stack, Spec s) {
@@ -49,6 +49,7 @@ public final class ItemCheckpointBuilder extends Item {
         t.putInt("layout", s.layout().ordinal());
         t.putInt("depth", s.depth());
         t.putBoolean("mirror", s.mirror());
+        t.putBoolean("staffed", s.staffed());
     }
 
     @Override

@@ -24,6 +24,7 @@ public final class Init {
         Blocks.REGISTER.register(modBus);
         Items.REGISTER.register(modBus);
         BlockEntityTypes.REGISTER.register(modBus);
+        BorderLinkEntities.REGISTER.register(modBus);
         CreativeModeTabs.REGISTER.register(modBus);
         BorderLinkSounds.REGISTER.register(modBus);
         io.github.alexpitcher.borderlink.net.BorderLinkNet.register();

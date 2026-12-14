@@ -1,5 +1,6 @@
 package io.github.alexpitcher.borderlink.config;
 
+import io.github.alexpitcher.borderlink.core.booth.BoothTimings;
 import io.github.alexpitcher.borderlink.core.gate.GateTimings;
 import io.github.alexpitcher.borderlink.core.registry.Retention;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -22,6 +23,7 @@ public final class BorderLinkConfig {
     }
 
     private final ForgeConfigSpec.IntValue admitTimeout, admitDwell, processing, doorTicks, exitDwell, exitTimeout, clearDwell, egressDwell, displayHold;
+    private final ForgeConfigSpec.IntValue boothHandover, boothInspect, boothStamp, boothGiveBack;
     private final ForgeConfigSpec.IntValue maxRecords, maxAgeDays, adminLevel;
     private final ForgeConfigSpec.ConfigValue<List<? extends String>> languages;
     private final ForgeConfigSpec.BooleanValue audioEnabled, welcomeEnabled;
@@ -39,6 +41,15 @@ public final class BorderLinkConfig {
         clearDwell = b.comment("The chamber must be empty this long before a door closes behind a leaver.").defineInRange("clear_dwell_ticks", d.clearDwellTicks(), 1, 200);
         egressDwell = b.comment("An unexpected occupant is rescued (entry opens) after this long.").defineInRange("egress_dwell_ticks", d.egressDwellTicks(), 1, 200);
         displayHold = b.comment("How long a refusal at the reader stays on the display.").defineInRange("display_hold_ticks", d.displayHoldTicks(), 0, 1200);
+        b.pop();
+
+        BoothTimings bd = BoothTimings.defaults();
+        b.comment("Staffed passport booths (a booth desk beside a chamber-layout reader), in server ticks. The officer's inspection is handover + inspection; the stamp and",
+                "return of the passport follow the decision and hold the lane before the barrier lifts, so a whole inspection lasts the sum of the four.").push("booth");
+        boothHandover = b.comment("The passenger passes the passport across the counter and the officer takes it.").defineInRange("handover_ticks", bd.handoverTicks(), 4, 400);
+        boothInspect = b.comment("How long the officer inspects the document before deciding (the 'inspection duration').").defineInRange("inspection_ticks", bd.inspectTicks(), 1, 1200);
+        boothStamp = b.comment("The officer stamps the verdict.").defineInRange("stamp_ticks", bd.stampTicks(), 4, 200);
+        boothGiveBack = b.comment("The officer hands the passport back before the barrier lifts (or the passenger is sent back).").defineInRange("give_back_ticks", bd.giveBackTicks(), 4, 200);
         b.pop();
 
         b.comment("Crossing-history retention. 0 means unlimited for that dimension. Only pseudonymous ids are stored.").push("records");
@@ -78,6 +89,20 @@ public final class BorderLinkConfig {
         }
     }
 
+    /** The staffed-booth timings in effect. */
+    public static BoothTimings boothTimings() {
+        if (testBooth != null) return testBooth;
+        try {
+            BorderLinkConfig c = SERVER;
+            return new BoothTimings(c.boothHandover.get(), c.boothInspect.get(), c.boothStamp.get(), c.boothGiveBack.get());
+        } catch (IllegalStateException notLoadedYet) {
+            return BoothTimings.defaults();
+        }
+    }
+
+    /** The lane timings of a staffed booth: the configured gate timings with the booth's processing and release delay. */
+    public static GateTimings staffedTimings() { return boothTimings().applyTo(timings()); }
+
     public static Retention retention() {
         try {
             long ageTicks = (long) SERVER.maxAgeDays.get() * io.github.alexpitcher.borderlink.core.TimeUnits.TICKS_PER_DAY;
@@ -110,6 +135,11 @@ public final class BorderLinkConfig {
         }
         return l.isEmpty() ? List.of("en_us") : l;
     }
+
+    private static BoothTimings testBooth;
+
+    /** Test hook: short booth timings. Pass null to restore config values. */
+    public static void overrideBoothTimingsForTests(BoothTimings t) { testBooth = t; }
 
     /** Test hook (GameTests run with short timings). Pass null to restore config values. */
     public static void overrideTimingsForTests(GateTimings t) { testTimings = t; }

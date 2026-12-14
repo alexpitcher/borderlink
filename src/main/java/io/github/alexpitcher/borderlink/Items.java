@@ -16,6 +16,12 @@ public final class Items {
     public static final RegistryObject<Item> GATE_DOOR_WIDE = REGISTER.register("gate_wide", () -> new BlockItem(Blocks.GATE_DOOR_WIDE.get(), new Item.Properties()));
     public static final RegistryObject<Item> GATE_READER = REGISTER.register("gate_reader", () -> new BlockItem(Blocks.GATE_READER.get(), new Item.Properties()));
     public static final RegistryObject<Item> PASSPORT_KIOSK = REGISTER.register("passport_kiosk", () -> new BlockItem(Blocks.PASSPORT_KIOSK.get(), new Item.Properties()));
+    public static final RegistryObject<Item> BOOTH_DESK = REGISTER.register("booth_desk", () -> new BlockItem(Blocks.BOOTH_DESK.get(), new Item.Properties()));
+    public static final RegistryObject<Item> BOOTH_COUNTER = REGISTER.register("booth_counter", () -> new BlockItem(Blocks.BOOTH_COUNTER.get(), new Item.Properties()));
+    public static final RegistryObject<Item> BOOTH_SIGN = REGISTER.register("booth_sign", () -> new BlockItem(Blocks.BOOTH_SIGN.get(), new Item.Properties()));
+    public static final RegistryObject<Item> BOOTH_WALL = REGISTER.register("booth_wall", () -> new BlockItem(Blocks.BOOTH_WALL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> BOOTH_WALL_GLASS = REGISTER.register("booth_wall_glass", () -> new BlockItem(Blocks.BOOTH_WALL_GLASS.get(), new Item.Properties()));
+    public static final RegistryObject<Item> BOOTH_CANOPY = REGISTER.register("booth_canopy", () -> new BlockItem(Blocks.BOOTH_CANOPY.get(), new Item.Properties()));
     public static final RegistryObject<Item> COUNTRY_ADMIN = REGISTER.register("country_admin", () -> new BlockItem(Blocks.COUNTRY_ADMIN.get(), new Item.Properties()));
     public static final RegistryObject<Item> BORDER_MANAGEMENT = REGISTER.register("border_management", () -> new BlockItem(Blocks.BORDER_MANAGEMENT.get(), new Item.Properties()));
     public static final RegistryObject<Item> CHECKPOINT_BUILDER = REGISTER.register("checkpoint_builder", () -> new io.github.alexpitcher.borderlink.item.ItemCheckpointBuilder(new Item.Properties()));
