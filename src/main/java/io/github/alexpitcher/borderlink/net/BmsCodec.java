@@ -174,6 +174,7 @@ public final class BmsCodec {
         else if (r instanceof BmsRequest.Authorizations p) { b.writeByte(15); b.writeUtf(p.text(), 2 * EventQuery.MAX_TEXT); b.writeVarInt(p.status()); b.writeVarInt(p.offset()); b.writeVarInt(p.limit()); }
         else if (r instanceof BmsRequest.RevokeAuthorization p) { b.writeByte(16); b.writeUUID(p.id()); b.writeUtf(p.note(), 256); }
         else if (r instanceof BmsRequest.Alerts p) { b.writeByte(17); b.writeVarInt(p.offset()); b.writeVarInt(p.limit()); }
+        else if (r instanceof BmsRequest.SetHours p) { b.writeByte(18); b.writeUUID(p.equipment()); b.writeVarInt(p.openMinute() + 1); b.writeVarInt(p.closeMinute() + 1); }
         else throw new IllegalArgumentException("unknown request " + r);
     }
 
@@ -198,6 +199,7 @@ public final class BmsCodec {
             case 15 -> new BmsRequest.Authorizations(b.readUtf(2 * EventQuery.MAX_TEXT), b.readVarInt(), b.readVarInt(), b.readVarInt());
             case 16 -> new BmsRequest.RevokeAuthorization(b.readUUID(), b.readUtf(256));
             case 17 -> new BmsRequest.Alerts(b.readVarInt(), b.readVarInt());
+            case 18 -> new BmsRequest.SetHours(b.readUUID(), b.readVarInt() - 1, b.readVarInt() - 1);
             default -> throw new IllegalArgumentException("unknown request tag " + tag);
         };
     }
@@ -271,7 +273,7 @@ public final class BmsCodec {
                 x.writeUUID(row.equipment()); x.writeUtf(row.name(), NAME); x.writeUtf(row.dimension(), ID); x.writeInt(row.x()); x.writeInt(row.y()); x.writeInt(row.z());
                 x.writeUtf(row.authority(), ID); x.writeUtf(row.origin(), ID); x.writeUtf(row.destination(), ID); writeEnum(x, row.clearance()); writeEnum(x, row.ops());
                 x.writeUtf(row.opsBy(), NAME); x.writeLong(row.opsSinceMillis()); x.writeUtf(row.phase(), 32); x.writeBoolean(row.resetPending());
-                x.writeVarInt(row.cleared7d()); x.writeVarInt(row.refused7d()); x.writeVarInt(row.other7d());
+                x.writeVarInt(row.cleared7d()); x.writeVarInt(row.refused7d()); x.writeVarInt(row.other7d()); x.writeUtf(row.hours(), 16);
             });
             names(b, g.countries());
         } else if (r instanceof BmsResponse.AuditPage a) {
@@ -314,7 +316,7 @@ public final class BmsCodec {
                 boolean truncated = b.readBoolean();
                 List<BmsResponse.GateRow> rows = readList(b, BmsResponse.Gates.MAX, x -> new BmsResponse.GateRow(x.readUUID(), x.readUtf(NAME), x.readUtf(ID), x.readInt(), x.readInt(), x.readInt(),
                         x.readUtf(ID), x.readUtf(ID), x.readUtf(ID), readEnum(x, Clearance.class), readEnum(x, BmsState.Ops.class), x.readUtf(NAME), x.readLong(), x.readUtf(32),
-                        x.readBoolean(), x.readVarInt(), x.readVarInt(), x.readVarInt()));
+                        x.readBoolean(), x.readVarInt(), x.readVarInt(), x.readVarInt(), x.readUtf(16)));
                 return new BmsResponse.Gates(rows, truncated, readNames(b));
             }
             case 11: return new BmsResponse.Authorizations(readPage(b, BmsCodec::readAuthRow), readNames(b));

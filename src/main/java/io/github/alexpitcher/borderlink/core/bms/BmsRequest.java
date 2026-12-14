@@ -40,6 +40,12 @@ public sealed interface BmsRequest {
 
     record Reset(UUID equipment) implements BmsRequest {}
 
+    /**
+     * A gate's daily opening hours on the game clock, as minutes of the day (0..1439); {@code openMinute} -1 clears them.
+     * See {@link io.github.alexpitcher.borderlink.core.gate.GateSchedule}.
+     */
+    record SetHours(UUID equipment, int openMinute, int closeMinute) implements BmsRequest {}
+
     record Audit(int offset, int limit) implements BmsRequest {}
 
     /** One page of CSV for the filtered register; the client asks again with {@code offset} until done. */

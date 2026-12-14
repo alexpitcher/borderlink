@@ -78,7 +78,7 @@ public sealed interface BmsResponse {
     /** @param phase live gate phase, or {@code UNLOADED} when its chunk is not loaded (never guessed) */
     record GateRow(UUID equipment, String name, String dimension, int x, int y, int z, String authority, String origin, String destination,
                    Clearance clearance, BmsState.Ops ops, String opsBy, long opsSinceMillis, String phase, boolean resetPending,
-                   int cleared7d, int refused7d, int other7d) {}
+                   int cleared7d, int refused7d, int other7d, String hours) {}
 
     record Gates(List<GateRow> gates, boolean truncated, Map<String, String> countries) implements BmsResponse {
         public static final int MAX = 64;
