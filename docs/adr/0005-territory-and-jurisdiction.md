@@ -36,7 +36,7 @@ moving a boundary or editing a country updates existing equipment within a few t
 carries no identity: the registry keys equipment by block entity id, re-issues it on load when it collides, and the copy is
 assigned from where it now stands. A binding that a hand set on the original (`/borderlink bind`, a kiosk's issuing country) is the
 original's privilege: a copy keeps it only where it stands in the same country as the original (a second lane beside the first), and
-otherwise comes up unbound and out of service (`EquipmentCopy`, `CopyGameTests`). A generated (territory) binding is never copied; it is
+otherwise comes up unbound and out of service (`EquipmentCopy`, `CopyGameTests`; also verified through WorldEdit 7.2.15's own `//copy` and `//paste`, `WorldEditCopyGameTests`). A generated (territory) binding is never copied; it is
 derived again from the copy's own position.
 
 ## Administration and permissions
