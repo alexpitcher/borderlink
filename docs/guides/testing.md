@@ -30,6 +30,7 @@ Deliberately breaking the controller's recovery call and the exit-cell guard eac
 
 ## Visual assets and screenshots (issue #3)
 
+0. Design first: `python3 scripts/preview/preview.py ...` renders the model to a PNG in about half a second and is shown to the owner **before** any of the steps below ([design preview guide](design-preview.md)). It does not replace the real-client check.
 1. `python3 scripts/export_assets.py --check` — runtime models/textures equal the export of `assets-src/blockbench/*.bbmodel` (CI runs this; stdlib only).
 2. `./gradlew test` — includes `AssetValidationTest` (model/blockstate references, UV bounds, texture sizes, hinge/glass contracts) and the display-string checks in `LangCompletenessTest`.
 3. `./gradlew runGameTestServer` — includes door collision per phase/direction and the 0.7-block corridor test.
