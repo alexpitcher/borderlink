@@ -44,6 +44,21 @@ class MtrSignPackTest {
     }
 
     @Test
+    void flippedSignsMoveTheirTextButNeverMirrorTheIcon() throws Exception {
+        // MTR's flipTexture mirrors the whole icon: a "_right" arrow would point left and flags would read backwards (found on a real client).
+        JsonObject root = JsonParser.parseString(Files.readString(PACK.resolve("assets/mtr/mtr_custom_resources.json"))).getAsJsonObject();
+        int flipped = 0;
+        for (var el : root.getAsJsonArray("signs")) {
+            JsonObject s = el.getAsJsonObject();
+            String id = s.get("id").getAsString();
+            assertFalse(s.get("flipTexture").getAsBoolean(), id + " must not mirror its icon");
+            assertEquals(id.endsWith("_flipped"), s.get("flipCustomText").getAsBoolean(), id);
+            if (id.endsWith("_flipped")) flipped++;
+        }
+        assertEquals(root.getAsJsonArray("signs").size() / 2, flipped);
+    }
+
+    @Test
     void territoryOrderIsFrenchFirstEnglishFirstGermanFirst() throws Exception {
         JsonObject lang = JsonParser.parseString(Files.readString(PACK.resolve("assets/mtr/lang/fr_fr.json"))).getAsJsonObject();
         assertEquals("Contrôle des passeports|Passport control", lang.get("sign.borderlink.passport_control_fr").getAsString());

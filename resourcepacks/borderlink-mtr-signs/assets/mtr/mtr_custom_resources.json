@@ -14,7 +14,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control.png",
       "customText": "sign.borderlink.passport_control_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -32,7 +32,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control.png",
       "customText": "sign.borderlink.passport_control_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -50,7 +50,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control.png",
       "customText": "sign.borderlink.passport_control_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -68,7 +68,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control_straight.png",
       "customText": "sign.borderlink.passport_control_straight_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -86,7 +86,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control_straight.png",
       "customText": "sign.borderlink.passport_control_straight_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -104,7 +104,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control_straight.png",
       "customText": "sign.borderlink.passport_control_straight_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -122,7 +122,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control_left.png",
       "customText": "sign.borderlink.passport_control_left_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -140,7 +140,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control_left.png",
       "customText": "sign.borderlink.passport_control_left_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -158,7 +158,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control_left.png",
       "customText": "sign.borderlink.passport_control_left_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -176,7 +176,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control_right.png",
       "customText": "sign.borderlink.passport_control_right_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -194,7 +194,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control_right.png",
       "customText": "sign.borderlink.passport_control_right_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -212,7 +212,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control_right.png",
       "customText": "sign.borderlink.passport_control_right_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -230,7 +230,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control_down.png",
       "customText": "sign.borderlink.passport_control_down_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -248,7 +248,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control_down.png",
       "customText": "sign.borderlink.passport_control_down_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -266,7 +266,7 @@
       "textureResource": "borderlink_signs:textures/sign/passport_control_down.png",
       "customText": "sign.borderlink.passport_control_down_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -284,7 +284,7 @@
       "textureResource": "borderlink_signs:textures/sign/uk_border.png",
       "customText": "sign.borderlink.uk_border_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -302,7 +302,7 @@
       "textureResource": "borderlink_signs:textures/sign/uk_border.png",
       "customText": "sign.borderlink.uk_border_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -320,7 +320,7 @@
       "textureResource": "borderlink_signs:textures/sign/uk_border.png",
       "customText": "sign.borderlink.uk_border_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -338,7 +338,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control.png",
       "customText": "sign.borderlink.border_control_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -356,7 +356,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control.png",
       "customText": "sign.borderlink.border_control_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -374,7 +374,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control.png",
       "customText": "sign.borderlink.border_control_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -392,7 +392,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control_straight.png",
       "customText": "sign.borderlink.border_control_straight_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -410,7 +410,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control_straight.png",
       "customText": "sign.borderlink.border_control_straight_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -428,7 +428,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control_straight.png",
       "customText": "sign.borderlink.border_control_straight_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -446,7 +446,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control_left.png",
       "customText": "sign.borderlink.border_control_left_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -464,7 +464,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control_left.png",
       "customText": "sign.borderlink.border_control_left_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -482,7 +482,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control_left.png",
       "customText": "sign.borderlink.border_control_left_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -500,7 +500,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control_right.png",
       "customText": "sign.borderlink.border_control_right_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -518,7 +518,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control_right.png",
       "customText": "sign.borderlink.border_control_right_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -536,7 +536,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control_right.png",
       "customText": "sign.borderlink.border_control_right_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -554,7 +554,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control_down.png",
       "customText": "sign.borderlink.border_control_down_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -572,7 +572,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control_down.png",
       "customText": "sign.borderlink.border_control_down_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -590,7 +590,7 @@
       "textureResource": "borderlink_signs:textures/sign/border_control_down.png",
       "customText": "sign.borderlink.border_control_down_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -608,7 +608,7 @@
       "textureResource": "borderlink_signs:textures/sign/departure_passport_control.png",
       "customText": "sign.borderlink.departure_passport_control_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -626,7 +626,7 @@
       "textureResource": "borderlink_signs:textures/sign/departure_passport_control.png",
       "customText": "sign.borderlink.departure_passport_control_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -644,7 +644,7 @@
       "textureResource": "borderlink_signs:textures/sign/departure_passport_control.png",
       "customText": "sign.borderlink.departure_passport_control_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -662,7 +662,7 @@
       "textureResource": "borderlink_signs:textures/sign/arrival_passport_control.png",
       "customText": "sign.borderlink.arrival_passport_control_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -680,7 +680,7 @@
       "textureResource": "borderlink_signs:textures/sign/arrival_passport_control.png",
       "customText": "sign.borderlink.arrival_passport_control_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -698,7 +698,7 @@
       "textureResource": "borderlink_signs:textures/sign/arrival_passport_control.png",
       "customText": "sign.borderlink.arrival_passport_control_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -716,7 +716,7 @@
       "textureResource": "borderlink_signs:textures/sign/uk_passports.png",
       "customText": "sign.borderlink.uk_passports_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -734,7 +734,7 @@
       "textureResource": "borderlink_signs:textures/sign/uk_passports.png",
       "customText": "sign.borderlink.uk_passports_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -752,7 +752,7 @@
       "textureResource": "borderlink_signs:textures/sign/uk_passports.png",
       "customText": "sign.borderlink.uk_passports_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -770,7 +770,7 @@
       "textureResource": "borderlink_signs:textures/sign/french_passports.png",
       "customText": "sign.borderlink.french_passports_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -788,7 +788,7 @@
       "textureResource": "borderlink_signs:textures/sign/french_passports.png",
       "customText": "sign.borderlink.french_passports_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -806,7 +806,7 @@
       "textureResource": "borderlink_signs:textures/sign/french_passports.png",
       "customText": "sign.borderlink.french_passports_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -824,7 +824,7 @@
       "textureResource": "borderlink_signs:textures/sign/eu_passports.png",
       "customText": "sign.borderlink.eu_passports_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -842,7 +842,7 @@
       "textureResource": "borderlink_signs:textures/sign/eu_passports.png",
       "customText": "sign.borderlink.eu_passports_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -860,7 +860,7 @@
       "textureResource": "borderlink_signs:textures/sign/eu_passports.png",
       "customText": "sign.borderlink.eu_passports_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -878,7 +878,7 @@
       "textureResource": "borderlink_signs:textures/sign/french_eu_passports.png",
       "customText": "sign.borderlink.french_eu_passports_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -896,7 +896,7 @@
       "textureResource": "borderlink_signs:textures/sign/french_eu_passports.png",
       "customText": "sign.borderlink.french_eu_passports_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -914,7 +914,7 @@
       "textureResource": "borderlink_signs:textures/sign/french_eu_passports.png",
       "customText": "sign.borderlink.french_eu_passports_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -932,7 +932,7 @@
       "textureResource": "borderlink_signs:textures/sign/other_passports.png",
       "customText": "sign.borderlink.other_passports_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -950,7 +950,7 @@
       "textureResource": "borderlink_signs:textures/sign/other_passports.png",
       "customText": "sign.borderlink.other_passports_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -968,7 +968,7 @@
       "textureResource": "borderlink_signs:textures/sign/other_passports.png",
       "customText": "sign.borderlink.other_passports_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -986,7 +986,7 @@
       "textureResource": "borderlink_signs:textures/sign/all_passports.png",
       "customText": "sign.borderlink.all_passports_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1004,7 +1004,7 @@
       "textureResource": "borderlink_signs:textures/sign/all_passports.png",
       "customText": "sign.borderlink.all_passports_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1022,7 +1022,7 @@
       "textureResource": "borderlink_signs:textures/sign/all_passports.png",
       "customText": "sign.borderlink.all_passports_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1040,7 +1040,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures.png",
       "customText": "sign.borderlink.international_departures_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1058,7 +1058,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures.png",
       "customText": "sign.borderlink.international_departures_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1076,7 +1076,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures.png",
       "customText": "sign.borderlink.international_departures_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1094,7 +1094,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures_straight.png",
       "customText": "sign.borderlink.international_departures_straight_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1112,7 +1112,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures_straight.png",
       "customText": "sign.borderlink.international_departures_straight_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1130,7 +1130,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures_straight.png",
       "customText": "sign.borderlink.international_departures_straight_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1148,7 +1148,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures_left.png",
       "customText": "sign.borderlink.international_departures_left_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1166,7 +1166,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures_left.png",
       "customText": "sign.borderlink.international_departures_left_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1184,7 +1184,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures_left.png",
       "customText": "sign.borderlink.international_departures_left_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1202,7 +1202,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures_right.png",
       "customText": "sign.borderlink.international_departures_right_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1220,7 +1220,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures_right.png",
       "customText": "sign.borderlink.international_departures_right_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1238,7 +1238,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures_right.png",
       "customText": "sign.borderlink.international_departures_right_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1256,7 +1256,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures_down.png",
       "customText": "sign.borderlink.international_departures_down_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1274,7 +1274,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures_down.png",
       "customText": "sign.borderlink.international_departures_down_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1292,7 +1292,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_departures_down.png",
       "customText": "sign.borderlink.international_departures_down_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1310,7 +1310,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals.png",
       "customText": "sign.borderlink.international_arrivals_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1328,7 +1328,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals.png",
       "customText": "sign.borderlink.international_arrivals_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1346,7 +1346,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals.png",
       "customText": "sign.borderlink.international_arrivals_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1364,7 +1364,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals_straight.png",
       "customText": "sign.borderlink.international_arrivals_straight_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1382,7 +1382,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals_straight.png",
       "customText": "sign.borderlink.international_arrivals_straight_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1400,7 +1400,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals_straight.png",
       "customText": "sign.borderlink.international_arrivals_straight_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1418,7 +1418,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals_left.png",
       "customText": "sign.borderlink.international_arrivals_left_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1436,7 +1436,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals_left.png",
       "customText": "sign.borderlink.international_arrivals_left_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1454,7 +1454,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals_left.png",
       "customText": "sign.borderlink.international_arrivals_left_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1472,7 +1472,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals_right.png",
       "customText": "sign.borderlink.international_arrivals_right_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1490,7 +1490,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals_right.png",
       "customText": "sign.borderlink.international_arrivals_right_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1508,7 +1508,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals_right.png",
       "customText": "sign.borderlink.international_arrivals_right_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1526,7 +1526,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals_down.png",
       "customText": "sign.borderlink.international_arrivals_down_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1544,7 +1544,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals_down.png",
       "customText": "sign.borderlink.international_arrivals_down_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1562,7 +1562,7 @@
       "textureResource": "borderlink_signs:textures/sign/international_arrivals_down.png",
       "customText": "sign.borderlink.international_arrivals_down_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1580,7 +1580,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit.png",
       "customText": "sign.borderlink.exit_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1598,7 +1598,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit.png",
       "customText": "sign.borderlink.exit_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1616,7 +1616,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit.png",
       "customText": "sign.borderlink.exit_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1634,7 +1634,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit_straight.png",
       "customText": "sign.borderlink.exit_straight_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1652,7 +1652,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit_straight.png",
       "customText": "sign.borderlink.exit_straight_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1670,7 +1670,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit_straight.png",
       "customText": "sign.borderlink.exit_straight_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1688,7 +1688,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit_left.png",
       "customText": "sign.borderlink.exit_left_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1706,7 +1706,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit_left.png",
       "customText": "sign.borderlink.exit_left_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1724,7 +1724,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit_left.png",
       "customText": "sign.borderlink.exit_left_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1742,7 +1742,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit_right.png",
       "customText": "sign.borderlink.exit_right_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1760,7 +1760,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit_right.png",
       "customText": "sign.borderlink.exit_right_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1778,7 +1778,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit_right.png",
       "customText": "sign.borderlink.exit_right_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1796,7 +1796,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit_down.png",
       "customText": "sign.borderlink.exit_down_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1814,7 +1814,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit_down.png",
       "customText": "sign.borderlink.exit_down_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1832,7 +1832,7 @@
       "textureResource": "borderlink_signs:textures/sign/exit_down.png",
       "customText": "sign.borderlink.exit_down_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1850,7 +1850,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access.png",
       "customText": "sign.borderlink.platform_access_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1868,7 +1868,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access.png",
       "customText": "sign.borderlink.platform_access_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1886,7 +1886,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access.png",
       "customText": "sign.borderlink.platform_access_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1904,7 +1904,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access_straight.png",
       "customText": "sign.borderlink.platform_access_straight_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1922,7 +1922,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access_straight.png",
       "customText": "sign.borderlink.platform_access_straight_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1940,7 +1940,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access_straight.png",
       "customText": "sign.borderlink.platform_access_straight_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1958,7 +1958,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access_left.png",
       "customText": "sign.borderlink.platform_access_left_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1976,7 +1976,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access_left.png",
       "customText": "sign.borderlink.platform_access_left_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -1994,7 +1994,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access_left.png",
       "customText": "sign.borderlink.platform_access_left_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2012,7 +2012,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access_right.png",
       "customText": "sign.borderlink.platform_access_right_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2030,7 +2030,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access_right.png",
       "customText": "sign.borderlink.platform_access_right_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2048,7 +2048,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access_right.png",
       "customText": "sign.borderlink.platform_access_right_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2066,7 +2066,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access_down.png",
       "customText": "sign.borderlink.platform_access_down_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2084,7 +2084,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access_down.png",
       "customText": "sign.borderlink.platform_access_down_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2102,7 +2102,7 @@
       "textureResource": "borderlink_signs:textures/sign/platform_access_down.png",
       "customText": "sign.borderlink.platform_access_down_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2120,7 +2120,7 @@
       "textureResource": "borderlink_signs:textures/sign/german_passports.png",
       "customText": "sign.borderlink.german_passports_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2138,7 +2138,7 @@
       "textureResource": "borderlink_signs:textures/sign/german_passports.png",
       "customText": "sign.borderlink.german_passports_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2156,7 +2156,7 @@
       "textureResource": "borderlink_signs:textures/sign/german_passports.png",
       "customText": "sign.borderlink.german_passports_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2174,7 +2174,7 @@
       "textureResource": "borderlink_signs:textures/sign/austrian_passports.png",
       "customText": "sign.borderlink.austrian_passports_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2192,7 +2192,7 @@
       "textureResource": "borderlink_signs:textures/sign/austrian_passports.png",
       "customText": "sign.borderlink.austrian_passports_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2210,7 +2210,7 @@
       "textureResource": "borderlink_signs:textures/sign/austrian_passports.png",
       "customText": "sign.borderlink.austrian_passports_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2228,7 +2228,7 @@
       "textureResource": "borderlink_signs:textures/sign/belgian_passports.png",
       "customText": "sign.borderlink.belgian_passports_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2246,7 +2246,7 @@
       "textureResource": "borderlink_signs:textures/sign/belgian_passports.png",
       "customText": "sign.borderlink.belgian_passports_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2264,7 +2264,7 @@
       "textureResource": "borderlink_signs:textures/sign/belgian_passports.png",
       "customText": "sign.borderlink.belgian_passports_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2282,7 +2282,7 @@
       "textureResource": "borderlink_signs:textures/sign/irish_passports.png",
       "customText": "sign.borderlink.irish_passports_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2300,7 +2300,7 @@
       "textureResource": "borderlink_signs:textures/sign/irish_passports.png",
       "customText": "sign.borderlink.irish_passports_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2318,7 +2318,7 @@
       "textureResource": "borderlink_signs:textures/sign/irish_passports.png",
       "customText": "sign.borderlink.irish_passports_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2336,7 +2336,7 @@
       "textureResource": "borderlink_signs:textures/sign/luxembourg_passports.png",
       "customText": "sign.borderlink.luxembourg_passports_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2354,7 +2354,7 @@
       "textureResource": "borderlink_signs:textures/sign/luxembourg_passports.png",
       "customText": "sign.borderlink.luxembourg_passports_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2372,7 +2372,7 @@
       "textureResource": "borderlink_signs:textures/sign/luxembourg_passports.png",
       "customText": "sign.borderlink.luxembourg_passports_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2390,7 +2390,7 @@
       "textureResource": "borderlink_signs:textures/sign/scan_passport.png",
       "customText": "sign.borderlink.scan_passport_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2408,7 +2408,7 @@
       "textureResource": "borderlink_signs:textures/sign/scan_passport.png",
       "customText": "sign.borderlink.scan_passport_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2426,7 +2426,7 @@
       "textureResource": "borderlink_signs:textures/sign/scan_passport.png",
       "customText": "sign.borderlink.scan_passport_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2444,7 +2444,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_uk.png",
       "customText": "sign.borderlink.welcome_uk_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2462,7 +2462,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_uk.png",
       "customText": "sign.borderlink.welcome_uk_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2480,7 +2480,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_uk.png",
       "customText": "sign.borderlink.welcome_uk_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2498,7 +2498,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_uk_border.png",
       "customText": "sign.borderlink.welcome_uk_border_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2516,7 +2516,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_uk_border.png",
       "customText": "sign.borderlink.welcome_uk_border_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2534,7 +2534,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_uk_border.png",
       "customText": "sign.borderlink.welcome_uk_border_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2552,7 +2552,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_france.png",
       "customText": "sign.borderlink.welcome_france_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2570,7 +2570,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_france.png",
       "customText": "sign.borderlink.welcome_france_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2588,7 +2588,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_france.png",
       "customText": "sign.borderlink.welcome_france_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2606,7 +2606,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_french_border.png",
       "customText": "sign.borderlink.welcome_french_border_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2624,7 +2624,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_french_border.png",
       "customText": "sign.borderlink.welcome_french_border_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2642,7 +2642,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_french_border.png",
       "customText": "sign.borderlink.welcome_french_border_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2660,7 +2660,7 @@
       "textureResource": "borderlink_signs:textures/sign/french_border.png",
       "customText": "sign.borderlink.french_border_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2678,7 +2678,7 @@
       "textureResource": "borderlink_signs:textures/sign/french_border.png",
       "customText": "sign.borderlink.french_border_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2696,7 +2696,7 @@
       "textureResource": "borderlink_signs:textures/sign/french_border.png",
       "customText": "sign.borderlink.french_border_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2714,7 +2714,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_eu.png",
       "customText": "sign.borderlink.welcome_eu_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2732,7 +2732,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_eu.png",
       "customText": "sign.borderlink.welcome_eu_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2750,7 +2750,7 @@
       "textureResource": "borderlink_signs:textures/sign/welcome_eu.png",
       "customText": "sign.borderlink.welcome_eu_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2768,7 +2768,7 @@
       "textureResource": "borderlink_signs:textures/sign/have_passport_ready.png",
       "customText": "sign.borderlink.have_passport_ready_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2786,7 +2786,7 @@
       "textureResource": "borderlink_signs:textures/sign/have_passport_ready.png",
       "customText": "sign.borderlink.have_passport_ready_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2804,7 +2804,7 @@
       "textureResource": "borderlink_signs:textures/sign/have_passport_ready.png",
       "customText": "sign.borderlink.have_passport_ready_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2822,7 +2822,7 @@
       "textureResource": "borderlink_signs:textures/sign/safe_journey.png",
       "customText": "sign.borderlink.safe_journey_fr",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2840,7 +2840,7 @@
       "textureResource": "borderlink_signs:textures/sign/safe_journey.png",
       "customText": "sign.borderlink.safe_journey_uk",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     },
@@ -2858,7 +2858,7 @@
       "textureResource": "borderlink_signs:textures/sign/safe_journey.png",
       "customText": "sign.borderlink.safe_journey_de",
       "small": false,
-      "flipTexture": true,
+      "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
     }
