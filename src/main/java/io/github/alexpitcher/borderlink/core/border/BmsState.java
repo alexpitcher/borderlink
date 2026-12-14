@@ -1,5 +1,7 @@
 package io.github.alexpitcher.borderlink.core.border;
 
+import io.github.alexpitcher.borderlink.core.gate.GateSchedule;
+
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -29,6 +31,7 @@ public final class BmsState {
     public record Override(Ops state, String byName, long sinceMillisUtc) {}
 
     private final Map<UUID, Override> overrides = new LinkedHashMap<>();
+    private final Map<UUID, GateSchedule> schedules = new LinkedHashMap<>();
     private final Set<UUID> resets = new HashSet<>();
     private final Map<UUID, String> handBound = new LinkedHashMap<>();
     private final Map<UUID, Set<NotifyKind>> notifications = new HashMap<>();
@@ -86,10 +89,28 @@ public final class BmsState {
     public void restoreHandBound(UUID equipmentId, String checkpointId) { if (!checkpointId.isEmpty()) handBound.put(equipmentId, checkpointId); }
 
     public void forget(UUID equipmentId) {
-        boolean changed = overrides.remove(equipmentId) != null | handBound.remove(equipmentId) != null;
+        boolean changed = overrides.remove(equipmentId) != null | handBound.remove(equipmentId) != null | schedules.remove(equipmentId) != null;
         resets.remove(equipmentId);
         if (changed) { stamp++; onChange.run(); }
     }
+
+    // ------------------------------------------------------------------ opening schedules
+
+    public Optional<GateSchedule> scheduleOf(UUID equipmentId) { return Optional.ofNullable(equipmentId == null ? null : schedules.get(equipmentId)); }
+
+    public Map<UUID, GateSchedule> schedules() { return Map.copyOf(schedules); }
+
+    /** @param schedule the daily opening window, or null to clear it @return true when the record changed */
+    public boolean setSchedule(UUID equipmentId, GateSchedule schedule) {
+        if (schedule == null) { if (schedules.remove(equipmentId) == null) return false; }
+        else if (schedule.equals(schedules.put(equipmentId, schedule))) return false;
+        stamp++;
+        onChange.run();
+        return true;
+    }
+
+    /** Restore from storage without notifying. */
+    public void restoreSchedule(UUID equipmentId, GateSchedule schedule) { schedules.put(equipmentId, schedule); }
 
     /** Ask a gate to drop its transaction and walk everyone out through the entry. Transient: not persisted. */
     public void requestReset(UUID equipmentId) { resets.add(equipmentId); stamp++; }

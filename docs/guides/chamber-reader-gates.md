@@ -32,6 +32,6 @@ correct side, glass side panels and an overhead indicator.
    *Accessible*, the reader layout (exit or entry), the length between the doors (1-6) and the reader side. Click **Done**.
 3. Aim at a floor cell and look at the outline: cyan are doors, amber the reader, light blue the side panels, purple the indicator,
    green the chamber. **Red** means something is in the way (the action bar says what and where); nothing is ever overwritten.
-4. Right-click. The lane is registered and numbered in its facility straight away; choose its direction in the dashboard once.
+4. Right-click. The lane is registered and numbered in its facility straight away; choose its direction in the dashboard once (or not at all: beside gates that are already set up and agree, it takes their direction).
 
 Where you may build follows where you may administer: a country administrator can build only in their own country.

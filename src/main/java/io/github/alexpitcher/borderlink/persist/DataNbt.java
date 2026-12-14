@@ -264,6 +264,15 @@ public final class DataNbt {
             hb.add(o);
         }
         t.put("hand_bound", hb);
+        ListTag sc = new ListTag();
+        for (var en : b.schedules().entrySet()) {
+            CompoundTag o = new CompoundTag();
+            o.put("equipment", NbtUtils.createUUID(en.getKey()));
+            o.putInt("open", en.getValue().openMinute());
+            o.putInt("close", en.getValue().closeMinute());
+            sc.add(o);
+        }
+        t.put("schedules", sc);
         ListTag ns = new ListTag();
         for (var en : b.allNotifications().entrySet()) {
             CompoundTag n = new CompoundTag();
@@ -293,6 +302,13 @@ public final class DataNbt {
                 CompoundTag o = hb.getCompound(i);
                 b.restoreHandBound(NbtUtils.loadUUID(require(o, "equipment")), requireString(o, "checkpoint"));
             } catch (RuntimeException e) { problems.add("hand-bound gate #" + i + " skipped: " + e.getMessage()); }
+        }
+        ListTag sc = t.getList("schedules", Tag.TAG_COMPOUND);
+        for (int i = 0; i < sc.size(); i++) {
+            try {
+                CompoundTag o = sc.getCompound(i);
+                b.restoreSchedule(NbtUtils.loadUUID(require(o, "equipment")), new io.github.alexpitcher.borderlink.core.gate.GateSchedule(o.getInt("open"), o.getInt("close")));
+            } catch (RuntimeException e) { problems.add("gate schedule #" + i + " skipped: " + e.getMessage()); }
         }
         ListTag ns = t.getList("notifications", Tag.TAG_COMPOUND);
         for (int i = 0; i < ns.size(); i++) {

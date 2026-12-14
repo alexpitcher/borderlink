@@ -34,7 +34,10 @@ for Germany; English for the UK), draw its flag and colour edge; kiosks draw the
 Equipment re-resolves when the world's `TerritoryState.stamp()` changes (zone edit, country edit, equipment added/removed), so
 moving a boundary or editing a country updates existing equipment within a few ticks. A copied block (`/clone`, structure)
 carries no identity: the registry keys equipment by block entity id, re-issues it on load when it collides, and the copy is
-assigned from where it now stands.
+assigned from where it now stands. A binding that a hand set on the original (`/borderlink bind`, a kiosk's issuing country) is the
+original's privilege: a copy keeps it only where it stands in the same country as the original (a second lane beside the first), and
+otherwise comes up unbound and out of service (`EquipmentCopy`, `CopyGameTests`). A generated (territory) binding is never copied; it is
+derived again from the copy's own position.
 
 ## Administration and permissions
 Server operators can do everything. A country may also have **administrators** (players, up to 32 per country, chosen from players
