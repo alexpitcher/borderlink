@@ -340,6 +340,23 @@ public final class BlockEntityGateReader extends BlockEntity {
 
     public String problem() { return laneProblem; }
 
+    /** What a builder needs to know about why this gate does or does not work (server side; reads the registry and definitions). */
+    public java.util.List<io.github.alexpitcher.borderlink.core.gate.GateDiagnosis.Finding> diagnose(ServerLevel sl) {
+        BorderLinkData data = BorderLinkData.get(sl.getServer());
+        Equipment eq = equipmentId == null ? null : data.territory().equipment().get(equipmentId).orElse(null);
+        Assignment a = eq == null ? null : BorderLinkServices.equipmentTypes().assign(data.territory().map(), eq, id -> data.definitions().country(id).isPresent());
+        java.util.function.Function<String, String> name = id -> id == null || id.isEmpty() ? "" : data.definitions().country(id).map(io.github.alexpitcher.borderlink.core.model.Country::displayName).orElse(id);
+        String origin = "", destination = "", authority = "", location = "";
+        if (a instanceof Assignment.Crossing c) { origin = name.apply(c.origin()); destination = name.apply(c.destination()); authority = name.apply(c.authority()); location = name.apply(c.location()); }
+        else if (a instanceof Assignment.Unassigned u) location = name.apply(u.location());
+        var membership = equipmentId == null ? java.util.Optional.<io.github.alexpitcher.borderlink.core.territory.FacilityRegistry.Membership>empty() : data.territory().facilities().membershipOf(equipmentId);
+        String facility = membership.flatMap(m -> data.territory().facilities().get(m.facility())).map(io.github.alexpitcher.borderlink.core.territory.FacilityRegistry.Facility::name).orElse("");
+        boolean known = checkpointId.isEmpty() || data.definitions().checkpoint(checkpointId).isPresent();
+        return io.github.alexpitcher.borderlink.core.gate.GateDiagnosis.diagnose(new io.github.alexpitcher.borderlink.core.gate.GateDiagnosis.Facts(
+                eq != null, a, checkpointId, autoBound, known, lane != null, laneProblem, machine().phase(), facility, membership.map(m -> m.number()).orElse(0),
+                origin, destination, authority, location));
+    }
+
     public GateMachine machineForTests() { return machine(); }
 
     public LaneAssembler.Lane lane() { return lane; }
@@ -442,6 +459,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         refreshLane();
         if (lane == null) {
             player.displayClientMessage(Component.translatable(DenialReason.CHECKPOINT_UNAVAILABLE.translationKey()), true);
+            if (Authorization.isAdmin(player)) sendDiagnosis(sl, player);   // the builder gets the actual reason and what to do, not just "unavailable"
             return;
         }
         resolveStaffing(sl);   // fresh at the moment of the tap
@@ -509,7 +527,13 @@ public final class BlockEntityGateReader extends BlockEntity {
         if (Authorization.isAdmin(player) && lane != null) {
             int open = LaneSides.open(sl, lane, worldPosition).size();
             if (open > 0) player.displayClientMessage(Component.translatable("borderlink.hint.open_sides", open), false);
+            if (!checkpointId.isEmpty() && io.github.alexpitcher.borderlink.core.gate.GateDiagnosis.hasProblem(diagnose(sl))) sendDiagnosis(sl, player);   // bound, yet something is off
         }
+    }
+
+    /** The diagnosis of this gate, in chat, for a builder. */
+    public void sendDiagnosis(ServerLevel sl, ServerPlayer to) {
+        for (Component line : io.github.alexpitcher.borderlink.admin.GateDiagnosisText.lines(worldPosition.getX() + ", " + worldPosition.getY() + ", " + worldPosition.getZ(), diagnose(sl))) to.sendSystemMessage(line);
     }
 
     private static boolean carriesPassport(Player player) {
