@@ -101,8 +101,9 @@ class ChoreographyTest {
         assertThrows(IllegalArgumentException.class, () -> new BoothTimings(1, 10, 10, 10));
         assertThrows(IllegalArgumentException.class, () -> new BoothTimings(10, 0, 10, 10));
         var lane = T.applyTo(io.github.alexpitcher.borderlink.core.gate.GateTimings.defaults());
-        assertEquals(T.processingTicks(), lane.processingTicks());
-        assertEquals(T.releaseDelayTicks(), lane.releaseDelayTicks());
+        assertEquals(T.totalTicks(), lane.preAdmitTicks(), "the officer's whole inspection happens in front of the entry door");
+        assertEquals(BoothTimings.CHAMBER_CHECK_TICKS, lane.processingTicks(), "a person has seen the passport: the chamber only runs a short last check");
+        assertEquals(0, lane.releaseDelayTicks());
         assertEquals(io.github.alexpitcher.borderlink.core.gate.GateTimings.defaults().doorTicks(), lane.doorTicks());
     }
 }

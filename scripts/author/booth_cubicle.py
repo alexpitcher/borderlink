@@ -1,68 +1,49 @@
-"""Passport-control booth cubicle shell, airport style: the lower wall (frosted lit white glass in a polished steel frame), the upper wall
-(clear glass in a slim steel frame) and the roof (steel fascia, light top, lit underside). One shared 128 px sheet.
+"""Passport-control booth cabin shell in the e-gate's own material language (docs/design/multiblock-egate.md): a graphite plinth with the one cyan
+status line, brushed-steel panels with a seam, frosted glass in slim dark aluminium frames, a graphite header band for the live sign and a slim
+graphite roof with recessed downlights. It is painted on the e-gate booth's texture sheet (``booth.paint``: the same steel, graphite, glass, panel
+and LED regions) plus three regions of its own (frost, downlight, sign face), so the cabin and the gates beside it are one manufactured family.
 
-All three are authored for FACING=NORTH: a wall is a 3 px slab flush against the NORTH edge of its cell (z0..3, full x and height); its
-south face is the interior (faces the officer), its north face the exterior (passenger side). The steel stiles at x0..1 and x15..16 of both
-walls line up so neighbouring blocks form one continuous mullion. The cubicle is two cells high: booth_wall below, booth_wall_glass above
-(its cap rail is y13..16 of its cell); the canopy, in the cell above, occupies y0..3 and rests on that rail.
+Every wall piece is authored for FACING=NORTH: a 3 px slab flush against the NORTH edge of its cell (z0..3, full x and height); its north face is
+the outside. Each piece carries a 1 px dark aluminium post at both ends, so neighbouring pieces meet in a 2 px mullion and two walls meeting at
+a corner make a corner post; glass panes sit in 0.75 px rails, so stacked panes read as framed glazing, not a floating sheet.
+The cabin is three cells high: booth_wall (solid) below, booth_wall_glass (frosted, framed) above, the front row's top cell is booth_fascia
+(the sign band); booth_canopy, in the cell above, occupies y0..3 and has a lit underside.
 """
 from .model import Model
-from .sheet import Sheet
-from . import booth_style as st
+from .booth import paint as gate_paint
 
 NO = {"north": None, "east": None, "south": None, "west": None, "up": None, "down": None}
+ALL = ("north", "east", "south", "west", "up", "down")
 
 
-def paint_roof(s):
-    """Roof regions shared by the canopy and the sign block (on their own sheets): fascia, lit underside, steel, light top."""
-    x0, y0, x1, y1 = s.box("fascia")
-    st.steel(s, "fascia", base=188, streak=2, top=18, bottom=-24)
+def paint():
+    s = gate_paint()
+    s.region("frost", 13, 3, 3, 2)
+    s.region("downlight", 11.5, 7, 4.5, 2)
+    s.region("sign_face", 9, 9, 7, 3)
+    px = s.img.load()
+    # frosted glass: a soft milky white with a faint cool tint, a little brighter towards the middle, translucent
+    x0, y0, x1, y1 = s.box("frost")
+    for y in range(y0, y1):
+        t = (y - y0) / max(1, y1 - y0 - 1)
+        for x in range(x0, x1):
+            v = 232 + int(8 * (1 - abs(2 * t - 1))) + s.rng.randint(-2, 2)
+            px[x, y] = (v - 8, v, v - 2, 150)
+    # recessed downlight: a dark trim round a bright warm-white panel
     d = s.draw()
-    d.line([x0, y1 - 1, x1 - 1, y1 - 1], fill=(70, 76, 84, 255))
-
-    # lit underside: steel-grey rim, a very thin cool-blue light line, four pale panels
-    x0, y0, x1, y1 = s.box("lit")
-    w = x1 - x0
-    s.fill_noise("lit", (118, 124, 132), jitter=1)
-    d.rectangle([x0, y0, x1 - 1, y1 - 1], outline=(60, 66, 74, 255))
-    inset = max(3, round(w * 0.07))
-    d.rectangle([x0 + inset - 1, y0 + inset - 1, x1 - inset, y1 - inset], outline=(150, 196, 255, 255))
-    g = (w - 3 * inset) // 2
-    for cx in (x0 + inset + 1, x0 + 2 * inset + g - 1):
-        for cy in (y0 + inset + 1, y0 + 2 * inset + g - 1):
-            d.rectangle([cx, cy, cx + g - 2, cy + g - 2], fill=(214, 220, 222, 255))
-            d.rectangle([cx + 1, cy + 1, cx + g - 3, cy + g - 3], fill=(246, 250, 248, 255))
-            d.rectangle([cx + g // 4, cy + g // 4, cx + g - 2 - g // 4, cy + g - 2 - g // 4], fill=(255, 253, 240, 255))
-
-
-def paint(seed=53):
-    s = Sheet("booth_cubicle", seed)
-    # cropped materials
-    s.region("steel", 0, 0, 3, 3)
-    s.region("steel_dark", 3, 0, 3, 3)
-    s.region("cap_top", 6, 0, 4, 3)
-    # stretched details
-    s.region("frost", 0, 3, 7, 5.5)
-    s.region("frost_in", 7, 3, 4, 4)
-    s.region("glass", 11, 3, 2, 2)
-    s.region("fascia", 0, 9, 8, 1.25)
-    s.region("lit", 0, 10.5, 5, 5)
-
-    st.steel(s, "steel", base=186)
-    st.steel(s, "steel_dark", base=122, streak=2, top=8, bottom=-12, spec=False)
-    s.fill_noise("cap_top", (226, 229, 232), jitter=2, streak=1)
-    st.frost(s, "frost", base=234, glow=14)
-    st.frost(s, "frost_in", base=238, glow=8)
-    st.clear_glass(s, "glass")
-    paint_roof(s)
+    x0, y0, x1, y1 = s.box("downlight")
+    d.rectangle([x0, y0, x1 - 1, y1 - 1], fill=(44, 47, 52, 255))
+    d.rectangle([x0 + 3, y0 + 3, x1 - 4, y1 - 4], fill=(150, 154, 160, 255))
+    d.rectangle([x0 + 5, y0 + 5, x1 - 6, y1 - 6], fill=(250, 248, 236, 255))
+    # sign face: very dark glass (the live sign is drawn on top by the renderer)
+    x0, y0, x1, y1 = s.box("sign_face")
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            px[x, y] = (16, 18, 22, 255)
     return s
 
 
-def add_roof(m):
-    """Roof slab y0..3 of its cell: steel fascia all round, steel step, light top plate inset 0.5 px (the 1 px chamfer on the top edge only)."""
-    m.box("canopy/slab", (0, 0, 0), (16, 2.5, 16), "steel",
-          {"north": "fascia", "south": "fascia", "east": "fascia", "west": "fascia", "up": "steel", "down": "lit"})
-    m.box("canopy/top", (0.5, 2.5, 0.5), (15.5, 3, 15.5), "cap_top")
+FASCIA_Y0 = 3.2
 
 
 def display(translation=(0, 0, 0)):
@@ -71,29 +52,57 @@ def display(translation=(0, 0, 0)):
             "thirdperson_righthand": {"scale": [0.3, 0.3, 0.3]}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.35, 0.35, 0.35]}}
 
 
+MULLION = 0.6   # half of the slim intermediate mullion: two neighbouring pieces make a 1.2 px frame
+CORNER = 1.6    # the substantial corner support, on the pieces at the cabin's corners only
+
+
+def posts(m, prefix, y0, y1):
+    m.box(prefix + "/post_l", (0, y0, 0), (MULLION, y1, 3), "graphite")
+    m.box(prefix + "/post_r", (16 - MULLION, y0, 0), (16, y1, 3), "graphite")
+
+
 def model():
     s = paint()
     m = Model("booth_cubicle", s)
 
-    # lower wall: steel stiles (full height), steel plinth and top rail, a frosted lit white panel between them (exterior and interior)
-    m.box("wall/stile_l", (0, 0, 0), (1, 16, 3), "steel")
-    m.box("wall/stile_r", (15, 0, 0), (16, 16, 3), "steel")
-    m.box("wall/plinth", (1, 0, 0), (15, 2, 3), "steel")
-    m.box("wall/rail", (1, 13, 0), (15, 16, 3), "steel")
-    m.box("wall/panel", (1, 2, 1), (15, 13, 2), "frost", dict(NO, north="frost", south="frost_in"))
+    # solid lower wall: graphite plinth with the cyan status line outside, a brushed-steel panel with the e-gate's seam, a graphite belt
+    m.box("wall/plinth", (0, 0, 0), (16, 5, 3), "graphite")
+    m.box("wall/led_line", (0, 2.3, -0.06), (16, 2.9, 0), "led", dict(NO, north="led"))
+    posts(m, "wall", 5, 16)
+    m.box("wall/body", (MULLION, 5, 0.25), (16 - MULLION, 15.2, 2.75), "steel", dict(NO, north="panel", south="panel"))
+    m.box("wall/belt", (MULLION, 15.2, 0), (16 - MULLION, 16, 3), "graphite")
 
-    # upper wall: slim steel frame round clear glass; cap rail y13..16 for the roof to rest on, stiles aligned with the lower wall's
-    m.box("gwall/rail_bottom", (0, 0, 0), (16, 1, 3), "steel")
-    m.box("gwall/post_l", (0, 1, 0), (1, 13, 3), "steel")
-    m.box("gwall/post_r", (15, 1, 0), (16, 13, 3), "steel")
-    m.box("gwall/rail_top", (0, 13, 0), (16, 16, 3), "steel")
-    m.box("gwall/glass", (1, 1, 1.2), (15, 13, 1.8), "glass", dict(NO, north="glass", south="glass"))
+    # frosted glass in a slim dark aluminium frame
+    posts(m, "gwall", 0, 16)
+    m.box("gwall/rail_bottom", (MULLION, 0, 0.8), (16 - MULLION, 0.45, 2.2), "graphite")
+    m.box("gwall/rail_top", (MULLION, 15.55, 0.8), (16 - MULLION, 16, 2.2), "graphite")
+    m.box("gwall/glass", (MULLION, 0.45, 1.35), (16 - MULLION, 15.55, 1.65), "frost", dict(NO, north="frost", south="frost"))
 
-    add_roof(m)
+    # corner supports: a full-height dark aluminium column at one end of a piece, standing a hair proud of the slab so it never shares a face
+    # with the slim mullion it covers. Two pieces meeting at a corner each carry one, so the corner reads as one solid post.
+    m.box("post_lo/column", (-0.1, 0, -0.1), (CORNER, 16, 3.1), "graphite")
+    m.box("post_hi/column", (16 - CORNER, 0, -0.1), (16.1, 16, 3.1), "graphite")
+
+    # header band, 12.8 px of the cell (a fifth less than a full block): graphite, a dark sign face flush with the cell edge (the renderer draws
+    # the live sign on it); below it a clear glass transom in a slim rail continues the window up to the band
+    m.box("fascia/body", (0, FASCIA_Y0, 0.3), (16, 16, 3), "graphite", dict(NO, south="graphite", up="graphite", down="graphite", east="graphite", west="graphite"))
+    m.box("fascia/face", (0, FASCIA_Y0, 0), (16, 16, 0.3), "graphite", dict(NO, north="sign_face", east="graphite", west="graphite", up="graphite", down="graphite"))
+    m.box("fascia/transom", (0, 0, 1.35), (16, FASCIA_Y0, 1.65), "glass", dict(NO, north="glass", south="glass"))
+
+    # roof: a slim graphite slab, the cap's light top plate, the cyan line round its edge and a recessed downlight in its underside
+    m.box("canopy/slab", (0, 0.5, 0), (16, 2.5, 16), "graphite", {"north": "graphite", "south": "graphite", "east": "graphite", "west": "graphite", "up": "graphite", "down": "steel"})
+    m.box("canopy/light", (1.5, 0.3, 1.5), (14.5, 0.5, 14.5), "downlight", dict(NO, down="downlight", north="graphite", south="graphite", east="graphite", west="graphite"))
+    m.box("canopy/top", (0.5, 2.5, 0.5), (15.5, 3, 15.5), "cap_top")
+    for name, frm, to, face in (("n", (0, 0.9, -0.06), (16, 1.5, 0), "north"), ("s", (0, 0.9, 16), (16, 1.5, 16.06), "south"),
+                                ("w", (-0.06, 0.9, 0), (0, 1.5, 16), "west"), ("e", (16, 0.9, 0), (16.06, 1.5, 16), "east")):
+        m.box("canopy/led_" + name, frm, to, "led", dict(NO, **{face: "led"}))
 
     m.options["outputs"] = {
-        "booth_wall": {"include": ["wall/*"], "display": display()},
+        "booth_wall": {"include": ["wall/*"], "display": display(), "emissive": ["wall/led_line"]},
         "booth_wall_glass": {"include": ["gwall/*"], "render_type": "minecraft:translucent", "display": display()},
-        "booth_canopy": {"include": ["canopy/*"], "display": display((0, 3, 0))},
+        "booth_fascia": {"include": ["fascia/*"], "render_type": "minecraft:translucent", "display": display()},
+        "booth_post_lo": {"include": ["post_lo/*"]},
+        "booth_post_hi": {"include": ["post_hi/*"]},
+        "booth_canopy": {"include": ["canopy/*"], "display": display((0, 3, 0)), "emissive": ["canopy/light", "canopy/led_*"]},
     }
     return m

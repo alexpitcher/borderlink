@@ -1,0 +1,219 @@
+{
+  "textures": {
+    "0": "borderlink:block/booth_cubicle",
+    "particle": "borderlink:block/booth_cubicle"
+  },
+  "render_type": "minecraft:translucent",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.35,
+        0.35,
+        0.35
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "thirdperson_righthand": {
+      "scale": [
+        0.3,
+        0.3,
+        0.3
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "scale": [
+        0.35,
+        0.35,
+        0.35
+      ]
+    }
+  },
+  "elements": [
+    {
+      "name": "fascia/body",
+      "from": [
+        0,
+        3.2,
+        0.3
+      ],
+      "to": [
+        16,
+        16,
+        3
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            5,
+            0,
+            7.7,
+            5
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            5,
+            0,
+            9,
+            5
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            5,
+            0,
+            7.7,
+            5
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            5,
+            0,
+            9,
+            2.7
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            5,
+            0,
+            9,
+            2.7
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "fascia/face",
+      "from": [
+        0,
+        3.2,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        0.3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            9,
+            9,
+            16,
+            12
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            5.3,
+            5
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            5,
+            0,
+            5.3,
+            5
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            5,
+            0,
+            9,
+            0.3
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            5,
+            0,
+            9,
+            0.3
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "fascia/transom",
+      "from": [
+        0,
+        0,
+        1.35
+      ],
+      "to": [
+        16,
+        3.2,
+        1.65
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            5,
+            4,
+            10.5
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            0,
+            5,
+            4,
+            10.5
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

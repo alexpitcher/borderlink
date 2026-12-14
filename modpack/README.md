@@ -29,6 +29,7 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | memory | `ferritecore-6.0.1-forge.jar` | candidate | 0.1 MB |
 | rendering; plan says test with MTR/Create | `embeddium-0.3.31+mc1.20.1.jar` | candidate | 1.3 MB |
 | client map | `xaeroworldmap-forge-1.20.1-1.47.0.jar` | candidate | 1.4 MB |
+| MapSyncer for Xaero's World Map: syncs the server's explored map to clients (#71) | `mapsyncer-1.0.5-forge-1.20.jar` | candidate | 0.6 MB |
 | London Underground infrastructure; plan: MTR API check | `MTR-London-Underground-Addon-forge-2.2.4+1.20.1.jar` | candidate | 63.8 MB |
 | Tube stock (beta); gives the metro class | `MTR-London-Underground-Trains-forge-1.0.5-beta.3+1.20.1.jar` | candidate | 357.2 MB |
 | MezzConfig, required by JEI per Modrinth (file tagged beta) | `mezz_config-1.20.1-forge-0.7.3.jar` | dependency | 0.4 MB |
@@ -49,6 +50,15 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | TrafficCraft (beta) | `trafficcraft-forge-1.20.1-1.2.0-beta.3.jar` | candidate | 4.8 MB |
 | Building Wands | `BuildingWands_3.3.4_release_forge_1.20.1.jar` | candidate | 1.8 MB |
 | Xaero's Minimap (MTR European Project) | `xaerominimap-forge-1.20.1-26.6.0.jar` | candidate | 2.2 MB |
+| Jade: block/entity overlay (#64) | `Jade-1.20.1-Forge-11.13.3.jar` | client-qol | 0.6 MB |
+| Controlling: keybind search and conflicts (#64) | `Controlling-forge-1.20.1-12.0.2.jar` | client-qol | 0.1 MB |
+| Searchables, required by Controlling | `Searchables-forge-1.20.1-1.0.3.jar` | dependency | 0.1 MB |
+| Mouse Tweaks: inventory dragging/scrolling (#64) | `MouseTweaks-forge-mc1.20.1-2.25.1.jar` | client-qol | 0.1 MB |
+| BetterF3: debug overlay (#64) | `BetterF3-7.0.2-Forge-1.20.1.jar` | client-qol | 0.5 MB |
+| Just Zoom: adjustable zoom (#64) | `justzoom_forge_3.1.0_MC_1.20.1.jar` | client-qol | 0.4 MB |
+| Konkrete, required by Just Zoom | `konkrete_forge_1.8.0_MC_1.20-1.20.1.jar` | dependency | 0.6 MB |
+| Screenshot to Clipboard (#64) | `screenshot-to-clipboard-1.0.9-forge.jar` | client-qol | 0.0 MB |
+| Better Ping Display: numeric latency (#64) | `BetterPingDisplay-1.20.1-1.1.jar` | client-qol | 0.0 MB |
 
 ### Mods only on CurseForge (installed by `install-extras.sh`)
 The `.mrpack` format only allows downloads from a few hosts, and some of these are all-rights-reserved, so they are fetched from CurseForge's CDN to your own machine
@@ -70,6 +80,17 @@ Each entry in `extras.json` carries a `server` side (`required` / `optional` / `
 server refuses to start (#47). It stays pinned for client/single-player, but its blocks do not exist on a shared server. For a dedicated server run
 `sh modpack/install-extras.sh --server "/path/to/server"`, which skips client-only files. The other five are `optional`: a server reached `Done` with them loaded (#47 report), but
 none was tested individually. **Not tested by this change:** a dedicated-server boot with `--server` (needs the test box).
+
+### Client QoL suite (#64)
+Nine client-only files; design in [`docs/design/client-qol-suite.md`](../docs/design/client-qol-suite.md). The QoL additions do not change the server file set (25 files with MapSyncer; previously 24), so nothing is
+added to a server and the server needs no policy change. Exact pins come from Modrinth (`build_mrpack.py --resolve`, SHA-1/512 recorded in `third-party.json`).
+Jade: Modrinth says server optional (it shows extra detail when installed on the server); it is forced to `unsupported` here because the pack must not require a server install, so block and mod identification are the client-side baseline.
+Konkrete (needed by Just Zoom) is `unsupported` for the same reason (Modrinth: unknown/optional). BetterF3 reuses the pack's existing Cloth Config (`>=11.0.0`; pinned 11.1.165), whose `server: required` is unchanged.
+Licences: all MIT/BSD/Apache/LGPL-style except Jade (CC-BY-NC-SA-4.0) and Just Zoom (DSMSLv3.1); they are fetched from Modrinth, not redistributed from this repo's source tree.
+Left out: ShulkerBoxTooltip, AppleSkin and Better Advancements (low value for a creative building project; each would add a dependency or UI change), Zoomify (no 1.20.1 Forge build), OK Zoomer (all rights reserved).
+**Verified offline:** every new jar's SHA-1 matches the pin; every mandatory `mods.toml` dependency (Forge >=47, Minecraft 1.20.1, Searchables, Konkrete, Cloth Config) is present in the pack at a satisfying version.
+**Not tested (needs a person with a client):** launching the client with these mods, Jade on BorderLink/MTR/Create blocks, keybind conflicts (Just Zoom default key vs the pack), F3, zoom, screenshot-to-clipboard,
+Embeddium/Oculus with shaders on and off (#59), joining the existing server without the mods installed server-side, macOS and Windows. Remove them by deleting those nine jars from `mods/`; nothing in a world depends on them.
 
 ### Resource packs (34; all enabled by the shipped `options.txt`)
 | Note | File | Plan status |
@@ -130,14 +151,19 @@ is in `overrides/mods/` (not the index), so it goes to a server as an override.
 
 | Server side | Count | Mods |
 |---|---|---|
-| `required` | 18 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands |
+| `required` | 19 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands, MapSyncer for Xaero's World Map |
 | `optional` | 6 | spark, ModernFix, FerriteCore, Chunky, JEI, MezzConfig |
-| `unsupported` | 6 | Embeddium, Oculus, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains |
+| `unsupported` | 15 | Embeddium, Oculus, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains, and the nine client QoL files (Jade, Controlling, Searchables, Mouse Tweaks, BetterF3, Just Zoom, Konkrete, Screenshot to Clipboard, Better Ping Display) |
 | resource packs | 34 | all `unsupported` |
 
-Four values are **not** Modrinth's, each set in `pack.json` with its reason: WorldEdit (Modrinth: unknown both sides; set required), Cloth Config (Modrinth: server optional; Building Wands' `mods.toml`
+Several values are **not** Modrinth's, each set in `pack.json` with its reason: WorldEdit (Modrinth: unknown both sides; set required), Cloth Config (Modrinth: server optional; Building Wands' `mods.toml`
 declares it mandatory on both sides, so required), and the two Xaero mods (Modrinth: server optional; client-only here, so unsupported). Filters API stays `unsupported` on purpose: Tianjin Metro's `mods.toml`
 declares it with `side=CLIENT`. DragonLib carries its own Architectury through jar-in-jar, so none is needed alongside it.
+
+**MapSyncer for Xaero's World Map (#71)** has an explicit environment override (Modrinth: both sides optional; set `required` on both). Its server half sends the explored map to clients, which
+need Xaero's World Map 1.40.11+ (the pack has 1.47.0; the server needs no Xaero). Its jar declares only Forge and Minecraft as dependencies and registers its network channel with `acceptMissingOr(...)`
+(read from the class files), so a client or server without it should still handshake, but **that was not tested**: the live server once refused a client over missing mods, so install it on the live server only after coordinating the updated client pack with all players. Verified: SHA-1 matches the pin; a dedicated Forge 1.20.1-47.4.28 server with the pack's 25 server files plus the BorderLink jar reached `Done (...)` and logged
+"MapSyncer server handlers registered". Not tested: a client syncing a map, large-world cost, and a client lacking the mod joining. Modrinth lists the licence as LGPL-3.0-only but the jar's `mods.toml` says GPL-3.0. It is days old; its page asks for bug reports on beta behaviour.
 
 `python3 modpack/build_mrpack.py --check [file.mrpack]` (offline; run in CI) fails if any env is invalid, a resource pack is server-supported, a slug in `pack.json`'s `server_required` is not
 server-required, or, given a built `.mrpack`, its index differs from `third-party.json`.

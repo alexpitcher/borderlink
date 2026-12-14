@@ -1,6 +1,6 @@
 # Immigration officer skin: provenance
 
-`src/main/resources/assets/borderlink/textures/entity/immigration_officer.png` (64x64 RGBA) is original work, drawn
+`src/main/resources/assets/borderlink/textures/entity/immigration_officer.png` and its four alternate appearances `immigration_officer_1..4.png` (the same uniform with a different skin, hair and eye palette, chosen per booth by its administrator) (64x64 RGBA) are original work, drawn
 pixel by pixel by `scripts/author/officer_skin.py` for this project and released under the repository's MIT licence.
 No Mojang, third-party or scraped skin/texture was used or traced; the villager-style nose box and the player-skin
 layout are only UV conventions. The palette (navy tunic, teal/gold accents) is chosen to match the booth desk.
@@ -19,8 +19,8 @@ texels are transparent.
 
 ## Booth textures
 
-`textures/block/booth_desk.png`, `booth_counter.png`, `booth_cubicle.png` and `booth_sign.png` (desk, counter section, glazed screen, cubicle walls, canopy, sign) are likewise
-original, procedurally drawn by `scripts/author/booth_desk.py`, `booth_counter.py`, `booth_cubicle.py`, `booth_sign.py` and the shared `booth_style.py` under the repository's MIT
+`textures/block/booth_desk.png`, `booth_counter.png`, and `booth_cubicle.png` (desk, counter section, glazed screen, cabin walls, canopy; the cabin is painted on the e-gate booth's sheet, `booth.paint`) are likewise
+original, procedurally drawn by `scripts/author/booth_desk.py`, `booth_counter.py`, `booth_cubicle.py` and the shared `booth_style.py` under the repository's MIT
 licence; no third-party or Mojang art is used. Regenerate the sources with those modules (see `assets-src/README.md`), then run
 `python3 scripts/fix_coplanar.py <name>.bbmodel` and `python3 scripts/export_assets.py`.
 

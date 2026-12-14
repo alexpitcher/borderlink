@@ -34,6 +34,11 @@ public final class BlockEntityBoothDesk extends BlockEntity {
     private static final int GRACE_TICKS = 40;
 
     private UUID officerId;
+    /** The administrator's settings for this booth (its number is the reader's lane label, kept with the reader). */
+    private String title = "";
+    private boolean open = true;
+    private int inspectSeconds;
+    private int appearance;
     private ImmigrationOfficer officer;
     private long missingSince = -1;
 
@@ -66,6 +71,11 @@ public final class BlockEntityBoothDesk extends BlockEntity {
 
     private void maintain(ServerLevel sl) {
         Vec3 post = post();
+        if (!open) {   // closed by its administrator: the officer goes off duty and nobody takes the post
+            releaseOfficer();
+            missingSince = -1;
+            return;
+        }
         BlockPos postCell = BlockPos.containing(post);
         if (!sl.isLoaded(postCell)) return;
         List<ImmigrationOfficer> mine = sl.getEntitiesOfClass(ImmigrationOfficer.class, new AABB(post, post).inflate(1.5, 2.0, 1.5),
@@ -83,6 +93,7 @@ public final class BlockEntityBoothDesk extends BlockEntity {
             officer = keep;
             missingSince = -1;
             keep.pinTo(worldPosition, post, passengerSide().toYRot());
+            keep.setAppearance(appearance);
             return;
         }
         officer = null;
@@ -97,6 +108,7 @@ public final class BlockEntityBoothDesk extends BlockEntity {
         if (o == null) return;
         o.moveTo(post.x, post.y, post.z, passengerSide().toYRot(), 0);
         o.pinTo(worldPosition, post, passengerSide().toYRot());
+        o.setAppearance(appearance);
         officerId = o.officerUuid();
         sl.addFreshEntity(o);
         o.finalizeSpawn(sl, sl.getCurrentDifficultyAt(worldPosition), MobSpawnType.COMMAND, null, null);
@@ -115,37 +127,91 @@ public final class BlockEntityBoothDesk extends BlockEntity {
         officer = null;
     }
 
-    /** The reader that this desk serves (the reader one step ahead along its own direction of travel), or null. */
+    /** The reader that this desk serves (the one beside it whose doors lie on the far side of it, travelling away from the desk's front), or null. */
     public BlockEntityGateReader reader() {
         if (level == null) return null;
         Direction side = passengerSide();
-        for (Direction lane : new Direction[]{side.getClockWise(), side.getCounterClockWise()}) {
-            BlockPos p = worldPosition.relative(lane);
-            if (level.getBlockEntity(p) instanceof BlockEntityGateReader r && r.getBlockState().getValue(BlockGateReader.FACING) == lane) return r;
+        for (Direction toReader : new Direction[]{side.getClockWise(), side.getCounterClockWise()}) {
+            BlockPos p = worldPosition.relative(toReader);
+            if (level.getBlockEntity(p) instanceof BlockEntityGateReader r && BlockBoothDesk.deskPos(p, r.getBlockState()).equals(worldPosition)
+                    && BlockBoothDesk.passengerSide(r.getBlockState()) == side) return r;
         }
         return null;
     }
 
-    /** A passenger asks the officer to inspect the passport in their hand. The lane's controller does the rest. */
+    /** The chamber-layout reader this desk stood behind in the first staffed-booth layout (PR #72), if it still does: the booth must be rebuilt. */
+    public BlockEntityGateReader legacyReader() {
+        if (level == null) return null;
+        for (Direction travel : Direction.Plane.HORIZONTAL) {
+            if (level.getBlockEntity(worldPosition.relative(travel)) instanceof BlockEntityGateReader r && r.getBlockState().getValue(BlockGateReader.FACING) == travel
+                    && r.lane() != null && r.lane().flow() == io.github.alexpitcher.borderlink.core.gate.GateFlow.CHAMBER_SCAN) return r;
+        }
+        return null;
+    }
+
+    /**
+     * Someone at the window. A passenger presents the passport in their hand (the lane's controller does the rest); an administrator of the
+     * booth's country (or an operator) with an empty hand gets the gate's setup screen, with the booth's own settings.
+     */
     public void serve(ServerPlayer player) {
         BlockEntityGateReader reader = reader();
         if (reader == null) {
-            player.displayClientMessage(Component.translatable("borderlink.hint.booth_no_lane"), true);
+            player.displayClientMessage(Component.translatable(legacyReader() != null ? "borderlink.hint.booth_legacy" : "borderlink.hint.booth_no_lane"), true);
             return;
         }
+        if (player.getMainHandItem().isEmpty() && reader.equipmentId() != null
+                && io.github.alexpitcher.borderlink.admin.DashboardSessions.openForGate(player, reader.getBlockPos())) return;
         reader.tapStaffed(player);
+    }
+
+    // ---------------------------------------------------------------- the administrator's settings
+
+    /** The settings as the dashboard shows them; {@code laneLabel} is the reader's. */
+    public io.github.alexpitcher.borderlink.core.booth.BoothSettings settings(String laneLabel) {
+        return new io.github.alexpitcher.borderlink.core.booth.BoothSettings(laneLabel, title, open, inspectSeconds, appearance);
+    }
+
+    /** Apply already-validated settings (the label goes to the reader). Takes effect at once: a closed booth's officer leaves on the next check. */
+    public void apply(io.github.alexpitcher.borderlink.core.booth.BoothSettings s) {
+        title = s.title();
+        open = s.open();
+        inspectSeconds = s.inspectSeconds();
+        appearance = s.appearance();
+        if (officer() != null) officer().setAppearance(appearance);
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    public boolean open() { return open; }
+
+    public String title() { return title; }
+
+    /** This booth's inspection timings: the server's default, with the inspection set here when one is. */
+    public io.github.alexpitcher.borderlink.core.booth.BoothTimings timings() {
+        return settings("").timings(io.github.alexpitcher.borderlink.config.BorderLinkConfig.boothTimings());
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         if (officerId != null) tag.putUUID("Officer", officerId);
+        if (!title.isEmpty()) tag.putString("Title", title);
+        tag.putBoolean("Open", open);
+        if (inspectSeconds > 0) tag.putInt("InspectSeconds", inspectSeconds);
+        if (appearance > 0) tag.putInt("Appearance", appearance);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
         officerId = tag.hasUUID("Officer") ? tag.getUUID("Officer") : null;
+        var s = new io.github.alexpitcher.borderlink.core.booth.BoothSettings("", tag.getString("Title"), !tag.contains("Open") || tag.getBoolean("Open"),
+                tag.getInt("InspectSeconds"), tag.getInt("Appearance"));
+        if (s.problem() != null) s = io.github.alexpitcher.borderlink.core.booth.BoothSettings.DEFAULT;   // an edited or damaged tag never applies half a setting
+        title = s.title();
+        open = s.open();
+        inspectSeconds = s.inspectSeconds();
+        appearance = s.appearance();
         officer = null;
         missingSince = -1;
     }

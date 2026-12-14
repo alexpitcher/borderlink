@@ -1,19 +1,121 @@
 {
-  "variants": {
-    "facing=north": {
-      "model": "borderlink:block/booth_wall_glass"
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "panel": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/booth_wall_glass"
+      }
     },
-    "facing=east": {
-      "model": "borderlink:block/booth_wall_glass",
-      "y": 90
+    {
+      "when": {
+        "facing": "north",
+        "post_lo": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/booth_post_lo"
+      }
     },
-    "facing=south": {
-      "model": "borderlink:block/booth_wall_glass",
-      "y": 180
+    {
+      "when": {
+        "facing": "north",
+        "post_hi": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/booth_post_hi"
+      }
     },
-    "facing=west": {
-      "model": "borderlink:block/booth_wall_glass",
-      "y": 270
+    {
+      "when": {
+        "facing": "east",
+        "panel": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/booth_wall_glass",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "post_lo": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/booth_post_lo",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "post_hi": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/booth_post_hi",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "panel": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/booth_wall_glass",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "post_lo": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/booth_post_lo",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "post_hi": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/booth_post_hi",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "panel": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/booth_wall_glass",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "post_lo": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/booth_post_lo",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "post_hi": "true"
+      },
+      "apply": {
+        "model": "borderlink:block/booth_post_hi",
+        "y": 270
+      }
     }
-  }
+  ]
 }

@@ -50,42 +50,51 @@ class CheckpointPlanTest {
     }
 
     @Test
-    void aStaffedPlanBuildsALongCounterWithACubicleAndCanopyAndReservesThePost() {
+    void aStaffedPlanBuildsAFrontFacingCabinBesideTheLaneAndReservesThePost() {
         for (int d = 1; d <= 6; d++) for (boolean m : new boolean[]{false, true}) {
             Spec staffed = new Spec(Variant.STANDARD, Layout.CHAMBER, d, m, true);
             assertTrue(staffed.hasDesk());
-            assertTrue(staffed.depth() >= CheckpointPlan.STAFFED_MIN_DEPTH, "the chamber is as long as the counter: " + staffed.describe());
-            Spec plain = new Spec(Variant.STANDARD, Layout.CHAMBER, staffed.depth(), m, false);
+            assertEquals(Layout.LEGACY, staffed.layout(), "the booth fronts the approach, so the reader is at the entry: " + staffed.describe());
+            assertTrue(staffed.depth() >= CheckpointPlan.STAFFED_MIN_DEPTH, staffed.describe());
             List<Piece> ps = CheckpointPlan.pieces(staffed);
-            assertEquals(1, count(ps, Kind.DESK), staffed.describe());
-            assertEquals(CheckpointPlan.COUNTER_SECTIONS, count(ps, Kind.COUNTER), staffed.describe());
-            assertEquals(1, count(ps, Kind.POST), staffed.describe());
-            assertEquals(count(CheckpointPlan.pieces(plain), Kind.PARTITION) - 1 - CheckpointPlan.COUNTER_SECTIONS, count(ps, Kind.PARTITION), "the counter takes partitions' places");
             Piece reader = ps.stream().filter(p -> p.kind() == Kind.READER).findFirst().orElseThrow();
             Piece desk = ps.stream().filter(p -> p.kind() == Kind.DESK).findFirst().orElseThrow();
             Piece post = ps.stream().filter(p -> p.kind() == Kind.POST).findFirst().orElseThrow();
-            assertEquals(reader.a() - 1, desk.a(), "the desk is one cell behind the reader, against the direction of travel");
-            assertEquals(reader.k(), desk.k(), "in the reader's own column");
-            assertEquals(desk.a(), post.a());
-            assertEquals(desk.k() - 1, post.k(), "the officer stands behind the desk, away from the chamber");
-            // the counter sections continue the desk away from the reader, in the same column and contiguous
-            List<Integer> counters = ps.stream().filter(p -> p.kind() == Kind.COUNTER).map(Piece::a).sorted().toList();
-            assertEquals(List.of(desk.a() - 2, desk.a() - 1), counters, staffed.describe());
-            // the cubicle runs along the whole counter: back wall and an end wall at each end, two cells high; a canopy over all of it
-            int cols = CheckpointPlan.COUNTER_SECTIONS + 3;   // counters + desk + the end beyond the reader + the far end
-            assertEquals(cols + 4, count(ps, Kind.WALL), "a back wall and two end walls two cells deep: " + staffed.describe());
-            assertEquals(cols + 4, count(ps, Kind.WALL_TOP), staffed.describe());
-            assertEquals(4L * cols - 3, count(ps, Kind.CANOPY), "a roof four cells deep, minus the sign cells: " + staffed.describe());
-            assertEquals(3, count(ps, Kind.SIGN), "the sign band is three segments, over the counter: " + staffed.describe());
-            assertTrue(ps.stream().filter(p -> p.kind() == Kind.SIGN).allMatch(p -> p.k() == 0 && p.dy() == CheckpointPlan.CANOPY_HEIGHT && p.a() >= desk.a() - 2 && p.a() <= desk.a()), "signs sit on the roof's front row over the counter");
-            assertEquals(staffed.width(), count(ps, Kind.STOP_LINE), staffed.describe());
+            assertEquals(1, count(ps, Kind.DESK), staffed.describe());
+            assertEquals(CheckpointPlan.COUNTER_SECTIONS, count(ps, Kind.COUNTER), staffed.describe());
+            assertEquals(1, count(ps, Kind.POST), staffed.describe());
+            // the front row: the reader at the corner on the entry line, the desk beside it away from the lane, the counters after that
+            assertEquals(0, reader.a());
+            assertEquals(reader.a(), desk.a(), "the desk is in the front row, on the entry line");
+            assertEquals(reader.k() - 1, desk.k(), "next to the reader, away from the lane");
+            assertEquals(CheckpointPlan.POST_A, post.a(), "the officer stands behind the desk");
+            assertEquals(desk.k(), post.k());
+            List<Integer> counters = ps.stream().filter(p -> p.kind() == Kind.COUNTER).map(Piece::k).sorted().toList();
+            assertEquals(List.of(desk.k() - 2, desk.k() - 1), counters, "the counter sections continue the desk away from the reader: " + staffed.describe());
+            assertTrue(ps.stream().filter(p -> p.kind() == Kind.COUNTER).allMatch(p -> p.a() == 0));
+            // the cabin: three walls three cells high (solid below, glazed above), the sign band across the front, a roof over the footprint
+            long columns = 2 + 4 + 3;   // lane side, back, far side
+            long upper = CheckpointPlan.CABIN_HEIGHT - 1;
+            assertEquals(columns, count(ps, Kind.WALL), staffed.describe());
+            assertEquals(upper * columns + 1, count(ps, Kind.WALL_TOP), "glass above every wall column, and on the lane side above the reader's counter: " + staffed.describe());
+            assertEquals(4 + staffed.width(), count(ps, Kind.FASCIA), "the sign band spans the booth and its gate: " + staffed.describe());
+            assertEquals(0, count(ps, Kind.DISPLAY), "the band is the lane's sign: " + staffed.describe());
+            assertEquals(1, count(ps, Kind.WAIT_MARK), staffed.describe());
+            assertEquals(staffed.width(), count(ps, Kind.GATE_ARROW), staffed.describe());
+            assertEquals(CheckpointPlan.CABIN_HEIGHT - 1, count(ps, Kind.GATE_POST), "a column carries the band's end over the gate: " + staffed.describe());
+            assertTrue(ps.stream().filter(p -> p.kind() == Kind.FASCIA).allMatch(p -> p.a() == 0 && p.dy() == CheckpointPlan.CABIN_HEIGHT - 1), staffed.describe());
+            assertEquals(3L * (4 + staffed.width()), count(ps, Kind.CANOPY), "a roof over the cabin and the gate's first cells: " + staffed.describe());
+            assertEquals(4 + staffed.width(), count(ps, Kind.STOP_LINE), "the waiting line spans booth and gate: " + staffed.describe());
+            assertTrue(ps.stream().filter(p -> p.kind() == Kind.STOP_LINE).allMatch(p -> p.a() < -1), "the line is behind the cell the passenger stands in");
             for (Piece p : ps) {
                 if (p.kind() == Kind.WALL) assertEquals(0, p.dy());
-                if (p.kind() == Kind.WALL_TOP) assertEquals(1, p.dy());
+                if (p.kind() == Kind.WALL_TOP) assertTrue(p.dy() >= 1 && p.dy() < CheckpointPlan.CABIN_HEIGHT, "glass above the frosted panel, below the roof");
                 if (p.kind() == Kind.CANOPY) assertEquals(CheckpointPlan.CANOPY_HEIGHT, p.dy());
-                if (p.kind() == Kind.WALL || p.kind() == Kind.WALL_TOP) assertTrue(p.k() < 0, "walls stand around the post, outside the lane: " + p);
             }
             assertTrue(ps.stream().noneMatch(p -> (p.kind() == Kind.WALL || p.kind() == Kind.WALL_TOP) && p.a() == post.a() && p.k() == post.k()), "the post itself stays free");
+            // the cabin's lane-side wall is the lane's near side as far as it goes: partitions only continue it
+            long near = ps.stream().filter(p -> p.kind() == Kind.PARTITION && p.k() == 0).count();
+            assertEquals(Math.max(0, staffed.depth() + 1 - CheckpointPlan.BOOTH_BACK), near, staffed.describe());
             Set<String> cells = new HashSet<>();
             for (Piece p : ps) assertTrue(cells.add(p.a() + "," + p.k() + "," + p.dy()), staffed.describe() + " duplicates " + p);
             for (Piece p : CheckpointPlan.chamber(staffed)) assertTrue(cells.add(p.a() + "," + p.k() + "," + p.dy()), staffed.describe() + " chamber overlaps " + p);
@@ -93,18 +102,19 @@ class CheckpointPlanTest {
     }
 
     @Test
-    void onlyAStandardChamberLaneCanBeStaffed() {
+    void onlyAStandardLaneCanBeStaffed() {
         for (Variant v : Variant.values()) for (Layout l : Layout.values()) {
             Spec s = new Spec(v, l, 3, false, true);
-            boolean can = v == Variant.STANDARD && l == Layout.CHAMBER;
+            boolean can = v == Variant.STANDARD;
             assertEquals(can, s.hasDesk(), s.describe());
             assertEquals(can ? 1 : 0, count(CheckpointPlan.pieces(s), Kind.DESK), s.describe());
             assertEquals(can ? 1 : 0, count(CheckpointPlan.pieces(s), Kind.POST), s.describe());
             assertEquals(can ? 2 : 0, count(CheckpointPlan.pieces(s), Kind.COUNTER), s.describe());
             if (!can) assertEquals(3, s.depth(), "an unstaffable lane keeps the depth it was given");
+            if (!can) assertEquals(l, s.layout(), "and its layout");
         }
         assertTrue(!Spec.DEFAULT.toggledStaffed().toggledStaffed().staffed());
-        assertEquals(CheckpointPlan.STAFFED_MIN_DEPTH, Spec.DEFAULT.withDepth(1).toggledStaffed().depth(), "asking for a staffed booth lengthens the chamber to the counter");
+        assertEquals(CheckpointPlan.STAFFED_MIN_DEPTH, Spec.DEFAULT.withDepth(1).toggledStaffed().depth(), "asking for a staffed booth lengthens the chamber to run alongside it");
     }
 
     @Test

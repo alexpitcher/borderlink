@@ -1,0 +1,114 @@
+package io.github.alexpitcher.borderlink.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import io.github.alexpitcher.borderlink.block.BlockBoothFascia;
+import io.github.alexpitcher.borderlink.block.BlockEntityBoothFascia;
+import io.github.alexpitcher.borderlink.client.OverheadFace;
+import io.github.alexpitcher.borderlink.config.BorderLinkConfig;
+import io.github.alexpitcher.borderlink.core.gate.OverheadInfo;
+import io.github.alexpitcher.borderlink.core.gate.OverheadState;
+import io.github.alexpitcher.borderlink.core.model.Look;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.Direction;
+import org.joml.Matrix4f;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A staffed booth's sign band, laid out for a long, low band from the same {@link SignFace} as the overhead lane display: the lane's state tile over
+ * the lane itself, the lane label, "Passport control" in the governing country's languages and the lane's passport category beneath it, on the
+ * governing country's panel colour. Lit regardless of ambient light, like every BorderLink screen.
+ */
+public final class RenderBoothFascia implements BlockEntityRenderer<BlockEntityBoothFascia> {
+
+    /** Sign units per block. */
+    private static final float U = 64F;
+    /** Panel height and its bottom edge above the block's floor, in sign units. */
+    private static final float H = 38F, Y0 = 19.4F;   // centred on the 12.8 px band (y 3.2..16 of the cell)
+    private static final float M = 4F;
+    private static final long CYCLE_MS = 3500L;
+
+    private final SignFace face;
+
+    public RenderBoothFascia(BlockEntityRendererProvider.Context ctx) {
+        this.face = new SignFace(ctx.getFont());
+    }
+
+    @Override
+    public void render(BlockEntityBoothFascia be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (!be.lead()) return;
+        Direction facing = be.getBlockState().getValue(BlockBoothFascia.FACING);
+        float W = be.span() * U;
+        OverheadState state = be.state();
+        Look look = be.look();
+        OverheadInfo info = be.info();
+        List<String> langs = look != null ? look.terminalLanguages() : BorderLinkConfig.terminalLanguages();
+        int full = LightTexture.FULL_BRIGHT;
+
+        pose.pushPose();
+        // local frame: +z is the side the passengers come from, +x their right, so the sign reads left to right from the front
+        pose.translate(0.5, 0, 0.5);
+        pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+        pose.translate(-0.5, 0, -0.5);
+        pose.translate(0, (Y0 + H) / U, 1.0F + 0.0025F);
+        float s = 1F / U;
+        pose.scale(s, -s, s);
+        Matrix4f m = pose.last().pose();
+
+        List<SignFace.Txt> texts = new ArrayList<>();
+        VertexConsumer px = buffers.getBuffer(RenderType.text(RenderGateReader.PIXEL));
+        int panel = SignFace.panel(look);
+        DisplayPlane.rect(px, m, 1F, 0, W - 1F, H, 0.0F, panel, full);
+
+        // the lane's state over the lane itself (the cell the band links through), the booth's title over the rest of the band
+        float tile = H - 2 * M, ty = M;
+        int gate = be.gate();
+        float bx0 = gate == 0 ? U : 0, bx1 = gate >= 0 && gate == be.span() - 1 ? W - U : W;
+        float x = bx0 + M + 2F;
+        if (gate >= 0) {
+            SignFace.stateTile(px, m, state, gate * U + (U - tile) / 2F, ty, tile, full);
+        } else {
+            SignFace.stateTile(px, m, state, x, ty, tile, full);
+            x += tile + M * 1.5F;
+        }
+        if (!info.lane().isEmpty() && SignFace.linked(state)) {
+            face.laneTile(px, m, info.lane(), x, ty, tile, tile, panel, full, texts);
+            x += tile + M * 1.5F;
+        }
+
+        // the title in the lane's first language; beneath it the lane's passport category (the overhead signs' wayfinding line), or else the
+        // title in the next language
+        float avail = bx1 - x - M - 2F;
+        // an administrator's own title is shown as written; the default is "Passport control" in the lane's languages
+        String custom = be.title();
+        String primary = custom.isEmpty() ? SignFace.word(langs.get(0), "borderlink.booth.sign") : custom;
+        String secondary = null;
+        if (SignFace.showsCategory(state, info)) secondary = SignFace.categoryTitle(langs.get(0), info, face.width(SignFace.categoryTitle(langs.get(0), info)) * 0.78F > avail);
+        else {
+            int sec = OverheadFace.secondaryIndex(langs.size(), System.currentTimeMillis(), CYCLE_MS);
+            if (sec >= 0 && custom.isEmpty()) secondary = SignFace.word(langs.get(sec), "borderlink.booth.sign");
+        }
+        float p = Math.min(1.45F, avail / Math.max(1F, face.width(primary)));
+        if (secondary == null) {
+            texts.add(new SignFace.Txt(primary, x, (H - OverheadFace.LINE * p) / 2F, p, OverheadFace.PRIMARY_TEXT));
+        } else {
+            p = Math.min(p, 1.2F);
+            float q = Math.min(p * 0.78F, avail / Math.max(1F, face.width(secondary)));
+            float y = (H - (OverheadFace.LINE * (p + q) + 2F)) / 2F;
+            texts.add(new SignFace.Txt(primary, x, y, p, OverheadFace.PRIMARY_TEXT));
+            texts.add(new SignFace.Txt(secondary, x, y + OverheadFace.LINE * p + 2F, q, OverheadFace.SECONDARY_TEXT));
+        }
+        face.draw(pose, buffers, texts);
+        pose.popPose();
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen(BlockEntityBoothFascia be) { return true; }
+}

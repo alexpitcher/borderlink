@@ -6,12 +6,12 @@ import io.github.alexpitcher.borderlink.core.gate.GateTimings;
  * How long each part of a manual inspection takes, in server ticks (20 per second).
  *
  * <pre>
- *   tap ── handover ── inspect ──(decision)── stamp ── giveBack ── release
- *          └──── processing ────┘             └──── release delay ────┘
+ *   tap ── handover ── inspect ── stamp ── giveBack ── entry opens
+ *          └──────────────── pre-admit ────────────────┘
  * </pre>
  *
- * The lane's {@link GateTimings} carry only the two sums ({@link #processingTicks()}, {@link #releaseDelayTicks()}); the parts exist for
- * the officer's animation, which is a pure function of how long ago the tap happened.
+ * The lane's {@link GateTimings} carry only the sum ({@link #totalTicks()}, its {@code preAdmitTicks}); the parts exist for the officer's
+ * animation, which is a pure function of how long ago the tap happened.
  */
 public record BoothTimings(int handoverTicks, int inspectTicks, int stampTicks, int giveBackTicks) {
 
@@ -26,17 +26,20 @@ public record BoothTimings(int handoverTicks, int inspectTicks, int stampTicks, 
         return new BoothTimings(14, 60, 10, 14);
     }
 
-    /** Passport handed over and inspected: what a lane's PROCESSING phase lasts. */
+    /** Passport handed over and inspected. */
     public int processingTicks() { return handoverTicks + inspectTicks; }
 
-    /** Stamp and return, after the decision and before the lane acts on it. */
+    /** Stamp and return of the passport. */
     public int releaseDelayTicks() { return stampTicks + giveBackTicks; }
 
-    /** The whole inspection of an accepted passenger. */
+    /** The whole inspection of an accepted passenger: what the officer takes before the entry door opens. */
     public int totalTicks() { return processingTicks() + releaseDelayTicks(); }
 
-    /** The same lane timings with this booth's processing and release delay. */
-    public GateTimings applyTo(GateTimings base) { return base.staffed(processingTicks(), releaseDelayTicks()); }
+    /** In the chamber, after a person has seen the passport, the lane only runs a short last check. */
+    public static final int CHAMBER_CHECK_TICKS = 20;
+
+    /** The same lane timings with this booth's inspection in front of the entry door. */
+    public GateTimings applyTo(GateTimings base) { return base.atDesk(totalTicks(), releaseDelayTicks(), Math.min(base.processingTicks(), CHAMBER_CHECK_TICKS)); }
 
     private static void require(boolean ok, String message) {
         if (!ok) throw new IllegalArgumentException(message);
