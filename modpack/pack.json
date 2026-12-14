@@ -496,6 +496,13 @@
       "plan": "candidate",
       "note": "American Heavy Freight Pack: heavy freight",
       "pack_format": 15
+    },
+    {
+      "slug": "complementary-reimagined",
+      "version": "r5.9.3",
+      "kind": "shaderpack",
+      "plan": "optional",
+      "note": "stock Complementary Reimagined shaders, downloaded from Modrinth"
     }
   ],
   "not_included": {
