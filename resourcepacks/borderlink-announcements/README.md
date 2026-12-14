@@ -11,7 +11,7 @@ The chimes are synthesised from sine partials by `scripts/announcements/build_pa
 
 ## Use
 
-Copy the folder into `resourcepacks/` and enable it. Sound events: `borderlink_announce:chime.fr|gb|de|at|be|ie|lu`, e.g. `/playsound borderlink_announce:chime.fr master @p`. MTR's announcer/PIDS sound fields take these IDs as well; **Untested:** I have not tried selecting these IDs in an MTR announcer/PIDS sound field or confirmed that MTR 4.0.5 plays an arbitrary resource-pack event there; treat them as static clips playable with `/playsound` (also not auditioned).
+Enable it in Options → Resource Packs (the BorderLink modpack ships it, off by default; otherwise copy the folder into `resourcepacks/`). Sound events: `borderlink_announce:chime.fr|gb|de|at|be|ie|lu`, e.g. `/playsound borderlink_announce:chime.fr master @p`. MTR's announcer/PIDS sound fields take these IDs as well; **Untested:** I have not tried selecting these IDs in an MTR announcer/PIDS sound field or confirmed that MTR 4.0.5 plays an arbitrary resource-pack event there; treat them as static clips playable with `/playsound` (also not auditioned).
 
 ## Verified / not verified
 

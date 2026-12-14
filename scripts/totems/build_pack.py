@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """Generate the optional MTR Decoration Object pack with Pillow and the repository's Barlow typeface."""
 import argparse
-import hashlib
 import json
 import tempfile
-import zipfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -157,29 +155,12 @@ def check(out):
     print(f"Verified {len(paths)} files in {out}")
 
 
-def package(out):
-    version = next(line.split("=", 1)[1] for line in (ROOT / "gradle.properties").read_text().splitlines()
-                   if line.startswith("mod_version="))
-    archive = ROOT / f"build/resourcepacks/borderlink-totems-{version}.zip"
-    archive.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(archive, "w") as z:
-        for path in sorted(files(out)):
-            entry = zipfile.ZipInfo(path.as_posix(), (2026, 1, 1, 0, 0, 0))
-            entry.create_system = 3
-            entry.external_attr = 0o644 << 16
-            z.writestr(entry, (out / path).read_bytes())
-    print(hashlib.sha256(archive.read_bytes()).hexdigest(), archive)
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path, nargs="?", default=PACK)
     parser.add_argument("--check", action="store_true", help="Check the pack without rewriting it")
-    parser.add_argument("--zip", action="store_true", help="Package the verified files under build/resourcepacks")
     args = parser.parse_args()
     if not args.check:
         generate(args.out)
-    if args.check or args.zip:
+    else:
         check(args.out)
-    if args.zip:
-        package(args.out)

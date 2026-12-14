@@ -16,10 +16,11 @@ From the repository root with Pillow 11.3.0 (and NumPy for preview only):
 python3 scripts/totems/preview_totems.py
 # After reviewing build/preview/totems-{welcome,border}.png:
 python3 scripts/totems/build_pack.py
-python3 scripts/totems/build_pack.py --check --zip
+python3 scripts/totems/build_pack.py --check
+python3 scripts/packs/build_zips.py   # build/resourcepacks/borderlink-totems-<version>.zip with the other optional packs
 ```
 
-The preview uses `scripts/preview/preview.py` to draw the source OBJ quads, not Minecraft lighting or the MTR renderer. `--check` regenerates in a temporary directory and checks the file list, metadata, geometry and image pixels. `--zip` packages only verified files with fixed timestamps and prints the SHA-256. The optional ZIP is separate from the Prism import.
+The preview uses `scripts/preview/preview.py` to draw the source OBJ quads, not Minecraft lighting or the MTR renderer. `--check` regenerates in a temporary directory and checks the file list, metadata, geometry and image pixels. `scripts/packs/build_zips.py` packages it reproducibly with BorderLink's other optional packs; the Prism import carries it, off by default.
 
 ## Placement check
 

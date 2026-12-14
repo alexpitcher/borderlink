@@ -24,6 +24,14 @@ HERE = os.path.join(ROOT, "modpack")
 ENV_VALUES = ("required", "optional", "unsupported")
 
 
+def own_packs():
+    """{zip name: bytes} for BorderLink's own optional resource packs, validated and built reproducibly (scripts/packs)."""
+    sys.path.insert(0, os.path.join(ROOT, "scripts", "packs"))
+    import build_zips
+    build_zips.validate_all()
+    return {build_zips.zip_name(p): build_zips.zip_bytes(p) for p in build_zips.PACKS}
+
+
 def env_for(entry, project):
     """(env, source) for one pack.json entry. `project` is the Modrinth project JSON (None for resource packs and explicit env)."""
     if "env" in entry:
@@ -129,6 +137,15 @@ def check(artifact=None):
         mtr = "client-overrides/config/mtr.json"
         if mtr not in z.namelist() or json.loads(z.read(mtr))["client"].get("disableShadowsForShaders") is not True:
             errors.append(f"{artifact}: {mtr} must set disableShadowsForShaders, or MTR signs go blank with shaders on")
+        enabled = z.read("overrides/options.txt").decode()
+        for name, data in own_packs().items():
+            path = "client-overrides/resourcepacks/" + name
+            if path not in z.namelist():
+                errors.append(f"{artifact}: {path} is missing")
+            elif z.read(path) != data:
+                errors.append(f"{artifact}: {path} differs from the committed pack (stale artifact: rebuild it)")
+            if "file/" + name in enabled:
+                errors.append(f"{artifact}: {name} must stay disabled by default (optional pack)")
     if errors:
         raise SystemExit("modpack check failed:\n  " + "\n  ".join(errors))
     sides = {s: sum(1 for f in files if f["env"]["server"] == s) for s in ENV_VALUES}
@@ -179,6 +196,9 @@ def main():
         # applied only if the instance has no options.txt yet; enables the train resource packs (MTR reads them as ordinary resource packs)
         add("overrides/options.txt", "renderDistance:10\nmaxFps:120\nresourcePacks:" + json.dumps(["vanilla", "mod_resources"] + packs) + "\n"
             "incompatibleResourcePacks:" + json.dumps(forced) + "\n")
+        # BorderLink's own optional packs travel inside the pack, disabled: each player enables them in Options > Resource Packs.
+        for name, data in own_packs().items():
+            add("client-overrides/resourcepacks/" + name, data)
     print(out, hashlib.sha256(open(out, "rb").read()).hexdigest())
 
 
