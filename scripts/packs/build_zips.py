@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKS = ("borderlink-announcements", "borderlink-mtr-signs", "borderlink-pids", "borderlink-totems")
+PACKS = ("borderlink-announcements", "borderlink-mtr-signs", "borderlink-pids", "borderlink-railway", "borderlink-totems")
 OUT = ROOT / "build" / "resourcepacks"
 JUNK = (".DS_Store", "Thumbs.db", "desktop.ini")
 
