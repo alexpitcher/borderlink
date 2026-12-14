@@ -50,16 +50,27 @@ jobs:
           python3 scripts/pids/build_pack.py
           git diff --exit-code -- resourcepacks/borderlink-pids
 
+      # BorderLink's four optional resource packs: metadata, references and stray files, and two byte-identical builds.
+      - name: Optional resource packs are valid and reproducible
+        run: python3 scripts/packs/build_zips.py --check
+
       - name: Install audio validation tools
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
-      - name: Check and package optional MTR entrance totems
+      # Regenerates the totems from source and checks the committed pack; scripts/packs/build_zips.py packages it with the others.
+      - name: Entrance totems match their generator
         run: |
           python3 -m venv "$RUNNER_TEMP/totems"
           "$RUNNER_TEMP/totems/bin/pip" install --only-binary=:all: Pillow==11.3.0
-          "$RUNNER_TEMP/totems/bin/python" scripts/totems/build_pack.py --check --zip
+          "$RUNNER_TEMP/totems/bin/python" scripts/totems/build_pack.py --check
+
+      - name: Railway equipment pack matches its generator
+        run: |
+          python3 -m venv "$RUNNER_TEMP/railway"
+          "$RUNNER_TEMP/railway/bin/pip" install --only-binary=:all: Pillow==11.3.0
+          "$RUNNER_TEMP/railway/bin/python" scripts/railway_objects/build_pack.py --check
 
       - name: Announcement pack is valid
         run: python3 scripts/announcements/build_pack.py --check
@@ -91,6 +102,7 @@ jobs:
         run: |
           if [ -f modpack/build_mrpack.py ]; then
             python3 modpack/build_mrpack.py
+            python3 scripts/packs/build_zips.py
             printf '%s\n' "$GITHUB_SHA" > modpack/build-commit.txt
           fi
 
@@ -106,7 +118,8 @@ jobs:
           name: borderlink-main-${{ github.sha }}
           path: |
             build/libs/borderlink-*.jar
-            build/resourcepacks/borderlink-totems-*.zip
+            build/resourcepacks/borderlink-*.zip
+            build/resourcepacks/SHA256SUMS
             modpack/BorderLink-*.mrpack
             modpack/build-commit.txt
             modpack/README.md
