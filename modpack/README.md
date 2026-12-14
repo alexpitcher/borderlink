@@ -178,6 +178,10 @@ sprites; the 34 train resource packs add nothing to it. A simulation, checked ag
 was removed from the default pack. Measure any instance with `python3 -I modpack/tools/atlas_budget.py --instance "<instance>/minecraft" --sweep`; numbers, limits and the confirm-it procedure are in
 [`docs/audit/atlas-budget-28.md`](../docs/audit/atlas-budget-28.md). Mac and 8 GB machines are untested.
 
+## MTR signs with shaders
+The pack ships `config/mtr.json` with `disableShadowsForShaders: true`. Without it, MTR's signs and arrival boards are blank with Oculus shaders on
+([audit](../docs/audit/shader-sign-visibility.md)). An instance imported before this change needs the line edited by hand, with the game closed.
+
 ## Licences
 BorderLink: MIT (see repository LICENSE; third-party materials retain their own licences). Create: Create Mod License. MTR, Station Decoration, JCM, Pattern Schematics,
 FerriteCore, The Tube: MIT. WorldEdit and spark: GPL-3.0. ModernFix, Embeddium: LGPL-3.0. Xaero's World Map: all rights

@@ -7,7 +7,7 @@
     python3 modpack/build_mrpack.py --check [file.mrpack]   # offline: validate each file's env (CI); optionally that .mrpack too
 
 Third-party mods are NOT bundled: third-party.json lists exact files, URLs and SHA hashes, which the launcher downloads and
-verifies. Only the BorderLink jar and options.txt travel inside the pack. Standard library only; output is deterministic.
+verifies. Only the BorderLink jar, options.txt and config/mtr.json travel inside the pack. Standard library only; output is deterministic.
 
 Each file carries the mrpack `env` ({"client", "server"}: required / optional / unsupported). A server installer that honours it
 skips every file whose server value is "unsupported", so this must not be a blanket value. The client side is always "required"
@@ -119,6 +119,10 @@ def check(artifact=None):
         index = json.loads(zipfile.ZipFile(artifact).read("modrinth.index.json"))
         if index["files"] != [{k: v for k, v in f.items() if not k.startswith("_")} for f in files]:
             errors.append(f"{artifact}: its modrinth.index.json files differ from third-party.json (stale artifact: rebuild it)")
+        z = zipfile.ZipFile(artifact)
+        mtr = "client-overrides/config/mtr.json"
+        if mtr not in z.namelist() or json.loads(z.read(mtr))["client"].get("disableShadowsForShaders") is not True:
+            errors.append(f"{artifact}: {mtr} must set disableShadowsForShaders, or MTR signs go blank with shaders on")
     if errors:
         raise SystemExit("modpack check failed:\n  " + "\n  ".join(errors))
     sides = {s: sum(1 for f in files if f["env"]["server"] == s) for s in ENV_VALUES}
@@ -150,6 +154,9 @@ def main():
             z.writestr(i, content)
         add("modrinth.index.json", json.dumps(index, indent=2) + "\n")
         add("overrides/mods/" + name, data)
+        # MTR's shadow pass blanks its own signs and arrival boards under Oculus shaders (docs/audit/shader-sign-visibility.md).
+        # Parsed and re-serialised so the bytes don't depend on the checkout's line endings; client-overrides keeps it off servers.
+        add("client-overrides/config/mtr.json", json.dumps(json.load(open(os.path.join(HERE, "config", "mtr.json"))), indent=2) + "\n")
         entries = json.load(open(os.path.join(HERE, "pack.json")))["entries"]
         files = json.load(open(os.path.join(HERE, "third-party.json")))  # same order as entries (see resolve)
         rp = [("file/" + os.path.basename(f["path"]), e.get("pack_format")) for e, f in zip(entries, files) if f["path"].startswith("resourcepacks/")]
