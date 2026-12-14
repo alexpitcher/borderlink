@@ -1363,5 +1363,23 @@
     "_requires": [],
     "_plan": "candidate",
     "_env_source": "resourcepack"
+  },
+  {
+    "path": "shaderpacks/ComplementaryReimagined_r5.9.3.zip",
+    "hashes": {
+      "sha1": "838139b54cddb56b2e83cd260d8efd960ac536d6",
+      "sha512": "45304b1d7862afdb2177b7e6226fc9c6737911d17a4ad46cc9c519ca4deb935f05072cd337cd8b19a15bb8062b57b54eceec7bdee4cd572d94858e2946d37d85"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/HVnmMxH1/versions/Bqen1mJX/ComplementaryReimagined_r5.9.3.zip"
+    ],
+    "fileSize": 553397,
+    "_requires": [],
+    "_plan": "optional",
+    "_env_source": "shaderpack"
   }
 ]

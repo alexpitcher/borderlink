@@ -74,6 +74,12 @@ sh modpack/install-extras.sh "/path/to/instance/minecraft"
 | Mishang Urban Construction (Forge port) | `Mishang-Urban-Construction-1.20.1-1.6.5-Forge.jar` | candidate: markings, railings | 6.7 MB |
 | Signs & Signals | `signssignals-1.20.1-0.2.0.jar` | candidate: signs and traffic infrastructure | 1.9 MB |
 
+Each entry in `extras.json` carries a `server` side (`required` / `optional` / `unsupported`, same meaning as the `.mrpack` `env`); `unsupported` needs a `server_why`, and
+`build_mrpack.py --check` enforces both. **Mishang Urban Construction is `unsupported`**: 1.6.5 loads `net.minecraft.client.renderer.RenderType` during mod construction and a dedicated
+server refuses to start (#47). It stays pinned for client/single-player, but its blocks do not exist on a shared server. For a dedicated server run
+`sh modpack/install-extras.sh --server "/path/to/server"`, which skips client-only files. The other five are `optional`: a server reached `Done` with them loaded (#47 report), but
+none was tested individually. **Not tested by this change:** a dedicated-server boot with `--server` (needs the test box).
+
 ### Client QoL suite (#64)
 Nine client-only files; design in [`docs/design/client-qol-suite.md`](../docs/design/client-qol-suite.md). The server file set is unchanged (24 files; verified from the built index), so nothing is
 added to a server and the server needs no policy change. Exact pins come from Modrinth (`build_mrpack.py --resolve`, SHA-1/512 recorded in `third-party.json`).
@@ -197,6 +203,15 @@ The blocks texture atlas is 16384x16384 (about 1.33 GiB of GPU memory by arithme
 sprites; the 34 train resource packs add nothing to it. A simulation, checked against ten atlas sizes the game logged, predicted that removing the London Underground Addon alone would halve it to 16384x8192, and a test launch of a copy without it logged exactly that (no clear start-up gain). Nothing
 was removed from the default pack. Measure any instance with `python3 -I modpack/tools/atlas_budget.py --instance "<instance>/minecraft" --sweep`; numbers, limits and the confirm-it procedure are in
 [`docs/audit/atlas-budget-28.md`](../docs/audit/atlas-budget-28.md). Mac and 8 GB machines are untested.
+
+## Shaders
+The pack downloads stock Complementary Reimagined r5.9.3 from Modrinth and enables it by default (**K** toggles). Shaders by EminGT
+([Complementary](https://www.complementary.dev/)); problems from using them in this pack are this pack's responsibility, not theirs.
+This is the SDR shader. HDR is not in the pack yet: see issue #73.
+
+## MTR signs with shaders
+The pack ships `config/mtr.json` with `disableShadowsForShaders: true`. Without it, MTR's signs and arrival boards are blank with Oculus shaders on
+([audit](../docs/audit/shader-sign-visibility.md)). An instance imported before this change needs the line edited by hand, with the game closed.
 
 ## Licences
 BorderLink: MIT (see repository LICENSE; third-party materials retain their own licences). Create: Create Mod License. MTR, Station Decoration, JCM, Pattern Schematics,
