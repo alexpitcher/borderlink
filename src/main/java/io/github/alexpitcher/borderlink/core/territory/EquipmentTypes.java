@@ -16,6 +16,8 @@ public final class EquipmentTypes {
         EquipmentTypes t = new EquipmentTypes();
         t.register(BuiltinEquipmentTypes.GATE_TYPE);
         t.register(BuiltinEquipmentTypes.KIOSK_TYPE);
+        t.register(BuiltinEquipmentTypes.SECURITY_LIGHT_TYPE);
+        t.register(BuiltinEquipmentTypes.SECURITY_SOUNDER_TYPE);
         return t;
     }
 

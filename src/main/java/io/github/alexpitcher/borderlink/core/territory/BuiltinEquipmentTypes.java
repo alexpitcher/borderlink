@@ -10,6 +10,8 @@ public final class BuiltinEquipmentTypes {
 
     public static final String GATE = "borderlink:gate";
     public static final String KIOSK = "borderlink:kiosk";
+    public static final String SECURITY_LIGHT = "borderlink:security_light";
+    public static final String SECURITY_SOUNDER = "borderlink:security_sounder";
 
     private BuiltinEquipmentTypes() {}
 
@@ -73,4 +75,21 @@ public final class BuiltinEquipmentTypes {
                     .orElseGet(() -> new Assignment.Unassigned(Assignment.Reason.OUTSIDE_ANY_COUNTRY, ""));
         }
     };
+
+    /** A security light or sounder (#65) stands in a country like a kiosk; what it listens to is its own explicit binding, not its location. */
+    public static final EquipmentType SECURITY_LIGHT_TYPE = securityDevice(SECURITY_LIGHT);
+    public static final EquipmentType SECURITY_SOUNDER_TYPE = securityDevice(SECURITY_SOUNDER);
+
+    private static EquipmentType securityDevice(String id) {
+        return new EquipmentType() {
+            @Override public String id() { return id; }
+
+            @Override
+            public Assignment assign(TerritoryRegistry map, Equipment device, Predicate<String> countryExists) {
+                return map.countryAt(device.dimension(), device.x(), device.z())
+                        .<Assignment>map(Assignment.Home::new)
+                        .orElseGet(() -> new Assignment.Unassigned(Assignment.Reason.OUTSIDE_ANY_COUNTRY, ""));
+            }
+        };
+    }
 }

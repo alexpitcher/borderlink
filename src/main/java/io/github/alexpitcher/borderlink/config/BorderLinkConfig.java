@@ -27,9 +27,9 @@ public final class BorderLinkConfig {
     private final ForgeConfigSpec.IntValue maxRecords, maxAgeDays, adminLevel;
     private final ForgeConfigSpec.ConfigValue<List<? extends String>> languages;
     private final ForgeConfigSpec.BooleanValue audioEnabled, welcomeEnabled;
-    private final ForgeConfigSpec.DoubleValue audioVolume, alarmVolume;
-    private final ForgeConfigSpec.BooleanValue alarmEnabled;
-    private final ForgeConfigSpec.IntValue alarmSeconds, alarmCooldownSeconds;
+    private final ForgeConfigSpec.DoubleValue audioVolume, alarmVolume, flashHz;
+    private final ForgeConfigSpec.BooleanValue alarmEnabled, pauseAdmissions, steadyRed, readerFallbackSound, redstoneOutput;
+    private final ForgeConfigSpec.IntValue alarmSeconds, alarmCooldownSeconds, sounderRange;
 
     private BorderLinkConfig(ForgeConfigSpec.Builder b) {
         GateTimings d = GateTimings.defaults();
@@ -71,14 +71,22 @@ public final class BorderLinkConfig {
                 .define("welcome", true);
         b.pop();
 
-        b.comment("Security alarm at a lane that refuses someone else's passport or a revoked (blacklisted) one (#65). Ordinary refusals never raise it.").push("security");
-        alarmEnabled = b.comment("Beep and flash the lane's door LEDs red, and offer administrators a Security chat notification. The refusal itself and its ledger record do not depend on this.")
-                .define("alarm", true);
-        alarmSeconds = b.comment("How long one alarm sounds and flashes.").defineInRange("alarm_seconds", 6, 1, 30);
-        alarmCooldownSeconds = b.comment("Minimum time between two alarms on the same lane, counted from the start of the first. A second incident inside it is still recorded, the lane just does not ring again.")
+        b.comment("Security incidents (#65): a passport presented by someone else, a revoked one, or one the checkpoint's authority blacklisted. Recording the incident in the ledger and the staff Security notification never depend on anything here.").push("security");
+        alarmEnabled = b.comment("Physical outputs of a security incident: red flashing gate LEDs, security lights, sounders, the admission pause and the redstone output. Off = incidents are still recorded and notified.")
+                .define("outputs_enabled", true);
+        alarmSeconds = b.comment("How long one incident flashes and sounds.").defineInRange("alarm_seconds", 6, 1, 30);
+        alarmCooldownSeconds = b.comment("Minimum time between two AUDIBLE alarms on the same lane, counted from the start of the first. A second incident inside it is still recorded, notified and flashes, it just does not sound again.")
                 .defineInRange("alarm_cooldown_seconds", 10, 0, 120);
-        alarmVolume = b.comment("Alarm volume multiplier, applied on top of the audio volume above; the audio switch above silences it too (the lights still flash).")
-                .defineInRange("alarm_volume", 1.0, 0.0, 1.0);
+        flashHz = b.comment("Flash rate of security lights and gate LEDs, cycles per second (all devices in a zone flash together).").defineInRange("flash_hz", 1.0, 0.5, 2.0);
+        steadyRed = b.comment("Reduced-flash mode: a steady red instead of flashing (for players sensitive to flashing light).").define("steady_red", false);
+        pauseAdmissions = b.comment("While a lane's alarm runs, do not admit NEW passengers on it (safe return and anyone already inside are never interrupted). Off = the lane keeps operating and its gate LED shows the normal state while the door is open.")
+                .define("pause_admissions", true);
+        alarmVolume = b.comment("Sounder volume multiplier, applied on top of the audio volume above; the audio switch above silences sounders too (lights still flash).")
+                .defineInRange("sounder_volume", 1.0, 0.0, 1.0);
+        sounderRange = b.comment("How far a sounder can be heard, in blocks.").defineInRange("sounder_range", 24, 8, 48);
+        readerFallbackSound = b.comment("If a lane has no sounder bound to it, let its gate reader play the alarm tone itself.").define("reader_fallback_sound", false);
+        redstoneOutput = b.comment("Security lights and sounders emit redstone power (15) while their incident output runs. They never power a gate reader directly (its emergency input); keep them at least one block away from a reader.")
+                .define("redstone_output", false);
         b.pop();
 
         b.comment("Terminal display").push("terminal");
@@ -128,13 +136,26 @@ public final class BorderLinkConfig {
 
     public static float audioVolume() { try { return SERVER.audioVolume.get().floatValue(); } catch (IllegalStateException e) { return 1.0F; } }
 
-    public static boolean securityAlarmEnabled() { try { return SERVER.alarmEnabled.get(); } catch (IllegalStateException e) { return true; } }
+    public static boolean securityOutputsEnabled() { try { return SERVER.alarmEnabled.get(); } catch (IllegalStateException e) { return true; } }
 
     public static long securityAlarmTicks() { try { return SERVER.alarmSeconds.get() * 20L; } catch (IllegalStateException e) { return 120; } }
 
     public static long securityAlarmCooldownTicks() { try { return SERVER.alarmCooldownSeconds.get() * 20L; } catch (IllegalStateException e) { return 200; } }
 
-    public static float securityAlarmVolume() { try { return SERVER.alarmVolume.get().floatValue(); } catch (IllegalStateException e) { return 1.0F; } }
+    public static float securitySounderVolume() { try { return SERVER.alarmVolume.get().floatValue(); } catch (IllegalStateException e) { return 1.0F; } }
+
+    public static int securitySounderRange() { try { return SERVER.sounderRange.get(); } catch (IllegalStateException e) { return 24; } }
+
+    /** Flash cycles per second of lights and LEDs. */
+    public static double securityFlashHz() { try { return SERVER.flashHz.get(); } catch (IllegalStateException e) { return 1.0; } }
+
+    public static boolean securitySteadyRed() { try { return SERVER.steadyRed.get(); } catch (IllegalStateException e) { return false; } }
+
+    public static boolean securityRedstoneOutput() { try { return SERVER.redstoneOutput.get(); } catch (IllegalStateException e) { return false; } }
+
+    public static boolean securityPauseAdmissions() { try { return SERVER.pauseAdmissions.get(); } catch (IllegalStateException e) { return true; } }
+
+    public static boolean securityReaderFallbackSound() { try { return SERVER.readerFallbackSound.get(); } catch (IllegalStateException e) { return false; } }
 
     public static boolean welcomeEnabled() { try { return SERVER.welcomeEnabled.get(); } catch (IllegalStateException e) { return true; } }
 

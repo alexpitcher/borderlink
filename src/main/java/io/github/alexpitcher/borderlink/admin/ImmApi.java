@@ -82,6 +82,11 @@ public final class ImmApi {
                 yield ImmigrationService.restrict(d, who, country, holder, nameOf(c, holder), a.getString("reason"), days <= 0 ? 0 : c.nowMillis() + days * AccessResolver.DAY_MS, c.nowMillis());
             }
             case "lift" -> ImmigrationService.lift(d, who, a.getUUID("id"), c.nowMillis());
+            case "blacklist" -> {
+                int days = a.getInt("days");
+                yield ImmigrationService.blacklist(d, who, country, a.getUUID("passport"), a.getString("reason"), days <= 0 ? 0 : c.nowMillis() + days * AccessResolver.DAY_MS, c.nowMillis());
+            }
+            case "unblacklist" -> ImmigrationService.unblacklist(d, who, a.getUUID("id"), c.nowMillis());
             default -> new ImmigrationService.Result(false, "borderlink.imm.err.bad_request", List.of(), null);
         };
         List<Out> out = new ArrayList<>();
@@ -149,6 +154,9 @@ public final class ImmApi {
         ListTag rs = new ListTag();
         imm.restrictions().all().stream().filter(x -> x.countryId().equals(country)).forEach(x -> rs.add(ImmigrationNbt.write(x)));
         t.put("restrictions", rs);
+        ListTag bls = new ListTag();
+        imm.blacklist().all().stream().filter(x -> x.authorityCountryId().equals(country)).forEach(x -> bls.add(ImmigrationNbt.write(x)));
+        t.put("blacklist", bls);
         ListTag audit = new ListTag();
         for (var e : d.territory().audit().latestVisibleTo(200, c.actor().authorized(), c.actor().countries())) {
             if (!e.countries().contains(country) || audit.size() >= MAX_AUDIT) continue;

@@ -7,6 +7,8 @@ public enum DenialReason {
     UNKNOWN_DOCUMENT,
     WRONG_HOLDER,
     DOCUMENT_REVOKED,
+    /** The checkpoint's own authority has blacklisted this passport (reversible, scoped to that authority; #65). */
+    DOCUMENT_BLACKLISTED,
     DOCUMENT_REPLACED,
     DOCUMENT_EXPIRED,
     ISSUER_UNKNOWN,

@@ -56,7 +56,9 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import io.github.alexpitcher.borderlink.core.security.SecurityAlarm;
+import io.github.alexpitcher.borderlink.admin.AutoCheckpoints;
+import io.github.alexpitcher.borderlink.admin.SecurityAlarms;
+import io.github.alexpitcher.borderlink.core.security.AlarmBoard;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -119,8 +121,8 @@ public final class BlockEntityGateReader extends BlockEntity {
     /** Game time of a quick refusal being shown (-1: none), and the verdict stamp sound already played for the current inspection. */
     private long quickStart = -1;
     private long impactPlayedFor = Long.MIN_VALUE;
-    /** This lane's security alarm (#65). Transient on purpose: a restart silences it; the incident itself is in the ledger. */
-    private final SecurityAlarm.Lane alarm = new SecurityAlarm.Lane();
+    /** The visual window an action-bar hint was last shown for (#65): one hint per incident, not per tick. Transient. */
+    private long alarmHintFor;
     /** The officer has shown an approval that the lane has not yet acted on (it is revalidated at the release). Transient. */
     private boolean shownApproved;
 
@@ -629,7 +631,6 @@ public final class BlockEntityGateReader extends BlockEntity {
     private void tick(ServerLevel sl) {
         long now = sl.getGameTime();
         GateMachine m = machine();
-        alarmBeep(sl, now);
         ensureRecovered(now);
         refreshLane();
         registerIdentity(sl);
@@ -667,6 +668,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         if (!m.hasActiveTransaction()) txContext = null;
         m.tick(now, observe(sl, m));
         applyEffects(sl);
+        applySecurity(sl, m);
         driveOfficer(sl, m, now);
         reconcileDoors(sl, m);
         sync();
@@ -933,49 +935,59 @@ public final class BlockEntityGateReader extends BlockEntity {
     private void reconcileDoors(ServerLevel sl, GateMachine m) {
         int t = BorderLinkConfig.timings().doorTicks();
         int accent = syncLook != null ? syncLook.colour() : -1; // cosmetic only: the governing country's accent on the housings
-        int led = alarm.active(sl.getGameTime()) ? GateLed.ALARM : GateLed.mode(m.statusKey(), m.phase().name());
+        // The alarm LED only shows while it cannot contradict a green "go": with admissions paused always, otherwise only while the entry is not open.
+        int led = securityOutput(sl).visual() && (BorderLinkConfig.securityPauseAdmissions() || m.entryTarget() != DoorTarget.OPEN)
+                ? (BorderLinkConfig.securitySteadyRed() ? GateLed.ALARM_STEADY : GateLed.ALARM) : GateLed.mode(m.statusKey(), m.phase().name());
+        int period = (int) Math.max(10, Math.min(40, Math.round(20.0 / BorderLinkConfig.securityFlashHz())));
         boolean moved = false;
         for (BlockPos p : lane.entryDoors()) {
             moved |= BlockGateDoor.setTarget(sl, p, m.entryTarget() == DoorTarget.OPEN, t);
             BlockGateDoor.settleIfStuck(sl, p);
-            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) { d.setAccent(accent); d.setLed(led); }
+            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) { d.setAccent(accent); d.setLed(led); d.setLedPeriod(period); }
         }
         if (moved) motorSound(sl, lane.entryDoors().get(0), m.entryTarget() == DoorTarget.OPEN);
         moved = false;
         for (BlockPos p : lane.exitDoors()) {
             moved |= BlockGateDoor.setTarget(sl, p, m.exitTarget() == DoorTarget.OPEN, t);
             BlockGateDoor.settleIfStuck(sl, p);
-            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) { d.setAccent(accent); d.setLed(led); }
+            if (sl.getBlockEntity(p) instanceof BlockEntityGateDoor d) { d.setAccent(accent); d.setLed(led); d.setLedPeriod(period); }
         }
         if (moved) motorSound(sl, lane.exitDoors().get(0), m.exitTarget() == DoorTarget.OPEN);
     }
 
     // ------------------------------------------------------------------ security alarm (#65)
 
-    /** Someone else's passport or a revoked one was presented: ring this lane once for this attempt. The refusal and its ledger record happen regardless. */
-    private void raiseAlarm(ServerLevel sl, SecurityAlarm.Kind kind, UUID attemptId) {
-        if (!BorderLinkConfig.securityAlarmEnabled()) return;
-        if (alarm.raise(attemptId, kind, sl.getGameTime(), BorderLinkConfig.securityAlarmTicks(), BorderLinkConfig.securityAlarmCooldownTicks()) != SecurityAlarm.Raised.STARTED) return;
-        Init.LOGGER.info("[BorderLink] security alarm at {}: {}", worldPosition.toShortString(), kind);
-        Component msg = Component.literal("\u26A0 ").append(Component.translatable(kind.translationKey()));   // the reason only: no names, no document identifiers
-        for (ServerPlayer p : sl.players()) {
-            if (p.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5) <= 12 * 12) p.displayClientMessage(msg, true);
+    /** What this lane's security incidents ask of the equipment right now. Read only: the incident itself is the ledger event. */
+    private AlarmBoard.Output securityOutput(ServerLevel sl) {
+        if (equipmentId == null || !BorderLinkConfig.securityOutputsEnabled()) return AlarmBoard.Output.IDLE;
+        return SecurityAlarms.board().forLane(equipmentId, sl.getGameTime());
+    }
+
+    /** Per tick: apply the admission pause and show the (public, reason-only) hint once per incident. */
+    private void applySecurity(ServerLevel sl, GateMachine m) {
+        AlarmBoard.Output out = securityOutput(sl);
+        m.setAdmissionHold(out.visual() && BorderLinkConfig.securityPauseAdmissions());
+        long now = sl.getGameTime();
+        // Optional fallback (off by default): a lane with no sounder of its own sounds the same custom cue from the reader. Never both at once.
+        if (out.audible() && now % BlockEntitySecuritySounder.BEAT_TICKS == 0 && BorderLinkConfig.securityReaderFallbackSound() && BorderLinkConfig.audioEnabled()
+                && !SecurityAlarms.servedBySounder(equipmentId, checkpointId == null || checkpointId.isEmpty() ? AutoCheckpoints.idFor(equipmentId) : checkpointId, now)) {
+            float vol = BorderLinkConfig.audioVolume() * BorderLinkConfig.securitySounderVolume() * (BorderLinkConfig.securitySounderRange() / 16F);
+            if (vol > 0F) sl.playSound(null, worldPosition, BorderLinkSounds.SECURITY_ALARM.get(), SoundSource.BLOCKS, vol, 1.0F);
+        }
+        if (out.visual() && out.visualUntil() != alarmHintFor) {
+            alarmHintFor = out.visualUntil();
+            Component msg = Component.literal("\u26A0 ").append(Component.translatable(out.kind().translationKey()));   // the reason only: no names, no document identifiers
+            for (ServerPlayer p : sl.players()) {
+                if (p.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5) <= 12 * 12) p.displayClientMessage(msg, true);
+            }
         }
     }
 
-    /** Two alternating tones, one beep per half second while the alarm runs; never per tick. Silent when audio is off (the lights still flash). */
-    private void alarmBeep(ServerLevel sl, long now) {
-        if (!alarm.beat(now, 10) || !BorderLinkConfig.audioEnabled()) return;
-        float vol = BorderLinkConfig.audioVolume() * BorderLinkConfig.securityAlarmVolume();
-        if (vol <= 0F) return;
-        sl.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.BLOCKS, 1.4F * vol, (now / 10) % 2 == 0 ? 1.7F : 1.2F);
-    }
+    /** True while this lane's security incident output (flashing LEDs, admission pause) is running. */
+    public boolean securityAlarmActive() { return level instanceof ServerLevel sl && securityOutput(sl).visual(); }
 
-    /** True while this lane's alarm is sounding and its door LEDs flash. */
-    public boolean securityAlarmActive() { return level != null && alarm.active(level.getGameTime()); }
-
-    /** How many alarms this lane has started since it was loaded (a suppressed or repeated incident does not count). */
-    public int securityAlarmsStarted() { return alarm.started(); }
+    /** The output this lane's incidents currently ask of its equipment (for tests and tools). */
+    public AlarmBoard.Output securityOutput() { return level instanceof ServerLevel sl ? securityOutput(sl) : AlarmBoard.Output.IDLE; }
 
     /** One motor sound per door line per movement (a real edge), never per tick; a lane restored from disk starts from the doors' actual phases, so it is silent. */
     private void motorSound(ServerLevel sl, BlockPos at, boolean opening) {
@@ -1011,7 +1023,6 @@ public final class BlockEntityGateReader extends BlockEntity {
                     BorderRecorder.record(sl.getServer(), withInfo(BorderRecorder.build(txMeta, sr.attemptId(), sr.playerId(), sr.passportId(), txMeta.equipmentId(),
                             Outcome.REFUSED, sr.reason().name().toLowerCase(java.util.Locale.ROOT), System.currentTimeMillis()), lastDecision == null ? null : lastDecision.info()));
                 }
-                SecurityAlarm.classify(sr.reason()).ifPresent(k -> raiseAlarm(sl, k, sr.attemptId()));
             } else if (e instanceof Effect.TransactionEnded te) {
                 Init.LOGGER.debug("[BorderLink] {} tx {} ended: {}", worldPosition.toShortString(), te.txId(), te.outcome());
                 recordEnded(sl, data, te);

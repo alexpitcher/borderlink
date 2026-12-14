@@ -110,7 +110,7 @@ public final class RenderGateDoor implements BlockEntityRenderer<BlockEntityGate
             renderer.renderModel(pose.last(), buffers.getBuffer(Sheets.solidBlockSheet()), null, lit, 1F, 1F, 1F,
                     LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
         } else {
-            ledStrips(pose, buffers, be.led(), phase);
+            ledStrips(pose, buffers, be.led(), phase, AnimationClock.now(partialTick), be.ledPeriod());
         }
 
         if (be.accent() >= 0) accentStripes(pose, buffers, style, part, be.accent(), light);
@@ -121,9 +121,9 @@ public final class RenderGateDoor implements BlockEntityRenderer<BlockEntityGate
      * The booth's status LED: a slim, flush, emissive strip in the dark channel on each pier's front and back, with a faint halo. Colour and pulse
      * come from {@link GateLed} (green passage, amber occupied/processing with a gentle pulse while the passport is checked, red closed/refused).
      */
-    private static void ledStrips(PoseStack pose, MultiBufferSource buffers, int mode, DoorPhase phase) {
+    private static void ledStrips(PoseStack pose, MultiBufferSource buffers, int mode, DoorPhase phase, float clockTicks, int periodTicks) {
         GateLed.Colour c = GateLed.colour(mode, phase);
-        float k = c.flash() ? GateLed.flash(System.currentTimeMillis()) : c.pulse() ? GateLed.pulse(System.currentTimeMillis()) : 1F;
+        float k = c.flash() ? GateLed.flash(clockTicks, periodTicks) : c.pulse() ? GateLed.pulse(System.currentTimeMillis()) : 1F;
         int rgb = c.rgb();
         VertexConsumer vc = buffers.getBuffer(RenderType.text(RenderGateReader.PIXEL));
         pose.pushPose();

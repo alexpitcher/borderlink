@@ -12,6 +12,7 @@ import io.github.alexpitcher.borderlink.core.model.Definitions;
 import io.github.alexpitcher.borderlink.core.model.PassportRecord;
 import io.github.alexpitcher.borderlink.core.model.PassportStatus;
 import io.github.alexpitcher.borderlink.core.registry.PassportRegistry;
+import io.github.alexpitcher.borderlink.core.security.SecurityAlarm;
 
 import java.util.List;
 import java.util.Optional;
@@ -52,10 +53,12 @@ public final class PolicyEngine {
         long authRevision = ctx.immigration().revision(authority.id());
         DecisionInfo base = new DecisionInfo(authRevision, "", null, 0);
 
-        Decision problem = documentProblem(checkpoint.get(), p, ctx, defs);
+        Decision problem = documentProblem(checkpoint.get(), p, ctx, defs, authority.id());
         if (problem != null) {
-            // Open borders: a missing or unusable document does not stop anyone; they simply pass unrecorded as a named person.
-            if (!authPolicy.documentRequired()) return Decision.approveAnonymous(new DecisionInfo(authRevision, "open_borders", null, 0));
+            // Open borders: a missing or merely unusable document (none, unknown, expired, replaced...) does not stop anyone; they simply pass
+            // unrecorded as a named person. A document that is deliberately presented and is someone else's, revoked or blacklisted is a security
+            // matter and is refused even then (#65).
+            if (!authPolicy.documentRequired() && SecurityAlarm.classify(problem.reason()).isEmpty()) return Decision.approveAnonymous(new DecisionInfo(authRevision, "open_borders", null, 0));
             return Decision.deny(problem.reason(), base, problem.args().toArray(new String[0]));
         }
         PassportRecord doc = ctx.passports().get(p.claimedPassportId()).orElseThrow();
@@ -120,10 +123,10 @@ public final class PolicyEngine {
         if (dest.isEmpty()) return new Preview(false, DenialReason.CHECKPOINT_UNAVAILABLE, List.of(), new DecisionInfo(0, "", null, 0), null);
         ImmigrationPolicy policy = ctx.immigration().effective(dest.get());
         long rev = ctx.immigration().revision(dest.get().id());
-        DenialReason problem = documentProblem(doc, ctx);
+        DenialReason problem = documentProblem(doc, dest.get().id(), ctx);
         if (problem != null) {
-            // Open borders: an unusable document does not stop anyone.
-            if (!policy.documentRequired()) return new Preview(true, null, List.of(), new DecisionInfo(rev, "open_borders", null, 0), null);
+            // Open borders: an unusable document does not stop anyone, but a revoked or blacklisted one is still refused (#65).
+            if (!policy.documentRequired() && SecurityAlarm.classify(problem).isEmpty()) return new Preview(true, null, List.of(), new DecisionInfo(rev, "open_borders", null, 0), null);
             return new Preview(false, problem, problem == DenialReason.ISSUER_UNKNOWN ? List.of(doc.countryId()) : List.of(), new DecisionInfo(rev, "", null, 0), null);
         }
         Country issuer = ctx.defs().country(doc.countryId()).orElseThrow();
@@ -132,22 +135,29 @@ public final class PolicyEngine {
         return new Preview(d.approved(), d.approved() ? null : d.reason(), d.approved() ? List.<String>of() : d.args(), d.info(), e.access());
     }
 
-    private static DenialReason documentProblem(PassportRecord doc, Context ctx) {
+    private static DenialReason documentProblem(PassportRecord doc, String authorityId, Context ctx) {
         if (doc.status() == PassportStatus.REVOKED) return DenialReason.DOCUMENT_REVOKED;
+        if (ctx.immigration().blacklist().activeFor(authorityId, doc.id(), ctx.nowMillis()).isPresent()) return DenialReason.DOCUMENT_BLACKLISTED;
         if (doc.status() == PassportStatus.REPLACED) return DenialReason.DOCUMENT_REPLACED;
         if (doc.isExpiredAt(ctx.nowTick())) return DenialReason.DOCUMENT_EXPIRED;
         if (ctx.defs().country(doc.countryId()).isEmpty()) return DenialReason.ISSUER_UNKNOWN;
         return null;
     }
 
-    /** The first problem with the presented document, as a denial (null = the document is valid, held by its holder and fits the lane). */
-    private static Decision documentProblem(Checkpoint checkpoint, Presentation p, Context ctx, Definitions defs) {
+    /**
+     * The first problem with the presented document, as a denial (null = the document is valid, held by its holder and fits the lane).
+     * Priority when several apply, most serious first: no document, unknown document, WRONG HOLDER, REVOKED by its issuer, BLACKLISTED by the checkpoint's
+     * authority, replaced, expired, unknown issuer, wrong lane. The three security reasons come before the ordinary ones, so an expired passport that is
+     * also blacklisted is a security incident.
+     */
+    private static Decision documentProblem(Checkpoint checkpoint, Presentation p, Context ctx, Definitions defs, String authorityId) {
         if (p.claimedPassportId() == null) return Decision.deny(DenialReason.NO_DOCUMENT);
         Optional<PassportRecord> found = ctx.passports().get(p.claimedPassportId());
         if (found.isEmpty()) return Decision.deny(DenialReason.UNKNOWN_DOCUMENT);
         PassportRecord doc = found.get();
         if (!doc.holderId().equals(p.presenterId())) return Decision.deny(DenialReason.WRONG_HOLDER);
         if (doc.status() == PassportStatus.REVOKED) return Decision.deny(DenialReason.DOCUMENT_REVOKED);
+        if (ctx.immigration().blacklist().activeFor(authorityId, doc.id(), ctx.nowMillis()).isPresent()) return Decision.deny(DenialReason.DOCUMENT_BLACKLISTED);
         if (doc.status() == PassportStatus.REPLACED) return Decision.deny(DenialReason.DOCUMENT_REPLACED);
         if (doc.isExpiredAt(ctx.nowTick())) return Decision.deny(DenialReason.DOCUMENT_EXPIRED);
         if (defs.country(doc.countryId()).isEmpty()) return Decision.deny(DenialReason.ISSUER_UNKNOWN, doc.countryId());

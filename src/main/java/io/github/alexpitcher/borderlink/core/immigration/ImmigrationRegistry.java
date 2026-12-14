@@ -28,6 +28,7 @@ public final class ImmigrationRegistry {
     private final AgreementRegistry agreements;
     private final AuthorizationRegistry authorizations;
     private final RestrictionRegistry restrictions;
+    private final BlacklistRegistry blacklist;
     private Runnable onChange = () -> {};
 
     public void setChangeListener(Runnable r) {
@@ -35,22 +36,29 @@ public final class ImmigrationRegistry {
         agreements.setChangeListener(onChange);
         authorizations.setChangeListener(onChange);
         restrictions.setChangeListener(onChange);
+        blacklist.setChangeListener(onChange);
     }
 
     /** Replace the sub-registries when loading from storage (listeners are attached by the caller afterwards). */
     public static ImmigrationRegistry restored(Map<String, List<Version>> versions, AgreementRegistry agreements,
                                                AuthorizationRegistry authorizations, RestrictionRegistry restrictions) {
-        ImmigrationRegistry r = new ImmigrationRegistry(agreements, authorizations, restrictions);
+        return restored(versions, agreements, authorizations, restrictions, new BlacklistRegistry());
+    }
+
+    public static ImmigrationRegistry restored(Map<String, List<Version>> versions, AgreementRegistry agreements,
+                                               AuthorizationRegistry authorizations, RestrictionRegistry restrictions, BlacklistRegistry blacklist) {
+        ImmigrationRegistry r = new ImmigrationRegistry(agreements, authorizations, restrictions, blacklist);
         for (var e : versions.entrySet()) r.versions.put(e.getKey(), new ArrayDeque<>(e.getValue()));
         return r;
     }
 
-    public ImmigrationRegistry() { this(new AgreementRegistry(), new AuthorizationRegistry(), new RestrictionRegistry()); }
+    public ImmigrationRegistry() { this(new AgreementRegistry(), new AuthorizationRegistry(), new RestrictionRegistry(), new BlacklistRegistry()); }
 
-    private ImmigrationRegistry(AgreementRegistry a, AuthorizationRegistry z, RestrictionRegistry r) {
+    private ImmigrationRegistry(AgreementRegistry a, AuthorizationRegistry z, RestrictionRegistry r, BlacklistRegistry b) {
         this.agreements = a;
         this.authorizations = z;
         this.restrictions = r;
+        this.blacklist = b;
     }
 
     public AgreementRegistry agreements() { return agreements; }
@@ -58,6 +66,9 @@ public final class ImmigrationRegistry {
     public AuthorizationRegistry authorizations() { return authorizations; }
 
     public RestrictionRegistry restrictions() { return restrictions; }
+
+    /** The authority-scoped passport blacklist (#65). */
+    public BlacklistRegistry blacklist() { return blacklist; }
 
     // ------------------------------------------------------------------ policies
 

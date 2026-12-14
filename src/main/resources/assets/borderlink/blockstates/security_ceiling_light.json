@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "borderlink:block/security_ceiling_light"
+    },
+    "facing=east": {
+      "model": "borderlink:block/security_ceiling_light",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "borderlink:block/security_ceiling_light",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "borderlink:block/security_ceiling_light",
+      "y": 270
+    }
+  }
+}

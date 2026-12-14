@@ -80,6 +80,12 @@ public final class BorderRecorder {
         if (!data.ledger().add(e, retention(), e.epochMillisUtc())) return false;
         BorderLinkData.flush(server);
         notifyAdmins(server, data, e);
+        // Only a newly accepted event gets here, after the durable record: the single, deduplicated source for every consumer (local equipment, #78).
+        try {
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new io.github.alexpitcher.borderlink.api.event.BorderEventRecordedEvent(server, e));
+        } catch (RuntimeException ex) {
+            io.github.alexpitcher.borderlink.Init.LOGGER.error("[BorderLink] a listener of BorderEventRecordedEvent failed for event {}", e.id(), ex);
+        }
         return true;
     }
 

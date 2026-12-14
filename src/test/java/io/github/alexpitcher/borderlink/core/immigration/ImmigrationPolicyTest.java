@@ -42,9 +42,13 @@ class ImmigrationPolicyTest {
         var named = w.entry(doc, visitor, UK, FR);
         assertTrue(named.approved());
         assertEquals(doc.id(), named.passportId());
-        // ... and a document that would normally be refused simply does not stop anyone
+        // ... an unusable one (here: expired) simply does not stop anyone ...
+        UUID late = UUID.randomUUID();
+        var expired = w.passports.issue(UUID.randomUUID(), late, "e", w.country(UK), -10_000_000L).orElseThrow();
+        assertTrue(w.entry(expired, late, UK, FR).approved());
+        // ... but a revoked one that is deliberately presented is a security matter and is refused even here (#65)
         w.passports.revoke(doc.id(), 5, "x");
-        assertTrue(w.entry(doc, visitor, UK, FR).approved());
+        assertEquals(DenialReason.DOCUMENT_REVOKED, w.entry(doc, visitor, UK, FR).reason());
         // leaving an open-borders country needs nothing either
         assertTrue(w.decide(Stage.CHAMBER, null, visitor, ImmFixtures.exitId(FR, UK)).anonymous());
     }

@@ -22,5 +22,8 @@ public final class Status {
     /** A staffed booth with no officer at its desk: out of service until one is back. */
     public static final String UNSTAFFED = "borderlink.status.unstaffed";
 
+    /** New passengers are held back while the lane's security alarm runs (#65); a safe return and anyone already inside are never held. */
+    public static final String SECURITY_HOLD = "borderlink.status.security_hold";
+
     private Status() {}
 }

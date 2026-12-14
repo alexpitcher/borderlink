@@ -1,5 +1,8 @@
 package io.github.alexpitcher.borderlink.core.security;
 
+import io.github.alexpitcher.borderlink.core.border.BorderEvent;
+import io.github.alexpitcher.borderlink.core.border.Outcome;
+import io.github.alexpitcher.borderlink.core.model.Clearance;
 import io.github.alexpitcher.borderlink.core.policy.DenialReason;
 import org.junit.jupiter.api.Test;
 
@@ -9,12 +12,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SecurityAlarmTest {
 
+    private static final AlarmBoard.Timing T = new AlarmBoard.Timing(120, 200);
+    private static final SecurityAlarm.Kind HM = SecurityAlarm.Kind.HOLDER_MISMATCH;
+
     @Test
-    void onlyHolderMismatchAndRevokedDocumentsAreSecurityMatters() {
+    void onlyHolderMismatchRevokedAndBlacklistedDocumentsAreSecurityMatters() {
         assertEquals(SecurityAlarm.Kind.HOLDER_MISMATCH, SecurityAlarm.classify(DenialReason.WRONG_HOLDER).orElseThrow());
-        assertEquals(SecurityAlarm.Kind.BLACKLISTED_DOCUMENT, SecurityAlarm.classify(DenialReason.DOCUMENT_REVOKED).orElseThrow());
+        assertEquals(SecurityAlarm.Kind.REVOKED_DOCUMENT, SecurityAlarm.classify(DenialReason.DOCUMENT_REVOKED).orElseThrow());
+        assertEquals(SecurityAlarm.Kind.BLACKLISTED_DOCUMENT, SecurityAlarm.classify(DenialReason.DOCUMENT_BLACKLISTED).orElseThrow());
         for (DenialReason r : DenialReason.values()) {
-            if (r == DenialReason.WRONG_HOLDER || r == DenialReason.DOCUMENT_REVOKED) continue;
+            if (r == DenialReason.WRONG_HOLDER || r == DenialReason.DOCUMENT_REVOKED || r == DenialReason.DOCUMENT_BLACKLISTED) continue;
             assertTrue(SecurityAlarm.classify(r).isEmpty(), r + " is an ordinary refusal and must not raise the alarm");
         }
         assertTrue(SecurityAlarm.classify((DenialReason) null).isEmpty());
@@ -23,62 +30,117 @@ class SecurityAlarmTest {
     @Test
     void ledgerReasonKeysClassifyTheSameWay() {
         assertEquals(SecurityAlarm.Kind.HOLDER_MISMATCH, SecurityAlarm.classify("wrong_holder").orElseThrow());
-        assertEquals(SecurityAlarm.Kind.BLACKLISTED_DOCUMENT, SecurityAlarm.classify("document_revoked").orElseThrow());
+        assertEquals(SecurityAlarm.Kind.REVOKED_DOCUMENT, SecurityAlarm.classify("document_revoked").orElseThrow());
+        assertEquals(SecurityAlarm.Kind.BLACKLISTED_DOCUMENT, SecurityAlarm.classify("document_blacklisted").orElseThrow());
         assertTrue(SecurityAlarm.classify("document_expired").isEmpty());
         assertTrue(SecurityAlarm.classify("server_restart").isEmpty());
         assertTrue(SecurityAlarm.classify("").isEmpty());
         assertTrue(SecurityAlarm.classify((String) null).isEmpty());
     }
 
-    @Test
-    void oneAlarmPerAttemptAndRepeatsAreIgnored() {
-        var lane = new SecurityAlarm.Lane();
-        UUID a = UUID.randomUUID();
-        assertEquals(SecurityAlarm.Raised.STARTED, lane.raise(a, SecurityAlarm.Kind.HOLDER_MISMATCH, 100, 120, 200));
-        assertEquals(SecurityAlarm.Raised.DUPLICATE, lane.raise(a, SecurityAlarm.Kind.HOLDER_MISMATCH, 101, 120, 200));
-        assertEquals(SecurityAlarm.Raised.DUPLICATE, lane.raise(a, SecurityAlarm.Kind.HOLDER_MISMATCH, 5000, 120, 200), "a replay long after must not ring again");
-        assertEquals(1, lane.started());
+    private static BorderEvent event(Outcome o, String reason) {
+        return new BorderEvent(UUID.randomUUID(), UUID.randomUUID(), "", Clearance.ENTRY, o, reason, UUID.randomUUID(), "P", UUID.randomUUID(), "S", "x:a", "x:a", "x:cp", "Cp", UUID.randomUUID(), "x:b", "x:a", 1L, false);
     }
 
     @Test
-    void alarmIsBoundedAndBeepsAreSpacedNotPerTick() {
-        var lane = new SecurityAlarm.Lane();
-        lane.raise(UUID.randomUUID(), SecurityAlarm.Kind.BLACKLISTED_DOCUMENT, 1000, 120, 200);
-        assertFalse(lane.active(999));
-        assertTrue(lane.active(1000));
-        assertTrue(lane.active(1119));
-        assertFalse(lane.active(1120), "the alarm ends after its duration");
-        int beeps = 0;
-        for (long t = 900; t < 1400; t++) if (lane.beat(t, 10)) beeps++;
-        assertEquals(12, beeps, "120 ticks at one beep per 10 ticks");
+    void onlyARefusedLedgerEventWithASecurityReasonIsAnIncident() {
+        assertEquals(SecurityAlarm.Kind.HOLDER_MISMATCH, SecurityAlarm.incidentKind(event(Outcome.REFUSED, "wrong_holder")).orElseThrow());
+        assertTrue(SecurityAlarm.incidentKind(event(Outcome.REFUSED, "document_expired")).isEmpty());
+        assertTrue(SecurityAlarm.incidentKind(event(Outcome.INTERRUPTED, "wrong_holder")).isEmpty(), "only a refusal is an incident");
+        assertTrue(SecurityAlarm.incidentKind(event(Outcome.CLEARED, "")).isEmpty());
+        assertTrue(SecurityAlarm.incidentKind(null).isEmpty());
     }
 
     @Test
-    void cooldownSuppressesTheNextAlarmButNotTheNextAfterIt() {
-        var lane = new SecurityAlarm.Lane();
-        assertEquals(SecurityAlarm.Raised.STARTED, lane.raise(UUID.randomUUID(), SecurityAlarm.Kind.HOLDER_MISMATCH, 0, 100, 300));
-        assertEquals(SecurityAlarm.Raised.COOLDOWN, lane.raise(UUID.randomUUID(), SecurityAlarm.Kind.HOLDER_MISMATCH, 150, 100, 300));
-        assertEquals(SecurityAlarm.Raised.COOLDOWN, lane.raise(UUID.randomUUID(), SecurityAlarm.Kind.BLACKLISTED_DOCUMENT, 299, 100, 300));
-        assertFalse(lane.active(150), "a suppressed incident does not restart the alarm");
-        assertEquals(SecurityAlarm.Raised.STARTED, lane.raise(UUID.randomUUID(), SecurityAlarm.Kind.BLACKLISTED_DOCUMENT, 300, 100, 300));
-        assertEquals(SecurityAlarm.Kind.BLACKLISTED_DOCUMENT, lane.kind());
-        assertEquals(2, lane.started());
+    void aReplayedIncidentNeverRingsAgainEvenAfterTheCooldownAndAnInterveningOne() {
+        var board = new AlarmBoard();
+        UUID lane = UUID.randomUUID(), a = UUID.randomUUID(), b = UUID.randomUUID();
+        assertEquals(AlarmBoard.Raised.STARTED_AUDIBLE, board.raise(a, lane, "cp", HM, 0, T));
+        assertEquals(AlarmBoard.Raised.STARTED_SILENT, board.raise(b, lane, "cp", HM, 50, T), "B inside the cooldown: visual only");
+        assertEquals(AlarmBoard.Raised.DUPLICATE, board.raise(a, lane, "cp", HM, 5000, T), "A, B, A: the replay of A long after the cooldown must not ring");
+        assertEquals(AlarmBoard.Raised.DUPLICATE, board.raise(b, lane, "cp", HM, 5000, T), "nor the cooldown-suppressed B");
+        assertFalse(board.forLane(lane, 5000).visual());
     }
 
     @Test
-    void cooldownNeverShorterThanTheAlarmItself() {
-        var lane = new SecurityAlarm.Lane();
-        lane.raise(UUID.randomUUID(), SecurityAlarm.Kind.HOLDER_MISMATCH, 0, 200, 0);
-        assertEquals(SecurityAlarm.Raised.COOLDOWN, lane.raise(UUID.randomUUID(), SecurityAlarm.Kind.HOLDER_MISMATCH, 100, 200, 0));
+    void theMemoryOfSeenIncidentsIsBounded() {
+        var board = new AlarmBoard();
+        UUID lane = UUID.randomUUID(), first = UUID.randomUUID();
+        board.raise(first, lane, "cp", HM, 0, T);
+        for (int i = 0; i < AlarmBoard.REMEMBERED_INCIDENTS + 5; i++) board.raise(UUID.randomUUID(), lane, "cp", HM, 10_000L * (i + 1), T);
+        assertNotEquals(AlarmBoard.Raised.DUPLICATE, board.raise(first, lane, "cp", HM, 99_999_999L, T), "the oldest id has aged out of the bounded window");
     }
 
     @Test
-    void lanesAreIndependent() {
-        var a = new SecurityAlarm.Lane();
-        var b = new SecurityAlarm.Lane();
-        a.raise(UUID.randomUUID(), SecurityAlarm.Kind.HOLDER_MISMATCH, 10, 100, 100);
-        assertTrue(a.active(50));
-        assertFalse(b.active(50), "an alarm on one lane leaves its neighbour operational");
-        assertEquals(SecurityAlarm.Raised.STARTED, b.raise(UUID.randomUUID(), SecurityAlarm.Kind.HOLDER_MISMATCH, 20, 100, 100));
+    void visualAndAudibleWindowsAreBoundedAndTheCooldownOnlyAffectsSound() {
+        var board = new AlarmBoard();
+        UUID lane = UUID.randomUUID();
+        board.raise(UUID.randomUUID(), lane, "cp", HM, 1000, T);
+        assertTrue(board.forLane(lane, 1000).visual() && board.forLane(lane, 1000).audible());
+        assertTrue(board.forLane(lane, 1119).audible());
+        assertFalse(board.forLane(lane, 1120).visual() || board.forLane(lane, 1120).audible(), "both end after the duration");
+        // a second incident inside the cooldown (1000+200): flashes, silent
+        assertEquals(AlarmBoard.Raised.STARTED_SILENT, board.raise(UUID.randomUUID(), lane, "cp", HM, 1150, T));
+        var o = board.forLane(lane, 1160);
+        assertTrue(o.visual());
+        assertFalse(o.audible());
+        // after the cooldown the next one sounds again
+        assertEquals(AlarmBoard.Raised.STARTED_AUDIBLE, board.raise(UUID.randomUUID(), lane, "cp", HM, 1200, T));
+        assertTrue(board.forLane(lane, 1210).audible());
+    }
+
+    @Test
+    void cooldownIsNeverShorterThanTheAlarmItself() {
+        var board = new AlarmBoard();
+        UUID lane = UUID.randomUUID();
+        board.raise(UUID.randomUUID(), lane, "cp", HM, 0, new AlarmBoard.Timing(200, 0));
+        assertEquals(AlarmBoard.Raised.STARTED_SILENT, board.raise(UUID.randomUUID(), lane, "cp", HM, 100, new AlarmBoard.Timing(200, 0)));
+    }
+
+    @Test
+    void lanesAreIndependentAndACheckpointIsTheUnionOfItsLanes() {
+        var board = new AlarmBoard();
+        UUID l1 = UUID.randomUUID(), l2 = UUID.randomUUID(), other = UUID.randomUUID();
+        board.raise(UUID.randomUUID(), l1, "cp", HM, 0, T);
+        board.raise(UUID.randomUUID(), l2, "cp", HM, 60, T);
+        board.raise(UUID.randomUUID(), other, "elsewhere", HM, 0, T);
+        assertFalse(board.forLane(UUID.randomUUID(), 10).visual(), "an unrelated lane is untouched");
+        assertTrue(board.forCheckpoint("cp", 10).visual());
+        assertFalse(board.forCheckpoint("nowhere", 10).visual());
+        // l1 ends at 120, l2 runs until 180: the checkpoint keeps flashing while any lane does
+        assertFalse(board.forLane(l1, 150).visual());
+        assertTrue(board.forCheckpoint("cp", 150).visual());
+        assertFalse(board.forCheckpoint("cp", 180).visual());
+        // resetting one lane cannot clear another
+        board.resetLane(l2);
+        assertFalse(board.forLane(l2, 70).visual());
+        assertTrue(board.forLane(other, 70).visual());
+    }
+
+    @Test
+    void silenceStopsOnlySoundAndResetStopsTheLane() {
+        var board = new AlarmBoard();
+        UUID lane = UUID.randomUUID();
+        board.raise(UUID.randomUUID(), lane, "cp", HM, 0, T);
+        board.silenceLane(lane, 10);
+        var o = board.forLane(lane, 20);
+        assertTrue(o.visual(), "silence never turns the light off");
+        assertFalse(o.audible());
+        board.silenceCheckpoint("cp", 30);
+        assertFalse(board.forCheckpoint("cp", 40).audible());
+        board.resetCheckpoint("cp");
+        assertFalse(board.forLane(lane, 41).visual());
+        assertFalse(board.anyActive(41));
+    }
+
+    @Test
+    void pruneKeepsALaneThatIsStillInItsCooldown() {
+        var board = new AlarmBoard();
+        UUID lane = UUID.randomUUID();
+        board.raise(UUID.randomUUID(), lane, "cp", HM, 0, T);
+        board.prune(150);   // alarm over (120), cooldown to 200
+        assertEquals(AlarmBoard.Raised.STARTED_SILENT, board.raise(UUID.randomUUID(), lane, "cp", HM, 160, T));
+        board.prune(10_000);
+        assertEquals(AlarmBoard.Raised.STARTED_AUDIBLE, board.raise(UUID.randomUUID(), lane, "cp", HM, 10_001, T));
     }
 }

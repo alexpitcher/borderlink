@@ -3,6 +3,8 @@ package io.github.alexpitcher.borderlink.persist;
 import io.github.alexpitcher.borderlink.core.immigration.Access;
 import io.github.alexpitcher.borderlink.core.immigration.Agreement;
 import io.github.alexpitcher.borderlink.core.immigration.AgreementRegistry;
+import io.github.alexpitcher.borderlink.core.immigration.BlacklistRegistry;
+import io.github.alexpitcher.borderlink.core.immigration.BlacklistedDocument;
 import io.github.alexpitcher.borderlink.core.immigration.AuthKind;
 import io.github.alexpitcher.borderlink.core.immigration.Authorization;
 import io.github.alexpitcher.borderlink.core.immigration.AuthorizationRegistry;
@@ -72,6 +74,9 @@ public final class ImmigrationNbt {
         ListTag rs = new ListTag();
         for (Restriction x : r.restrictions().all()) rs.add(write(x));
         root.put("restrictions", rs);
+        ListTag bl = new ListTag();
+        for (BlacklistedDocument x : r.blacklist().all()) bl.add(write(x));
+        root.put("blacklist", bl);
         return root;
     }
 
@@ -251,7 +256,12 @@ public final class ImmigrationNbt {
         for (int i = 0; i < rl.size(); i++) {
             try { rs.add(readRestriction(rl.getCompound(i))); } catch (RuntimeException e) { problems.add("restriction #" + i + " skipped: " + e.getMessage()); }
         }
-        return ImmigrationRegistry.restored(versions, AgreementRegistry.of(agreements), AuthorizationRegistry.of(auths), RestrictionRegistry.of(rs));
+        List<BlacklistedDocument> bls = new ArrayList<>();
+        ListTag bll = root.getList("blacklist", Tag.TAG_COMPOUND);   // absent in older saves: an empty blacklist
+        for (int i = 0; i < bll.size(); i++) {
+            try { bls.add(readBlacklisted(bll.getCompound(i))); } catch (RuntimeException e) { problems.add("blacklisted document #" + i + " skipped: " + e.getMessage()); }
+        }
+        return ImmigrationRegistry.restored(versions, AgreementRegistry.of(agreements), AuthorizationRegistry.of(auths), RestrictionRegistry.of(rs), BlacklistRegistry.of(bls));
     }
 
     public static ImmigrationPolicy readPolicy(CompoundTag t) {
@@ -312,6 +322,27 @@ public final class ImmigrationNbt {
                 c.getString("holder_name"), c.getString("nationality"), c.getLong("issued"), c.getLong("from"), c.getLong("until"),
                 c.getInt("stay_days"), c.getInt("entries"), c.getInt("used"), tx, c.getLong("revoked_at"), c.getString("revoked_by"),
                 c.getString("revoked_reason"), c.getLong("policy_revision"));
+    }
+
+    public static CompoundTag write(BlacklistedDocument b) {
+        CompoundTag c = new CompoundTag();
+        c.putUUID("id", b.id());
+        c.putString("authority", b.authorityCountryId());
+        c.putUUID("passport", b.passportId());
+        c.putString("serial", b.passportSerial());
+        c.putString("holder_name", b.holderName());
+        c.putString("reason", b.reason());
+        c.putLong("created", b.createdAt());
+        c.putLong("until", b.untilMillis());
+        c.putString("created_by", b.createdBy());
+        c.putLong("lifted_at", b.liftedAt());
+        c.putString("lifted_by", b.liftedBy());
+        return c;
+    }
+
+    public static BlacklistedDocument readBlacklisted(CompoundTag c) {
+        return new BlacklistedDocument(c.getUUID("id"), c.getString("authority"), c.getUUID("passport"), c.getString("serial"), c.getString("holder_name"),
+                c.getString("reason"), c.getLong("created"), c.getLong("until"), c.getString("created_by"), c.getLong("lifted_at"), c.getString("lifted_by"));
     }
 
     public static Restriction readRestriction(CompoundTag c) {

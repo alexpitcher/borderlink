@@ -65,6 +65,8 @@ public final class GateMachine {
     private boolean approved;
     private boolean crossingRecorded;
     private String statusKey = Status.READY;
+    /** Security alarm running on this lane: no NEW admission starts (#65). Never interrupts a transaction, a return or an emergency. */
+    private boolean admissionHold;
     private List<String> statusArgs = List.of();
     private DoorTarget entryTarget = DoorTarget.CLOSED;
     private DoorTarget exitTarget = DoorTarget.CLOSED;
@@ -119,6 +121,11 @@ public final class GateMachine {
 
     /** The adapter tells the machine which layout its lane has (before ticking and before any scan). */
     public void setFlow(GateFlow flow) { this.flow = Objects.requireNonNull(flow); }
+
+    /** While true, an idle lane admits nobody new (a valid scan is answered "security check" and nothing starts); refusals are still evaluated and recorded. */
+    public void setAdmissionHold(boolean hold) { this.admissionHold = hold; }
+
+    public boolean admissionHold() { return admissionHold; }
 
     /** How long a passenger may stand in a closed chamber before presenting the passport. */
     private int presentTimeoutTicks() { return t.admitTimeoutTicks() * 2; }
@@ -192,6 +199,12 @@ public final class GateMachine {
             effects.add(new Effect.Notify(req.playerId(), d.reason().translationKey(), d.args(), true));
             effects.add(new Effect.ScanRefused(req.txId(), req.playerId(), req.passportId(), d.reason()));
             return new ScanResult(ScanResult.Kind.REFUSED, d);
+        }
+        if (admissionHold) {   // a valid passport is not turned into a refusal; the lane just is not admitting right now
+            statusKey = Status.SECURITY_HOLD;
+            statusArgs = List.of();
+            holdUntil = now + t.displayHoldTicks();
+            return ScanResult.of(ScanResult.Kind.BUSY);
         }
 
         txId = req.txId();
@@ -361,6 +374,12 @@ public final class GateMachine {
             statusKey = Status.READY;
             statusArgs = List.of();
         }
+        if (admissionHold) {
+            if (Status.READY.equals(statusKey) && o.chamberOccupants() == 0) { statusKey = Status.SECURITY_HOLD; statusArgs = List.of(); }
+        } else if (Status.SECURITY_HOLD.equals(statusKey) && holdUntil == 0) {
+            statusKey = Status.READY;
+            statusArgs = List.of();
+        }
         if (flow == GateFlow.CHAMBER_SCAN) {
             tickIdleChamberScan(now, o);
             return;
@@ -379,7 +398,8 @@ public final class GateMachine {
 
     /** Entry open and exit closed; one passenger who settles inside makes the entry close behind them. */
     private void tickIdleChamberScan(long now, Observation o) {
-        setDoors(DoorTarget.OPEN, DoorTarget.CLOSED);
+        // Held lane: the resting-open entry closes while nobody is inside; anyone already inside keeps it open and the normal flow applies.
+        setDoors(admissionHold && o.chamberOccupants() == 0 && !o.entryCellBlocked() ? DoorTarget.CLOSED : DoorTarget.OPEN, DoorTarget.CLOSED);
         if (o.chamberOccupants() == 0) {
             occupiedTicks = 0;
             if (Status.ONE_AT_A_TIME.equals(statusKey)) { statusKey = Status.READY; statusArgs = List.of(); }

@@ -2,13 +2,17 @@
 """Synthesises BorderLink's original equipment sounds from scratch (numpy only; no samples, no third-party audio).
 
 Deterministic: fixed seed, fixed maths, so re-running reproduces the same WAVs. WAVs are written to a scratch dir and encoded to
-Ogg Vorbis (mono, 44.1 kHz) with ffmpeg into src/main/resources/assets/borderlink/sounds/. Run: python3 scripts/author/sounds.py
+Ogg Vorbis (mono, 44.1 kHz) with ffmpeg (libvorbis; or soundfile if ffmpeg lacks it) into src/main/resources/assets/borderlink/sounds/. Run: python3 scripts/author/sounds.py
 
   scan_ack      ~0.11 s  two quick high sine ticks (reader accepted the passport)
   approved      ~0.38 s  soft rising two-note chime (clearance granted)
   refused       ~0.42 s  two low descending muted tones (not cleared)
   door_motor    ~0.55 s  filtered-noise whirr with a short pitch glide (door travel; played once per door movement)
   welcome       ~1.30 s  three-note soft bell figure (national arrival welcome, played only to the person who just entered)
+  security_alarm ~0.95 s one cycle of a restrained two-tone electronic transport-terminal warning (650 Hz then 900 Hz, soft harmonics, lowpassed)
+
+Run with no arguments to rebuild every sound, or name the ones to rebuild (e.g. ``python3 scripts/author/sounds.py security_alarm``): Vorbis
+encoding is not guaranteed bit-identical across ffmpeg builds, so rebuilding only what changed keeps the other .ogg files untouched.
 """
 import os, subprocess, sys, wave
 import numpy as np
@@ -60,17 +64,30 @@ def door_motor():
 def welcome():
     return norm(place([(0, bell(659.3, 0.9)), (0.28, bell(830.6, 0.9)), (0.56, bell(987.8, 0.75))]), 0.5)
 
-SOUNDS = {"scan_ack": scan_ack, "approved": approved, "refused": refused, "door_motor": door_motor, "welcome": welcome}
+def security_alarm():
+    def tone(f): return lowpass(sine(f, 0.30, 0.008, 0.04, ((2, 0.18), (3, 0.08))), 2600)
+    return norm(place([(0, tone(650)), (0.35, tone(900)), (0.95, np.zeros(1))]), 0.6)
+
+SOUNDS = {"scan_ack": scan_ack, "approved": approved, "refused": refused, "door_motor": door_motor, "welcome": welcome, "security_alarm": security_alarm}
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    import tempfile
-    with tempfile.TemporaryDirectory() as tmp:
+    import hashlib, shutil
+    tmp = os.path.join(os.path.dirname(__file__), "..", "..", "build", "sounds_wav")   # scratch WAVs (build/ is git-ignored)
+    os.makedirs(tmp, exist_ok=True)
+    try:
         for name, fn in SOUNDS.items():
+            if len(sys.argv) > 1 and name not in sys.argv[1:]: continue
             y = fn(); wav = os.path.join(tmp, name + ".wav")
             with wave.open(wav, "wb") as w:
                 w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
                 w.writeframes((y * 32767).astype("<i2").tobytes())
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-map_metadata", "-1", "-c:a", "libvorbis", "-q:a", "4", "-ac", "1",
-                            os.path.join(OUT, name + ".ogg")], check=True)
-            print(f"{name}: {len(y) / SR * 1000:.0f} ms")
+            ogg = os.path.join(OUT, name + ".ogg")
+            if "libvorbis" in subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout:
+                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-map_metadata", "-1", "-c:a", "libvorbis", "-q:a", "4", "-ac", "1", ogg], check=True)
+            else:   # ffmpeg built without libvorbis (its native encoder is stereo-only): libsndfile's Vorbis encoder via `pip install soundfile`
+                import soundfile
+                soundfile.write(ogg, np.round(y * 32767).astype("<i2"), SR, format="OGG", subtype="VORBIS")
+            print(f"{name}: {len(y) / SR * 1000:.0f} ms, wav sha256 {hashlib.sha256(open(wav, 'rb').read()).hexdigest()[:16]}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)

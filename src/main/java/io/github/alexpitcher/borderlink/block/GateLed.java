@@ -23,6 +23,8 @@ public final class GateLed {
     public static final int BUSY = 3;
     /** Security alarm (#65): red, flashing fast (distinct from every steady or breathing state). Set by the lane while its alarm runs, never derived from the status key. */
     public static final int ALARM = 4;
+    /** The same alarm in reduced-flash mode: a steady red. */
+    public static final int ALARM_STEADY = 5;
 
     public static final int GREEN = 0x3CFF78, AMBER = 0xFFAA28, RED = 0xFF3C32;
 
@@ -36,7 +38,7 @@ public final class GateLed {
         String name = statusKey.startsWith("borderlink.status.") ? statusKey.substring("borderlink.status.".length()) : statusKey;
         if ("OUT_OF_SERVICE".equals(phase) || "EMERGENCY".equals(phase)) return REFUSED;
         return switch (name) {
-            case "out_of_service", "closed_by_admin", "maintenance", "unstaffed", "emergency" -> REFUSED;
+            case "out_of_service", "closed_by_admin", "maintenance", "unstaffed", "emergency", "security_hold" -> REFUSED;
             case "checking" -> PROCESSING;
             case "closing", "timed_out", "one_at_a_time", "busy", "return_to_entrance", "please_exit_entrance", "interrupted" -> BUSY;
             default -> AUTO;
@@ -48,6 +50,7 @@ public final class GateLed {
             case PROCESSING -> new Colour(AMBER, true);
             case REFUSED -> new Colour(RED, false);
             case ALARM -> new Colour(RED, false, true);
+            case ALARM_STEADY -> new Colour(RED, false);
             case BUSY -> new Colour(AMBER, false);
             default -> switch (phase) {
                 case OPEN -> new Colour(GREEN, false);
@@ -57,9 +60,15 @@ public final class GateLed {
         };
     }
 
-    /** Brightness of the alarm flash at a client time in milliseconds: full on, near off, 4 Hz. */
-    public static float flash(long millis) {
-        return (millis / 125) % 2 == 0 ? 1F : 0.1F;
+    /**
+     * Brightness of the alarm flash on the client animation clock ({@code AnimationClock.now}, never the world clock: see its notes): bright for the first
+     * half of each cycle, dim (never off) for the second. Lights and LEDs on one client read the same clock, so they flash together.
+     */
+    public static float flash(float clockTicks, int periodTicks) {
+        float p = Math.max(2, periodTicks);
+        float ph = clockTicks % p;
+        if (ph < 0) ph += p;
+        return ph < p / 2 ? 1F : 0.28F;
     }
 
     /** Brightness multiplier (0.45..1) of the pulse at a client time in milliseconds; a gentle ~1.6 s breath. */
