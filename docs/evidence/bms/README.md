@@ -5,7 +5,7 @@ Everything here was produced on the pinned target (Minecraft 1.20.1, Forge 47.4.
 
 ## Real Minecraft client, integrated server (local runtime)
 Driver: `src/gametest/.../dev/BmsShowcase.java` (dev-only, inert unless `-Pbms`).
-Run: `./gradlew runClient -Pbms` (workflow on a fresh world) then `./gradlew runClient -Pbms=2` (reopens the saved world).
+Run: delete `run/saves/bl_bms_showcase`, then `./gradlew runClient -Pbms` (workflow on a fresh world), then `./gradlew runClient -Pbms=2` (reopens the saved world).
 (Linux sandbox command used: `LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.3 MESA_GLSL_VERSION_OVERRIDE=430 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --offline runClient -Pbms`.)
 
 What is real:
@@ -59,5 +59,7 @@ written; after restarting the game the ledger is intact and the entry register l
 
 ## Gate opening hours (added with the Checkpoints tab control)
 
-`11a_opening_hours_invalid.png` (an entry that is not a time of day is refused on the screen, nothing is sent), `11b_opening_hours_set.png` (hours set from the real widgets; the server holds them and the gate list shows them), `11c_opening_hours_cleared.png`. Real client on the dedicated test box, vanilla rendering. Note: in that run two earlier steps of the scenario ("ledger holds 2 entries ... 1 abandoned" and "the search narrows the entry register") fail on the test box with or without this change (same two on unmodified main), so `showcase-log.txt` is not regenerated here.
+`11a_opening_hours_invalid.png` (an entry that is not a time of day is refused on the screen, nothing is sent), `11b_opening_hours_set.png` (hours set from the real widgets; the server holds them and the gate list shows them), `11c_opening_hours_cleared.png`. Real client on the dedicated test box, vanilla rendering. `showcase-log.txt` is the full run of main plus the fix for #113: phase 1 9 passed / 0 failed, phase 2 2 passed / 0 failed.
+
+**Why two steps failed for a while (#113).** The ledger step failed because the sequence tapped Lena's reader while the lane was still in the security hold raised by Pierre's revoked passport (the alarm added in #77); a tap during the hold is ignored, so her abandoned attempt never happened. The showcase now waits for the lane to be ready again first. The register-search step failed only on a world left over from an earlier run (the same mock players, so "Marta" had several rows); it passes on a fresh world, and the showcase now checks that the world is fresh first. Always delete `run/saves/bl_bms_showcase` before `-Pbms`. The gate logic itself was not at fault: `BorderRecordingGameTests` and `ImmigrationGameTests` cover the abandoned outcome headlessly.
 
