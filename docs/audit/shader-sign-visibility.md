@@ -47,3 +47,54 @@ The flag animation check is by eye on four frames per run, plus a pixel-differen
 3. Distance sweep (2, 8, 20, 40 blocks) for the overhead sign with shaders on.
 
 Status: first reproduction pass done, not reproduced; no runtime fix; the issue stays open.
+
+## Second pass: maintainer's stack on Windows (14 Dec 2026)
+
+This pass supersedes the "next steps" above. It ran on the maintainer's machine with a disposable copy of the instance and a new flat world; the real instance was only read.
+
+### Stack and method
+- Windows 11, RTX 5080 (NVIDIA 617.42), Forge 1.20.1-47.4.28, Oculus 1.8.0, Embeddium 0.3.31, HDR Mod 2.5.2 (the GL context reports 3.2.0), ComplementaryReimagined-HDR fork, MTR 4.0.5, 3840x2160.
+- A throwaway harness mod drove commands, camera and screenshots. Door phases were set with `setblock` on a standalone `gate_booth` (16-tick duration), not by a real authorised passage. A slow server was simulated by sleeping each server tick.
+- Builds: the maintainer's installed jar (dated before PR #70), an older checkout (`405fae0`), and `main` (`f60629c`) merged into this branch, before and after the fix.
+- Screenshots are framebuffer captures, taken before HDR display output. The test display reported different HDR levels from the maintainer's log.
+
+### Maintainer's log
+The latest log shows the RTX 5080, GL 3.2.0, HDR Mod's 16-bit window and `Using shaderpack: ComplementaryReimagined-HDR`, later followed by `Shaders are disabled because enableShaders is set to false in iris.properties`. It has no BorderLink rendering errors. The screenshots present in the instance were all taken with shaders off.
+
+### 1. Sign contents missing: not reproduced, nothing changed
+Overhead sign text, tile and pictogram were drawn at 3, 10 and 30 blocks with shaders off, the HDR fork, stock Complementary Reimagined r5.9.3, and the HDR fork without HDR Mod and with these Embeddium performance options off: block face culling, compact vertex format, translucent face sorting, entity culling, fog occlusion, deferred chunk updates, animate-only-visible textures. With shaders on, the older checkout also drew it at 50 and 60 blocks, at night, in a roofed room, behind glass and at a steep angle. The depth-offset lead in `RenderCheckpointDisplay` therefore remains unproven.
+
+### 2. Gate leaves vanishing or not animating: two BorderLink causes, neither shader-related
+- **Leaves nearly invisible (installed jar):** closed `gate_booth` leaves showed only hinges and an edge bar, with shaders off and on. PR #70, already on `main`, fixes this. Workaround: update the jar.
+- **Animation cut short:** the leaf animation used the level's game time. The server overwrites the client's value every 20 server ticks, so below 20 TPS it jumps backwards, and `BlockEntityGateDoor.progress` treats that as a stale animation and jumps to the end.
+
+| Simulated server tick delay | Backward jump seen | Openings cut before | after |
+|---|---|---|---|
+| none | none | 0/6 | 0/6 |
+| 57 ms (about 17.5 TPS) | 3 ticks | 7/12 | 0/12 |
+| 100 ms (about 10 TPS) | 20 ticks | 2/6 | 0/6 |
+| 200 ms (about 5 TPS) | 60 ticks | 1/6 | 0/6 |
+
+"Cut" means fewer than 10 intermediate frames were probed, out of about 13. Whether the maintainer's server runs below 20 TPS has not been measured.
+
+### 3. Flags freezing or stuttering
+The wave used the same server-overwritten clock, so the same backward jumps replay or stall it. This follows from the measured jumps and the wave formula; a flag rewinding was not captured before and after. Flags did wave with shaders off and on in a lag-free run.
+
+### Fix
+`AnimationClock` counts client ticks (stopping while paused) and drives the leaves and flag cloth. Gate access and collision are unchanged, as is the 40-tick unseen snap. `AnimationClockTest` covers the clock and checks that neither renderer reads game time.
+
+`BlockEntityGateReader`'s passport animation also reads game time. It was not reported or changed; it is a possible follow-up.
+
+### Checks
+- `gradlew build runGameTestServer`: build successful, 201 required GameTests passed, `AnimationClockTest` 2/2.
+
+### Evidence (`docs/evidence/shader-59/windows/`)
+`signs_fork_off_on_3_10_30_f3.jpg`, `signs_30_blocks_zoom.jpg`, `signs_stock_and_no_hdr.jpg`, `booth_door_installed_jar_off_on.jpg`, `booth_door_fixed_off_on.jpg`, `booth_door_fixed_turned_away.jpg`, `flags_frames_off_on.jpg` (older checkout). The door images have no F3 overlay.
+
+### Not tested
+- A real dedicated server or the maintainer's server, and a real authorised passage.
+- Actual HDR display output.
+- Embeddium options other than those listed, and option combinations one at a time.
+- Relog, resource reload, chunk edges; linked-country signs with flags or categories; MTR signs; the gate reader screen; wide, compact and premium gates; macOS.
+
+Status: clock fix for the door animation and flags; sign contents still not reproduced. To pursue the sign symptom, a shaders-on screenshot with F3 open of an affected sign is needed.
