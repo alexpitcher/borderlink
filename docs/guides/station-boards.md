@@ -1,6 +1,6 @@
 # Station boards (optional JCM PIDS presets)
 
-`resourcepacks/borderlink-pids` adds eight PIDS presets to **JCM 2.3.0** (MTR 4.0.5, Forge 1.20.1) that show live MTR departures:
+`resourcepacks/borderlink-pids` adds sixteen PIDS presets (eight departure boards and eight matching **arrivals** boards) to **JCM 2.3.0** (MTR 4.0.5, Forge 1.20.1) that show live MTR departures:
 `borderlink_board_fra`, `_gbr`, `_deu` (approved themes), `_aut`, `_bel`, `_irl`, `_lux` (proposed, awaiting review) and `_neutral`
 (unknown country, high contrast). One shared renderer (`scripts/board.js`) chooses its layout from the block's own size:
 wide concourse board (>= 2.5:1 and tall enough for five rows), portrait (taller than wide), otherwise a platform board.
@@ -26,3 +26,17 @@ No BorderLink dependency, no new block, no Java, no external API; JCM's and MTR'
 - NOT done: no real trains/platforms and no board rendered in the world, so these are unverified in-game: the global names (`Text`, `Rect`, `TextUtil`, `pids`
   confirmed from the JCM 2.3.0 jar), text squeeze with JCM's font, units of `deviation` (ms assumed), 4:1 projector support, chunk boundaries/rejoin/multiple boards,
   stale-data labelling (JCM gives the script no staleness signal), calling points, delay trends, cancellation/platform change (no reliable source: omitted).
+
+## Arrivals boards (`borderlink_arrivals_<theme>`, added 15 December 2026)
+Same eight themes, same shared renderer (`board.js`, switched by `BL_THEME.mode = "arrivals"`); the departure presets are unchanged. Layouts follow the block size exactly as for departures.
+- Lists services **reaching this station**, including **terminating** ones (their destination cell reads "Terminates here" / "Terminus" / "Endet hier" instead of repeating the station). Departed trains are dropped.
+- The time is the **expected arrival** (MTR's arrival time, which already includes the deviation); a delay shows planned time struck through, expected time, and "+N min" exactly as on departures; schedule-only data is "Scheduled", never "On time".
+- A train whose `arrived()` flag is set and which has not departed shows "At platform" / "En gare" / "Am Gleis".
+- **Origin ("From") column - only when provable.** `ArrivalResponse` carries no origin. The board derives it from the route's own platform list (`ArrivalWrapper.route().getPlatforms()`, first stop) and shows a From column **only if every visible row has one**: non-circular route, at least two stops, this stop is not the first, first stop is a different station. Otherwise the column is omitted. The destination is never shown as an origin. Caveat: this is the route's first stop, not the previous stop; whether JCM's script sandbox lets the script call `route()` was not proven at runtime (a failure leaves the column omitted).
+- Tested: `node scripts/pids/test_board.js` (mock of JCM's API; includes arrivals logic, origin rules, terminating, delays, the 16 themes x 4 layouts x 5 scenarios). **Not tested with real running services or in game yet** - see `docs/research/signage-pids-feature-audit.md` and the procedure below.
+
+## Functional test procedure (needs a client; not yet performed)
+1. Dev client with MTR 4.0.5 + JCM 2.3.0, JCM scripting enabled, `borderlink-pids` selected.
+2. Build two stations, a route with a depot/siding (use MtrStage-style `update_data`, plus a depot and siding), deploy, wait for trains.
+3. Place a JCM PIDS block per layout, choose `BorderLink Arrivals ...` and `BorderLink ...` presets, select the platform(s).
+4. Check from 3, 6, 10 m: readability, terminating row, delay row, platform; repeat with a shader pack; record screenshots in `docs/evidence/station-boards/`.
