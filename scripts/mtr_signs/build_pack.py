@@ -210,20 +210,38 @@ RU = {
 ORDERS = {"fr": lambda fr, en, de: f"{fr}|{en}", "uk": lambda fr, en, de: f"{en}|{fr}", "de": lambda fr, en, de: f"{de}|{en}",
           "ru": None}   # Russian-first: RU[sign id], then English
 BG = "173A63"   # navy, the overhead lane sign's panel colour
+COMPACT_BILINGUAL = (
+    "passport_control", "border_control", "departure_passport_control", "arrival_passport_control",
+    "international_departures", "international_arrivals", "exit", "platform_access",
+    "uk_passports", "french_passports", "eu_passports", "german_passports",
+    "other_passports", "all_passports",
+)
 
 
 def main(out):
+    import shutil
+    existing_tex = {}
+    old_tex = os.path.join(out, "assets", "borderlink_signs", "textures", "sign")
+    if os.path.isdir(old_tex):
+        for fn in os.listdir(old_tex):
+            if fn.endswith(".png"):
+                existing_tex[fn] = open(os.path.join(old_tex, fn), "rb").read()
     root = os.path.join(out, "assets", "mtr"); tex = os.path.join(out, "assets", "borderlink_signs", "textures", "sign")
     for d in (os.path.join(out, "assets"),):
         if os.path.isdir(d):
-            import shutil; shutil.rmtree(d)
+            shutil.rmtree(d)
     os.makedirs(os.path.join(root, "lang"), exist_ok=True); os.makedirs(tex, exist_ok=True)
     signs, lang, icons = [], {}, 0
     for sid, base, fr, en, de, directional in SIGNS:
         variants = [("", None)] + ([(f"_{n}", a) for n, a in DIRS.items()] if directional else [])
         for suffix, arrow in variants:
-            icon = BASES[base]() if arrow is None else with_arrow(BASES[base](), arrow)
-            icon.save(os.path.join(tex, f"{sid}{suffix}.png")); icons += 1
+            fname = f"{sid}{suffix}.png"
+            if fname in existing_tex:
+                open(os.path.join(tex, fname), "wb").write(existing_tex[fname])
+            else:
+                icon = BASES[base]() if arrow is None else with_arrow(BASES[base](), arrow)
+                icon.save(os.path.join(tex, fname))
+            icons += 1
             # size families (docs/guides/sign-objects.md): pictogram-only cells with no text, so a board can hold 2-7 of them side by side.
             #   _square: one full 0.5-block cell; _compact: MTR's small flag, the pictogram drawn at 75 % (0.375 block) in the same cell.
             for fam, small in (("square", False), ("compact", True)):
@@ -235,6 +253,13 @@ def main(out):
                     signs.append({"id": f"borderlink_{sid}{suffix}_{order}" + ("_flipped" if flipped else ""),
                                   "textureResource": f"borderlink_signs:textures/sign/{sid}{suffix}.png", "customText": key,
                                   "small": False, "flipTexture": False, "flipCustomText": flipped, "backgroundColor": BG})
+    for sid in COMPACT_BILINGUAL:
+        for order in ORDERS:
+            key = f"sign.borderlink.{sid}_{order}"
+            for flipped in (False, True):
+                signs.append({"id": f"borderlink_compact_{sid}_{order}" + ("_flipped" if flipped else ""),
+                              "textureResource": f"borderlink_signs:textures/sign/{sid}.png", "customText": key,
+                              "small": True, "flipTexture": False, "flipCustomText": flipped, "backgroundColor": BG})
     json.dump({"signs": signs}, open(os.path.join(root, "mtr_custom_resources.json"), "w"), indent=2, ensure_ascii=False)
     for code in ("en_us", "fr_fr", "de_de", "ru_ru"):
         json.dump(lang, open(os.path.join(root, "lang", code + ".json"), "w"), indent=2, ensure_ascii=False)
@@ -245,4 +270,5 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    default_out = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "resourcepacks", "borderlink-mtr-signs")
+    main(sys.argv[1] if len(sys.argv) > 1 else default_out)
