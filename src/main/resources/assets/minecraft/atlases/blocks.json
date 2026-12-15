@@ -1,0 +1,67 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:filter",
+      "pattern": {
+        "namespace": "^jsblock$",
+        "path": "^(block/op_only_btn_scrn|block/psdapg/drlapg/apg_door_bottom_left|block/psdapg/drlapg/apg_door_bottom_right|block/psdapg/drlapg/apg_door_top_left|block/psdapg/drlapg/apg_door_top_right|block/thales_ticket_barrier_parts)$"
+      }
+    },
+    {
+      "type": "minecraft:filter",
+      "pattern": {
+        "namespace": "^jta$",
+        "path": "^(block/adverts/aldi|block/adverts/asda_discount|block/adverts/asda_marmite|block/adverts/btp_left_bag|block/adverts/btp_see_it_say_it|block/adverts/btp_somewhere_they_shouldnt|block/adverts/burger_king|block/adverts/coop|block/adverts/costalight|block/adverts/covid\\-19|block/adverts/creme_egg|block/adverts/dairy_milk|block/adverts/ee|block/adverts/fly_the_tube|block/adverts/halifax|block/adverts/heinz|block/adverts/ikea|block/adverts/ikea_alt|block/adverts/jack_daniels|block/adverts/jet2holidays|block/adverts/kfc|block/adverts/kfc_alt|block/adverts/lush|block/adverts/mcdonalds|block/adverts/next|block/adverts/nike|block/adverts/northern_wrap_up|block/adverts/player|block/adverts/primark|block/adverts/sainsburys|block/adverts/samsung_s6|block/adverts/smartwater|block/adverts/tesco|block/adverts/tfl_going_to_heathrow|block/adverts/tfl_night_tube|block/adverts/thank_you_nhs|block/adverts/tui|block/adverts/uber|block/banner_angle|block/banner_horizontal|block/be_careful|block/bee|block/free_cash_machine/ticket|block/free_cash_machine/ticketscreen|block/greek_platform_end|block/lane_control_empty|block/no_entry|block/stairs/steps_front|block/stairs/steps_side|block/use_caution)$"
+      }
+    },
+    {
+      "type": "minecraft:filter",
+      "pattern": {
+        "namespace": "^londonunderground$",
+        "path": "^(block/centralia_overground|block/nse_tube|block/roundel_pride|block/stairs/steps_front|block/stairs/steps_side|block/tfl_sign_2)$"
+      }
+    },
+    {
+      "type": "minecraft:filter",
+      "pattern": {
+        "namespace": "^minecraft$",
+        "path": "^(block/sign/air_quality|block/sign/mtg|block/sign/no_profit)$"
+      }
+    },
+    {
+      "type": "minecraft:filter",
+      "pattern": {
+        "namespace": "^msd$",
+        "path": "^(block/railing_stair_iron)$"
+      }
+    },
+    {
+      "type": "minecraft:filter",
+      "pattern": {
+        "namespace": "^mtr$",
+        "path": "^(block/apg_door_bottom_right|block/apg_door_top_left|block/apg_door_top_right|block/psd_door_bottom_right_2|block/psd_door_top_left_2|block/psd_door_top_right_2|block/sign/door_not_in_use)$"
+      }
+    },
+    {
+      "type": "minecraft:filter",
+      "pattern": {
+        "namespace": "^mtrfranceaddon$",
+        "path": "^(block/idfm_train_n)$"
+      }
+    },
+    {
+      "type": "minecraft:filter",
+      "pattern": {
+        "namespace": "^renfe$",
+        "path": "^(block/arrow_left_60|block/arrow_right_60|block/cercanias_black|block/logo_cercanias|block/logo_cercanias_train|block/metal_circle_texture|block/trains)$"
+      }
+    },
+    {
+      "type": "minecraft:filter",
+      "pattern": {
+        "namespace": "^tjmetro$",
+        "path": "^(block/apg_door_tianjin_bottom_left|block/apg_door_tianjin_bottom_right|block/apg_door_tianjin_top_left|block/apg_door_tianjin_top_right|block/apg_door_tianjin_trt_bottom_left|block/apg_door_tianjin_trt_bottom_right|block/apg_door_tianjin_trt_top_left|block/apg_door_tianjin_trt_top_right|block/pids_tianjin)$"
+      }
+    }
+  ]
+}
