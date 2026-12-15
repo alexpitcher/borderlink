@@ -47,10 +47,13 @@ public final class DashboardService {
         }
         var defs = data.definitions();
         var map = data.territory().map();
-        var equipmentAll = data.territory().equipment().all();
+        // One dashboard is one dimension's network: another dimension's machines, territory and countries are not sent at all.
+        var equipmentAll = data.territory().equipment().all().stream().filter(e -> e.dimension().equals(dimension)).toList();
+        var inDimension = countriesIn(data, dimension);
 
         List<DashboardSnapshot.CountryInfo> countries = new ArrayList<>();
-        for (Country c : defs.countries().values().stream().sorted(Comparator.comparing(Country::displayName, String.CASE_INSENSITIVE_ORDER)).toList()) {
+        for (Country c : defs.countries().values().stream().filter(c -> inDimension.contains(c.id()))
+                .sorted(Comparator.comparing(Country::displayName, String.CASE_INSENSITIVE_ORDER)).toList()) {
             if (countries.size() >= DashboardSnapshot.MAX_COUNTRIES) break;
             // Administrative figures (passports issued, who administers) are only for the people who administer this country.
             boolean mine = viewer.canAdminister(c.id());
@@ -60,21 +63,22 @@ public final class DashboardService {
             for (Equipment e : equipmentAll) if (countryOf(data, e).equals(c.id())) homed++;
             List<DashboardSnapshot.PlayerInfo> admins = new ArrayList<>();
             if (mine) for (var a : data.territory().admins().of(c.id())) admins.add(new DashboardSnapshot.PlayerInfo(a.id(), a.name()));
-            countries.add(new DashboardSnapshot.CountryInfo(c, map.regionsOf(c.id()).size(), homed, passports, mine && block.isEmpty(), mine ? block.orElse("") : "", admins));
+            int zones = (int) map.regionsOf(c.id()).stream().filter(r -> r.dimension().equals(dimension)).count();
+            countries.add(new DashboardSnapshot.CountryInfo(c, zones, homed, passports, mine && block.isEmpty(), mine ? block.orElse("") : "", admins));
         }
 
         List<DashboardSnapshot.PresetInfo> presetInfos = new ArrayList<>();
         for (CountryPreset p : presets.all()) {
             if (presetInfos.size() >= DashboardSnapshot.MAX_PRESETS) break;
             Country c = p.country();
-            presetInfos.add(new DashboardSnapshot.PresetInfo(c, p.source(), defs.country(c.id()).isPresent()));
+            presetInfos.add(new DashboardSnapshot.PresetInfo(c, p.source(), TerritoryService.presetPresent(data, c.id(), dimension)));
         }
 
         List<EquipmentInfo> infos = new ArrayList<>();
         for (Equipment e : equipmentAll) infos.add(redact(info(data, e), viewer));
         // When there is more than fits: unresolved machines first (they need the admin), then those nearest the admin.
         infos.sort(Comparator.<EquipmentInfo>comparingInt(i -> i.status() == Status.NEEDS_DIRECTION || i.status() == Status.INVALID_SETTING ? 0 : 1)
-                .thenComparingLong(i -> i.dimension().equals(dimension) ? dist2(i.x(), i.z(), playerX, playerZ) : Long.MAX_VALUE));
+                .thenComparingLong(i -> dist2(i.x(), i.z(), playerX, playerZ)));
         boolean truncated = infos.size() > DashboardSnapshot.MAX_EQUIPMENT;
         if (truncated) infos = new ArrayList<>(infos.subList(0, DashboardSnapshot.MAX_EQUIPMENT));
 
@@ -85,7 +89,7 @@ public final class DashboardService {
         List<DashboardSnapshot.PlayerInfo> players = !viewer.authorized() ? List.of()
                 : onlinePlayers.size() > DashboardSnapshot.MAX_PLAYERS ? onlinePlayers.subList(0, DashboardSnapshot.MAX_PLAYERS) : onlinePlayers;
         var who = new DashboardSnapshot.Viewer(viewer.authorized(), viewer.countries());
-        return new DashboardSnapshot(map.revision(), dimension, playerX, playerZ, who, countries, presetInfos, map.regions(), infos, truncated, players, audit);
+        return new DashboardSnapshot(map.revision(), dimension, playerX, playerZ, who, countries, presetInfos, map.regions().stream().filter(r -> r.dimension().equals(dimension)).toList(), infos, truncated, players, audit, data.passportsAcrossDimensions());
     }
 
     /**
@@ -96,6 +100,13 @@ public final class DashboardService {
         if (viewer.authorized() || viewer.canAdminister(e.location()) || (!e.authority().isEmpty() && viewer.canAdminister(e.authority()))) return e;
         return new EquipmentInfo(e.id(), e.type(), e.dimension(), e.x(), e.y(), e.z(), e.status() == Status.CROSSING ? Status.CROSSING : e.status(),
                 e.location(), "", "", "", Clearance.ENTRY, io.github.alexpitcher.borderlink.core.territory.GateSetting.NONE, false);
+    }
+
+    /** The countries this dimension's network can see and change: see {@link NetworkScope}. */
+    static java.util.Set<String> countriesIn(BorderLinkData data, String dimension) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (Country c : data.definitions().countries().values()) if (NetworkScope.inDimension(data, dimension, c.id())) out.add(c.id());
+        return out;
     }
 
     private static long dist2(int x, int z, int px, int pz) {
@@ -133,15 +144,20 @@ public final class DashboardService {
 
     // ------------------------------------------------------------------ requests
 
-    /** Execute one request. The caller sends the admin a fresh snapshot afterwards whatever the outcome. */
-    public static Reply handle(BorderLinkData data, PresetCatalog presets, TerritoryService.Actor actor, Request request, long nowMillisUtc,
+    /**
+     * Execute one request for the network of {@code dimension} (where the admin's dashboard was opened). Anything that names another
+     * dimension's territory, machine or country is refused up front rather than silently acted on.
+     * The caller sends the admin a fresh snapshot afterwards whatever the outcome.
+     */
+    public static Reply handle(BorderLinkData data, PresetCatalog presets, TerritoryService.Actor actor, String dimension, Request request, long nowMillisUtc,
                                Function<UUID, Optional<String>> playerNames) {
         if (!actor.any()) return Reply.fail("borderlink.dash.err.unauthorized");
         if (request instanceof Request.Close) return Reply.ok("borderlink.dash.ok.refreshed");
         if (request instanceof Request.Refresh) return Reply.ok("borderlink.dash.ok.refreshed");
+        if (crossesDimension(data, dimension, request)) return Reply.fail("borderlink.dash.err.other_dimension");
         if (request instanceof Request.ApplyEdits r) return reply(TerritoryService.applyEdits(data, actor, r.revision(), r.edits(), nowMillisUtc), "borderlink.dash.ok.saved", String.valueOf(r.edits().size()));
         if (request instanceof Request.AddCountry r) {
-            var res = TerritoryService.addCountry(data, presets, actor, r.presetId(), nowMillisUtc);
+            var res = TerritoryService.addCountry(data, presets, actor, r.presetId(), dimension, nowMillisUtc);
             String name = presets.get(r.presetId()).map(p -> p.country().displayName()).orElse(r.presetId());
             return reply(res, "borderlink.dash.ok.country_added", name);
         }
@@ -150,7 +166,7 @@ public final class DashboardService {
             return reply(TerritoryService.removeCountry(data, actor, r.countryId(), nowMillisUtc), "borderlink.dash.ok.country_removed", name);
         }
         if (request instanceof Request.SaveCountry r) {
-            var res = TerritoryService.saveCountry(data, actor, r.countryId(), r.draft(), nowMillisUtc);
+            var res = TerritoryService.saveCountry(data, actor, r.countryId(), r.draft(), dimension, nowMillisUtc);
             return reply(res, r.countryId().isEmpty() ? "borderlink.dash.ok.country_created" : "borderlink.dash.ok.country_saved", r.draft().displayName());
         }
         if (request instanceof Request.AddAdmin r) {
@@ -161,8 +177,42 @@ public final class DashboardService {
         if (request instanceof Request.ConfigureGate r) {
             return reply(TerritoryService.configureGate(data, actor, r.equipmentId(), r.direction(), r.foreign(), r.authority(), r.lane(), nowMillisUtc), "borderlink.dash.ok.gate_set");
         }
+        if (request instanceof Request.SetPassportsAcrossDimensions r) {
+            return reply(TerritoryService.setPassportsAcrossDimensions(data, actor, r.enabled(), nowMillisUtc), r.enabled() ? "borderlink.dash.ok.across_on" : "borderlink.dash.ok.across_off");
+        }
         if (request instanceof Request.ClearGateChoice r) return reply(TerritoryService.clearGateChoice(data, actor, r.equipmentId(), nowMillisUtc), "borderlink.dash.ok.gate_cleared");
         return Reply.fail("borderlink.dash.err.unknown_request");
+    }
+
+    private static boolean crossesDimension(BorderLinkData data, String dimension, Request request) {
+        var visible = countriesIn(data, dimension);
+        if (request instanceof Request.ApplyEdits r) {
+            for (var edit : r.edits()) {
+                if (edit instanceof io.github.alexpitcher.borderlink.core.territory.Edit.Add a && !a.dimension().equals(dimension)) return true;
+                String regionId = edit instanceof io.github.alexpitcher.borderlink.core.territory.Edit.Reshape s ? s.regionId()
+                        : edit instanceof io.github.alexpitcher.borderlink.core.territory.Edit.Remove d ? d.regionId() : null;
+                if (regionId != null && data.territory().map().region(regionId).map(x -> !x.dimension().equals(dimension)).orElse(false)) return true;
+            }
+            return false;
+        }
+        if (request instanceof Request.RemoveCountry r) return !visibleOrNew(data, visible, r.countryId());
+        if (request instanceof Request.SaveCountry r) return !r.countryId().isEmpty() && !visibleOrNew(data, visible, r.countryId());
+        if (request instanceof Request.AddAdmin r) return !visibleOrNew(data, visible, r.countryId());
+        if (request instanceof Request.RemoveAdmin r) return !visibleOrNew(data, visible, r.countryId());
+        if (request instanceof Request.ConfigureGate r) {
+            return machineElsewhere(data, dimension, r.equipmentId()) || !visibleOrNew(data, visible, r.foreign()) || !visibleOrNew(data, visible, r.authority());
+        }
+        if (request instanceof Request.ClearGateChoice r) return machineElsewhere(data, dimension, r.equipmentId());
+        return false;
+    }
+
+    /** A blank or unknown id is not a cross-dimension reference (the territory rules reject unknown ids themselves). */
+    private static boolean visibleOrNew(BorderLinkData data, java.util.Set<String> visible, String countryId) {
+        return countryId == null || countryId.isEmpty() || data.definitions().country(countryId).isEmpty() || visible.contains(countryId);
+    }
+
+    private static boolean machineElsewhere(BorderLinkData data, String dimension, UUID id) {
+        return data.territory().equipment().get(id).map(e -> !e.dimension().equals(dimension)).orElse(false);
     }
 
     private static Reply reply(TerritoryService.Result r, String okKey, String... okArgs) {

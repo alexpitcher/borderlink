@@ -423,4 +423,53 @@ public class ChamberReaderGameTests {
             h.setBlock(a.rel(-1, -1), net.minecraft.world.level.block.Blocks.AIR);
         }).thenSucceed();
     }
+
+    // ---- #147: a passport of another dimension's network -------------------------------------------------------------------------
+
+    private static final String BOREALIS = "borderlink_example:borealis";
+    private static java.util.List<io.github.alexpitcher.borderlink.core.territory.Region> borealisRegionsBefore = java.util.List.of();
+
+    /** Runs whether the test passed or failed: the shared data goes back to what other tests expect. */
+    @net.minecraft.gametest.framework.AfterBatch(batch = "networks")
+    public static void restoreNetworks(net.minecraft.server.level.ServerLevel level) {
+        var data = io.github.alexpitcher.borderlink.persist.BorderLinkData.get(level.getServer());
+        data.setPassportsAcrossDimensions(false);
+        var map = data.territory().map();
+        map.removeCountry(BOREALIS);
+        for (var r : borealisRegionsBefore) map.applyBatch(java.util.List.of(new io.github.alexpitcher.borderlink.core.territory.Edit.Add(r.countryId(), r.dimension(), r.rect())), map.revision(), id -> true);
+        borealisRegionsBefore = java.util.List.of();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 2 * T, batch = "networks")
+    public static void aPassportOfAnotherDimensionsCountryIsRefusedAtTheGateUntilTheServerAcceptsThemAcross(GameTestHelper h) {
+        LaneRig lane = LaneRig.chamber(h, Direction.EAST, 1, BOR_TO_AUR);
+        ServerPlayer p = lane.player();
+        lane.give(p, "borealis");
+        var map = lane.data.territory().map();
+        borealisRegionsBefore = map.removeCountry(BOREALIS);
+        // Borealis now exists only in the Nether; this gate is in the overworld.
+        map.applyBatch(java.util.List.of(new io.github.alexpitcher.borderlink.core.territory.Edit.Add(BOREALIS, "minecraft:the_nether",
+                new io.github.alexpitcher.borderlink.core.territory.Rect(0, 0, 49, 49))), map.revision(), id -> true);
+        lane.data.setPassportsAcrossDimensions(false);
+        lane.moveTo(p, -4, 0);
+        h.startSequence()
+                .thenWaitUntil(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("rest open: " + lane.dbg()); })
+                .thenExecute(() -> lane.moveTo(p, -1, 0))
+                .thenWaitUntil(() -> { if (lane.reader().phase() != GatePhase.AWAITING_PASSPORT) h.fail("await: " + lane.dbg(p)); })
+                .thenExecute(() -> lane.tap(p))
+                .thenWaitUntil(() -> { if (lane.entry() != DoorPhase.OPEN) h.fail("the refusal must reopen the entrance: " + lane.dbg(p)); })
+                .thenExecute(() -> {
+                    if (lane.exit() != DoorPhase.CLOSED) h.fail("the exit must stay closed for another network's passport");
+                    var ev = lane.data.ledger().query(Scope.ALL, EventQuery.all(0, 50)).rows().stream().filter(e -> p.getUUID().equals(e.playerId())).toList();
+                    if (ev.stream().noneMatch(e -> e.outcome() == Outcome.REFUSED && e.reason().toLowerCase(java.util.Locale.ROOT).contains("other_network"))) h.fail("refused as OTHER_NETWORK: " + ev);
+                    lane.data.setPassportsAcrossDimensions(true);
+                    lane.moveTo(p, -4, 0);
+                })
+                .thenWaitUntil(() -> { if (lane.reader().phase() != GatePhase.IDLE) h.fail("idle again: " + lane.dbg(p)); })
+                .thenExecute(() -> lane.moveTo(p, -1, 0))
+                .thenWaitUntil(() -> { if (lane.reader().phase() != GatePhase.AWAITING_PASSPORT) h.fail("await again: " + lane.dbg(p)); })
+                .thenExecute(() -> lane.tap(p))
+                .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.OPEN) h.fail("with passports accepted across dimensions the exit opens: " + lane.dbg(p)); })
+                .thenSucceed();
+    }
 }

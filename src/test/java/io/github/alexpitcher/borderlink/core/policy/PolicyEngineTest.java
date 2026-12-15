@@ -10,6 +10,7 @@ import io.github.alexpitcher.borderlink.core.model.Definitions;
 import io.github.alexpitcher.borderlink.core.model.EntryPolicy;
 import io.github.alexpitcher.borderlink.core.model.PassportRecord;
 import io.github.alexpitcher.borderlink.core.registry.PassportRegistry;
+import io.github.alexpitcher.borderlink.core.immigration.ImmigrationRegistry;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -127,6 +128,20 @@ class PolicyEngineTest {
                 Map.of(CP_BOR_TO_AUR, new Checkpoint(CP_BOR_TO_AUR, "x", "test:x", AUR)));
         assertEquals(DenialReason.ISSUER_UNKNOWN,
                 engine.evaluate(Stage.READER, new Presentation(alice, borPass.id(), CP_BOR_TO_AUR), noBor, reg, NOW).reason());
+    }
+
+    @Test
+    void aPassportOfAnotherDimensionsNetworkIsRefusedUnlessTheServerAcceptsThem() {
+        var pres = new Presentation(alice, borPass.id(), CP_BOR_TO_AUR);
+        var refusing = new PolicyEngine.Context(defs(), reg, new ImmigrationRegistry(), NOW, 0, id -> !id.equals(BOR));
+        var d = engine.evaluate(Stage.READER, pres, refusing);
+        assertEquals(DenialReason.OTHER_NETWORK, d.reason());
+        assertEquals(java.util.List.of(BOREALIS.displayName()), d.args(), "the denial names the issuing country");
+        var accepting = new PolicyEngine.Context(defs(), reg, new ImmigrationRegistry(), NOW, 0);
+        assertNotEquals(DenialReason.OTHER_NETWORK, engine.evaluate(Stage.READER, pres, accepting).reason());
+        var preview = engine.preview(reg.get(borPass.id()).orElseThrow(), AUR, refusing);
+        assertFalse(preview.admitted());
+        assertEquals(DenialReason.OTHER_NETWORK, preview.denial());
     }
 
     @Test
