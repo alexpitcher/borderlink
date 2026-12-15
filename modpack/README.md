@@ -226,9 +226,12 @@ server-required, or, given a built `.mrpack`, its index differs from `third-part
 **Not tested:** no server was booted from this pack. The values come from Modrinth's metadata and from reading the jars' `mods.toml`; in particular MTR London Underground Trains is client-only only
 because Modrinth says so. An installer may treat `optional` as "include" or "skip"; that choice is the server builder's.
 
-### BorderLink's optional packs (included, off by default)
-The pack also carries BorderLink's own six optional resource packs in `resourcepacks/`, **disabled**, plus `borderlink-bta-fixes` (original textures for five that British Transport Addon references but does not ship) and `borderlink-menu`, the main-menu panorama ([guide](../docs/guides/menu-panorama.md)), which the first-run `options.txt` **enables**. Turn them on per player in
-**Options → Resource Packs** (put them above the MTR packs); nothing breaks if they stay off.
+### BorderLink's own packs (included, on by default)
+The pack carries BorderLink's own resource packs in `resourcepacks/`, and the first-run `options.txt` **enables all of them**, above the
+MTR packs: `borderlink-bta-fixes` (original textures for five that British Transport Addon references but does not ship),
+`borderlink-menu` (the main-menu panorama, [guide](../docs/guides/menu-panorama.md)) and the six below. MTR reads every pack's
+`mtr_custom_resources.json`, so the signs, totems and railway packs all load together. An existing instance keeps its own
+`options.txt`: turn them on in **Options → Resource Packs**. Any can be turned off there; nothing breaks without them.
 
 | File | What it adds | Notes |
 |---|---|---|

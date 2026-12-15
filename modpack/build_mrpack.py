@@ -213,7 +213,7 @@ def main():
         # applied only if the instance has no options.txt yet; enables the train resource packs (MTR reads them as ordinary resource packs)
         add("overrides/options.txt", "renderDistance:10\nmaxFps:120\nresourcePacks:" + json.dumps(["vanilla", "mod_resources"] + packs + ["file/" + n for n in default_on_packs()]) + "\n"
             "incompatibleResourcePacks:" + json.dumps(forced) + "\n")
-        # BorderLink's own packs travel inside the pack; all but the main-menu background are disabled until a player enables them.
+        # BorderLink's own packs travel inside the pack, enabled by the first-run options.txt above (ENABLED_BY_DEFAULT).
         for name, data in own_packs().items():
             add("client-overrides/resourcepacks/" + name, data)
     print(out, hashlib.sha256(open(out, "rb").read()).hexdigest())

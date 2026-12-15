@@ -7,7 +7,7 @@ wide concourse board (>= 2.5:1 and tall enough for five rows), portrait (taller 
 No BorderLink dependency, no new block, no Java, no external API; JCM's and MTR's own presets stay available.
 
 ## Use
-1. Install JCM 2.3.0 and MTR 4.0.5 and enable `borderlink-pids` in Options → Resource Packs (the BorderLink modpack ships it, off by default; otherwise copy `resourcepacks/borderlink-pids` or the built ZIP into `resourcepacks/`).
+1. Install JCM 2.3.0 and MTR 4.0.5 and enable `borderlink-pids` in Options → Resource Packs (the BorderLink modpack ships it and enables it by default; otherwise copy `resourcepacks/borderlink-pids` or the built ZIP into `resourcepacks/`).
 2. In JCM's config enable **scripting** (JCM does not load script presets otherwise; this is checked in `PIDSManager`).
 3. Place a JCM PIDS block (PIDS 1A, LCD PIDS, RV PIDS, or the PIDS Projector for an 8x2-style wide board), open it, choose a `BorderLink ...` preset,
    select the station platforms with JCM's own platform selection. Choose the theme by hand (no coupling to BorderLink countries).

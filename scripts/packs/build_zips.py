@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PACKS = ("borderlink-announcements", "borderlink-bta-fixes", "borderlink-menu", "borderlink-mtr-signs", "borderlink-pids", "borderlink-railway", "borderlink-station-ads", "borderlink-totems")
 # Enabled by the modpack's first-run options.txt; every other pack ships disabled.
-ENABLED_BY_DEFAULT = ("borderlink-bta-fixes", "borderlink-menu")
+ENABLED_BY_DEFAULT = PACKS   # owner decision (15 Dec 2026): every BorderLink pack is on in a new instance
 OUT = ROOT / "build" / "resourcepacks"
 JUNK = (".DS_Store", "Thumbs.db", "desktop.ini")
 
