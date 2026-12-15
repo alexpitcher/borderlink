@@ -225,9 +225,8 @@ public final class PassportScreen extends Screen {
             int fill = sel ? PAPER : PassUi.mix(cover, 0xFFFFFFFF, 0.15f);
             PassUi.panel(g, x, y, w, h, fill, dark);
             Component label = Component.translatable("borderlink.pass.tab." + t.name().toLowerCase(Locale.ROOT));
-            // the label runs sideways: one glyph per row would be unreadable, so tabs carry a small icon-like letter and a tooltip
-            String letter = Component.translatable("borderlink.pass.tab." + t.name().toLowerCase(Locale.ROOT) + ".short").getString();
-            g.drawString(font, letter, x + (w - font.width(letter)) / 2 + (sel ? 0 : 0), y + 14, sel ? INK : PassUi.ink(fill), false);
+            // the label would have to run sideways, so a tab carries a pictogram and the name as its tooltip
+            TabIcons.draw(g, t.name().toLowerCase(Locale.ROOT), x + (w - TabIcons.SIZE) / 2, y + (h - TabIcons.SIZE) / 2, sel ? INK : PassUi.ink(fill));
             hot.add(new Hot(x, y, w, h, () -> { tab = t; receipt = null; }, label.getString(), "tab:" + t.name().toLowerCase(Locale.ROOT)));
             if (mx >= x && mx < x + w && my >= y && my < y + h) tip = label.getString();
             y += h + 4;
@@ -468,11 +467,9 @@ public final class PassportScreen extends Screen {
         PassUi.panel(g, px + 8, y, PW - 16, 50, over ? 0xFFFFFDF2 : 0xFFFBF6E7, PAPER_EDGE);
         g.fill(px + 8, y + 1, px + 11, y + 49, 0xFF000000 | accent);
         String where = in != null ? (in.getString("to_name").isEmpty() ? in.getString("authority_name") : in.getString("to_name")) : out.getString("from_name");
-        clipped(g, Component.literal(where), px + 15, y + 3, PW - 40 - (basis.equals("NONE") ? 0 : 40), INK);
-        if (!basis.equals("NONE")) {
-            Component chipText = Component.translatable("borderlink.pass.stay.basis." + basis.toLowerCase(java.util.Locale.ROOT));
-            chip(g, px + PW - 16 - font.width(chipText) - 8, y + 2, chipText, accent | 0xFF000000);
-        }
+        Component chipText = basis.equals("NONE") ? null : Component.translatable("borderlink.pass.stay.basis." + basis.toLowerCase(java.util.Locale.ROOT));
+        clipped(g, Component.literal(where), px + 15, y + 3, PW - 28 - (chipText == null ? 0 : font.width(chipText) + 14), INK);
+        if (chipText != null) chip(g, px + PW - 16 - font.width(chipText) - 8, y + 2, chipText, accent | 0xFF000000);
         wrappedSmall(g, side("borderlink.pass.stay.in", "borderlink.pass.stay.no_entry", in), px + 15, y + 16, PW - 28, in == null ? INK_DIM : INK, 2);
         wrappedSmall(g, side("borderlink.pass.stay.out", "borderlink.pass.stay.no_exit", out), px + 15, y + 31, PW - 28, out == null ? INK_DIM : INK, 2);
         UUID id = (in != null ? in : out).getUUID("id");
