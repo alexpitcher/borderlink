@@ -139,6 +139,7 @@ public final class SecuritySessions {
         ListTag cps = new ListTag();
         for (var cp : data.definitions().checkpoints().values()) {
             if (cps.size() >= LIST_CAP) break;
+            if (!NetworkScope.checkpointInDimension(data, dim, cp)) continue;
             if (!actor.canAdminister(cp.authorityCountryId())) continue;
             CompoundTag c = new CompoundTag();
             c.putString("id", cp.id());

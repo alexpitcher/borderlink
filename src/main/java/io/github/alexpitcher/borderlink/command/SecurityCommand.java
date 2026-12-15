@@ -35,7 +35,13 @@ final class SecurityCommand {
         sec.then(Commands.literal("bind").then(Commands.argument("device", BlockPosArgument.blockPos())
                 .then(Commands.literal("lane").then(Commands.argument("reader", BlockPosArgument.blockPos()).executes(c -> bindLane(c))))
                 .then(Commands.literal("checkpoint").then(Commands.argument("id", StringArgumentType.string())
-                        .suggests((c, b) -> SharedSuggestionProvider.suggest(BorderLinkData.get(c.getSource().getServer()).definitions().checkpoints().keySet(), b))
+                        .suggests((c, b) -> {
+                            var d = BorderLinkData.get(c.getSource().getServer());
+                            String dim = EquipmentSync.dimensionOf(c.getSource().getLevel());
+                            return SharedSuggestionProvider.suggest(d.definitions().checkpoints().values().stream()
+                                    .filter(cp -> io.github.alexpitcher.borderlink.admin.NetworkScope.checkpointInDimension(d, dim, cp))
+                                    .map(io.github.alexpitcher.borderlink.core.model.Checkpoint::id), b);
+                        })
                         .executes(c -> bindCheckpoint(c))))
                 .then(Commands.literal("clear").executes(c -> clear(c)))));
         sec.then(Commands.literal("status").then(Commands.argument("device", BlockPosArgument.blockPos()).executes(c -> status(c))));
