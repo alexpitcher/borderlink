@@ -20,7 +20,7 @@ python3 scripts/totems/build_pack.py --check
 python3 scripts/packs/build_zips.py   # build/resourcepacks/borderlink-totems-<version>.zip with the other optional packs
 ```
 
-The preview uses `scripts/preview/preview.py` to draw the source OBJ quads, not Minecraft lighting or the MTR renderer. `--check` regenerates in a temporary directory and checks the file list, metadata, geometry and image pixels. `scripts/packs/build_zips.py` packages it reproducibly with BorderLink's other optional packs; the Prism import carries it, off by default.
+The preview uses `scripts/preview/preview.py` to draw the source OBJ quads, not Minecraft lighting or the MTR renderer. `--check` regenerates in a temporary directory and checks the file list, metadata, geometry and image pixels. `scripts/packs/build_zips.py` packages it reproducibly with BorderLink's other optional packs; the Prism import carries it, on by default.
 
 ## Placement check
 

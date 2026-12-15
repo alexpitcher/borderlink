@@ -17,7 +17,7 @@ for resource packs and shader packs (a dedicated server never loads them); other
 the resolve until pack.json says what it should be. pack.json's `server_required` lists the slugs that must be server-required;
 `--check` fails if one is not.
 """
-import hashlib, json, os, sys, zipfile
+import hashlib, json, os, re, sys, zipfile
 
 PACK_VERSION = "0.1.0-alpha1"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -131,6 +131,17 @@ def check(artifact=None):
                 errors.append(f"{name} ({e['slug']}): listed in server_required but env.server is {env['server']!r}")
     for slug in sorted(must - seen):
         errors.append(f"server_required names {slug!r}, which is not a slug in pack.json entries")
+    # The upgrade hook (OwnPackSelection.STEMS) must name exactly the packs this release ships, all at pack_format 15.
+    sys.path.insert(0, os.path.join(ROOT, "scripts", "packs"))
+    import build_zips
+    java = open(os.path.join(ROOT, "src", "main", "java", "io", "github", "alexpitcher", "borderlink", "core", "pack", "OwnPackSelection.java"), encoding="utf-8").read()
+    stems = re.findall(r'"(borderlink-[a-z-]+)"', java.split("STEMS = List.of(", 1)[1].split(");", 1)[0])
+    if sorted(stems) != sorted(build_zips.PACKS):
+        errors.append(f"OwnPackSelection.STEMS {sorted(stems)} differs from build_zips.PACKS {sorted(build_zips.PACKS)}")
+    for p in build_zips.PACKS:
+        fmt = json.load(open(os.path.join(ROOT, "resourcepacks", p, "pack.mcmeta")))["pack"]["pack_format"]
+        if fmt != 15:
+            errors.append(f"{p}: pack_format is {fmt}, Minecraft 1.20.1 needs 15")
     extras = json.load(open(os.path.join(HERE, "extras.json")))
     for x in extras:
         if x.get("server") not in ENV_VALUES:

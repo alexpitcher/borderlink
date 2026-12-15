@@ -107,6 +107,10 @@ minecraft {
                 property 'borderlink.signbrush', 'true'
                 args '--width', '1280', '--height', '720'
             }
+            // Dev-only resource-pack report (#90): ./gradlew runClient -Ppacks  -> run/packs_report.txt
+            if (project.hasProperty('packs')) {
+                property 'borderlink.packs', 'true'
+            }
             if (project.hasProperty('showcase')) {
                 property 'borderlink.showcase', 'true'
                 property 'borderlink.showcase.phase', (project.property('showcase') == '2' ? '2' : '1')
