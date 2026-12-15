@@ -51,7 +51,7 @@ public final class ImmSessions {
         if (at.isEmpty() || !Authorization.actor(player).any()) { send(player, ImmMessage.Kind.CLOSE, closeBody("borderlink.imm.err.unauthorized")); return; }
         ServerLevel level = player.serverLevel();
         SESSIONS.put(player.getUUID(), new Session(Context.ADMIN, at.get().dimension(), at.get().pos(), "", level.getGameTime(), 0));
-        send(player, ImmMessage.Kind.OPEN_ADMIN, ImmApi.view(ctx(player, Context.ADMIN, ""), countryId).body());
+        send(player, ImmMessage.Kind.OPEN_ADMIN, ImmApi.view(ctx(player, Context.ADMIN, "", at.get().dimension()), countryId).body());
     }
 
     public static void close(UUID player) { SESSIONS.remove(player); }
@@ -72,7 +72,7 @@ public final class ImmSessions {
         if (!level.dimension().equals(s.dimension()) || player.distanceToSqr(Vec3.atCenterOf(s.pos())) > MAX_DISTANCE * MAX_DISTANCE) { end(player, "borderlink.imm.err.too_far"); return; }
         var block = Blocks.COUNTRY_ADMIN.get();
         if (!level.isLoaded(s.pos()) || !level.getBlockState(s.pos()).is(block)) { end(player, "borderlink.imm.err.block_gone"); return; }
-        ImmApi.Ctx ctx = ctx(player, s.context(), s.kioskCountry());
+        ImmApi.Ctx ctx = ctx(player, s.context(), s.kioskCountry(), s.dimension());
         List<ImmApi.Out> out = ImmApi.admin(ctx, op, args);
         boolean changed = false;
         for (ImmApi.Out o : out) {
@@ -83,13 +83,14 @@ public final class ImmSessions {
         else if (!out.isEmpty() && out.get(0).kind() == ImmApi.Kind.ACK) Init.LOGGER.debug("[BorderLink] immigration request {} from {} refused: {}", op, player.getGameProfile().getName(), out.get(0).body().getString("key"));
     }
 
-    private static ImmApi.Ctx ctx(ServerPlayer player, Context context, String kioskCountry) {
+    private static ImmApi.Ctx ctx(ServerPlayer player, Context context, String kioskCountry, ResourceKey<Level> dimension) {
         var server = player.getServer();
         BorderLinkData data = BorderLinkData.get(server);
         var actor = Authorization.actor(player);
         List<UUID> online = server.getPlayerList().getPlayers().stream().map(ServerPlayer::getUUID).toList();
         return new ImmApi.Ctx(data, actor, System.currentTimeMillis(), player.serverLevel().getGameTime(), kioskCountry,
-                id -> Optional.ofNullable(server.getPlayerList().getPlayer(id)).map(p -> p.getGameProfile().getName()), online);
+                id -> Optional.ofNullable(server.getPlayerList().getPlayer(id)).map(p -> p.getGameProfile().getName()), online,
+                dimension.location().toString());
     }
 
     private static CompoundTag tooFast() { CompoundTag t = new CompoundTag(); t.putBoolean("ok", false); t.putString("key", "borderlink.imm.err.too_fast"); return t; }
