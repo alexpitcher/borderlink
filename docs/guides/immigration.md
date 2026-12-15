@@ -61,6 +61,10 @@ a kiosk of that country"), never why in terms of anyone's private data.
 - **Right-click the passport** to open the booklet: Identity, Visas, Travel stamps (completed entries/departures only; a refusal or an
   unseen departure leaves no stamp), Statistics and Settings. Only the holder's own records are ever shown; a copied or someone
   else's passport opens nothing. Click a stamp for the in-game receipt of that crossing.
+  The receipt has a **Print** button: it hands you a paper **Border receipt**, a souvenir of that one crossing (checkpoint, authority, route, time,
+  passport number, stay-until date and a short reference). It is cosmetic only: no gate, reader, kiosk or policy accepts it, it carries nothing
+  the server reads back, you can only print a crossing on your own record, and printing the same crossing again while you carry it gives you
+  nothing more. If you give the item away, whoever holds it can read what you chose to print.
 - **Right-click a Passport Kiosk** (empty hand, or holding a passport) for the terminal: apply for your first passport, **renew** within 30 in-game
   days of expiry, **report lost** (the old booklet is cancelled for good, history and visas carry over), apply for visas and ETAs,
   **check a journey** (what you would need, and the nearest open lanes that take your nationality) and read a country's requirements.

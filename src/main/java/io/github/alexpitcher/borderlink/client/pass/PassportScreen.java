@@ -520,16 +520,19 @@ public final class PassportScreen extends Screen {
         g.drawString(font, Component.translatable("borderlink.pass.receipt.ref", s.getUUID("id").toString().substring(0, 8)), 0, 0, INK_DIM, false);
         g.pose().popPose();
         button(g, mx, my, x + w - 58, y + h - 18, 52, 13, Component.translatable("borderlink.pass.close"), true, () -> receipt = null);
+        button(g, mx, my, x + w - 116, y + h - 18, 54, 13, Component.translatable("borderlink.pass.print"), true, () -> { CompoundTag a = args(); a.putUUID("event", s.getUUID("id")); PassClient.send("print_receipt", a); });
     }
 
     private int line(GuiGraphics g, int x, int y, int w, Component label, Component value) {
         g.pose().pushPose();
         g.pose().translate(x + 8, y, 0);
         g.pose().scale(0.75f, 0.75f, 1);
-        g.drawString(font, label, 0, 0, INK_DIM, false);
-        g.drawString(font, PassUi.clip(font, value, (int) ((w - 16) / 0.75f)), 0, 9, INK, false);
+        // label and value on one row so eight fields (a stay adds "stay allowed until") clear the footer buttons
+        int labelW = 62;
+        g.drawString(font, PassUi.clip(font, label, labelW - 2), 0, 0, INK_DIM, false);
+        g.drawString(font, PassUi.clip(font, value, (int) ((w - 16) / 0.75f) - labelW), labelW, 0, INK, false);
         g.pose().popPose();
-        return y + 19;
+        return y + 12;
     }
 
     // ---- statistics

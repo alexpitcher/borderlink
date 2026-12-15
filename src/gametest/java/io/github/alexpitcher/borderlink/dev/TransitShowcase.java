@@ -187,6 +187,23 @@ public final class TransitShowcase {
         log("depot sent");
     }
 
+    /** Re-sends the depot as a real-time depot (departures every 6 minutes of the day) and regenerates it. */
+    private static void switchToRealTime() {
+        ClientData scratch = new ClientData();
+        UpdateDataRequest r = new UpdateDataRequest(scratch);
+        Depot depot = new Depot(TransportMode.TRAIN, scratch);
+        depot.setName(DEPOT);
+        depot.setCorners(new Position(SIDING_MIN - 15, Y - 2, Z - 12), new Position(SIDING_MAX + 15, Y + 6, Z + 12));
+        for (long id : ROUTES) depot.getRouteIds().add(id);
+        depot.setRepeatInfinitely(false);
+        depot.setUseRealTime(true);
+        for (int m = 0; m < 24 * 60; m += 6) depot.getRealTimeDepartures().add(m * 60000L);
+        r.addDepot(depot);
+        send(r);
+        log("EVENT realtime depot sent");
+        command("mtr generatePath depot " + DEPOT);
+    }
+
     private static void command(String c) {
         try {
             int r = server().getCommands().getDispatcher().execute(c, server().createCommandSourceStack().withPermission(4));
@@ -381,7 +398,16 @@ public final class TransitShowcase {
         if (Boolean.getBoolean("borderlink.transit.delay")) { delayWatch(); return; }
         act("instant deploy", () -> server().execute(() -> command("mtr instantDeploy depot " + DEPOT)));
         if (Boolean.getBoolean("borderlink.transit.schedule")) {
-            for (int i = 0; i < 110; i++) { pause(100); act("sched " + i, () -> server().execute(TransitShowcase::pollSchedule)); }   // ~9 min at 5 s
+            // -Pregen: also exercise a depot regeneration (poll 35) and a switch to a real-time depot (poll 70), each marked in the log, to see
+            // what the scheduled time of already-listed services does across them. The first run (no -Pregen) is the healthy-line baseline.
+            boolean regen = Boolean.getBoolean("borderlink.transit.regen");
+            for (int i = 0; i < 110; i++) {
+                pause(100);
+                final int n = i;
+                if (regen && n == 35) act("regen", () -> server().execute(() -> { log("EVENT regen at poll {}", n); command("mtr generatePath depot " + DEPOT); }));
+                if (regen && n == 70) act("realtime", () -> server().execute(TransitShowcase::switchToRealTime));
+                act("sched " + i, () -> server().execute(TransitShowcase::pollSchedule));
+            }
             act("quit", () -> mc().stop());
             return;
         }
