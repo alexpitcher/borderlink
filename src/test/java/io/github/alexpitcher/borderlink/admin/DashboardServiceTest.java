@@ -57,7 +57,7 @@ class DashboardServiceTest {
     private DashboardSnapshot snap() { return DashboardService.snapshot(data, presets, admin, OW, 10, 20, List.of(), e -> true); }
 
     private io.github.alexpitcher.borderlink.core.dashboard.Reply h(Actor who, Request r) {
-        return DashboardService.handle(data, presets, who, r, NOW, id -> java.util.Optional.ofNullable(online.get(id)));
+        return DashboardService.handle(data, presets, who, OW, r, NOW, id -> java.util.Optional.ofNullable(online.get(id)));
     }
 
     @Test
@@ -330,5 +330,78 @@ class DashboardServiceTest {
         assertEquals("", red.origin());
         assertEquals(io.github.alexpitcher.borderlink.core.territory.GateSetting.NONE, red.setting());
         assertSame(info, DashboardService.redact(info, new Actor(UUID.randomUUID(), "U", false, java.util.Set.of(UK))));
+    }
+
+    private static final String NETHER = "minecraft:the_nether";
+
+    private DashboardSnapshot snapIn(String dimension) {
+        return DashboardService.snapshot(data, presets, admin, dimension, 0, 0, List.of(), e -> true);
+    }
+
+    private io.github.alexpitcher.borderlink.core.dashboard.Reply hIn(String dimension, Request r) {
+        return DashboardService.handle(data, presets, admin, dimension, r, NOW, id -> java.util.Optional.ofNullable(online.get(id)));
+    }
+
+    private void twoNetworks() {
+        h(admin, new Request.AddCountry(FR));
+        h(admin, new Request.AddCountry(UK));
+        h(admin, new Request.ApplyEdits(data.territory().map().revision(), List.of(new Edit.Add(FR, OW, new Rect(0, 0, 49, 49)))));
+        assertTrue(hIn(NETHER, new Request.ApplyEdits(data.territory().map().revision(), List.of(new Edit.Add(UK, NETHER, new Rect(0, 0, 49, 49))))).ok());
+    }
+
+    @Test
+    void eachDimensionSeesOnlyItsOwnCountriesTerritoryAndMachinesEvenAtIdenticalCoordinates() {
+        twoNetworks();
+        data.territory().equipment().register(null, BuiltinEquipmentTypes.KIOSK, OW, 5, 64, 5, UUID::randomUUID);
+        data.territory().equipment().register(null, BuiltinEquipmentTypes.KIOSK, NETHER, 5, 64, 5, UUID::randomUUID);
+        var ow = snapIn(OW);
+        var nether = snapIn(NETHER);
+        assertEquals(List.of(FR), ow.countries().stream().map(c -> c.country().id()).toList());
+        assertEquals(List.of(UK), nether.countries().stream().map(c -> c.country().id()).toList());
+        assertTrue(ow.regions().stream().allMatch(r -> r.dimension().equals(OW)) && ow.regions().size() == 1);
+        assertTrue(nether.regions().stream().allMatch(r -> r.dimension().equals(NETHER)) && nether.regions().size() == 1);
+        assertEquals(1, ow.equipment().size());
+        assertEquals(OW, ow.equipment().get(0).dimension());
+        assertEquals(1, nether.equipment().size());
+        assertEquals(NETHER, nether.equipment().get(0).dimension());
+        assertEquals(1, ow.countries().get(0).regions());
+    }
+
+    @Test
+    void aCountryPlacedNowhereYetIsOfferedInEveryDimensionSoItCanBePlaced() {
+        h(admin, new Request.AddCountry(FR));
+        assertEquals(1, snapIn(OW).countries().size());
+        assertEquals(1, snapIn(NETHER).countries().size());
+    }
+
+    @Test
+    void anotherDimensionsCountriesRegionsAndMachinesCannotBeChangedFromHere() {
+        twoNetworks();
+        var nether = data.territory().equipment().register(null, BuiltinEquipmentTypes.GATE, NETHER, 5, 64, 5, UUID::randomUUID);
+        String ukRegion = data.territory().map().regionsOf(UK).get(0).id();
+        long rev = data.territory().map().revision();
+        String refused = "borderlink.dash.err.other_dimension";
+
+        assertEquals(refused, h(admin, new Request.RemoveCountry(UK)).key());
+        assertEquals(refused, h(admin, new Request.SaveCountry(UK, country(UK, "Renamed", "GBR"))).key());
+        assertEquals(refused, h(admin, new Request.AddAdmin(UK, UUID.randomUUID())).key());
+        assertEquals(refused, h(admin, new Request.ApplyEdits(rev, List.of(new Edit.Add(FR, NETHER, new Rect(100, 100, 120, 120))))).key());
+        assertEquals(refused, h(admin, new Request.ApplyEdits(rev, List.of(new Edit.Remove(ukRegion)))).key());
+        assertEquals(refused, h(admin, new Request.ApplyEdits(rev, List.of(new Edit.Reshape(ukRegion, new Rect(0, 0, 9, 9))))).key());
+        assertEquals(refused, h(admin, new Request.ConfigureGate(nether.id(), Direction.ARRIVAL, FR, "", LaneMode.ALL)).key());
+        assertEquals(refused, h(admin, new Request.ClearGateChoice(nether.id())).key());
+
+        assertTrue(data.definitions().country(UK).isPresent(), "nothing was removed or renamed");
+        assertEquals("United Kingdom", data.definitions().country(UK).get().displayName());
+        assertEquals(1, data.territory().map().regionsOf(UK).size());
+        assertEquals(rev, data.territory().map().revision(), "no edit was applied");
+    }
+
+    @Test
+    void aGateCannotBePointedAtACountryOfAnotherDimension() {
+        twoNetworks();
+        var gate = data.territory().equipment().register(null, BuiltinEquipmentTypes.GATE, OW, 5, 64, 5, UUID::randomUUID);
+        assertEquals("borderlink.dash.err.other_dimension", h(admin, new Request.ConfigureGate(gate.id(), Direction.ARRIVAL, UK, "", LaneMode.ALL)).key());
+        assertEquals("borderlink.dash.err.other_dimension", h(admin, new Request.ConfigureGate(gate.id(), Direction.ARRIVAL, FR, UK, LaneMode.ALL)).key());
     }
 }

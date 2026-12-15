@@ -121,6 +121,7 @@
   "borderlink.dash.err.unauthorized": "Das darfst du nicht.",
   "borderlink.dash.err.unknown_request": "Der Server hat das nicht verstanden.",
   "borderlink.dash.err.too_fast": "Einen Moment, bitte langsamer.",
+  "borderlink.dash.err.other_dimension": "Das gehört zu einer anderen Dimension. Öffne die Länderverwaltung in dieser Dimension, um es zu ändern.",
   "borderlink.dash.err.too_far": "Du hast dich zu weit vom Tisch entfernt.",
   "borderlink.dash.err.block_gone": "Der Länderverwaltungstisch ist weg.",
   "borderlink.dash.err.unknown_preset": "Diese Länder-Vorlage ist nicht verfügbar.",

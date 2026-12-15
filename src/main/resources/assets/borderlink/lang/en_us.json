@@ -121,6 +121,7 @@
   "borderlink.dash.err.unauthorized": "You are not allowed to do that.",
   "borderlink.dash.err.unknown_request": "The server did not understand that.",
   "borderlink.dash.err.too_fast": "Slow down a moment.",
+  "borderlink.dash.err.other_dimension": "That belongs to another dimension. Open the Country Admin in that dimension to change it.",
   "borderlink.dash.err.too_far": "You moved too far from the table.",
   "borderlink.dash.err.block_gone": "The Country Administration Table is gone.",
   "borderlink.dash.err.unknown_preset": "That country preset is not available.",

@@ -130,7 +130,7 @@ public final class DashboardSessions {
             reply(player, r);
             return;
         }
-        Reply reply = DashboardService.handle(data, BorderLinkServices.presets(), Authorization.actor(player), request, System.currentTimeMillis(),
+        Reply reply = DashboardService.handle(data, BorderLinkServices.presets(), Authorization.actor(player), EquipmentSync.dimensionOf(level), request, System.currentTimeMillis(),
                 id -> onlineName(player.getServer(), id));
         if (!reply.ok()) Init.LOGGER.debug("[BorderLink] dashboard request from {} refused: {}", player.getGameProfile().getName(), reply.key());
         reply(player, reply);
@@ -153,7 +153,7 @@ public final class DashboardSessions {
         if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof io.github.alexpitcher.borderlink.block.BlockEntityGateReader reader)
                 || !r.equipmentId().equals(reader.equipmentId()) || reader.boothDesk() == null) return Reply.fail("borderlink.dash.err.not_a_booth");
         if (r.gate() != null) {
-            Reply g = DashboardService.handle(data, BorderLinkServices.presets(), Authorization.actor(player), r.gate(), System.currentTimeMillis(),
+            Reply g = DashboardService.handle(data, BorderLinkServices.presets(), Authorization.actor(player), EquipmentSync.dimensionOf(level), r.gate(), System.currentTimeMillis(),
                     id -> onlineName(player.getServer(), id));
             if (!g.ok()) return g;
         }

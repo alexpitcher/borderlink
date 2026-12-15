@@ -121,6 +121,7 @@
   "borderlink.dash.err.unauthorized": "Vous n’avez pas le droit de faire cela.",
   "borderlink.dash.err.unknown_request": "Le serveur n’a pas compris cette demande.",
   "borderlink.dash.err.too_fast": "Un instant, doucement.",
+  "borderlink.dash.err.other_dimension": "Cela appartient à une autre dimension. Ouvrez l'administration des pays dans cette dimension pour le modifier.",
   "borderlink.dash.err.too_far": "Vous vous êtes trop éloigné de la table.",
   "borderlink.dash.err.block_gone": "La table d’administration des pays a disparu.",
   "borderlink.dash.err.unknown_preset": "Ce pays prédéfini n’est pas disponible.",
