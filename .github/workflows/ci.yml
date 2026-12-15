@@ -81,6 +81,12 @@ jobs:
           "$RUNNER_TEMP/ads/bin/pip" install --only-binary=:all: Pillow==11.3.0
           "$RUNNER_TEMP/ads/bin/python" scripts/station_ads/build_pack.py --check
 
+      - name: British fare-line assets match their generator
+        run: |
+          python3 -m venv "$RUNNER_TEMP/british"
+          "$RUNNER_TEMP/british/bin/pip" install --only-binary=:all: Pillow==11.3.0
+          "$RUNNER_TEMP/british/bin/python" scripts/british_station/build.py --check
+
       - name: Announcement pack is valid
         run: python3 scripts/announcements/build_pack.py --check
 

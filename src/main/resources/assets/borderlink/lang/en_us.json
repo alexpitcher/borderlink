@@ -1301,5 +1301,17 @@
   "borderlink.pass.stay.no_entry": "no entry recorded",
   "borderlink.pass.stay.no_exit": "no exit recorded",
   "borderlink.pass.stay.basis.journey": "Journey",
-  "borderlink.pass.stay.basis.stay": "Stay"
+  "borderlink.pass.stay.basis.stay": "Stay",
+  "block.borderlink.lu_gate_entry": "Underground-style ticket gate (entry)",
+  "block.borderlink.lu_gate_exit": "Underground-style ticket gate (exit)",
+  "block.borderlink.lu_gate_bidirectional": "Underground-style ticket gate (entry and exit)",
+  "block.borderlink.lu_gate_wide": "Underground-style wide-access gate",
+  "block.borderlink.nr_gate_entry": "National Rail-style ticket gate (entry)",
+  "block.borderlink.nr_gate_exit": "National Rail-style ticket gate (exit)",
+  "block.borderlink.nr_gate_wide": "National Rail-style wide-access gate",
+  "block.borderlink.lu_card_validator": "Underground-style smartcard and contactless validator",
+  "block.borderlink.nr_card_validator": "National Rail-style smartcard and contactless validator",
+  "block.borderlink.lu_ticket_machine": "Underground-style ticket machine",
+  "block.borderlink.nr_ticket_machine": "National Rail-style ticket machine",
+  "itemGroup.borderlink.british_fares": "British fare line (MTR fares)"
 }

@@ -1301,5 +1301,17 @@
   "borderlink.pass.stay.no_entry": "keine Einreise erfasst",
   "borderlink.pass.stay.no_exit": "keine Ausreise erfasst",
   "borderlink.pass.stay.basis.journey": "Reise",
-  "borderlink.pass.stay.basis.stay": "Aufenthalt"
+  "borderlink.pass.stay.basis.stay": "Aufenthalt",
+  "block.borderlink.lu_gate_entry": "Fahrkartensperre im U-Bahn-Stil (Eingang)",
+  "block.borderlink.lu_gate_exit": "Fahrkartensperre im U-Bahn-Stil (Ausgang)",
+  "block.borderlink.lu_gate_bidirectional": "Fahrkartensperre im U-Bahn-Stil (Ein- und Ausgang)",
+  "block.borderlink.lu_gate_wide": "Breite barrierefreie Sperre im U-Bahn-Stil",
+  "block.borderlink.nr_gate_entry": "Fahrkartensperre im National-Rail-Stil (Eingang)",
+  "block.borderlink.nr_gate_exit": "Fahrkartensperre im National-Rail-Stil (Ausgang)",
+  "block.borderlink.nr_gate_wide": "Breite barrierefreie Sperre im National-Rail-Stil",
+  "block.borderlink.lu_card_validator": "Chipkarten- und Kontaktlos-Entwerter im U-Bahn-Stil",
+  "block.borderlink.nr_card_validator": "Chipkarten- und Kontaktlos-Entwerter im National-Rail-Stil",
+  "block.borderlink.lu_ticket_machine": "Fahrkartenautomat im U-Bahn-Stil",
+  "block.borderlink.nr_ticket_machine": "Fahrkartenautomat im National-Rail-Stil",
+  "itemGroup.borderlink.british_fares": "Britische Fahrkartenkontrolle (MTR-Tarife)"
 }
