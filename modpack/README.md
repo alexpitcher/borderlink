@@ -257,7 +257,7 @@ The pack carries BorderLink's nine own resource packs in `resourcepacks/`, all *
 | `borderlink-railway-<version>.zip` | Overhead line masts, contact wire spans and platform sector markers for MTR's Decoration Object ([guide](../docs/guides/railway-equipment.md)) | |
 | `borderlink-station-ads-<version>.zip` | Six original station adverts for Tianjin Metro's PIDS ([guide](../docs/guides/station-advertising.md)) | Needs the Tianjin Metro addon |
 | `borderlink-pids-<version>.zip` | Live departure-board presets for JCM PIDS ([guide](../docs/guides/station-boards.md)) | Needs **scripting** on in JCM's config |
-| `borderlink-announcements-<version>.zip` | Seven national station chimes as sound events | Chimes only; no voice yet |
+| `borderlink-announcements-<version>.zip` | Seven national chimes, 21 spoken EN/FR/DE PA announcements & 6 JCM live PA presets ([guide](../docs/guides/station-announcements.md)) | Enabled alongside `CWP Extension - Announcements.zip`; JCM presets need **scripting** on |
 
 They are built from `resourcepacks/` by `scripts/packs/build_zips.py`, which validates each pack (pack_format 15, JSON, every referenced
 texture, model, script and sound present, no stray files) and writes reproducible ZIPs. Main builds also publish the resource-pack ZIPs and a
