@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKS = ("borderlink-announcements", "borderlink-bta-fixes", "borderlink-menu", "borderlink-mtr-signs", "borderlink-pids", "borderlink-railway", "borderlink-station-ads", "borderlink-totems")
+PACKS = ("borderlink-announcements", "borderlink-bta-fixes", "borderlink-fleet", "borderlink-menu", "borderlink-mtr-signs", "borderlink-pids", "borderlink-railway", "borderlink-station-ads", "borderlink-totems")
 # Enabled by the modpack's first-run options.txt; every other pack ships disabled.
 ENABLED_BY_DEFAULT = ("borderlink-bta-fixes", "borderlink-menu")
 OUT = ROOT / "build" / "resourcepacks"
@@ -78,7 +78,21 @@ def validate(pack):
         refs.append(asset(pack, obj["textureResource"], "object texture"))
         if obj["name"] not in lang:
             errors.append(f"{pack}: object {obj['id']} has no en_us name {obj['name']}")
-    ids = [x["id"] for x in mtr.get("signs", []) + mtr.get("objects", [])]
+    for vehicle in mtr.get("vehicles", []):
+        for model in vehicle["models"]:
+            obj, _ = asset(pack, model["modelResource"], "vehicle model")
+            refs += [(obj, f"vehicle model {model['modelResource']}"), asset(pack, model["textureResource"], "vehicle texture", ".png"),
+                     asset(pack, model["modelPropertiesResource"], "vehicle model properties"),
+                     asset(pack, model["positionDefinitionsResource"], "vehicle position definitions")]
+            if obj.is_file():
+                for line in obj.read_text(encoding="utf-8").splitlines():
+                    if line.startswith("mtllib "):
+                        mtl = obj.parent / line.split(None, 1)[1]
+                        refs.append((mtl, f"material library {line.split(None, 1)[1]} of {model['modelResource']}"))
+                        if mtl.is_file():
+                            refs += [(mtl.parent / m.split(None, 1)[1], f"texture {m.split(None, 1)[1]} of {model['modelResource']}")
+                                     for m in mtl.read_text(encoding="utf-8").splitlines() if m.startswith("map_Kd ")]
+    ids = [x["id"] for x in mtr.get("signs", []) + mtr.get("objects", []) + mtr.get("vehicles", [])]
     if len(ids) != len(set(ids)):
         errors.append(f"{pack}: duplicate MTR resource ids")
     for name, data in parsed.items():

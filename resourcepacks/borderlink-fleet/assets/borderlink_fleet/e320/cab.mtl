@@ -1,0 +1,30 @@
+newmtl body
+Ka 1 1 1
+Kd 1 1 1
+map_Kd end.png
+
+newmtl brand
+Ka 1 1 1
+Kd 1 1 1
+map_Kd brand.png
+
+newmtl dark
+Ka 1 1 1
+Kd 1 1 1
+map_Kd dark.png
+
+newmtl leaf
+Ka 1 1 1
+Kd 1 1 1
+map_Kd end_leaf.png
+
+newmtl underframe
+Ka 1 1 1
+Kd 1 1 1
+map_Kd dark.png
+
+newmtl wheel
+Ka 1 1 1
+Kd 1 1 1
+map_Kd wheel.png
+
