@@ -101,7 +101,7 @@ COL = {"lu": {"cab": (150, 156, 162), "cab_dark": (112, 118, 124), "top": (58, 6
 
 
 def font(px):
-    return ImageFont.truetype(str(FONT), px)
+    return ImageFont.truetype(str(FONT), px, layout_engine=ImageFont.Layout.BASIC)   # raqm (Linux wheels) lays text out differently
 
 
 def solid(c, noise=6, size=16):
