@@ -196,6 +196,12 @@ public final class DashboardModel {
         return Optional.of(send(new Request.AddCountry(presetId)));
     }
 
+    /** Operators only (the server checks again): accept passports of one dimension's countries in the others. */
+    public Optional<Request> setPassportsAcrossDimensions(boolean enabled) {
+        if (busy || !snapshot.viewer().global()) return Optional.empty();
+        return Optional.of(send(new Request.SetPassportsAcrossDimensions(enabled)));
+    }
+
     public Optional<Request> removeCountry(String countryId) {
         if (busy) return Optional.empty();
         return Optional.of(send(new Request.RemoveCountry(countryId)));

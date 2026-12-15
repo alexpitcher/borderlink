@@ -63,13 +63,18 @@ public final class ConsoleService implements ConsoleProvider {
             nearby.add(data.territory().facilities().facilityOf(e.id()).map(f -> "facility:"+f.id())
                     .orElse("checkpoint:"+gate.checkpointId()));
         }
-        if (nearby.size() == 1 && valid(data, access, nearby.iterator().next())) return nearby.iterator().next();
+        if (nearby.size() == 1 && valid(data, access, dim, nearby.iterator().next())) return nearby.iterator().next();
         return data.territory().map().countryAt(dim, pos.getX(), pos.getZ()).filter(access::allowsCountry)
                 .map(id -> "country:"+id).orElse("");
     }
 
     public static boolean valid(BorderLinkData data, Scope access, String scope) {
+        return valid(data, access, "", scope);
+    }
+
+    public static boolean valid(BorderLinkData data, Scope access, String dimension, String scope) {
         if (scope.equals("global")) return access.global();
+        String dim = dimension == null ? "" : dimension;
         String[] targets = scope.split(",", -1);
         if (targets.length > 32) return false;
         for (String t : targets) {
@@ -78,10 +83,17 @@ public final class ConsoleService implements ConsoleProvider {
             String id = t.substring(split+1);
             try {
                 boolean ok = switch (t.substring(0, split)) {
-                    case "country" -> data.definitions().country(id).isPresent() && access.allowsCountry(id);
-                    case "checkpoint" -> data.definitions().checkpoint(id).filter(c -> access.allowsCountry(c.authorityCountryId())).isPresent();
-                    case "facility" -> data.territory().facilities().get(UUID.fromString(id)).filter(f -> access.allowsCountry(f.country())).isPresent();
-                    case "gate" -> data.territory().equipment().get(UUID.fromString(id)).filter(e -> BmsService.gateInfo(data, e, access) != null).isPresent();
+                    case "country" -> data.definitions().country(id).isPresent() && access.allowsCountry(id)
+                            && (dim.isEmpty() || NetworkScope.inDimension(data, dim, id));
+                    case "checkpoint" -> data.definitions().checkpoint(id)
+                            .filter(c -> access.allowsCountry(c.authorityCountryId()) && (dim.isEmpty() || NetworkScope.checkpointInDimension(data, dim, c)))
+                            .isPresent();
+                    case "facility" -> data.territory().facilities().get(UUID.fromString(id))
+                            .filter(f -> access.allowsCountry(f.country()) && (dim.isEmpty() || f.dimension().equals(dim)))
+                            .isPresent();
+                    case "gate" -> data.territory().equipment().get(UUID.fromString(id))
+                            .filter(e -> (dim.isEmpty() || e.dimension().equals(dim)) && BmsService.gateInfo(data, e, access) != null)
+                            .isPresent();
                     default -> false;
                 };
                 if (!ok) return false;
@@ -90,31 +102,45 @@ public final class ConsoleService implements ConsoleProvider {
         return true;
     }
 
-    private boolean includes(BorderLinkData data, UUID gate, String authority, String checkpoint) {
+    private String deskDimension() {
+        return desk.getLevel() instanceof net.minecraft.server.level.ServerLevel sl ? EquipmentSync.dimensionOf(sl) : "";
+    }
+
+    private boolean includes(BorderLinkData data, String dim, UUID gate, String authority, String checkpoint) {
+        if (!dim.isEmpty()) {
+            if (!authority.isEmpty() && !NetworkScope.inDimension(data, dim, authority)) return false;
+            if (gate != null) {
+                var eq = data.territory().equipment().get(gate).orElse(null);
+                if (eq != null && !eq.dimension().equals(dim)) return false;
+            }
+        }
         if (desk.scope().equals("global")) return true;
         if (targets.contains("country:"+authority) || targets.contains("checkpoint:"+checkpoint)
                 || gate != null && targets.contains("gate:"+gate)) return true;
         return data.territory().facilities().facilityOf(gate)
-                .filter(f -> targets.contains("facility:"+f.id()) && f.country().equals(authority)).isPresent();
+                .filter(f -> targets.contains("facility:"+f.id()) && f.country().equals(authority) && (dim.isEmpty() || f.dimension().equals(dim)))
+                .isPresent();
     }
 
-    private boolean canRead(BorderLinkData data, Scope access) {
-        return access.any() && targets.stream().anyMatch(t -> valid(data, access, t));
+    private boolean canRead(BorderLinkData data, Scope access, String dim) {
+        return access.any() && targets.stream().anyMatch(t -> valid(data, access, dim, t));
     }
 
-    private boolean visible(BorderLinkData data, BorderEvent event) {
-        return includes(data, event.equipmentId(), event.authorityCountryId(), event.checkpointId());
+    private boolean visible(BorderLinkData data, String dim, BorderEvent event) {
+        return includes(data, dim, event.equipmentId(), event.authorityCountryId(), event.checkpointId());
     }
 
     private record Lane(Equipment equipment, String checkpoint, String authority, String label, String phase, String mode) {}
 
-    private List<Lane> lanes(ServerPlayer player, BorderLinkData data, Scope access) {
+    private List<Lane> lanes(ServerPlayer player, BorderLinkData data, Scope access, String dim) {
         List<Lane> list = new ArrayList<>();
+        Scope netAccess = NetworkScope.scopeInDimension(data, access, dim);
         for (Equipment e : data.territory().equipment().all()) {
-            var gate = BmsService.gateInfo(data, e, access);
-            if (gate == null || !includes(data, e.id(), gate.authority(), gate.checkpointId())) continue;
-            var dim = ResourceLocation.tryParse(e.dimension());
-            var level = dim == null ? null : player.server.getLevel(ResourceKey.create(Registries.DIMENSION, dim));
+            if (!dim.isEmpty() && !e.dimension().equals(dim)) continue;
+            var gate = BmsService.gateInfo(data, e, netAccess);
+            if (gate == null || !includes(data, dim, e.id(), gate.authority(), gate.checkpointId())) continue;
+            var dimId = ResourceLocation.tryParse(e.dimension());
+            var level = dimId == null ? null : player.server.getLevel(ResourceKey.create(Registries.DIMENSION, dimId));
             var at = new BlockPos(e.x(), e.y(), e.z());
             String phase = "UNLOADED", label = e.id().toString().substring(0, 4);
             if (level != null && level.isLoaded(at)) {
@@ -147,7 +173,9 @@ public final class ConsoleService implements ConsoleProvider {
         var data = BorderLinkData.get(player.server);
         var actor = Authorization.actor(player);
         Scope access = BmsService.scopeOf(actor);
-        if (!desk.owns(player) || !canRead(data,access)) { desk.release(); return; }
+        String dim = deskDimension();
+        Scope netAccess = NetworkScope.scopeInDimension(data, access, dim);
+        if (!desk.owns(player) || !canRead(data, access, dim)) { desk.release(); return; }
         if (!op.equals("confirm")) confirm = "";
         switch (op) {
             case "next" -> page++;
@@ -164,7 +192,7 @@ public final class ConsoleService implements ConsoleProvider {
             case "mute" -> muted = !muted;
             case "cancel" -> { }
             case "event", "ack" -> {
-                var e = data.ledger().get(access, target).filter(v -> visible(data, v)).orElse(null);
+                var e = data.ledger().get(netAccess, target).filter(v -> visible(data, dim, v)).orElse(null);
                 if (e == null) { refresh(player); return; }
                 if (op.equals("event")) {
                     showQueue = false;
@@ -183,7 +211,7 @@ public final class ConsoleService implements ConsoleProvider {
                 }
             }
             case "gate", "close", "maintenance", "reset", "reopen", "confirm" -> {
-                var lane = lanes(player, data, access).stream().filter(l -> l.equipment().id().equals(target)).findFirst().orElse(null);
+                var lane = lanes(player, data, access, dim).stream().filter(l -> l.equipment().id().equals(target)).findFirst().orElse(null);
                 if (lane == null) { refresh(player); return; }
                 if (op.equals("gate")) {
                     showQueue = false;
@@ -205,7 +233,7 @@ public final class ConsoleService implements ConsoleProvider {
                             case "reopen" -> new BmsRequest.SetOps(target, BmsState.Ops.NORMAL);
                             default -> throw new IllegalStateException(action);
                         };
-                        var env = new BmsService.Env(System.currentTimeMillis(), now, e -> BmsSessions.phaseOf(player.server, e));
+                        var env = new BmsService.Env(System.currentTimeMillis(), now, e -> BmsSessions.phaseOf(player.server, e), dim);
                         var result = BmsService.handle(data, actor, request, env);
                         if (result instanceof BmsResponse.Ack ack) {
                             if (!ack.ok()) player.displayClientMessage(Component.translatable(ack.key()), true);
@@ -240,22 +268,24 @@ public final class ConsoleService implements ConsoleProvider {
         seen = revision;
         var data = BorderLinkData.get(player.server);
         var access = BmsService.scopeOf(Authorization.actor(player));
+        String dim = deskDimension();
+        Scope netAccess = NetworkScope.scopeInDimension(data, access, dim);
         var view = new CompoundTag();
         if (!desk.owns(player) || !access.any()) { desk.release(); return; }
         if (desk.scope().isEmpty()) { send(player, view); return; }
-        if (!canRead(data, access)) { desk.release(); return; }
-        var lanes = lanes(player, data, access);
+        if (!canRead(data, access, dim)) { desk.release(); return; }
+        var lanes = lanes(player, data, access, dim);
         Map<UUID, String> labels = new HashMap<>();
         for (var l : lanes) labels.put(l.equipment().id(), l.label());
-        Predicate<BorderEvent> allowed = e -> visible(data, e);
+        Predicate<BorderEvent> allowed = e -> visible(data, dim, e);
         Predicate<BorderEvent> pending = allowed.and(e -> SecurityAlarm.incidentKind(e).isPresent() && !data.ledger().acknowledged(e.id()));
-        var alerts = data.ledger().query(access, EventQuery.all(incident, 5), pending);
+        var alerts = data.ledger().query(netAccess, EventQuery.all(incident, 5), pending);
         if (alerts.rows().isEmpty() && incident > 0) {
             incident = 0;
-            alerts = data.ledger().query(access, EventQuery.all(0, 5), pending);
+            alerts = data.ledger().query(netAccess, EventQuery.all(0, 5), pending);
         }
         BorderEvent alert = alerts.rows().isEmpty() ? null : alerts.rows().get(0);
-        var selected = selectedEvent == null ? null : data.ledger().get(access, selectedEvent).filter(allowed).orElse(null);
+        var selected = selectedEvent == null ? null : data.ledger().get(netAccess, selectedEvent).filter(allowed).orElse(null);
         if (selected == null && alert != null && (!pinned || selectedGate == null || selectedGate.equals(alert.equipmentId()))) selected = alert;
         if (selected != null) {
             selectedGate = selected.equipmentId();
@@ -277,7 +307,7 @@ public final class ConsoleService implements ConsoleProvider {
         view.putString("preset", desk.preset());
         view.putBoolean("muted", muted);
         view.putInt("filter", filter);
-        var events = data.ledger().query(access, EventQuery.all(page*7, 7), allowed.and(e -> switch (filter) {
+        var events = data.ledger().query(netAccess, EventQuery.all(page*7, 7), allowed.and(e -> switch (filter) {
             case 1 -> e.outcome() == Outcome.CLEARED;
             case 2 -> e.outcome() == Outcome.REFUSED;
             case 3 -> SecurityAlarm.incidentKind(e).isPresent();

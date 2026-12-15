@@ -49,6 +49,9 @@ public sealed interface Request {
      */
     record ConfigureBooth(UUID equipmentId, ConfigureGate gate, io.github.alexpitcher.borderlink.core.booth.BoothSettings booth) implements Request {}
 
+    /** Operators only: whether passports issued in one dimension are accepted at checkpoints of the others (#147). */
+    record SetPassportsAcrossDimensions(boolean enabled) implements Request {}
+
     /** Forget the admin's choices for a gate (it goes back to what the map says). */
     record ClearGateChoice(UUID equipmentId) implements Request {}
 }

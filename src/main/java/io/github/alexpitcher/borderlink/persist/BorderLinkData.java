@@ -31,6 +31,8 @@ import java.nio.file.Path;
 public final class BorderLinkData extends SavedData {
 
     public static final String NAME = "borderlink";
+    private static final String KEY_ACROSS_DIMENSIONS = "passports_across_dimensions";
+    private static final String KEY_COUNTRY_ORIGINS = "country_origins";
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private final PassportRegistry passports;
@@ -39,7 +41,9 @@ public final class BorderLinkData extends SavedData {
     private final BorderLedger ledger;
     private final BmsState bms;
     private final ImmigrationRegistry immigration;
+    private final java.util.Map<String, String> countryOrigins = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile Definitions definitions;
+    private volatile boolean passportsAcrossDimensions;
 
     public BorderLinkData() {
         this(new PassportRegistry(), new CrossingLog(), Definitions.EMPTY, new TerritoryState(), new BorderLedger(), new BmsState(), new ImmigrationRegistry());
@@ -92,6 +96,31 @@ public final class BorderLinkData extends SavedData {
         setDirty();
     }
 
+    /** Whether a passport issued by a country of one dimension is accepted at checkpoints of the others (#147). Off by default: each dimension is its own network. */
+    public boolean passportsAcrossDimensions() { return passportsAcrossDimensions; }
+
+    public void setPassportsAcrossDimensions(boolean on) {
+        if (this.passportsAcrossDimensions == on) return;
+        this.passportsAcrossDimensions = on;
+        setDirty();
+    }
+
+    /** The dimension where a country was created, used before any territory is drawn so it does not appear in other dimensions (#147). */
+    public String countryOrigin(String countryId) {
+        return countryId == null ? "" : countryOrigins.getOrDefault(countryId, "");
+    }
+
+    public void setCountryOrigin(String countryId, String dimension) {
+        if (countryId == null || countryId.isEmpty()) return;
+        String clean = dimension == null ? "" : dimension;
+        String prev = clean.isEmpty() ? countryOrigins.remove(countryId) : countryOrigins.put(countryId, clean);
+        if (!java.util.Objects.equals(prev == null ? "" : prev, clean)) setDirty();
+    }
+
+    public void clearCountryOrigin(String countryId) {
+        if (countryId != null && countryOrigins.remove(countryId) != null) setDirty();
+    }
+
     // ------------------------------------------------------------------ SavedData
 
     public static BorderLinkData load(CompoundTag tag) {
@@ -100,6 +129,14 @@ public final class BorderLinkData extends SavedData {
         LOGGER.info("[BorderLink] loaded {} passports and {} crossing records (schema {})",
                 l.passports().size(), l.crossings().size(), l.fromSchema());
         BorderLinkData d = new BorderLinkData(l.passports(), l.crossings(), l.definitions(), l.territory(), l.ledger(), l.bms(), l.immigration());
+        d.passportsAcrossDimensions = tag.getBoolean(KEY_ACROSS_DIMENSIONS);
+        if (tag.contains(KEY_COUNTRY_ORIGINS, 10)) {
+            CompoundTag origins = tag.getCompound(KEY_COUNTRY_ORIGINS);
+            for (String k : origins.getAllKeys()) {
+                String dim = origins.getString(k);
+                if (!dim.isEmpty() && d.definitions.country(k).isPresent()) d.countryOrigins.put(k, dim);
+            }
+        }
         if (!l.problems().isEmpty() || l.fromSchema() != DataNbt.SCHEMA) d.setDirty();
         return d;
     }
@@ -108,6 +145,14 @@ public final class BorderLinkData extends SavedData {
     public CompoundTag save(CompoundTag tag) {
         CompoundTag data = DataNbt.write(passports, crossings, definitions, territory, ledger, bms, immigration);
         for (String key : data.getAllKeys()) tag.put(key, data.get(key));
+        tag.putBoolean(KEY_ACROSS_DIMENSIONS, passportsAcrossDimensions);
+        if (!countryOrigins.isEmpty()) {
+            CompoundTag origins = new CompoundTag();
+            countryOrigins.entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).forEach(e -> {
+                if (definitions.country(e.getKey()).isPresent() && !e.getValue().isEmpty()) origins.putString(e.getKey(), e.getValue());
+            });
+            if (!origins.isEmpty()) tag.put(KEY_COUNTRY_ORIGINS, origins);
+        }
         return tag;
     }
 

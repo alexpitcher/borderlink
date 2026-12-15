@@ -24,7 +24,13 @@ import java.util.UUID;
 public record DashboardSnapshot(long revision, String dimension, int playerX, int playerZ, Viewer viewer,
                                 List<CountryInfo> countries, List<PresetInfo> presets, List<Region> regions,
                                 List<EquipmentInfo> equipment, boolean equipmentTruncated, List<PlayerInfo> players,
-                                List<AuditInfo> audit) {
+                                List<AuditInfo> audit, boolean passportsAcrossDimensions) {
+
+    public DashboardSnapshot(long revision, String dimension, int playerX, int playerZ, Viewer viewer, List<CountryInfo> countries,
+                             List<PresetInfo> presets, List<Region> regions, List<EquipmentInfo> equipment, boolean equipmentTruncated,
+                             List<PlayerInfo> players, List<AuditInfo> audit) {
+        this(revision, dimension, playerX, playerZ, viewer, countries, presets, regions, equipment, equipmentTruncated, players, audit, false);
+    }
 
     /** Limits shared by the server's builder and the client's bounded decoder. */
     /** {@link CountryInfo#passports()} when the viewer does not administer that country. */
