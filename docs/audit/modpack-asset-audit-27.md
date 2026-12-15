@@ -56,12 +56,74 @@ finding. No loot table drops an undefined item. The London Underground Trains ja
 - Create (48/53) and JCM (28) findings are most likely unused legacy models or runtime-generated assets; they are listed for
   completeness and have not been checked in a launch.
 
-## Still needs a launch (not done here)
+## Launch results, 15 December (real Forge client, the shipped pack)
 
-1. Which of these references actually error when the pack loads (`ModelBakery` / resource warnings), fresh install and reload.
-2. Whether MTR registers items for the cargo loader/unloader.
-3. The Tianjin first-run `tjmetro.json` `NoSuchFileException` on a second launch.
-4. Whether any finding affects an item players can obtain.
+How: the committed `.mrpack` was installed as a launcher would (125 files: 37 mods, 92 resource packs, then its overrides) and
+started on real Forge 1.20.1-47.4.28 with `modpack/tools/launch/` on the Windows Core box (software GL). Left out because they
+need a GPU or each other: Embeddium, Oculus and its shader pack, Xaero's minimap and world map, MapSyncer. Procedure:
+[`docs/guides/modpack-launch-check.md`](../guides/modpack-launch-check.md). Raw summaries:
+`docs/evidence/modpack-launch-27/`. Launches: title screen twice, then into a flat 1.20.1 world (saved by a dev run) so that
+tags and loot tables load.
+
+**Volume.** About 2,300 WARN/ERROR lines per title-screen launch (about 110 errors): 2,370 on the first launch of one instance
+and 2,261 on its second, 2,364 on a freshly rebuilt instance. The roughly 100 lines that go away on a second launch are
+first-run config rewrites and the Tianjin message below.
+
+| Owner (second launch) | Lines | What |
+|---|---:|---|
+| British Transport Addon | 1,183 (36 errors) | Missing models and sounds, 52% of all lines. Matches the model gap in the addendum below; the 36 errors are model files that fail to parse (`british_rail_platform_22_5.json` etc.) |
+| MTR sound files a pack lists but does not ship | 435 | Third-party train packs (for example `mf67`, `mi84`) |
+| MTR ids duplicated across resource packs | 410 | Overlapping third-party packs: 252 `tgv_*` ids, 145 `mtr_custom_sign_*`, plus a few others. Not attributable to a single pack from the log |
+| MTR France Addon | 108 | Blockstate variants with no model, see below |
+| JCM presets | 71 (all errors) | `Custom preset "bhmmulti" already added!`: so at least two resource packs define the same PIDS preset |
+| Stray files in packs | 20 | `.DS_Store`, `copy.csv` inside third-party packs |
+| MTR London Underground Addon | 5 | Five sound files not shipped |
+| Saro's Road Signs | 5 | `custom_sign`, see below |
+| MTR Renfe Addon | 2 | Texture mip-level notes only |
+| **BorderLink and its eight packs** | **0** | No line names a `borderlink:` namespace or a BorderLink pack |
+| TrafficCraft | 0 resource lines | Only first-run config rewrites |
+
+**Fixed since: tag and loot-table errors (data pack).** The four data-reload errors above came from third-party data, so a resource pack
+cannot touch them. `compat/AddonDataFixes` registers a hidden built-in *data* pack on top of the stack (it runs on a dedicated server
+too) with `addon_fixes/`: `fabric:needs_tool_level_1` (Metro Deco names a block that does not exist, which voided the tag) is replaced
+with an empty tag, `forge:traffic_lights` (Saro's Road Signs names blocks that are not all registered, which voided the tag, so no
+traffic light was tagged) is replaced with the same five entries made optional, and MTR's `train_cargo_loader` and
+`train_cargo_unloader` loot tables (they name items MTR never registers) are replaced with empty tables. Real-client check on the
+Core box (same flat world, committed pack plus this jar): the log has `Found new data pack borderlink_addon_data_fixes` and the
+"Data-reload errors" section is empty, against four entries before
+([`docs/evidence/addon-data-fixes/`](../evidence/addon-data-fixes/world-join-summary-with-fix.txt)). Not checked: that a traffic
+light is actually matched by the tag in play (the tag loads without error; nothing here reads it), and that no other mod's data
+sorts above this pack.
+
+**The #27 checklist.**
+
+| Item | Launch result |
+|---|---|
+| MTR France: 69 missing item textures | **No load line.** What the game does log is 108 `missing model for variant` lines from five blockstates: `panneau_transilien` (28), `panneau_sncf_double` (24), `panneau_sncf_mur` (24), `panneau_ratp_mur_metro_grand` (16), `panneau_ratp_mur_metro_petit` (16). The earlier log's 28 `panneau_transilien` lines are reproduced, and the static audit did not explain any of these five |
+| Saro `custom_sign` (log 34725–34728, 34837) | **Reproduced**: four blockstate variants plus the inventory model `saros_road_signs_mod:models/item/custom_sign.json`. The 61 missing textures and the `<modid>` placeholder do not appear in the load log |
+| TrafficCraft: 5 sign item models | **No load line.** They do not error when the pack loads |
+| Renfe 92 of 169, Saro 15 of 111 | **Not supported by a real launch either**: Renfe prints two texture-size notes and no model errors. Do not repeat these numbers |
+| Metro Deco `fabric:needs_tool_level_1` → `metro_deco:ceiling_light_small` | **Reproduced** (appears when a world loads) |
+| Saro `forge:traffic_lights` → `saros_road_signs_mod:trafficlight_1` | **Reproduced** (world load). The static audit judged this name defined from lang and blockstates; the mod does not register it, so the tag cannot resolve |
+| MTR `train_cargo_unloader` / `train_cargo_loader` loot tables (log 35240–35241, 35292–35293) | **Reproduced and owned by MTR 4.0.5 itself, not an addon**: `Expected name to be an item, was unknown string 'mtr:train_cargo_unloader'` (and `_loader`). The loot tables name items MTR does not register, so the tables are discarded. Whether the blocks then drop nothing in survival was not tested |
+| Tianjin first-run `tjmetro.json` `NoSuchFileException` | **Harmless first-run message**: present on the first launch (the mod reads its config before creating it), absent on the second |
+
+**What this changes.**
+
+- Everything in the table that is a real load error is in another author's jar and is ready for an upstream report (Saro,
+  MTR France, Metro Deco, MTR for the loot tables). No local fix is warranted: a tag or loot table that names something
+  missing is ignored by the game, and a model fix would mean guessing what the author intended.
+- BorderLink's own mod and packs load without a single warning, with all eight packs enabled by the shipped `options.txt`.
+- Of the earlier numbers, only the ones reproduced here should be quoted; the README line has been corrected.
+- New and outside #27's list: five resource packs appear **twice** in `third-party.json` (same file and hash), so the shipped
+  `options.txt` and `.mrpack` index list them twice: `BR_Class390_MTR4`, `MTR_srteuropean_continental_base_4.0_260327`,
+  `Class 777`, `MTR4_BR_Class360_srt_260823` and the Piccadilly Line 2024 stock pack. This run did not show any consequence;
+  it is a manifest tidy-up.
+
+**Limits.** Title screen plus one flat world; nothing was placed, ridden or crafted. The world was saved in a dev run with only
+MTR and BorderLink, so Forge printed about 1,300 `Object did not get ID it asked for` registry-reconciliation lines on the
+world join; those come from the test world, not the pack, and are ignored above (only the tag and loot-table errors were taken
+from the world-join log). Whether any finding affects an item a player can obtain was not checked.
 
 ## Addendum, 15 December: British Transport Addon (BTA)
 

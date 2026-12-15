@@ -1,0 +1,8 @@
+Real-client launch check (Core box, software GL, Forge 1.20.1-47.4.28, flat world), same pack and world, 15 December 2026.
+
+Before: pack with the five packs present        -> 259 "MTR Vehicle resource contains duplicated id" lines in the world-join log
+After : the five packs removed from resourcepacks -> 1 line (back_81-717-5, defined twice inside the single pack "81-717 BETA.zip"; unrelated)
+
+Removed: DEWON-TGV_PSE_&_postal-3.1, DEWON-TGV_Duplex_PBKA_2.0, DEWON-TGV_Atlantique_thalys-3.0-MTR4, DEWON-TGV_M-1.2-MTR4, Speed_Rabbit_MP05_v2.0.1
+Method for "all ids are in the France Addon": each pack's mtr_custom_resources.json vehicle ids read against the pinned
+mtrfranceaddon-forge-2.0.1+1.20.1.jar: 60/60, 89/89, 80/80, 23/23, 6/6. DEWON-TGV_IRIS320 (16 ids) has none in the addon and stays.

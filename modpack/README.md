@@ -95,7 +95,7 @@ Left out: ShulkerBoxTooltip, AppleSkin and Better Advancements (low value for a 
 **Not tested (needs a person with a client):** launching the client with these mods, Jade on BorderLink/MTR/Create blocks, keybind conflicts (Just Zoom default key vs the pack), F3, zoom, screenshot-to-clipboard,
 Embeddium/Oculus with shaders on and off (#59), joining the existing server without the mods installed server-side, macOS and Windows. Remove them by deleting those nine jars from `mods/`; nothing in a world depends on them.
 
-### Resource packs (91; all enabled by the shipped `options.txt`)
+### Resource packs (79; all enabled by the shipped `options.txt`)
 | Note | File | Plan status |
 |---|---|---|
 | intercity | `IET Pack v1.0.zip` | candidate |
@@ -116,21 +116,14 @@ Embeddium/Oculus with shaders on and off (#59), joining the existing server with
 | Metrolink T-68 (older tram) | `MetroLink_t68.zip` | candidate |
 | World Tram Pack 2.0.0 alpha-5 (465 MB, alpha) | `WTP 2.0.0 alpha-5.zip` | candidate |
 | JR East E131 (MTR European Project) | `JR_East_E131_Series_v1.5.zip` | candidate |
-| BR_Class390_MTR4: Class 390 Pendolino (plan names it from All The Trains) | `BR_Class390_MTR4.zip` | candidate |
-| UKSigns v4.0 beta-1.0: UK Signs (plan names it from All The Trains) | `UKSigns v4.0 beta-1.0.zip` | candidate |
-| World_PIDS-Pack-200: World PIDS pack (plan names it from MTR European Project) | `World_PIDS-Pack-200.zip` | candidate |
-| MTR_srteuropean_continental_base_4.0_260327: European continental base | `MTR_srteuropean_continental_base_4.0_260327.zip` | candidate |
 | e5_shinkansen_exterior_test: Shinkansen E5 (test release) | `e5_shinkansen_exterior_test.zip` | candidate |
 | DEWON-N700_&_Kamome-4.0-MTR4: Shinkansen N700 | `DEWON-N700_&_Kamome-4.0-MTR4.zip` | candidate |
 | SCR Class 730 MTR4 3.0: Class 730 | `SCR Class 730 MTR4 3.0.zip` | candidate |
 | Class 720 Greater Anglia - Skywalker_6517: Class 720 Greater Anglia | `Class 720 Greater Anglia - Skywalker_6517.zip` | candidate |
 | Class 720 C2C - Skywalker_6517: Class 720 c2c | `Class 720 C2C - Skywalker_6517.zip` | candidate |
-| Class 777: Class 777 (kept over `[MTR 4] Metro 777.zip`, see below) | `Class 777.zip` | candidate |
 | BR_Class_350: Class 350 | `BR_Class_350.zip` | candidate |
-| MTR4_BR_Class360_srt_260823: Class 360 | `MTR4_BR_Class360_srt_260823.zip` | candidate |
 | class_345_official_release (May24): Class 345 | `class_345_official_release (May24).zip` | candidate |
 | London_Underground_345: Class 345 (London Underground) | `London_Underground_345.zip` | candidate |
-| London Underground Piccadilly Line 2024 Tube Stock (New Tube For London)-Skywalker_6517 - Version 2: 2024 Piccadilly stock | `London Underground Piccadilly Line 2024 Tube Stock (New Tube For London)-Skywalker_6517 - Version 2.zip` | candidate |
 | DLR_B90_Stock_trains_04: DLR B90 (automated metro) | `DLR_B90_Stock_trains_04.zip` | candidate |
 | smb112x's CAF Urbos 3 Pack: CAF Urbos 3 tram | `smb112x's CAF Urbos 3 Pack.zip` | candidate |
 | Thadanorka Cargo Pack: freight | `Thadanorka Cargo Pack.zip` | candidate |
@@ -168,10 +161,7 @@ Embeddium/Oculus with shaders on and off (#59), joining the existing server with
 | [MTR/NTE] International MetroPack (#79 Europe/Russia); 6 vehicles; licence LicenseRef-All-Rights-Reserved | `[MTR4.0.4] MP Moscow Monorail 1.0.zip` | candidate |
 | [MTR/NTE] DB Train Pack (#79 Europe/Russia); 7 vehicles; licence LicenseRef-All-Rights-Reserved | `DB train pack v1.0 beta.zip` | candidate |
 | BVGPack [MTR] (#79 Europe/Russia); 15 vehicles; licence LicenseRef-All-Rights-Reserved | `BVGPack v1.0 (MTR4).zip` | candidate |
-| [MTR] TGV PSE + TGV Postal (#79 Europe/Russia); 60 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_PSE_&_postal-3.1.zip` | candidate |
 | MTR U-Bahn Wien Pack (#79 Europe/Russia); 34 vehicles; licence LicenseRef-All-Rights-Reserved | `JSC U-Bahn Wien Pack BETA 3.zip` | candidate |
-| [MTR] TGV Duplex (#79 Europe/Russia); 89 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_Duplex_PBKA_2.0.zip` | candidate |
-| [MTR] TGV Atlantique + Thalys (#79 Europe/Russia); 80 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_Atlantique_thalys-3.0-MTR4.zip` | candidate |
 | [MTR/JCM] S-Bahn Pack (#79 Europe/Russia); 34 vehicles; licence LicenseRef-All-Rights-Reserved | `Sbahn Zug Pack v2.1 Hotfix.zip` | candidate |
 | MTR Austrian Express Collection 1 Pack [BETA Phase] (#79 Europe/Russia); 29 vehicles; licence LicenseRef-All-Rights-Reserved | `Austrian Express Collection 1 Pack [BETA 2.2].zip` | candidate |
 | [MTR] Berlin GI1E (#79 Europe/Russia); 10 vehicles; licence CC-BY-NC-SA-4.0 | `BVG_GI1E_V1.0.zip` | candidate |
@@ -182,10 +172,8 @@ Embeddium/Oculus with shaders on and off (#59), joining the existing server with
 | [MTR4] Siemens Vectron & FlixTrain Rolling Stock (#79 Europe/Russia); 5 vehicles; licence CC-BY-NC-SA-4.0 | `MTR4_Siemens_Vectron_&_FlixTrain_Rolling_Stock.zip` | candidate |
 | [MTR4] DB Signs Pack (#79 Europe/Russia); licence MIT | `DB_signs_pack_V1.0-fix.zip` | candidate |
 | [MTR4] DB Retextured Trains (#79 Europe/Russia); 11 vehicles; licence MIT | `MTR4_DB_retextured_trains_V1.0.zip` | candidate |
-| [MTR] TGV M (Avelia Horizon) (#79 Europe/Russia); 23 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_M-1.2-MTR4.zip` | candidate |
 | [MTR4] China High-speed Railway Trains (Pack 1) (#79 China high speed, Fuxing family: CR400AF/BF, CR450AF/BF, CR300AF/BF, CR200J); 80 vehicles; licence MIT (recoloured from Soodari's and dewon2301's Modrinth models, per its description) | `pack.zip` | candidate |
 | [MTR4] China High-speed Railway Trains (Pack 2) (#79 China high speed, Hexie family: CRH1A/B/E, CRH2A/C/E/G, CRH3A/C, CRH5A/E, CRH380A/B/C/D); 44 vehicles; licence MIT (recoloured from Soodari's and dewon2301's Modrinth models, per its description) | `PackA.zip` | candidate |
-| [MTR 4] MP 05 RATP-IDFM (#79 Europe/Russia); 6 vehicles; licence CC-BY-SA-4.0 | `Speed_Rabbit_MP05_v2.0.1.zip` | candidate |
 | [MTR] TGV IRIS 320 (#79 Europe/Russia); 16 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_IRIS320-1.0-MTR4.zip` | candidate |
 | [MTR4] Iarnród Éireann Class 22000 (#79 Europe/Russia); 3 vehicles; licence MIT | `IE22K V2.zip` | candidate |
 | [MTR3/4]Srt European Continental Trains (#79 Europe/Russia); licence CC-BY-NC-SA-4.0 | `MTR_srteuropean_continental_base_4.0_260327.zip` | candidate |
@@ -211,7 +199,10 @@ and 1,583 items draws with real models and textures ([evidence](../docs/evidence
 
 ### Deliberately not included
 - **Terralith 2.5.4**: optional terrain generation; the #31 client A/B test reproduced broken Superflat with it enabled. Keep it disabled for flat worlds; do not remove from existing Terralith worlds without backup and migration assessment.
-- **DEWON-TGV_Duplex_PBKA_2.0.zip and DEWON-TGV_M-1.2-MTR4.zip** (removed in #25): every vehicle in them (89 + 23 ids) is also defined by the pinned MTR France Addon 2.0.1, which ships the same TGVs repackaged into `tgv_duplex/` and `tgv_m/` folders. Same ids, names and models; only file paths and the BVE sound base differ. Both together produced 112 `MTR Vehicle resource contains duplicated id` warnings. All 1,312 model/texture/properties references of those 112 definitions resolve inside the France Addon jar, so removing the packs loses no id and no file it needs. Not compared in game: the sound base differs (`tgv` in the addon vs `tgv_duplex` / `tgv_m` in the packs), and one Duplex livery uses a differently named texture file.
+- **DEWON-TGV_Duplex_PBKA_2.0.zip and DEWON-TGV_M-1.2-MTR4.zip** (removed in #25, re-added by #79, removed again below): every vehicle in them (89 + 23 ids) is also defined by the pinned MTR France Addon 2.0.1, which ships the same TGVs repackaged into `tgv_duplex/` and `tgv_m/` folders. Same ids, names and models; only file paths and the BVE sound base differ. Both together produced 112 `MTR Vehicle resource contains duplicated id` warnings. All 1,312 model/texture/properties references of those 112 definitions resolve inside the France Addon jar, so removing the packs loses no id and no file it needs. Not compared in game: the sound base differs (`tgv` in the addon vs `tgv_duplex` / `tgv_m` in the packs), and one Duplex livery uses a differently named texture file.
+- **The same Duplex and TGV M packs again, plus `DEWON-TGV_PSE_&_postal-3.1.zip`, `DEWON-TGV_Atlantique_thalys-3.0-MTR4.zip` and `Speed_Rabbit_MP05_v2.0.1.zip`** (#79 had re-added all five after #25; removed again): all 258 vehicle ids in them (60, 89, 80, 23 and 6) are also defined by the pinned MTR France Addon 2.0.1, which carries the same trains repackaged into `tgv_pse/`, `tgv_duplex/`, `tgv_atlantique/`, `tgv_m/` and `mp05/` folders (read from each pack's `mtr_custom_resources.json` against the jar). A real-client launch printed about 410 `MTR Vehicle resource contains duplicated id` lines for them, and MTR does not say which copy it keeps. With the packs gone the France Addon's copy is the only one. What differs is packaging: file paths and the BVE sound base (`tgv_pse` vs `tgv`, `mp05` vs `a_train`), and the Addon's MP 05 is a modified build (15.45 m long against 15 m, bogies at ±5.5 against ±5, "(F)" in its names). Not compared in game. `DEWON-TGV_IRIS320-1.0-MTR4.zip` stays: its 16 ids are not in the France Addon.
+- **`World_PIDS-Pack-200.zip` and `UKSigns v4.0 beta-1.0.zip`**: superseded by `World_PIDS-Pack-221.zip` (contains every preset of 200) and `UKSigns V4.0 beta-1.1.zip` (beta-1.0 also ships a `.git` folder), which stay in the pack. Each pair defines the same JCM PIDS presets, and a real-client launch logged 71 `Custom preset already added` errors for them (65 and 6).
+- **Five resource packs listed twice** (`BR_Class390_MTR4`, `MTR_srteuropean_continental_base_4.0_260327`, `Class 777`, `MTR4_BR_Class360_srt_260823`, the Piccadilly Line 2024 stock): the earlier of each pair, from the All The Trains list, is removed; the later entry, the same file and hash with its licence note (#79), stays.
 - **`[MTR 4] Metro 777.zip`** (removed in #25): defines the same 5 `class_777_*` ids as `Class 777.zip` at the same file paths, but 14 of its 15 files differ (different models, textures and properties), so it is a different build of the same train, not a copy. With both enabled MTR may take a definition from one and the files from the other. `Class 777.zip` is kept because it declares `pack_format` 15 (what 1.20.1 expects; the Metro build declares 22 and had to be force-listed in `incompatibleResourcePacks`). That choice is not based on how the two look; to prefer the Metro build instead, swap which entry is in `pack.json`.
 - **CityMod**: tested: on its own it overflows the block texture atlas (32768x16384, over the 16384 limit) in this pack and crashes the client at startup; the plan also asks for one coherent road palette
 - **Nemo's Transit Expansion**: its own page says it is not compatible with MTR 4 (it references MTR 3 classes and crashes MTR 4.0.5 at startup, reproduced); World Tram Pack 2.0.0 for MTR 4 lists it as incompatible, so the two are consistent without it
@@ -234,7 +225,7 @@ is in `overrides/mods/` (not the index), so it goes to a server as an override.
 | `required` | 22 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands, MapSyncer for Xaero's World Map, British Transport Addon, Syrup Library, Syrup Essentials |
 | `optional` | 6 | spark, ModernFix, FerriteCore, Chunky, JEI, MezzConfig |
 | `unsupported` | 15 | Embeddium, Oculus, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains, and the nine client QoL files (Jade, Controlling, Searchables, Mouse Tweaks, BetterF3, Just Zoom, Konkrete, Screenshot to Clipboard, Better Ping Display) |
-| resource packs | 91 | all `unsupported` |
+| resource packs | 79 | all `unsupported` |
 
 Several values are **not** Modrinth's, each set in `pack.json` with its reason: WorldEdit (Modrinth: unknown both sides; set required), Cloth Config (Modrinth: server optional; Building Wands' `mods.toml`
 declares it mandatory on both sides, so required), and the two Xaero mods (Modrinth: server optional; client-only here, so unsupported). Filters API stays `unsupported` on purpose: Tianjin Metro's `mods.toml`
@@ -250,22 +241,24 @@ server-required, or, given a built `.mrpack`, its index differs from `third-part
 **Not tested:** no server was booted from this pack. The values come from Modrinth's metadata and from reading the jars' `mods.toml`; in particular MTR London Underground Trains is client-only only
 because Modrinth says so. An installer may treat `optional` as "include" or "skip"; that choice is the server builder's.
 
-### BorderLink's optional packs (included, off by default)
-The pack also carries BorderLink's own seven optional resource packs in `resourcepacks/`, **disabled**, plus `borderlink-bta-fixes` (original textures for five that British Transport Addon references but does not ship) and `borderlink-menu`, the main-menu panorama ([guide](../docs/guides/menu-panorama.md)), which the first-run `options.txt` **enables**. Turn them on per player in
-**Options → Resource Packs** (put them above the MTR packs); nothing breaks if they stay off.
+### BorderLink's own packs (included, on by default)
+The pack carries BorderLink's ten own resource packs in `resourcepacks/`, all **enabled** above the MTR packs: the first-run `options.txt` enables them on a new instance, and on an existing one the mod adds each pack to the selected list once, at the next launch (`config/borderlink-packs.json` records which were offered). A pack you switch off in
+**Options → Resource Packs** stays off; nothing breaks if they are off. A newer version of a pack replaces the older file in your selection.
 
 | File | What it adds | Notes |
 |---|---|---|
+| `borderlink-gbr-<version>.zip` | GBR Class 800, 387 and 730 rolling stock ([guide](../docs/guides/gbr-fleet.md)) | Native MTR pack |
 | `borderlink-mtr-signs-<version>.zip` | Bilingual border and station signs in MTR's sign block ([guide](../docs/guides/mtr-border-signs.md)) | Icons from the owner-supplied AI sheet; rights not established (`assets-src/ai-icons/PROVENANCE.md`) |
 | `borderlink-totems-<version>.zip` | 14 national welcome and border totems for MTR's Decoration Object ([guide](../docs/guides/national-totems.md)) | |
 | `borderlink-railway-<version>.zip` | Overhead line masts, contact wire spans and platform sector markers for MTR's Decoration Object ([guide](../docs/guides/railway-equipment.md)) | |
 | `borderlink-fleet-<version>.zip` | Original MTR 4 trains: Eurostar e320 (Class 374), West Midlands Railway Class 196, Transport for Wales Class 197 ([guide](../docs/guides/fleet.md)) | Drawings: GB Trains, gbtrains.uk, CC BY 4.0 |
+| `borderlink-sign-objects-<version>.zip` | 592 static wayfinding signs for MTR's Decoration Object: suspended 6/8/10, wall panels, vertical blades, modular rows and tiles, 8 national palettes ([guide](../docs/guides/sign-objects.md)) | |
 | `borderlink-station-ads-<version>.zip` | Six original station adverts for Tianjin Metro's PIDS ([guide](../docs/guides/station-advertising.md)) | Needs the Tianjin Metro addon |
 | `borderlink-pids-<version>.zip` | Live departure-board presets for JCM PIDS ([guide](../docs/guides/station-boards.md)) | Needs **scripting** on in JCM's config |
-| `borderlink-announcements-<version>.zip` | Seven national station chimes as sound events | Chimes only; no voice yet |
+| `borderlink-announcements-<version>.zip` | Seven national chimes, 21 spoken EN/FR/DE PA announcements & 6 JCM live PA presets ([guide](../docs/guides/station-announcements.md)) | Enabled alongside `CWP Extension - Announcements.zip`; JCM presets need **scripting** on |
 
 They are built from `resourcepacks/` by `scripts/packs/build_zips.py`, which validates each pack (pack_format 15, JSON, every referenced
-texture, model, script and sound present, no stray files) and writes reproducible ZIPs. Main builds also publish the ZIPs and a
+texture, model, script and sound present, no stray files) and writes reproducible ZIPs. Main builds also publish the resource-pack ZIPs and a
 `SHA256SUMS` beside the jar and `.mrpack`. To uninstall, disable them or delete them from the instance's `resourcepacks/`.
 
 ## Warps, homes and teleporting (#148)
@@ -305,7 +298,7 @@ Linux container, software OpenGL, offline user, 6 GB heap). **This is not Prism 
   lists exactly the mismatched ones under `incompatibleResourcePacks` (measured per pack, recorded in `pack.json`; listing a compatible
   pack there would drop it). (2) Nemo's Transit Expansion crashes MTR 4.0.5 at startup (it targets MTR 3) and was removed; World Tram Pack 2.0.0 is
   its MTR 4 line. (3) CityMod alone overflows the block texture atlas (32768x16384 > 16384) and crashes the client, so it is excluded.
-- Known upstream defects seen in the log: the BTA beta.3 upstream model gap recorded in #27 is repaired at runtime by BorderLink's BTA completion (see above); inventory audit of the rest: MTR Renfe Addon 92 of 169 items and MTR France Addon 69 of 281 items have broken item models or textures, Saro's Road Signs 15 of 111, TrafficCraft 5 of 70 (static audit, partly spot-checked in game; re-run on 14 December with `modpack/tools/audit_assets.py`, see `docs/audit/modpack-asset-audit-27.md`: TrafficCraft 5 and MTR France 69 reproduce, Renfe 92 and Saro 15 do not, so treat those two as unverified); MTR 4.0.5 has two
+- Known upstream defects seen in the log: the BTA beta.3 upstream model gap recorded in #27 is repaired at runtime by BorderLink's BTA completion (see above); inventory audit of the rest: MTR Renfe Addon 92 of 169 items and MTR France Addon 69 of 281 items have broken item models or textures, Saro's Road Signs 15 of 111, TrafficCraft 5 of 70 (static audit, partly spot-checked in game; re-run on 14 December with `modpack/tools/audit_assets.py`, see `docs/audit/modpack-asset-audit-27.md`: TrafficCraft 5 and MTR France 69 reproduce, Renfe 92 and Saro 15 do not, so treat those two as unverified; a real-client launch of the full pack on 15 December, same document, confirms the Saro `custom_sign`, Metro Deco tag and MTR cargo loot-table errors, finds five MTR France blockstates with missing models, and prints no model error for Renfe or TrafficCraft, so do not quote the Renfe 92 or TrafficCraft 5 figures as in-game failures); MTR 4.0.5 has two
   loot tables for items that do not exist; one mod ships a Mixin config without `minVersion`; Saro's Road Signs, Metro Deco and TrafficCraft
   reference missing tag entries; Oculus modifies Embeddium internals, so Embeddium labels the instance "tainted" (a support banner, no observed
   fault here). Saro's Road Blocks registers an item under an unexpected id (a harmless warning).

@@ -1,0 +1,10 @@
+{
+  "replace": true,
+  "values": [
+    { "id": "saros_road_signs_mod:trafficlight", "required": false },
+    { "id": "saros_road_signs_mod:trafficlight_1", "required": false },
+    { "id": "saros_road_signs_mod:trafficlight_2", "required": false },
+    { "id": "saros_road_signs_mod:trafficlight_3", "required": false },
+    { "id": "saros_road_signs_mod:trafficlight_5", "required": false }
+  ]
+}

@@ -15,9 +15,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKS = ("borderlink-announcements", "borderlink-bta-fixes", "borderlink-fleet", "borderlink-menu", "borderlink-mtr-signs", "borderlink-pids", "borderlink-railway", "borderlink-station-ads", "borderlink-totems")
-# Enabled by the modpack's first-run options.txt; every other pack ships disabled.
-ENABLED_BY_DEFAULT = ("borderlink-bta-fixes", "borderlink-menu")
+PACKS = ("borderlink-announcements", "borderlink-bta-fixes", "borderlink-fleet", "borderlink-gbr", "borderlink-menu", "borderlink-mtr-signs", "borderlink-pids", "borderlink-railway", "borderlink-sign-objects", "borderlink-station-ads", "borderlink-totems")
+# Enabled by the modpack's first-run options.txt, and offered once to upgraded instances by client/pack/PackMigration.
+ENABLED_BY_DEFAULT = PACKS
 OUT = ROOT / "build" / "resourcepacks"
 JUNK = (".DS_Store", "Thumbs.db", "desktop.ini")
 
@@ -71,17 +71,27 @@ def validate(pack):
     lang = parsed.get("assets/mtr/lang/en_us.json", {})
     for sign in mtr.get("signs", []):
         refs.append(asset(pack, sign["textureResource"], "sign texture"))
-        if sign["customText"] not in lang:
+        pictogram_only = sign["customText"] == "" and sign["id"].endswith(("_square", "_compact"))   # deliberate text-free cells (docs/guides/sign-objects.md)
+        if sign["customText"] not in lang and not pictogram_only:
             errors.append(f"{pack}: sign {sign['id']} has no en_us text {sign['customText']}")
     for obj in mtr.get("objects", []):
         refs.append(asset(pack, obj["modelResource"], "object model"))
         refs.append(asset(pack, obj["textureResource"], "object texture"))
         if obj["name"] not in lang:
             errors.append(f"{pack}: object {obj['id']} has no en_us name {obj['name']}")
-    for vehicle in mtr.get("vehicles", []):
+    for veh in mtr.get("vehicles", []):
+        if not veh.get("name") or not veh.get("description"):
+            errors.append(f"{pack}: vehicle {veh.get('id')} must define both name and description")
+        for m in veh.get("models", []):
+            tref = m.get("textureResource", "")
+            if "borderlink" in tref:   # MTR accepts the texture with or without its .png extension
+                refs.append(asset(pack, tref, f"vehicle texture for {veh['id']}", "" if tref.endswith(".png") else ".png"))
+    for vehicle in mtr.get("vehicles", []):   # OBJ vehicles: the model, its material library and every texture it names
         for model in vehicle["models"]:
+            if model["modelResource"].startswith("mtr:"):   # a model in MTR's own jar (re-liveried stock), not this pack's
+                continue
             obj, _ = asset(pack, model["modelResource"], "vehicle model")
-            refs += [(obj, f"vehicle model {model['modelResource']}"), asset(pack, model["textureResource"], "vehicle texture", ".png"),
+            refs += [(obj, f"vehicle model {model['modelResource']}"), 
                      asset(pack, model["modelPropertiesResource"], "vehicle model properties"),
                      asset(pack, model["positionDefinitionsResource"], "vehicle position definitions")]
             if obj.is_file():
@@ -92,7 +102,7 @@ def validate(pack):
                         if mtl.is_file():
                             refs += [(mtl.parent / m.split(None, 1)[1], f"texture {m.split(None, 1)[1]} of {model['modelResource']}")
                                      for m in mtl.read_text(encoding="utf-8").splitlines() if m.startswith("map_Kd ")]
-    ids = [x["id"] for x in mtr.get("signs", []) + mtr.get("objects", []) + mtr.get("vehicles", [])]
+    ids = [x["id"] for x in mtr.get("vehicles", []) + mtr.get("signs", []) + mtr.get("objects", [])]
     if len(ids) != len(set(ids)):
         errors.append(f"{pack}: duplicate MTR resource ids")
     for name, data in parsed.items():

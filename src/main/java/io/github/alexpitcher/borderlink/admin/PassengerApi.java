@@ -65,8 +65,9 @@ public final class PassengerApi {
     public enum Kind { VIEW, ACK }
 
     /** @param granted for a successful issue/renew/replace: the record the session must hand an item for; @param replaced the record it superseded */
-    public record Out(Kind kind, CompoundTag body, PassportRecord granted, PassportRecord replaced) {
-        Out(Kind kind, CompoundTag body) { this(kind, body, null, null); }
+    public record Out(Kind kind, CompoundTag body, PassportRecord granted, PassportRecord replaced, CompoundTag receipt) {
+        public Out(Kind kind, CompoundTag body, PassportRecord granted, PassportRecord replaced) { this(kind, body, granted, replaced, null); }
+        Out(Kind kind, CompoundTag body) { this(kind, body, null, null, null); }
     }
 
     public static final int TRAVEL_PAGE = 6, MAX_AUTHS = 30, MAX_DESTINATIONS = 64;
@@ -84,6 +85,7 @@ public final class PassengerApi {
                 case "book" -> List.of(bookView(c, id));
                 case "travel" -> List.of(travel(c, a.getInt("offset"), a.getInt("filter")));
                 case "receipt" -> List.of(receipt(c, a.hasUUID("event") ? a.getUUID("event") : null));
+                case "print_receipt" -> List.of(printReceipt(c, a.hasUUID("event") ? a.getUUID("event") : null));
                 case "prefs" -> List.of(setPrefs(c, a), bookView(c, id));
                 default -> List.of(ack(false, "borderlink.pass.err.bad_request", List.of()));
             };
@@ -225,6 +227,7 @@ public final class PassengerApi {
     }
 
     static CompoundTag travelTag(Ctx c, int offset, int filter) {
+        if (filter == 3) return staysTag(c, offset);
         Clearance only = filter == 1 ? Clearance.ENTRY : filter == 2 ? Clearance.DEPARTURE : null;
         var page = c.data().ledger().stampsOf(c.viewer(), only, offset, TRAVEL_PAGE);
         CompoundTag t = new CompoundTag();
@@ -233,6 +236,25 @@ public final class PassengerApi {
         t.putInt("filter", filter);
         ListTag rows = new ListTag();
         for (BorderEvent e : page.rows()) rows.add(stampTag(c, e));
+        t.put("rows", rows);
+        return t;
+    }
+
+    /** The same record as stays: an entry and its exit side by side, or alone and labelled (#137). Holder-only, like the stamps. */
+    static CompoundTag staysTag(Ctx c, int offset) {
+        var page = c.data().ledger().staysOf(c.viewer(), offset, TRAVEL_PAGE);
+        CompoundTag t = new CompoundTag();
+        t.putInt("offset", page.offset());
+        t.putInt("total", page.total());
+        t.putInt("filter", 3);
+        ListTag rows = new ListTag();
+        for (var stay : page.rows()) {
+            CompoundTag r = new CompoundTag();
+            r.putString("basis", stay.basis().name());
+            if (stay.entry() != null) r.put("entry", stampTag(c, stay.entry()));
+            if (stay.exit() != null) r.put("exit", stampTag(c, stay.exit()));
+            rows.add(r);
+        }
         t.put("rows", rows);
         return t;
     }
@@ -270,6 +292,19 @@ public final class PassengerApi {
         s.putLong("policy_revision", e.get().policyRevision());
         t.put("stamp", s);
         return new Out(Kind.VIEW, t);
+    }
+
+    /**
+     * The holder asks for a paper souvenir of one of their own crossings (#137). Only an event in the viewer's own ledger can be printed
+     * (the same lookup as {@link #receipt}); the result carries the fields to snapshot and the session hands the item over. It creates no
+     * border event and the item is read back by nothing.
+     */
+    static Out printReceipt(Ctx c, UUID eventId) {
+        Optional<BorderEvent> e = eventId == null ? Optional.empty() : c.data().ledger().receiptOf(c.viewer(), eventId);
+        if (e.isEmpty()) return ack(false, "borderlink.pass.err.no_receipt", List.of());
+        CompoundTag s = stampTag(c, e.get());
+        s.putLong("stay_until", e.get().stayUntilMillis());
+        return new Out(Kind.ACK, ack(true, "borderlink.pass.ok.receipt_printed", List.of()).body(), null, null, s);
     }
 
     static CompoundTag statsTag(Ctx c, TravelSummary s) {

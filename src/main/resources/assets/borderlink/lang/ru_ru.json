@@ -111,5 +111,17 @@
   "borderlink.status.security_hold": "Проверка безопасности: подождите",
   "borderlink.display.security_hold": "Досмотр",
   "borderlink.booth.sign": "Паспортный контроль",
-  "itemGroup.borderlink.bta_completion": "British Transport Addon: дополнительные знаки и уличная мебель"
+  "itemGroup.borderlink.bta_completion": "British Transport Addon: дополнительные знаки и уличная мебель",
+  "block.borderlink.lu_gate_entry": "Турникет в стиле лондонского метро (вход)",
+  "block.borderlink.lu_gate_exit": "Турникет в стиле лондонского метро (выход)",
+  "block.borderlink.lu_gate_bidirectional": "Турникет в стиле лондонского метро (вход и выход)",
+  "block.borderlink.lu_gate_wide": "Широкий турникет для маломобильных в стиле лондонского метро",
+  "block.borderlink.nr_gate_entry": "Турникет в стиле National Rail (вход)",
+  "block.borderlink.nr_gate_exit": "Турникет в стиле National Rail (выход)",
+  "block.borderlink.nr_gate_wide": "Широкий турникет для маломобильных в стиле National Rail",
+  "block.borderlink.lu_card_validator": "Валидатор смарт-карт и бесконтактных карт в стиле лондонского метро",
+  "block.borderlink.nr_card_validator": "Валидатор смарт-карт и бесконтактных карт в стиле National Rail",
+  "block.borderlink.lu_ticket_machine": "Билетный автомат в стиле лондонского метро",
+  "block.borderlink.nr_ticket_machine": "Билетный автомат в стиле National Rail",
+  "itemGroup.borderlink.british_fares": "Британский билетный контроль (тарифы MTR)"
 }

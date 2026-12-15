@@ -60,6 +60,49 @@ public class PassengerGameTests {
         h.succeed();
     }
 
+    private static long receiptsOf(ServerPlayer p, java.util.UUID event) {
+        return p.getInventory().items.stream().filter(s -> io.github.alexpitcher.borderlink.item.ItemReceipt.eventId(s).filter(event::equals).isPresent())
+                .mapToInt(ItemStack::getCount).sum();
+    }
+
+    /** #137: a holder prints a paper receipt of their own crossing once; another player cannot print it; the item is cosmetic. */
+    @GameTest(template = "empty")
+    public static void aBorderReceiptIsPrintedOnceForTheHoldersOwnCrossingOnly(GameTestHelper h) {
+        LaneRig rig = kiosk(h, AUREL);
+        ServerPlayer a = rig.player(), b = LaneRig.mockPlayer(h);
+        LaneRig.kioskOp(h, a, KIOSK, AUREL, "k_apply", new CompoundTag());
+        LaneRig.kioskOp(h, b, KIOSK, AUREL, "k_apply", new CompoundTag());
+        ItemStack pa = passportOf(a).orElse(null), pb = passportOf(b).orElse(null);
+        expect(h, pa != null && pb != null, "the passports were not issued");
+        PassengerSessions.close(a.getUUID());
+        PassengerSessions.close(b.getUUID());
+        var data = io.github.alexpitcher.borderlink.persist.BorderLinkData.get(h.getLevel().getServer());
+        var rec = data.passports().get(ItemPassport.passportId(pa).orElseThrow()).orElseThrow();
+        java.util.UUID tx = java.util.UUID.randomUUID();
+        long now = System.currentTimeMillis();
+        var ev = new io.github.alexpitcher.borderlink.core.border.BorderEvent(tx, java.util.UUID.randomUUID(), "", io.github.alexpitcher.borderlink.core.model.Clearance.ENTRY,
+                io.github.alexpitcher.borderlink.core.border.Outcome.CLEARED, "", a.getUUID(), a.getGameProfile().getName(), rec.id(), rec.serial(), rec.countryId(), AUREL,
+                "cp:test", "Test Central", null, BOREAL, AUREL, now, false);
+        data.ledger().add(ev, io.github.alexpitcher.borderlink.core.border.BorderLedger.Retention.UNLIMITED, now);
+        CompoundTag args = new CompoundTag();
+        args.putUUID("passport", rec.id());
+        args.putUUID("event", ev.id());
+        PassengerSessions.openBook(a, pa);
+        PassengerSessions.handle(a, "print_receipt", args);
+        expect(h, receiptsOf(a, ev.id()) == 1, "the holder did not get exactly one receipt, got " + receiptsOf(a, ev.id()));
+        // printing the same crossing again while carrying it gives nothing more (one event, one receipt)
+        PassengerSessions.handle(a, "print_receipt", args);
+        expect(h, receiptsOf(a, ev.id()) == 1, "printing twice gave a second receipt");
+        // B holds a passport of their own and asks for A's event: refused, nothing handed over
+        CompoundTag stolen = new CompoundTag();
+        stolen.putUUID("passport", ItemPassport.passportId(pb).orElseThrow());
+        stolen.putUUID("event", ev.id());
+        PassengerSessions.openBook(b, pb);
+        PassengerSessions.handle(b, "print_receipt", stolen);
+        expect(h, receiptsOf(b, ev.id()) == 0, "another player was handed a receipt for someone else's crossing");
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void aKioskSessionEndsWhenTheBlockIsGoneOrThePassengerWalksAway(GameTestHelper h) {
         LaneRig rig = kiosk(h, AUREL);

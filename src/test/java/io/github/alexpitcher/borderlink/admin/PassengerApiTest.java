@@ -73,6 +73,24 @@ class PassengerApiTest {
         assertEquals(0, travel.getInt("total"));
     }
 
+    @Test void printingAReceiptIsHolderOnlyAndSnapshotsOnlyTheHoldersOwnEvent() {
+        PassportRecord p = apply(alice, FR, T);
+        BorderEvent e = event(alice, Clearance.ENTRY, Outcome.CLEARED, FR, NOW);
+        data.ledger().add(e, BorderLedger.Retention.UNLIMITED, NOW);
+        CompoundTag r = arg(p.id()); r.putUUID("event", e.id());
+        var mine = PassengerApi.book(ctx(alice, "P", T, ""), "print_receipt", r).get(0);
+        assertEquals("borderlink.pass.ok.receipt_printed", mine.body().getString("key"));
+        assertEquals(e.id(), mine.receipt().getUUID("id"));
+        assertEquals("ENTRY", io.github.alexpitcher.borderlink.item.ReceiptSnapshot.of(mine.receipt()).getString("clearance"));
+        PassportRecord mp = apply(mallory, DE, T);
+        CompoundTag stolen = arg(mp.id()); stolen.putUUID("event", e.id());
+        var theirs = PassengerApi.book(ctx(mallory, "M", T, ""), "print_receipt", stolen).get(0);
+        assertEquals("borderlink.pass.err.no_receipt", theirs.body().getString("key"));
+        assertNull(theirs.receipt(), "nothing to hand over for someone else's crossing");
+        CompoundTag unknown = arg(p.id()); unknown.putUUID("event", UUID.randomUUID());
+        assertNull(PassengerApi.book(ctx(alice, "P", T, ""), "print_receipt", unknown).get(0).receipt());
+    }
+
     @Test void stampsAreOnlyCompletedKnownDirectionClearancesAndUnknownTimeStaysUnknown() {
         PassportRecord p = apply(alice, FR, T);
         var L = data.ledger();
@@ -331,5 +349,32 @@ class PassengerApiTest {
         assertTrue(after.getBoolean("lanes_withheld"), "so no lane is suggested at all");
         assertFalse(after.contains("lanes"));
         assertEquals(1, after.getList("revoked", 8).size(), "and the view says why");
+    }
+
+    private BorderEvent crossing(UUID who, Clearance c, String from, String to, String journey, long at) {
+        return new BorderEvent(UUID.randomUUID(), UUID.randomUUID(), journey, c, Outcome.CLEARED, "", who, "P", null, "", "", c == Clearance.ENTRY ? to : from,
+                "cp", "Checkpoint", null, from, to, at, false);
+    }
+
+    @Test void theStaysViewPairsRealClearancesLabelsTheRestAndNeverShowsAnotherPlayersRecord() {
+        PassportRecord p = apply(alice, FR, T);
+        var L = data.ledger();
+        L.add(crossing(alice, Clearance.ENTRY, "x:home", "x:fr", "", NOW), BorderLedger.Retention.UNLIMITED, NOW);
+        L.add(crossing(alice, Clearance.DEPARTURE, "x:fr", "x:home", "", NOW + 5), BorderLedger.Retention.UNLIMITED, NOW);
+        L.add(crossing(alice, Clearance.ENTRY, "x:home", "x:de", "", NOW + 6), BorderLedger.Retention.UNLIMITED, NOW);
+        L.add(crossing(mallory, Clearance.ENTRY, "x:home", "x:fr", "", NOW + 7), BorderLedger.Retention.UNLIMITED, NOW);
+        CompoundTag a = arg(p.id()); a.putInt("filter", 3); a.putInt("offset", 0);
+        var t = PassengerApi.book(ctx(alice, "P", T, ""), "travel", a).get(0).body().getCompound("travel");
+        assertEquals(3, t.getInt("filter"));
+        assertEquals(2, t.getInt("total"), "one paired stay and one entry with no exit; the other player's entry is not hers");
+        var rows = t.getList("rows", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        var newest = rows.getCompound(0);
+        assertEquals("NONE", newest.getString("basis"));
+        assertTrue(newest.contains("entry") && !newest.contains("exit"), "an entry without an exit says so, it is not completed");
+        var paired = rows.getCompound(1);
+        assertEquals("STAY", paired.getString("basis"));
+        assertTrue(paired.contains("entry") && paired.contains("exit"));
+        CompoundTag m = arg(apply(mallory, DE, T).id()); m.putInt("filter", 3);
+        assertEquals(1, PassengerApi.book(ctx(mallory, "M", T, ""), "travel", m).get(0).body().getCompound("travel").getInt("total"));
     }
 }
