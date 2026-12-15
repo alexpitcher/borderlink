@@ -520,6 +520,7 @@ public final class PassportScreen extends Screen {
         g.drawString(font, Component.translatable("borderlink.pass.receipt.ref", s.getUUID("id").toString().substring(0, 8)), 0, 0, INK_DIM, false);
         g.pose().popPose();
         button(g, mx, my, x + w - 58, y + h - 18, 52, 13, Component.translatable("borderlink.pass.close"), true, () -> receipt = null);
+        button(g, mx, my, x + w - 116, y + h - 18, 54, 13, Component.translatable("borderlink.pass.print"), true, () -> { CompoundTag a = args(); a.putUUID("event", s.getUUID("id")); PassClient.send("print_receipt", a); });
     }
 
     private int line(GuiGraphics g, int x, int y, int w, Component label, Component value) {
