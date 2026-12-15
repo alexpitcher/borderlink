@@ -123,5 +123,14 @@
   "block.borderlink.nr_card_validator": "Валидатор смарт-карт и бесконтактных карт в стиле National Rail",
   "block.borderlink.lu_ticket_machine": "Билетный автомат в стиле лондонского метро",
   "block.borderlink.nr_ticket_machine": "Билетный автомат в стиле National Rail",
-  "itemGroup.borderlink.british_fares": "Британский билетный контроль (тарифы MTR)"
+  "itemGroup.borderlink.british_fares": "Британский билетный контроль (тарифы MTR)",
+  "borderlink.builder.preview.inspect": "ПКМ для проверки: %s",
+  "borderlink.inspect.gate_id": "ID оборудования: %s",
+  "borderlink.inspect.gate_id_schedule": "ID оборудования: %1$s · Часы работы: %2$s",
+  "borderlink.inspect.kiosk_header": "Паспортный киоск (%s)",
+  "borderlink.inspect.kiosk_auto": "Выдаёт паспорта: %s (по карте территории).",
+  "borderlink.inspect.kiosk_manual": "Выдаёт паспорта: %s (привязан вручную).",
+  "borderlink.inspect.public.gate_open": "%1$s → %2$s: Открыто",
+  "borderlink.inspect.public.kiosk": "Паспортный киоск: %s",
+  "borderlink.inspect.public.out_of_service": "Не работает."
 }

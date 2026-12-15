@@ -1318,5 +1318,14 @@
   "borderlink.item.receipt.souvenir": "Nur ein Erinnerungsstück. Gilt nicht zum Grenzübertritt.",
   "borderlink.pass.print": "Drucken",
   "borderlink.pass.ok.receipt_printed": "Quittung gedruckt.",
-  "borderlink.pass.ok.receipt_have": "Du hast diese Quittung schon."
+  "borderlink.pass.ok.receipt_have": "Du hast diese Quittung schon.",
+  "borderlink.builder.preview.inspect": "Rechtsklick zum Prüfen von %s",
+  "borderlink.inspect.gate_id": "Geräte-ID: %s",
+  "borderlink.inspect.gate_id_schedule": "Geräte-ID: %1$s · Öffnungszeiten: %2$s (Spielzeit)",
+  "borderlink.inspect.kiosk_header": "Passautomat bei %s",
+  "borderlink.inspect.kiosk_auto": "Stellt Reisepässe für %s aus (Gebietskarte).",
+  "borderlink.inspect.kiosk_manual": "Stellt Reisepässe für %s aus (manuell gebunden).",
+  "borderlink.inspect.public.gate_open": "%1$s → %2$s: Geöffnet",
+  "borderlink.inspect.public.kiosk": "Passautomat: %s",
+  "borderlink.inspect.public.out_of_service": "Außer Betrieb."
 }

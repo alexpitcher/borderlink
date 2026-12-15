@@ -1318,5 +1318,14 @@
   "borderlink.item.receipt.souvenir": "Souvenir only. Not valid to cross.",
   "borderlink.pass.print": "Print",
   "borderlink.pass.ok.receipt_printed": "Receipt printed.",
-  "borderlink.pass.ok.receipt_have": "You already have this receipt."
+  "borderlink.pass.ok.receipt_have": "You already have this receipt.",
+  "borderlink.builder.preview.inspect": "Right-click to inspect %s",
+  "borderlink.inspect.gate_id": "Equipment ID: %s",
+  "borderlink.inspect.gate_id_schedule": "Equipment ID: %1$s · Opening hours: %2$s (game clock)",
+  "borderlink.inspect.kiosk_header": "Passport kiosk at %s",
+  "borderlink.inspect.kiosk_auto": "Issues passports for %s (from territory map).",
+  "borderlink.inspect.kiosk_manual": "Issues passports for %s (bound manually).",
+  "borderlink.inspect.public.gate_open": "%1$s → %2$s: Open",
+  "borderlink.inspect.public.kiosk": "Passport kiosk: %s",
+  "borderlink.inspect.public.out_of_service": "Out of service."
 }

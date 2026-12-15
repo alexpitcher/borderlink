@@ -1318,5 +1318,14 @@
   "borderlink.item.receipt.souvenir": "Souvenir uniquement. Non valable pour passer la frontière.",
   "borderlink.pass.print": "Imprimer",
   "borderlink.pass.ok.receipt_printed": "Reçu imprimé.",
-  "borderlink.pass.ok.receipt_have": "Vous avez déjà ce reçu."
+  "borderlink.pass.ok.receipt_have": "Vous avez déjà ce reçu.",
+  "borderlink.builder.preview.inspect": "Clic droit pour inspecter %s",
+  "borderlink.inspect.gate_id": "ID équipement : %s",
+  "borderlink.inspect.gate_id_schedule": "ID équipement : %1$s · Horaires : %2$s (heure du jeu)",
+  "borderlink.inspect.kiosk_header": "Borne passeport en %s",
+  "borderlink.inspect.kiosk_auto": "Délivre des passeports pour %s (carte territoriale).",
+  "borderlink.inspect.kiosk_manual": "Délivre des passeports pour %s (liée manuellement).",
+  "borderlink.inspect.public.gate_open": "%1$s → %2$s : Ouvert",
+  "borderlink.inspect.public.kiosk": "Borne passeport : %s",
+  "borderlink.inspect.public.out_of_service": "Hors service."
 }
