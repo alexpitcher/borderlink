@@ -6,6 +6,15 @@
   "colour": "#169B62",
   "languages": ["en"],
   "flag": { "pattern": "vertical", "colours": ["#169B62", "#FFFFFF", "#FF883E"] },
-  "passport": { "validity_days": 30, "self_service": true },
+  "passport": {
+    "validity_days": 30,
+    "self_service": true,
+    "cover_colour": "#6A1B2A",
+    "header": "AN tAONTAS EORPACH · EU",
+    "title": "ÉIRE · IRELAND",
+    "word": "PAS · PASSPORT",
+    "emblem": "harp",
+    "biometric": true
+  },
   "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
 }

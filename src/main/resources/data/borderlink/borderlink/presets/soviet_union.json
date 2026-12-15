@@ -6,6 +6,15 @@
   "colour": "#CC0000",
   "languages": ["ru", "en"],
   "flag": { "pattern": "canton", "colours": ["#CC0000", "#FFD700"] },
-  "passport": { "validity_days": 30, "self_service": true },
+  "passport": {
+    "validity_days": 30,
+    "self_service": true,
+    "cover_colour": "#A81418",
+    "header": "СОЮЗ СОВЕТСКИХ",
+    "title": "СССР",
+    "word": "ПАСПОРТ",
+    "emblem": "soviet",
+    "biometric": false
+  },
   "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
 }

@@ -1,0 +1,8 @@
+
+  TCP    0.0.0.0:8888           0.0.0.0:0              LISTENING
+  TCP    127.0.0.1:8888         127.0.0.1:61715        ESTABLISHED
+  TCP    127.0.0.1:61715        127.0.0.1:8888         ESTABLISHED
+  TCP    [::]:8888              [::]:0                 LISTENING
+
+
+

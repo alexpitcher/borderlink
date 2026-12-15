@@ -6,6 +6,15 @@
   "colour": "#ED2939",
   "languages": ["de", "en"],
   "flag": { "pattern": "horizontal", "colours": ["#ED2939", "#FFFFFF", "#ED2939"] },
-  "passport": { "validity_days": 30, "self_service": true },
+  "passport": {
+    "validity_days": 30,
+    "self_service": true,
+    "cover_colour": "#6A1928",
+    "header": "EUROPÄISCHE UNION",
+    "title": "REPUBLIK ÖSTERREICH",
+    "word": "REISEPASS",
+    "emblem": "crest",
+    "biometric": true
+  },
   "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
 }

@@ -102,7 +102,7 @@ public final class TerritoryService {
             if (dimension == null || NetworkScope.inDimension(data, dimension, c.id())) return Result.fail(Failure.COUNTRY_EXISTS, c.id());
             String copyId = dimensionId(data, c.id(), dimension);
             if (data.definitions().country(copyId).isPresent() && NetworkScope.inDimension(data, dimension, copyId)) return Result.fail(Failure.COUNTRY_EXISTS, copyId);
-            c = new Country(copyId, c.displayName(), c.demonym(), c.code(), c.passportValidityDays(), c.selfServiceIssuance(), c.entry(), c.colour(), c.languages(), c.flag());
+            c = new Country(copyId, c.displayName(), c.demonym(), c.code(), c.passportValidityDays(), c.selfServiceIssuance(), c.entry(), c.colour(), c.languages(), c.flag(), c.passportDesign());
         }
         Result clash = uniqueness(data, c, c.id(), dimension);
         if (!clash.ok()) return clash;
@@ -149,7 +149,7 @@ public final class TerritoryService {
         Country c;
         try {
             c = new Country(id, draft.displayName().trim(), draft.demonym().trim(), draft.code(), draft.passportValidityDays(),
-                    draft.selfServiceIssuance(), draft.entry(), draft.colour(), draft.languages(), draft.flag());
+                    draft.selfServiceIssuance(), draft.entry(), draft.colour(), draft.languages(), draft.flag(), draft.passportDesign());
         } catch (IllegalArgumentException e) {
             return Result.fail(Failure.BAD_COUNTRY, e.getMessage());
         }

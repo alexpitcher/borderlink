@@ -242,7 +242,7 @@ server-required, or, given a built `.mrpack`, its index differs from `third-part
 because Modrinth says so. An installer may treat `optional` as "include" or "skip"; that choice is the server builder's.
 
 ### BorderLink's own packs (included, on by default)
-The pack carries BorderLink's nine own resource packs in `resourcepacks/`, all **enabled** above the MTR packs: the first-run `options.txt` enables them on a new instance, and on an existing one the mod adds each pack to the selected list once, at the next launch (`config/borderlink-packs.json` records which were offered). A pack you switch off in
+The pack carries BorderLink's ten own resource packs in `resourcepacks/`, all **enabled** above the MTR packs: the first-run `options.txt` enables them on a new instance, and on an existing one the mod adds each pack to the selected list once, at the next launch (`config/borderlink-packs.json` records which were offered). A pack you switch off in
 **Options → Resource Packs** stays off; nothing breaks if they are off. A newer version of a pack replaces the older file in your selection.
 
 | File | What it adds | Notes |
@@ -251,6 +251,7 @@ The pack carries BorderLink's nine own resource packs in `resourcepacks/`, all *
 | `borderlink-mtr-signs-<version>.zip` | Bilingual border and station signs in MTR's sign block ([guide](../docs/guides/mtr-border-signs.md)) | Icons from the owner-supplied AI sheet; rights not established (`assets-src/ai-icons/PROVENANCE.md`) |
 | `borderlink-totems-<version>.zip` | 14 national welcome and border totems for MTR's Decoration Object ([guide](../docs/guides/national-totems.md)) | |
 | `borderlink-railway-<version>.zip` | Overhead line masts, contact wire spans and platform sector markers for MTR's Decoration Object ([guide](../docs/guides/railway-equipment.md)) | |
+| `borderlink-fleet-<version>.zip` | Original MTR 4 trains: Eurostar e320 (Class 374), West Midlands Railway Class 196, Transport for Wales Class 197 ([guide](../docs/guides/fleet.md)) | Drawings: GB Trains, gbtrains.uk, CC BY 4.0 |
 | `borderlink-sign-objects-<version>.zip` | 592 static wayfinding signs for MTR's Decoration Object: suspended 6/8/10, wall panels, vertical blades, modular rows and tiles, 8 national palettes ([guide](../docs/guides/sign-objects.md)) | |
 | `borderlink-station-ads-<version>.zip` | Six original station adverts for Tianjin Metro's PIDS ([guide](../docs/guides/station-advertising.md)) | Needs the Tianjin Metro addon |
 | `borderlink-pids-<version>.zip` | Live departure-board presets for JCM PIDS ([guide](../docs/guides/station-boards.md)) | Needs **scripting** on in JCM's config |

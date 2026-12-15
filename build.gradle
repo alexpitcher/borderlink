@@ -138,6 +138,11 @@ minecraft {
                 property 'borderlink.stays', 'true'
                 args '--width', '1280', '--height', '720'
             }
+            // Dev-only national passport cover & booklet showcase (#135): ./gradlew runClient -Ppassports -> run/screenshots/passports_*.png
+            if (project.hasProperty('passports')) {
+                property 'borderlink.passports', 'true'
+                args '--width', '1280', '--height', '720'
+            }
             // Dev-only resource-pack report (#90): ./gradlew runClient -Ppacks  -> run/packs_report.txt
             if (project.hasProperty('packs')) {
                 property 'borderlink.packs', 'true'

@@ -98,9 +98,22 @@ public final class DefinitionsParser {
         String code = string(o, "code", null).toUpperCase(Locale.ROOT);
 
         JsonObject passport = o.has("passport") ? object(o.get("passport"), "passport") : new JsonObject();
-        warnUnknown(passport, Set.of("validity_days", "self_service"), "countries/" + id + " passport", warnings);
+        warnUnknown(passport, Set.of("validity_days", "self_service", "cover_colour", "header", "title", "word", "emblem", "biometric"), "countries/" + id + " passport", warnings);
         int validity = integer(passport, "validity_days", 30, 1, 36_500, "passport.validity_days");
         boolean selfService = bool(passport, "self_service", true);
+        int coverColour = passport.has("cover_colour") ? colour(passport.get("cover_colour"), "passport.cover_colour") : io.github.alexpitcher.borderlink.core.model.PassportDesign.INHERIT_COLOUR;
+        String coverHeader = string(passport, "header", "");
+        String coverTitle = string(passport, "title", "");
+        String coverWord = string(passport, "word", "");
+        String embRaw = string(passport, "emblem", "flag").toUpperCase(Locale.ROOT);
+        io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem emblem;
+        try {
+            emblem = io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem.valueOf(embRaw);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("passport.emblem must be one of flag, crest, soviet, harp (got '" + embRaw.toLowerCase(Locale.ROOT) + "')");
+        }
+        boolean biometric = bool(passport, "biometric", false);
+        var design = new io.github.alexpitcher.borderlink.core.model.PassportDesign(coverColour, coverHeader, coverTitle, coverWord, emblem, biometric);
 
         EntryPolicy entry = EntryPolicy.open();
         if (o.has("entry")) {
@@ -120,7 +133,7 @@ public final class DefinitionsParser {
         int colour = o.has("colour") ? colour(o.get("colour"), "colour") : Country.defaultColour(code);
         List<String> languages = o.has("languages") ? stringList(o.get("languages"), "languages") : List.of("en");
         Flag flag = o.has("flag") ? flag(o.get("flag")) : Flag.solid(colour);
-        return new Country(id, name, demonym, code, validity, selfService, entry, colour, languages, flag);
+        return new Country(id, name, demonym, code, validity, selfService, entry, colour, languages, flag, design);
     }
 
     /** {@code "#RRGGBB"} (case-insensitive). */
