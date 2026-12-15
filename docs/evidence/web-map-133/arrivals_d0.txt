@@ -1,0 +1,9 @@
+STATUS 200
+Access-Control-Allow-Origin: *
+Content-Length: 126
+Content-Type: application/json
+Date: Tue, 15 Dec 2026 16:22:17 GMT
+Server: Jetty(9.4.54.v20240208)
+
+
+{"code":200,"currentTime":1797351737164,"text":"OK - arrivals","version":1,"data":{"currentTime":1797351737057,"arrivals":[]}}
