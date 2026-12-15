@@ -210,7 +210,9 @@ def model_properties(mesh, doors, gangway):
     for g in sorted(mesh.groups):
         if g in doors:
             zc, length = doors[g]
-            parts.append(part(g, 1.0 if "_L_" in g else -1.0, round(math.copysign(length * 16, zc), 3)))
+            # MTR loads OBJ models turned about y (x and z negated), so a slide towards +z in the OBJ is a negative doorZMultiplier;
+            # verified in a client on Core: with the sign the other way, bi-parting leaves closed onto each other instead of parting
+            parts.append(part(g, 1.0 if "_L_" in g else -1.0, round(-math.copysign(length * 16, zc), 3)))
         else:
             parts.append(part(g))
     props = {"modelYOffset": 1.0, "parts": parts}
