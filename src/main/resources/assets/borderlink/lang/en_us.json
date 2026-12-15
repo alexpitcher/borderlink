@@ -1289,5 +1289,17 @@
   "borderlink.diag.bound_auto": "Bound by the territory map to %s.",
   "borderlink.diag.bound_hand": "Bound by hand to %s; the territory map is not used for it.",
   "borderlink.diag.facility": "Lane %2$s of %1$s.",
-  "borderlink.diag.working": "Working: %s to %s, run by %s."
+  "borderlink.diag.working": "Working: %s to %s, run by %s.",
+  "block.borderlink.lu_gate_entry": "Underground-style ticket gate (entry)",
+  "block.borderlink.lu_gate_exit": "Underground-style ticket gate (exit)",
+  "block.borderlink.lu_gate_bidirectional": "Underground-style ticket gate (entry and exit)",
+  "block.borderlink.lu_gate_wide": "Underground-style wide-access gate",
+  "block.borderlink.nr_gate_entry": "National Rail-style ticket gate (entry)",
+  "block.borderlink.nr_gate_exit": "National Rail-style ticket gate (exit)",
+  "block.borderlink.nr_gate_wide": "National Rail-style wide-access gate",
+  "block.borderlink.lu_card_validator": "Underground-style smartcard and contactless validator",
+  "block.borderlink.nr_card_validator": "National Rail-style smartcard and contactless validator",
+  "block.borderlink.lu_ticket_machine": "Underground-style ticket machine",
+  "block.borderlink.nr_ticket_machine": "National Rail-style ticket machine",
+  "itemGroup.borderlink.british_fares": "British fare line (MTR fares)"
 }

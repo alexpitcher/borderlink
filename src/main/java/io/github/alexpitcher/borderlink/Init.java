@@ -26,6 +26,7 @@ public final class Init {
         BlockEntityTypes.REGISTER.register(modBus);
         BorderLinkEntities.REGISTER.register(modBus);
         CreativeModeTabs.REGISTER.register(modBus);
+        io.github.alexpitcher.borderlink.compat.mtr.british.BritishFareBlocks.register(modBus);
         BorderLinkSounds.REGISTER.register(modBus);
         io.github.alexpitcher.borderlink.net.BorderLinkNet.register();
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, BorderLinkConfig.SPEC);
