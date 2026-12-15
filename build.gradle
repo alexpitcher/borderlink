@@ -81,6 +81,17 @@ minecraft {
                 property 'borderlink.bms.phase', (project.property('bms') == '2' ? '2' : '1')
                 args '--width', '1280', '--height', '720'
             }
+            if (project.hasProperty('transit')) {
+                property 'borderlink.transit', 'true'
+                if (project.hasProperty('jcm')) property 'borderlink.transit.boards', 'true'
+                if (project.hasProperty('quick')) property 'borderlink.transit.quick', 'true'
+                if (project.hasProperty('trains')) property 'borderlink.transit.trains', 'true'
+                if (project.hasProperty('probe')) property 'borderlink.transit.probe', 'true'
+                if (project.hasProperty('full')) property 'borderlink.transit.full', 'true'
+                if (project.hasProperty('schedule')) property 'borderlink.transit.schedule', 'true'
+                if (project.hasProperty('delay')) property 'borderlink.transit.delay', 'true'
+                args '--width', '1280', '--height', '720'
+            }
             if (project.hasProperty('distant')) {
                 property 'borderlink.distant', 'true'
                 args '--width', '1280', '--height', '720'
@@ -94,6 +105,11 @@ minecraft {
             // -Ppanorama=2 checks the title screen with the borderlink-menu pack enabled
             if (project.hasProperty('panorama')) {
                 property 'borderlink.panorama', (project.property('panorama') == '2' ? '2' : '1')
+                args '--width', '1280', '--height', '720'
+            }
+            // Dev-only British platform from the borderlink-railway pack (issue #85): ./gradlew runClient -Prailway  -> run/screenshots/railway_*.png
+            if (project.hasProperty('railway')) {
+                property 'borderlink.railway', 'true'
                 args '--width', '1280', '--height', '720'
             }
             // Dev-only staffed-booth showcase (issue #61): ./gradlew runClient -Pbooth  -> run/screenshots/booth_*.png
@@ -181,6 +197,16 @@ if (!worldEditJar.exists()) {
     tmp.renameTo(worldEditJar)
 }
 
+def jcmJar = layout.buildDirectory.file("mtr-lib/jcm-${jcm_version}.jar").get().asFile
+if (project.hasProperty('jcm') && !jcmJar.exists()) {
+    println "Fetching Joban Client Mod ${jcm_version} (${jcm_url})"
+    def tmp = new File(jcmJar.parentFile, "jcm-${jcm_version}.jar.part")
+    new URL(jcm_url).withInputStream { i -> tmp.withOutputStream { o -> o << i } }
+    def sha1 = java.security.MessageDigest.getInstance('SHA-1').digest(tmp.bytes).encodeHex().toString()
+    if (sha1 != jcm_sha1) { tmp.delete(); throw new GradleException("JCM jar has SHA-1 ${sha1}, expected ${jcm_sha1}: refusing to use it") }
+    tmp.renameTo(jcmJar)
+}
+
 repositories {
     // ForgeGradle adds the Forge maven and Maven Central automatically.
     flatDir { dirs mtrJar.parentFile }
@@ -193,6 +219,7 @@ dependencies {
     compileOnly fg.deobf("local:mtr:${mtr_version}")
     runtimeOnly fg.deobf("local:mtr:${mtr_version}")
     gametestRuntimeOnly fg.deobf("local:worldedit-mod:${worldedit_version}")
+    if (project.hasProperty('jcm')) runtimeOnly fg.deobf("local:jcm:${jcm_version}")
 
     // The pure-Java part of MTR (org.mtr.core) lets the reader be tested against the real data classes without a game.
     testImplementation files(mtrJar)

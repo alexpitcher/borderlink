@@ -71,6 +71,30 @@
       "modelResource": "borderlink_railway:models/sector_f.obj",
       "textureResource": "borderlink_railway:textures/sector_f.png",
       "flipTextureV": true
+    },
+    {
+      "id": "borderlink_platform_canopy",
+      "name": "object.borderlink_railway.platform_canopy",
+      "color": "E8E0C4",
+      "modelResource": "borderlink_railway:models/platform_canopy.obj",
+      "textureResource": "borderlink_railway:textures/platform_canopy.png",
+      "flipTextureV": true
+    },
+    {
+      "id": "borderlink_platform_bench",
+      "name": "object.borderlink_railway.platform_bench",
+      "color": "969CA2",
+      "modelResource": "borderlink_railway:models/platform_bench.obj",
+      "textureResource": "borderlink_railway:textures/platform_bench.png",
+      "flipTextureV": true
+    },
+    {
+      "id": "borderlink_help_point",
+      "name": "object.borderlink_railway.help_point",
+      "color": "173A63",
+      "modelResource": "borderlink_railway:models/help_point.obj",
+      "textureResource": "borderlink_railway:textures/help_point.png",
+      "flipTextureV": true
     }
   ]
 }

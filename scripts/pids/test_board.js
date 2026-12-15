@@ -65,6 +65,16 @@ assert.strictEqual(d.late, 3); assert.strictEqual(d.sched, NOW + 5 * MIN, "sched
 assert.strictEqual(BL.classify(mk(NOW - 2 * MIN, 0, true), NOW).minutes, 0, "no negative countdown");
 assert.strictEqual(BL.collect([mk(NOW + MIN, 0, true, true)], NOW).length, 0, "terminating trains are not departures");
 assert.strictEqual(BL.classify(mk(NOW + MIN, NaN, true), NOW).kind, "unknown", "missing deviation must not report on time");
+// Replay of real MTR 4.0.5 rows (docs/evidence/transit-boards/arrivals-log-excerpt.txt, 15 Dec 2026): MTR/JCM hand the script `deviation` in
+// MILLISECONDS (ArrivalWrapper.deviation() returns ArrivalResponse.getDeviation() unchanged). The harness logged 135, 136, 124 and 135 seconds.
+for (const secs of [135, 136, 124, 135]) {
+  const live = BL.classify(mk(NOW + 3 * MIN, secs * 1000, true), NOW);
+  assert.strictEqual(live.kind, "delayed", `a live deviation of ${secs} s is delayed`);
+  assert.strictEqual(live.late, 2, `${secs} s reads as +2 min`);
+}
+assert.strictEqual(BL.classify(mk(NOW + 3 * MIN, 1000, true), NOW).kind, "on_time", "the live 0-1 s rows are on time");
+assert.strictEqual(BL.classify(mk(NOW + 3 * MIN, 0, false), NOW).kind, "sched", "the live realtime=false rows are schedule-only, never on time");
+
 assert.strictEqual(BL.collect([mk(NaN, 0, true)], NOW).length, 0, "invalid departure time is omitted");
 assert.strictEqual(BL.collect([mk(NOW + 5 * MIN, 0, true), mk(NOW + MIN, 0, true)], NOW)[0].c.expected, NOW + MIN, "sort by expected departure");
 
@@ -141,9 +151,9 @@ for (const p of cj) for (const f of p.scriptFiles) assert(fs.existsSync(path.joi
   const rn = Date.now; Date.now = () => NOW;
   const mkW = (o, origin) => Object.assign(w(o), { route: () => mkRoute("NONE", [origin, "Metz", o.dest], 1), platformId: () => 1, arrived: () => false });
   const pids = { width: 128, height: 32, arrivals: () => ({ length: () => 2, get: i => mkW(E(["Strasbourg", "Nancy"][i], 6 + i, 0, true, "1"), "Paris") }) };
-  cc.render({}, {}, pids); Date.now = rn;
+  cc.render({}, {}, pids); Date.now = () => NOW + 4000; cc.render({}, {}, pids); Date.now = rn;   // the wide column alternates From / Towards every 4 s
   const texts = calls.filter(d => d.kind === "text").map(d => d.text);
-  assert(texts.includes("Paris") && texts.includes("Strasbourg"), "origin and destination both drawn, as separate cells");
+  assert(texts.includes("Paris") && texts.includes("Strasbourg"), "origin and destination both drawn, as separate cells, in alternating phases");
   assert(texts.some(t => /Ankunft/.test(t)), "title says arrivals");
 }
 
