@@ -740,6 +740,44 @@
     "_env_source": "modrinth"
   },
   {
+    "path": "mods/syrup_library-0.7.3+1.20.1-forge.jar",
+    "hashes": {
+      "sha1": "f6b595df2ed8beb037e7b40dd91b89c7ca1ea9cd",
+      "sha512": "f4a08257914351217e2632cb30eaec6072de2bb1ee029097e29af9534a9850683c30cbc15ef536b2eb913ba2456d4266260827a4c00bc3e84dab04ccf24e493a"
+    },
+    "env": {
+      "client": "required",
+      "server": "required"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/9tBNzmjo/versions/Y2lJCro4/syrup_library-0.7.3%2B1.20.1-forge.jar"
+    ],
+    "fileSize": 836101,
+    "_requires": [],
+    "_plan": "dependency",
+    "_env_source": "pack.json"
+  },
+  {
+    "path": "mods/syrup_essentials-0.7.2.jar",
+    "hashes": {
+      "sha1": "9fde5231c08bd882793a1c287bbe7b7e0724ec1f",
+      "sha512": "45bf74709f63a50218b12aa5adc920e4c95af07e79f6b32c33b4877fb78f3138901017ecbb9ccb54766f20a1289f02eaa0456e959f0792573d85732b9dc75ae9"
+    },
+    "env": {
+      "client": "required",
+      "server": "required"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/5ilOuE0e/versions/TTpVThVF/syrup_essentials-0.7.2.jar"
+    ],
+    "fileSize": 186367,
+    "_requires": [
+      "9tBNzmjo"
+    ],
+    "_plan": "candidate",
+    "_env_source": "pack.json"
+  },
+  {
     "path": "mods/cloth-config-11.1.165-forge.jar",
     "hashes": {
       "sha1": "9649282f21d2c8c5a9b7be819b42a68f16fb4194",

@@ -59,6 +59,8 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | Screenshot to Clipboard (#64) | `screenshot-to-clipboard-1.0.9-forge.jar` | client-qol | 0.0 MB |
 | Better Ping Display: numeric latency (#64) | `BetterPingDisplay-1.20.1-1.1.jar` | client-qol | 0.0 MB |
 | British Transport Addon (#79): British ticket barriers, roundels, clocks, ticket machines, signs; code MIT, textures all rights reserved, Modrinth modpack use permitted | `BTA-forge-1.0.0-beta.3+1.20.1.jar` | candidate | 57.2 MB |
+| Syrup Library 0.7.3, required by Syrup Essentials (#148) | `syrup_library-0.7.3+1.20.1-forge.jar` | dependency | 0.8 MB |
+| Syrup Essentials 0.7.2, beta (#148): homes, warps, TPA and `/back` for builders (see "Warps, homes and teleporting") | `syrup_essentials-0.7.2.jar` | candidate | 0.2 MB |
 
 ### Mods only on CurseForge (installed by `install-extras.sh`)
 The `.mrpack` format only allows downloads from a few hosts, and some of these are all-rights-reserved, so they are fetched from CurseForge's CDN to your own machine
@@ -209,7 +211,7 @@ is in `overrides/mods/` (not the index), so it goes to a server as an override.
 
 | Server side | Count | Mods |
 |---|---|---|
-| `required` | 19 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands, MapSyncer for Xaero's World Map |
+| `required` | 22 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands, MapSyncer for Xaero's World Map, British Transport Addon, Syrup Library, Syrup Essentials |
 | `optional` | 6 | spark, ModernFix, FerriteCore, Chunky, JEI, MezzConfig |
 | `unsupported` | 15 | Embeddium, Oculus, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains, and the nine client QoL files (Jade, Controlling, Searchables, Mouse Tweaks, BetterF3, Just Zoom, Konkrete, Screenshot to Clipboard, Better Ping Display) |
 | resource packs | 89 | all `unsupported` |
@@ -244,6 +246,26 @@ The pack also carries BorderLink's own six optional resource packs in `resourcep
 They are built from `resourcepacks/` by `scripts/packs/build_zips.py`, which validates each pack (pack_format 15, JSON, every referenced
 texture, model, script and sound present, no stray files) and writes reproducible ZIPs. Main builds also publish the six ZIPs and a
 `SHA256SUMS` beside the jar and `.mrpack`. To uninstall, disable them or delete them from the instance's `resourcepacks/`.
+
+## Warps, homes and teleporting (#148)
+**Syrup Essentials 0.7.2** (with Syrup Library 0.7.3) adds warps, homes, TPA and `/back`. It is server-side, English, and comes from Modrinth, so it installs with the normal import; nothing else is needed.
+
+| Command | Who | What |
+|---|---|---|
+| `/setwarp <name>`, `/delwarp <name>` | operators | save or remove a shared warp at your position |
+| `/warp <name>`, `/listwarps` | everyone | go to a warp, list warps |
+| `/sethome [name]`, `/home [name]`, `/delhome`, `/listhomes` | everyone | your own homes |
+| `/tpa <player>`, `/tpahere <player>`, `/tpaccept`, `/tpdeny` | everyone | teleport requests |
+| `/back`, `/spawn`, `/rtp` | everyone | previous position, world spawn, random spot (overworld only) |
+| `/homefor`, `/jump`, `/tpx <dimension>` and others | operators | builder tools |
+
+Warps record the dimension and the exact position, so a warp in the Nether takes you to the Nether. They are stored in the world folder (`syrup_essential_data/`), and the settings are in `config/syrup_essentials.json5` (hot-reload with `/syrupessentials:reload`).
+
+**Teleporting is not a border crossing.** Everyone can `/warp`, `/home`, `/tpa` and `/back` by default, and BorderLink records crossings only at gates, so these commands go around a border. That suits a private creative server where everyone is a builder. On a server with ordinary passengers, switch the ones you do not want off in the config (`teleportation.warp.enabled`, `home.enabled`, `tpa.enabled`, `back.enabled`, `rtp.enabled`, all `false`), or install LuckPerms and take away the `syrup_essentials.command.<command>` permissions. BorderLink adds nothing of its own here, as the issue asked.
+
+**Checked:** the SHA-1 of both jars matches the pin; Syrup Essentials' `mods.toml` requires Syrup Library 0.7.3 or newer, which is the pinned one; and in a dev client with both jars, the commands answered in English, a warp made in the Nether was saved with `dim: "minecraft:the_nether"` and its coordinates, and `/setwarp`, `/delwarp`, `/jump`, `/tpx`, `/fly` and `/homefor` were not available to a non-operator. **Not tested:** a dedicated server boot, a restart (the saved warp file was read, not reloaded), `/listwarps` output (nothing was captured), LuckPerms, and the config switches.
+
+**Risks.** Syrup Essentials is marked beta and is small: the GitHub repo dates from October 2025, the Modrinth project from January 2026, with 3.5k downloads, two committers and one star; the 0.6 to 0.7 releases are all from December 2026. Its licence is the source-available Responsive Source License (the pack only links to it, it is not redistributed). **Code review (15 December 2026, static, of the pinned jars):** both jars were disassembled and scanned. Syrup Essentials' only network use is one HTTPS GET to Mojang's own session server (`sessionserver.mojang.com/session/minecraft/profile/<uuid>`, UUID only, no headers or body) to resolve an offline player's name; the published source at the same commit (`fcfcdff`, 11 December 2026) has exactly that one network use and nothing else. Neither jar starts processes, loads classes dynamically, opens sockets, reads environment variables or is obfuscated. Syrup Library has no network code at all; its one reflection call finds a vanilla attribute-modifier method by signature, its six mixins (chat, command execution, display and tab names, game mode, `/tp`) match the documented features, it writes no files, and it reads only config files. File writes in Essentials are limited to its own `syrup_essential_data/` folder in the world. The embedded JSON5 parser is byte-identical to the official Maven Central `json5-java-3.0.0` and the rest of the Library's API jar is a relocated copy of the Adventure text library. **Limits:** this is a read of the bytecode, not a security audit; the Library's source was not diffed against its jar; and a later update could change any of this, so do not bump the pin without repeating the check. **Why not the others:** FTB Essentials is CurseForge-only and all-rights-reserved, so it cannot be in a plain import (and a separate install script is not acceptable); Simple Warp TPA Home Back (CC0) was tried and rejected because its chat messages are hard-coded Chinese.
 
 ## Recommended settings on a Mac (Instance → Settings → Java; an `.mrpack` cannot carry them)
 - Memory: 1024 MB min, **6144 MB max on a 16 GB Mac** (4096 on 8 GB). Create plus MTR plus many mods needs more than vanilla.
