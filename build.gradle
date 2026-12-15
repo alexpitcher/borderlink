@@ -107,6 +107,11 @@ minecraft {
                 property 'borderlink.signbrush', 'true'
                 args '--width', '1280', '--height', '720'
             }
+            // Dev-only booklet Stays view (#137): ./gradlew runClient -Pstays  -> run/screenshots/stays_*.png
+            if (project.hasProperty('stays')) {
+                property 'borderlink.stays', 'true'
+                args '--width', '1280', '--height', '720'
+            }
             // Dev-only resource-pack report (#90): ./gradlew runClient -Ppacks  -> run/packs_report.txt
             if (project.hasProperty('packs')) {
                 property 'borderlink.packs', 'true'
