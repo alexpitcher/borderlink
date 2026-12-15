@@ -1,0 +1,6 @@
+{
+ "parent": "jta:block/rusty_no_waiting",
+ "textures": {
+  "3": "jta:block/borderlink_trams_only"
+ }
+}
