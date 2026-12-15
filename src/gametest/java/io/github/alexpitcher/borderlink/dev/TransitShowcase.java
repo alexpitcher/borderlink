@@ -310,6 +310,66 @@ public final class TransitShowcase {
         return new net.minecraft.core.BlockPos(st.platMin() + 6 + b.dx(), Y, Z + 8 + b.dz());
     }
 
+    // ---- Level 2 feasibility spike (-Pspike -Pjcm; pack: docs/evidence/level2-spikes/pack copied to run/resourcepacks/borderlink-spike). Dev only.
+    private static Class<?> register() throws ClassNotFoundException { return Class.forName("com.lx862.mtrscripting.mod.impl.mtr.util.ante.ANTEGlobalRegisterJS"); }
+    private static void registerPut(String k, String v) { try { register().getMethod("put", String.class, Object.class).invoke(null, k, v); } catch (ReflectiveOperationException ex) { log("FAIL: register put {}: {}", k, ex); fails++; } }
+    private static void logRegister(String tag) {
+        try {
+            @SuppressWarnings("unchecked") var keys = (java.util.Set<String>) register().getMethod("keySet").invoke(null);
+            for (String k : new java.util.TreeSet<>(keys)) log("SPIKE {} register[{}] = {}", tag, k, register().getMethod("get", String.class).invoke(null, k));
+        } catch (ReflectiveOperationException ex) { log("FAIL: register read: {}", ex); fails++; }
+    }
+    private static void spike() {
+        act("select spike pack", () -> {
+            var repo = mc().getResourcePackRepository(); repo.reload();
+            List<String> sel = new ArrayList<>(repo.getSelectedIds()); String id = "file/borderlink-spike";
+            if (!repo.getAvailableIds().contains(id)) { log("FAIL: pack {} not available ({})", id, repo.getAvailableIds()); fails++; return; }
+            if (!sel.contains(id)) sel.add(id);
+            repo.setSelected(sel); mc().reloadResourcePacks();
+        });
+        pause(300);
+        act("write the register from BorderLink's side", () -> {
+            registerPut("borderlink.cancelled", "42:7:1700000000");
+            registerPut("spike.platform", Long.toString(PLATFORMS.get(1).getId()));
+        });
+        act("place a PIDS 1A and the 10x4 eye-candy board", () -> server().execute(() -> {
+            placeBoard(new Board("jsblock:pids_1a", 1, 0, "borderlink_spike", "spike_pids"));
+            ServerLevel level = server().overworld();
+            var block = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("mtrsteamloco:eye_candy"));
+            var pos = boardPos(new Board("x", 1, 12, "x", "x"));
+            level.setBlockAndUpdate(pos, block.defaultBlockState());
+            var be = level.getBlockEntity(pos);
+            try { be.getClass().getMethod("setData", String.class, float.class, float.class, float.class, float.class, float.class, float.class, boolean.class)
+                    .invoke(be, "borderlink_spike_board", 0f, 0f, 0f, 0f, 0f, 0f, true); be.setChanged(); level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
+                    log("eye candy placed at {}", pos);
+            } catch (ReflectiveOperationException ex) { log("FAIL: eye candy setData {}", ex); fails++; }
+        }));
+        pause(400);
+        act("spike 3: server arrivals with 40 per platform", () -> server().execute(() -> {
+            LongImmutableList ids = new LongImmutableList(PLATFORMS.stream().mapToLong(Platform::getId).toArray());
+            org.mtr.mod.Init.sendMessageC2S("arrivals", new org.mtr.mapping.holder.MinecraftServer(server()), new org.mtr.mapping.holder.World(server().overworld()),
+                    new ArrivalsRequest(ids, 40, -1), (ArrivalsResponse resp) -> {
+                        java.util.Map<Long, Integer> per = new java.util.TreeMap<>();
+                        for (ArrivalResponse a : resp.getArrivals()) per.merge(a.getPlatformId(), 1, Integer::sum);
+                        log("SPIKE3 requested 40 per platform, got per-platform counts {} (thread {})", per, Thread.currentThread().getName());
+                    }, ArrivalsResponse.class);
+        }));
+        pause(100);
+        act("register state", () -> logRegister("t1"));
+        net.minecraft.core.BlockPos pe = boardPos(new Board("x", 1, 12, "x", "x"));
+        act("camera at the eye-candy board", () -> server().execute(() -> player().connection.teleport(pe.getX() + 5.5, -58.0, pe.getZ() + 12.5, 180f, 5f)));
+        pause(80);
+        act("shot eye", () -> net.minecraft.client.Screenshot.grab(mc().gameDirectory, "spike_eye_board.png", mc().getMainRenderTarget(), c -> log("{}", c.getString())));
+        pause(40);
+        net.minecraft.core.BlockPos pp = boardPos(new Board("x", 1, 0, "x", "x"));
+        act("camera at the PIDS", () -> server().execute(() -> player().connection.teleport(pp.getX() + 0.5, -59.0, pp.getZ() + 3.5, 180f, 8f)));
+        pause(80);
+        act("shot pids", () -> net.minecraft.client.Screenshot.grab(mc().gameDirectory, "spike_pids.png", mc().getMainRenderTarget(), c -> log("{}", c.getString())));
+        pause(200);
+        act("register state later", () -> logRegister("t2"));
+        act("quit", () -> mc().stop());
+    }
+
     private static void selectPidsPack() {
         var repo = mc().getResourcePackRepository();
         repo.reload();
@@ -411,6 +471,7 @@ public final class TransitShowcase {
             act("quit", () -> mc().stop());
             return;
         }
+        if (Boolean.getBoolean("borderlink.transit.spike")) { pause(300); spike(); return; }
         if (Boolean.getBoolean("borderlink.transit.boards")) { pause(600); boards(); pause(400); }
         if (Boolean.getBoolean("borderlink.transit.trains")) {   // do the trains actually move? two top-down shots of the same stretch, a while apart
             shotAt("trains_a", 60.5, -30.0, 10.5, 90f);

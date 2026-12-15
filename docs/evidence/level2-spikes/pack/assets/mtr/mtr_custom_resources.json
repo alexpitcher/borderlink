@@ -1,0 +1,44 @@
+{
+ "objectScripts": [
+  {
+   "id": "borderlink_spike_script",
+   "scriptFiles": [
+    "borderlink_spike:scripts/eye_spike.js"
+   ],
+   "customConfig": {
+    "description": "Spike config",
+    "entries": [
+     {
+      "id": "station",
+      "name": "Station name",
+      "type": "STRING",
+      "defaultValue": "Paris"
+     },
+     {
+      "id": "platforms",
+      "name": "Platforms",
+      "type": "STRING",
+      "defaultValue": ""
+     }
+    ]
+   },
+   "scriptLocations": [
+    "borderlink_spike:scripts/eye_spike.js"
+   ],
+   "script_files": [
+    "borderlink_spike:scripts/eye_spike.js"
+   ]
+  }
+ ],
+ "objects": [
+  {
+   "id": "borderlink_spike_board",
+   "name": "BorderLink spike board",
+   "color": "14263C",
+   "modelResource": "borderlink_spike:models/stub.obj",
+   "textureResource": "minecraft:textures/block/white_concrete.png",
+   "scriptId": "borderlink_spike_script",
+   "isScriptControlled": true
+  }
+ ]
+}

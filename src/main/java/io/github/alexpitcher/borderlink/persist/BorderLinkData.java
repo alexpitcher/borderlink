@@ -43,6 +43,7 @@ public final class BorderLinkData extends SavedData {
     private final BmsState bms;
     private final ImmigrationRegistry immigration;
     private final TicketBook tickets = new TicketBook();
+    private final io.github.alexpitcher.borderlink.core.timetable.CancellationBook cancellations = new io.github.alexpitcher.borderlink.core.timetable.CancellationBook();
     private final java.util.Map<String, String> countryOrigins = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile Definitions definitions;
     private volatile boolean passportsAcrossDimensions;
@@ -56,6 +57,7 @@ public final class BorderLinkData extends SavedData {
         this.ledger = ledger;
         this.immigration = immigration;
         tickets.setChangeListener(this::setDirty);
+        cancellations.setChangeListener(this::setDirty);
         immigration.setChangeListener(this::setDirty);
         this.bms = bms;
         ledger.setChangeListener(this::setDirty);
@@ -87,6 +89,9 @@ public final class BorderLinkData extends SavedData {
 
     /** Purchased railway tickets and the journey log (#176). */
     public TicketBook tickets() { return tickets; }
+
+    /** Cancelled passenger-information entries (Level 2 timetable). Information only: never a physical service. */
+    public io.github.alexpitcher.borderlink.core.timetable.CancellationBook cancellations() { return cancellations; }
 
     public Definitions definitions() { return definitions; }
 
@@ -139,6 +144,9 @@ public final class BorderLinkData extends SavedData {
         if (tag.contains(TicketNbt.KEY, 10)) {
             for (String p : TicketNbt.read(tag.getCompound(TicketNbt.KEY), d.tickets)) LOGGER.error("[BorderLink] ticket data problem (record skipped): {}", p);
         }
+        if (tag.contains(CancellationNbt.KEY, 10)) {
+            for (String p : CancellationNbt.read(tag.getCompound(CancellationNbt.KEY), d.cancellations)) LOGGER.error("[BorderLink] cancellation data problem (record skipped): {}", p);
+        }
         if (tag.contains(KEY_COUNTRY_ORIGINS, 10)) {
             CompoundTag origins = tag.getCompound(KEY_COUNTRY_ORIGINS);
             for (String k : origins.getAllKeys()) {
@@ -156,6 +164,7 @@ public final class BorderLinkData extends SavedData {
         for (String key : data.getAllKeys()) tag.put(key, data.get(key));
         tag.putBoolean(KEY_ACROSS_DIMENSIONS, passportsAcrossDimensions);
         if (!tickets.tickets().isEmpty() || !tickets.logOldestFirst().isEmpty()) tag.put(TicketNbt.KEY, TicketNbt.write(tickets));
+        if (cancellations.size() > 0) tag.put(CancellationNbt.KEY, CancellationNbt.write(cancellations));
         if (!countryOrigins.isEmpty()) {
             CompoundTag origins = new CompoundTag();
             countryOrigins.entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).forEach(e -> {

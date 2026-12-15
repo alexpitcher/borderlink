@@ -29,6 +29,7 @@ public final class BorderLinkConfig {
     private final ForgeConfigSpec.BooleanValue audioEnabled, welcomeEnabled;
     private final ForgeConfigSpec.DoubleValue audioVolume, alarmVolume, flashHz;
     private final ForgeConfigSpec.BooleanValue alarmEnabled, pauseAdmissions, steadyRed, readerFallbackSound, redstoneOutput;
+    private final ForgeConfigSpec.IntValue cancelledHoldMinutes;
     private final ForgeConfigSpec.IntValue alarmSeconds, alarmCooldownSeconds, sounderRange;
 
     private BorderLinkConfig(ForgeConfigSpec.Builder b) {
@@ -89,6 +90,11 @@ public final class BorderLinkConfig {
                 .define("redstone_output", false);
         b.pop();
 
+        b.comment("Passenger information timetable (cancellations shown on boards; they never change any train)").push("timetable");
+        cancelledHoldMinutes = b.comment("How long a cancelled service stays listed as Cancelled after its scheduled time, so passengers still see it.")
+                .defineInRange("cancelled_hold_minutes", 15, 1, 180);
+        b.pop();
+
         b.comment("Terminal display").push("terminal");
         languages = b.comment("Language codes shown on gate/kiosk displays, first line first. Files: assets/borderlink/lang/<code>.json.")
                 .defineListAllowEmpty("languages", List.of("fr_fr", "en_us"), o -> o instanceof String s && s.matches("[a-z]{2}_[a-z]{2}"));
@@ -122,6 +128,11 @@ public final class BorderLinkConfig {
 
     /** The lane timings of a staffed booth: the configured gate timings with the booth's processing and release delay. */
     public static GateTimings staffedTimings() { return boothTimings().applyTo(timings()); }
+
+    /** How long a cancelled service stays on passenger displays after its scheduled time. */
+    public static long cancelledHoldMs() {
+        try { return SERVER.cancelledHoldMinutes.get() * 60_000L; } catch (IllegalStateException notLoadedYet) { return io.github.alexpitcher.borderlink.core.timetable.CancellationBook.DEFAULT_HOLD_MS; }
+    }
 
     public static Retention retention() {
         try {

@@ -1,0 +1,58 @@
+package io.github.alexpitcher.borderlink.persist;
+
+import io.github.alexpitcher.borderlink.core.timetable.Cancellation;
+import io.github.alexpitcher.borderlink.core.timetable.CancellationBook;
+import io.github.alexpitcher.borderlink.core.timetable.ServiceKey;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** NBT form of the cancelled passenger-information entries. Reads defensively: a damaged record is skipped and reported, never fatal. Worlds without the key load none. */
+public final class CancellationNbt {
+
+    public static final String KEY = "service_cancellations";
+
+    private CancellationNbt() {}
+
+    public static CompoundTag write(CancellationBook book) {
+        CompoundTag root = new CompoundTag();
+        ListTag list = new ListTag();
+        for (Cancellation c : book.all()) {
+            CompoundTag t = new CompoundTag();
+            t.putLong("platform", c.key().platformId());
+            t.putLong("route", c.key().routeId());
+            t.putLong("scheduled", c.key().scheduledMs());
+            t.putString("destination", c.destination());
+            t.putUUID("by", c.by());
+            t.putString("by_name", c.byName());
+            t.putLong("cancelled_at", c.cancelledAt());
+            t.putLong("orphaned_at", c.orphanedAt());
+            list.add(t);
+        }
+        root.put("records", list);
+        return root;
+    }
+
+    public static List<String> read(CompoundTag root, CancellationBook book) {
+        List<String> problems = new ArrayList<>();
+        List<Cancellation> out = new ArrayList<>();
+        if (root != null) {
+            ListTag list = root.getList("records", Tag.TAG_COMPOUND);
+            for (int i = 0; i < list.size(); i++) {
+                try {
+                    CompoundTag t = list.getCompound(i);
+                    if (!t.contains("platform") || !t.contains("route") || !t.contains("scheduled")) throw new IllegalArgumentException("missing identity");
+                    out.add(new Cancellation(new ServiceKey(t.getLong("platform"), t.getLong("route"), t.getLong("scheduled")), t.getString("destination"),
+                            t.getUUID("by"), t.getString("by_name"), t.getLong("cancelled_at"), t.getLong("orphaned_at")));
+                } catch (RuntimeException e) {
+                    problems.add("service cancellation #" + i + ": " + e);
+                }
+            }
+        }
+        book.restore(out);
+        return problems;
+    }
+}
