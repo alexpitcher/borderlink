@@ -1,0 +1,58 @@
+{
+  "pids_images": [
+    {
+      "id": "borderlink_pa_dep_gbr",
+      "name": "BorderLink PA — UK International Departures (EN/FR)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_announce:scripts/presets/gbr_dep.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_pa_arr_gbr",
+      "name": "BorderLink PA — UK International Arrivals (EN/FR)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_announce:scripts/presets/gbr_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_pa_dep_fra",
+      "name": "BorderLink PA — France International Departures (FR/EN)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_announce:scripts/presets/fra_dep.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_pa_arr_fra",
+      "name": "BorderLink PA — France International Arrivals (FR/EN)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_announce:scripts/presets/fra_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_pa_dep_deu",
+      "name": "BorderLink PA — Germany International Departures (DE/EN)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_announce:scripts/presets/deu_dep.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_pa_arr_deu",
+      "name": "BorderLink PA — Germany International Arrivals (DE/EN)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_announce:scripts/presets/deu_arr.js"
+      ],
+      "blacklist": []
+    }
+  ]
+}

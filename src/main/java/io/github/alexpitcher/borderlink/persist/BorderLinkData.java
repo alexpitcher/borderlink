@@ -8,6 +8,7 @@ import io.github.alexpitcher.borderlink.core.model.Definitions;
 import io.github.alexpitcher.borderlink.core.registry.CrossingLog;
 import io.github.alexpitcher.borderlink.core.registry.PassportRegistry;
 import io.github.alexpitcher.borderlink.core.territory.TerritoryState;
+import io.github.alexpitcher.borderlink.core.ticket.TicketBook;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
@@ -41,6 +42,7 @@ public final class BorderLinkData extends SavedData {
     private final BorderLedger ledger;
     private final BmsState bms;
     private final ImmigrationRegistry immigration;
+    private final TicketBook tickets = new TicketBook();
     private final java.util.Map<String, String> countryOrigins = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile Definitions definitions;
     private volatile boolean passportsAcrossDimensions;
@@ -53,6 +55,7 @@ public final class BorderLinkData extends SavedData {
                            BorderLedger ledger, BmsState bms, ImmigrationRegistry immigration) {
         this.ledger = ledger;
         this.immigration = immigration;
+        tickets.setChangeListener(this::setDirty);
         immigration.setChangeListener(this::setDirty);
         this.bms = bms;
         ledger.setChangeListener(this::setDirty);
@@ -81,6 +84,9 @@ public final class BorderLinkData extends SavedData {
 
     /** Immigration policies (versioned), agreements, travel authorizations and entry restrictions. */
     public ImmigrationRegistry immigration() { return immigration; }
+
+    /** Purchased railway tickets and the journey log (#176). */
+    public TicketBook tickets() { return tickets; }
 
     public Definitions definitions() { return definitions; }
 
@@ -130,6 +136,9 @@ public final class BorderLinkData extends SavedData {
                 l.passports().size(), l.crossings().size(), l.fromSchema());
         BorderLinkData d = new BorderLinkData(l.passports(), l.crossings(), l.definitions(), l.territory(), l.ledger(), l.bms(), l.immigration());
         d.passportsAcrossDimensions = tag.getBoolean(KEY_ACROSS_DIMENSIONS);
+        if (tag.contains(TicketNbt.KEY, 10)) {
+            for (String p : TicketNbt.read(tag.getCompound(TicketNbt.KEY), d.tickets)) LOGGER.error("[BorderLink] ticket data problem (record skipped): {}", p);
+        }
         if (tag.contains(KEY_COUNTRY_ORIGINS, 10)) {
             CompoundTag origins = tag.getCompound(KEY_COUNTRY_ORIGINS);
             for (String k : origins.getAllKeys()) {
@@ -146,6 +155,7 @@ public final class BorderLinkData extends SavedData {
         CompoundTag data = DataNbt.write(passports, crossings, definitions, territory, ledger, bms, immigration);
         for (String key : data.getAllKeys()) tag.put(key, data.get(key));
         tag.putBoolean(KEY_ACROSS_DIMENSIONS, passportsAcrossDimensions);
+        if (!tickets.tickets().isEmpty() || !tickets.logOldestFirst().isEmpty()) tag.put(TicketNbt.KEY, TicketNbt.write(tickets));
         if (!countryOrigins.isEmpty()) {
             CompoundTag origins = new CompoundTag();
             countryOrigins.entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).forEach(e -> {

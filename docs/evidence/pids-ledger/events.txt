@@ -1,0 +1,2 @@
+14:57:04 EVENT regen at poll 35
+15:00:01 EVENT realtime depot sent

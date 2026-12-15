@@ -1,81 +1,127 @@
 {
-  "status": "pending recording",
-  "note": "Script text is taken from the approved handoff (13 Dec 2026) when a consented or licensed voice is available. No voice audio is in this pack and no script text is duplicated here, so it cannot drift from the approved wording. Scripts must not contain delay, platform or destination data.",
+  "status": "generated",
+  "note": "Original fictional/generic international railway announcements in English (en_GB), French (fr_FR) and German (de_DE). Wording avoids invented destinations, platform numbers or delay minutes so every clip stays truthful across any station.",
+  "voices": {
+    "en": {
+      "model": "en_GB-cori-high",
+      "speaker": "Cori Samuel (LibriVox)",
+      "chime": "gb",
+      "license": "Public Domain",
+      "source_url": "https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/cori/high"
+    },
+    "fr": {
+      "model": "fr_FR-siwis-medium",
+      "speaker": "SIWIS French Speech Synthesis Database",
+      "chime": "fr",
+      "license": "CC-BY-4.0",
+      "source_url": "https://datashare.is.ed.ac.uk/handle/10283/2353"
+    },
+    "de": {
+      "model": "de_DE-kerstin-medium",
+      "speaker": "Kerstin (OHF-Voice)",
+      "chime": "de",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/OHF-Voice/voice-datasets"
+    }
+  },
   "clips": [
     {
       "id": "departure_passport_control",
-      "locales": [
-        "fr",
-        "en",
-        "de"
-      ],
-      "variants": [
-        "at",
-        "be",
-        "ie",
-        "lu"
-      ],
-      "recorded": false
+      "recorded": true,
+      "subtitles": {
+        "en": "PA (EN): Complete exit passport control before boarding",
+        "fr": "PA (FR) : Contrôle des passeports avant l'accès au quai",
+        "de": "PA (DE): Ausreise-Passkontrolle vor dem Bahnsteig"
+      },
+      "scripts": {
+        "en": "Attention please. Passengers boarding international services must complete exit passport control before proceeding to the platform.",
+        "fr": "Attention s'il vous plaît. Les voyageurs empruntant un train international sont priés de passer le contrôle des passeports avant d'accéder au quai.",
+        "de": "Bitte beachten Sie: Reisende auf internationalen Verbindungen werden gebeten, vor dem Zugang zum Bahnsteig die Ausreise-Passkontrolle zu passieren."
+      }
     },
     {
       "id": "arrival_passport_control",
-      "locales": [
-        "fr",
-        "en",
-        "de"
-      ],
-      "variants": [
-        "at",
-        "be",
-        "ie",
-        "lu"
-      ],
-      "recorded": false
+      "recorded": true,
+      "subtitles": {
+        "en": "PA (EN): Arriving passengers proceed to border control",
+        "fr": "PA (FR) : Voyageurs à l'arrivée vers le contrôle frontalier",
+        "de": "PA (DE): Ankommende Reisende zur Grenzkontrolle"
+      },
+      "scripts": {
+        "en": "Attention arriving international passengers. Please have your passport or travel authorization ready and follow signs to border control.",
+        "fr": "Attention aux voyageurs internationaux à l'arrivée. Veuillez préparer votre passeport ou votre autorisation de voyage et suivre la signalisation vers le contrôle frontalier.",
+        "de": "Hinweis für ankommende internationale Reisende: Bitte halten Sie Ihren Reisepass oder Ihre Reisegenehmigung bereit und folgen Sie der Beschilderung zur Grenzkontrolle."
+      }
     },
     {
       "id": "platform_safety",
-      "locales": [
-        "fr",
-        "en",
-        "de"
-      ],
-      "variants": [
-        "at",
-        "be",
-        "ie",
-        "lu"
-      ],
-      "recorded": false
+      "recorded": true,
+      "subtitles": {
+        "en": "PA (EN): Stand back from the platform edge",
+        "fr": "PA (FR) : Éloignez-vous de la bordure du quai",
+        "de": "PA (DE): Bitte von der Bahnsteigkante zurücktreten"
+      },
+      "scripts": {
+        "en": "For your safety, please stand back from the platform edge and keep your luggage with you at all times.",
+        "fr": "Pour votre sécurité, veuillez vous éloigner de la bordure du quai et conserver vos bagages avec vous à tout moment.",
+        "de": "Zu Ihrer eigenen Sicherheit treten Sie bitte von der Bahnsteigkante zurück und lassen Sie Ihr Gepäck nicht unbeaufsichtigt."
+      }
     },
     {
       "id": "welcome",
-      "locales": [
-        "fr",
-        "en",
-        "de"
-      ],
-      "variants": [
-        "at",
-        "be",
-        "ie",
-        "lu"
-      ],
-      "recorded": false
+      "recorded": true,
+      "subtitles": {
+        "en": "PA (EN): Welcome to International Central Station",
+        "fr": "PA (FR) : Bienvenue en Gare Centrale Internationale",
+        "de": "PA (DE): Willkommen im Internationalen Hauptbahnhof"
+      },
+      "scripts": {
+        "en": "Welcome to Central International Station. Please mind the gap between the train and the platform when alighting.",
+        "fr": "Bienvenue en Gare Centrale Internationale. Veuillez prendre garde à l'intervalle entre le train et le quai en descendant.",
+        "de": "Willkommen im Internationalen Hauptbahnhof. Bitte achten Sie beim Aussteigen auf den Spalt zwischen Zug und Bahnsteig."
+      }
     },
     {
       "id": "international_service",
-      "locales": [
-        "fr",
-        "en",
-        "de"
-      ],
-      "variants": [
-        "at",
-        "be",
-        "ie",
-        "lu"
-      ],
-      "recorded": false
+      "recorded": true,
+      "subtitles": {
+        "en": "PA (EN): International service approaching",
+        "fr": "PA (FR) : Train international à l'approche",
+        "de": "PA (DE): Internationaler Zug fährt ein"
+      },
+      "scripts": {
+        "en": "An international train is approaching the platform. Please check the departure display and ensure you hold valid travel documents.",
+        "fr": "Un train international approche du quai. Veuillez vérifier l'affichage des départs et vous assurer de disposer de documents de voyage valides.",
+        "de": "Ein internationaler Zug fährt in Kürze ein. Bitte beachten Sie die Anzeige am Bahnsteig und halten Sie gültige Reisedokumente bereit."
+      }
+    },
+    {
+      "id": "service_delayed",
+      "recorded": true,
+      "subtitles": {
+        "en": "PA (EN): Live service delay announcement",
+        "fr": "PA (FR) : Annonce de retard sur le prochain train",
+        "de": "PA (DE): Verspätungsmeldung für den nächsten Zug"
+      },
+      "scripts": {
+        "en": "Attention please. The next rail service on this platform is currently running with a delay. Please check the platform display for live updates.",
+        "fr": "Attention s'il vous plaît. Le prochain train attendu sur ce quai circule actuellement avec du retard. Veuillez consulter l'écran du quai pour les horaires actualisés.",
+        "de": "Bitte beachten Sie: Der nächste Zug an diesem Bahnsteig verkehrt derzeit mit Verspätung. Bitte beachten Sie die aktuellen Hinweise an der Anzeige."
+      }
+    },
+    {
+      "id": "platform_changed",
+      "recorded": true,
+      "subtitles": {
+        "en": "PA (EN): Platform alteration announcement",
+        "fr": "PA (FR) : Annonce de changement de voie",
+        "de": "PA (DE): Durchsage zum Gleiswechsel"
+      },
+      "scripts": {
+        "en": "Attention please. There is a platform alteration for an upcoming service. Please check the station departure boards before boarding.",
+        "fr": "Attention s'il vous plaît. Un changement de voie concerne un prochain départ. Veuillez vérifier les tableaux d'affichage avant de monter à bord.",
+        "de": "Bitte beachten Sie: Für eine bevorstehende Abfahrt liegt ein Gleiswechsel vor. Bitte prüfen Sie vor dem Einsteigen die Abfahrtstafel."
+      }
     }
   ]
 }

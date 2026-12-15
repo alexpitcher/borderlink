@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "borderlink:item/saro_custom_sign"
+  }
+}

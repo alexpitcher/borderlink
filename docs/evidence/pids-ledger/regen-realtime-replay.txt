@@ -1,0 +1,4 @@
+polls 110, distinct services 36, max scheduled-time drift 0 ms, order violations 0
+segment 0 (35 polls): rows 25..26, rows lost 3, rows added 28, departed shown in 9 polls
+segment 1 (35 polls): rows 25..25, rows lost 4, rows added 4, departed shown in 0 polls
+segment 2 (40 polls): rows 25..26, rows lost 4, rows added 4, departed shown in 12 polls

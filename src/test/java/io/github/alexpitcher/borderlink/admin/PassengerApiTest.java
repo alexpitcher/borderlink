@@ -73,6 +73,24 @@ class PassengerApiTest {
         assertEquals(0, travel.getInt("total"));
     }
 
+    @Test void printingAReceiptIsHolderOnlyAndSnapshotsOnlyTheHoldersOwnEvent() {
+        PassportRecord p = apply(alice, FR, T);
+        BorderEvent e = event(alice, Clearance.ENTRY, Outcome.CLEARED, FR, NOW);
+        data.ledger().add(e, BorderLedger.Retention.UNLIMITED, NOW);
+        CompoundTag r = arg(p.id()); r.putUUID("event", e.id());
+        var mine = PassengerApi.book(ctx(alice, "P", T, ""), "print_receipt", r).get(0);
+        assertEquals("borderlink.pass.ok.receipt_printed", mine.body().getString("key"));
+        assertEquals(e.id(), mine.receipt().getUUID("id"));
+        assertEquals("ENTRY", io.github.alexpitcher.borderlink.item.ReceiptSnapshot.of(mine.receipt()).getString("clearance"));
+        PassportRecord mp = apply(mallory, DE, T);
+        CompoundTag stolen = arg(mp.id()); stolen.putUUID("event", e.id());
+        var theirs = PassengerApi.book(ctx(mallory, "M", T, ""), "print_receipt", stolen).get(0);
+        assertEquals("borderlink.pass.err.no_receipt", theirs.body().getString("key"));
+        assertNull(theirs.receipt(), "nothing to hand over for someone else's crossing");
+        CompoundTag unknown = arg(p.id()); unknown.putUUID("event", UUID.randomUUID());
+        assertNull(PassengerApi.book(ctx(alice, "P", T, ""), "print_receipt", unknown).get(0).receipt());
+    }
+
     @Test void stampsAreOnlyCompletedKnownDirectionClearancesAndUnknownTimeStaysUnknown() {
         PassportRecord p = apply(alice, FR, T);
         var L = data.ledger();
