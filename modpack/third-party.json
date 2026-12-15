@@ -2046,26 +2046,6 @@
     "_env_source": "resourcepack"
   },
   {
-    "path": "resourcepacks/DEWON-TGV_PSE_&_postal-3.1.zip",
-    "hashes": {
-      "sha1": "8ace3a9bb236c74502dbbe095dcb8b9762d46690",
-      "sha512": "c325e0cac1c98087f08078b17272a3e53e475dba987c7f2703ae68d0f9fee74eac4cc57552bba31839bc8fd4c54865cbf1e2a77d679a3e768673f7f609ebc281"
-    },
-    "env": {
-      "client": "required",
-      "server": "unsupported"
-    },
-    "downloads": [
-      "https://cdn.modrinth.com/data/eqeypOh1/versions/wUjWo88e/DEWON-TGV_PSE_%26_postal-3.1.zip"
-    ],
-    "fileSize": 5850703,
-    "_requires": [
-      "XKPAmI6u"
-    ],
-    "_plan": "candidate",
-    "_env_source": "resourcepack"
-  },
-  {
     "path": "resourcepacks/JSC U-Bahn Wien Pack BETA 3.zip",
     "hashes": {
       "sha1": "5b34714bb44549511e4d46dece104f8f3912f629",
@@ -2079,42 +2059,6 @@
       "https://cdn.modrinth.com/data/rF3usjwy/versions/ylTWQF8i/JSC%20U-Bahn%20Wien%20Pack%20BETA%203.zip"
     ],
     "fileSize": 6100456,
-    "_requires": [],
-    "_plan": "candidate",
-    "_env_source": "resourcepack"
-  },
-  {
-    "path": "resourcepacks/DEWON-TGV_Duplex_PBKA_2.0.zip",
-    "hashes": {
-      "sha1": "d1049fa43a7ed0d762cdf66c47d32ecc1e6b510c",
-      "sha512": "cb56d2d8d7ee1a8f42aa93b2291f62d48b13cf907a3ae902b3c1544209e7564c7974b6ced858adff98a9eeb9531e84b254724fa48dba5a251f9c05a357ccbf1d"
-    },
-    "env": {
-      "client": "required",
-      "server": "unsupported"
-    },
-    "downloads": [
-      "https://cdn.modrinth.com/data/3EoX9WnT/versions/jDkqeOjF/DEWON-TGV_Duplex_PBKA_2.0.zip"
-    ],
-    "fileSize": 8326599,
-    "_requires": [],
-    "_plan": "candidate",
-    "_env_source": "resourcepack"
-  },
-  {
-    "path": "resourcepacks/DEWON-TGV_Atlantique_thalys-3.0-MTR4.zip",
-    "hashes": {
-      "sha1": "72040d2a8739c37066d03f0874dc962fc5ed45f3",
-      "sha512": "768a89bd219a1d148fdd96d8ed01ce4a263512ed86db633890d0c37af27045235319aee67bf4bd9140b0062c30cee4293d3e025c8d3f1b68b6304c88824ecded"
-    },
-    "env": {
-      "client": "required",
-      "server": "unsupported"
-    },
-    "downloads": [
-      "https://cdn.modrinth.com/data/SigIMavR/versions/cRwYQSAG/DEWON-TGV_Atlantique_thalys-3.0-MTR4.zip"
-    ],
-    "fileSize": 8501313,
     "_requires": [],
     "_plan": "candidate",
     "_env_source": "resourcepack"
@@ -2310,44 +2254,6 @@
       "https://cdn.modrinth.com/data/pWL5tDZJ/versions/vNic1bA0/MTR4_DB_retextured_trains_V1.0.zip"
     ],
     "fileSize": 17846529,
-    "_requires": [],
-    "_plan": "candidate",
-    "_env_source": "resourcepack"
-  },
-  {
-    "path": "resourcepacks/DEWON-TGV_M-1.2-MTR4.zip",
-    "hashes": {
-      "sha1": "82495c26631f79e3ececf49eb834267f66f24bca",
-      "sha512": "5fa1bf9bcfd42cc11836902b4ac9e5677dd222471242d407716a06588201fa91990ad4bcba5123d349ab3df45a582b77ad9cb16c7e14b39038a783fe0dc654d3"
-    },
-    "env": {
-      "client": "required",
-      "server": "unsupported"
-    },
-    "downloads": [
-      "https://cdn.modrinth.com/data/2g9uylbd/versions/mGoCJQUc/DEWON-TGV_M-1.2-MTR4.zip"
-    ],
-    "fileSize": 3014416,
-    "_requires": [
-      "XKPAmI6u"
-    ],
-    "_plan": "candidate",
-    "_env_source": "resourcepack"
-  },
-  {
-    "path": "resourcepacks/Speed_Rabbit_MP05_v2.0.1.zip",
-    "hashes": {
-      "sha1": "c82f1a2d200ae44e8877533b2a123a1ada17b602",
-      "sha512": "7f0bd31bc1063a680f4ddcc55d36f4460dcbcd08adeddc64fce64c2f859966cda17dfa9172f9db47bfb8912a10963d643d531ab61ce06feb265bffc8db6c4181"
-    },
-    "env": {
-      "client": "required",
-      "server": "unsupported"
-    },
-    "downloads": [
-      "https://cdn.modrinth.com/data/kpEvPPAN/versions/yL0auRcw/Speed_Rabbit_MP05_v2.0.1.zip"
-    ],
-    "fileSize": 2552004,
     "_requires": [],
     "_plan": "candidate",
     "_env_source": "resourcepack"
