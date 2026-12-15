@@ -77,7 +77,7 @@ public final class BmsSessions {
         if (!level.isLoaded(s.pos()) || !level.getBlockState(s.pos()).is(Blocks.BORDER_MANAGEMENT.get())) { end(player, "borderlink.bms.err.block_gone"); return; }
         var server = player.getServer();
         BorderLinkData data = BorderLinkData.get(server);
-        var env = new BmsService.Env(System.currentTimeMillis(), level.getGameTime(), e -> phaseOf(server, e));
+        var env = new BmsService.Env(System.currentTimeMillis(), level.getGameTime(), e -> phaseOf(server, e), EquipmentSync.dimensionOf(level));
         BmsResponse response = BmsService.handle(data, actor, request, env);
         if (request instanceof BmsRequest.SetOps ops && response instanceof BmsResponse.Ack a && a.ok()) {
             data.territory().equipment().get(ops.equipment()).ifPresent(e -> {

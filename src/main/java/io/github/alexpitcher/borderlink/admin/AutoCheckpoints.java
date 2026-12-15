@@ -34,6 +34,11 @@ public final class AutoCheckpoints {
      * changes, so callers can detect "no change" by identity and avoid marking the world dirty.
      */
     public static Definitions ensure(Definitions defs, UUID equipmentId, Assignment.Crossing c, boolean accessible) {
+        return ensure(defs, defs.countries().keySet(), equipmentId, c, accessible);
+    }
+
+    /** As above, drawing {@code FOREIGNERS} from {@code networkCountries} so another dimension's countries are not listed (#147). */
+    public static Definitions ensure(Definitions defs, Set<String> networkCountries, UUID equipmentId, Assignment.Crossing c, boolean accessible) {
         Country f = defs.country(c.origin()).orElseThrow(() -> new IllegalArgumentException("unknown country " + c.origin()));
         Country t = defs.country(c.destination()).orElseThrow(() -> new IllegalArgumentException("unknown country " + c.destination()));
         defs.country(c.authority()).orElseThrow(() -> new IllegalArgumentException("unknown country " + c.authority()));
@@ -41,8 +46,8 @@ public final class AutoCheckpoints {
             case ALL -> Set.of();
             case NATIONALS -> Set.of(c.authority());
             case FOREIGNERS -> {
-                Set<String> others = new TreeSet<>(defs.countries().keySet());
-                others.remove(c.authority());
+                Set<String> others = new TreeSet<>();
+                for (String id : networkCountries) if (defs.country(id).isPresent() && !id.equals(c.authority())) others.add(id);
                 yield others;
             }
         };

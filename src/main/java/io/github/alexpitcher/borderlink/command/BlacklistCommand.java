@@ -34,12 +34,22 @@ final class BlacklistCommand {
     static LiteralArgumentBuilder<CommandSourceStack> build() {
         var root = Commands.literal("blacklist");
         root.then(Commands.literal("add").then(Commands.argument("country", StringArgumentType.string())
-                .suggests((c, b) -> SharedSuggestionProvider.suggest(BorderLinkData.get(c.getSource().getServer()).definitions().countries().keySet(), b))
+                .suggests((c, b) -> {
+                    var d = BorderLinkData.get(c.getSource().getServer());
+                    String dim = io.github.alexpitcher.borderlink.admin.EquipmentSync.dimensionOf(c.getSource().getLevel());
+                    return SharedSuggestionProvider.suggest(io.github.alexpitcher.borderlink.admin.NetworkScope.countriesIn(d, dim), b);
+                })
                 .then(Commands.argument("passport", StringArgumentType.string())
                         .then(Commands.argument("days", IntegerArgumentType.integer(0, 3650))
                                 .then(Commands.argument("reason", StringArgumentType.greedyString()).executes(BlacklistCommand::add))))));
         root.then(Commands.literal("remove").then(Commands.argument("id", StringArgumentType.string()).executes(BlacklistCommand::remove)));
-        root.then(Commands.literal("list").then(Commands.argument("country", StringArgumentType.string()).executes(BlacklistCommand::list)));
+        root.then(Commands.literal("list").then(Commands.argument("country", StringArgumentType.string())
+                .suggests((c, b) -> {
+                    var d = BorderLinkData.get(c.getSource().getServer());
+                    String dim = io.github.alexpitcher.borderlink.admin.EquipmentSync.dimensionOf(c.getSource().getLevel());
+                    return SharedSuggestionProvider.suggest(io.github.alexpitcher.borderlink.admin.NetworkScope.countriesIn(d, dim), b);
+                })
+                .executes(BlacklistCommand::list)));
         return root;
     }
 
@@ -57,10 +67,17 @@ final class BlacklistCommand {
 
     private static int add(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         var data = BorderLinkData.get(c.getSource().getServer());
+        String country = StringArgumentType.getString(c, "country");
+        String dim = io.github.alexpitcher.borderlink.admin.EquipmentSync.dimensionOf(c.getSource().getLevel());
+        if (c.getSource().getPlayer() != null && data.definitions().country(country).isPresent()
+                && !io.github.alexpitcher.borderlink.admin.NetworkScope.inDimension(data, dim, country)) {
+            c.getSource().sendFailure(Component.translatable("borderlink.dash.err.other_dimension"));
+            return 0;
+        }
         UUID passport = uuid(StringArgumentType.getString(c, "passport"));
         int days = IntegerArgumentType.getInteger(c, "days");
         long now = System.currentTimeMillis();
-        return result(c, ImmigrationService.blacklist(data, actor(c), StringArgumentType.getString(c, "country"), passport,
+        return result(c, ImmigrationService.blacklist(data, actor(c), country, passport,
                 StringArgumentType.getString(c, "reason"), days <= 0 ? 0 : now + days * AccessResolver.DAY_MS, now));
     }
 
@@ -74,6 +91,12 @@ final class BlacklistCommand {
     private static int list(CommandContext<CommandSourceStack> c) {
         var data = BorderLinkData.get(c.getSource().getServer());
         String country = StringArgumentType.getString(c, "country");
+        String dim = io.github.alexpitcher.borderlink.admin.EquipmentSync.dimensionOf(c.getSource().getLevel());
+        if (c.getSource().getPlayer() != null && data.definitions().country(country).isPresent()
+                && !io.github.alexpitcher.borderlink.admin.NetworkScope.inDimension(data, dim, country)) {
+            c.getSource().sendFailure(Component.translatable("borderlink.dash.err.other_dimension"));
+            return 0;
+        }
         if (!actor(c).canAdminister(country)) { c.getSource().sendFailure(Component.translatable("borderlink.imm.err.denied")); return 0; }
         long now = System.currentTimeMillis();
         int n = 0;

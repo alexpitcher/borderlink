@@ -1,0 +1,3147 @@
+{
+ "_comment": "Block state properties of the blocks BTA 1.0.0-beta.3 registers itself, as the game reports them (dumped in a Forge 1.20.1 client on Core with BTA and MTR 4.0.5). build_recipe.py completes BTA's blockstate files against them: a blockstate that names a property the block lacks, or leaves states without a model, makes the game draw the missing model.",
+ "blocks": {
+  "asphalt": {},
+  "aws": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "ballast": {},
+  "banner_repeater_signal": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "barrier_platform": {
+   "door_type": [
+    "apg",
+    "none",
+    "psd"
+   ],
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "side": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4"
+   ]
+  },
+  "barrier_platform_slab": {
+   "door_type": [
+    "apg",
+    "none",
+    "psd"
+   ],
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "side": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "type": [
+    "bottom",
+    "double",
+    "top"
+   ],
+   "waterlogged": [
+    "false",
+    "true"
+   ]
+  },
+  "bee_bus_station_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "bee_bus_stop": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "bee_interchange_station_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "black_bricks": {},
+  "blue_nse_roof_clock": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "british_rail_platform": {
+   "door_type": [
+    "apg",
+    "none",
+    "psd"
+   ],
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "side": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4"
+   ]
+  },
+  "british_rail_platform_alt": {
+   "door_type": [
+    "apg",
+    "none",
+    "psd"
+   ],
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "side": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4"
+   ]
+  },
+  "british_railway_grout": {},
+  "british_signal_light_4_aspect": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "british_ticket_barrier_entrance": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "locked": [
+    "false",
+    "true"
+   ],
+   "open": [
+    "closed",
+    "open",
+    "open_concessionary",
+    "pending"
+   ]
+  },
+  "british_ticket_barrier_exit": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "locked": [
+    "false",
+    "true"
+   ],
+   "open": [
+    "closed",
+    "open",
+    "open_concessionary",
+    "pending"
+   ]
+  },
+  "bus_stop_pole": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "creamy_english_bricks": {},
+  "crossing_barrier": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "crossing_signal": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "dark_english_bricks": {},
+  "digital_route_signal": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "digital_signal_light_1_aspect": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "digital_signal_light_2_aspect": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "direction_signal_light_5_aspect": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "direction_signal_light_5_aspect_right": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "dispatch_signal": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "display": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ]
+  },
+  "emr_ticket_machine": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "english_bricks": {},
+  "green_bricks": {},
+  "handheld_go_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "handheld_stop_children_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "handheld_stop_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "large_dark_gray_bricks": {},
+  "large_digital_signal_light_1_aspect": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "large_slate_bricks": {},
+  "lime_bricks": {},
+  "london_bus_stop": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "manchester_sign_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "merseyside_sign_square_rail": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "metro_news": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "metrolink_3_clock": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ]
+  },
+  "metrolink_contactless_reader": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "metrolink_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "metrolink_sign_bare": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "metrolink_sign_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "metrolink_ticket_machine": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "national_rail_10_clock": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ]
+  },
+  "national_rail_10_clock_white": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ]
+  },
+  "national_rail_3_clock": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ]
+  },
+  "national_rail_3_clock_white": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ]
+  },
+  "national_rail_single_board": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ]
+  },
+  "national_rail_single_board_white": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ]
+  },
+  "northern_ticket_machine": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "overground_sign_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "projection_name": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "ra_signal": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "red_nse_roof_clock": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/buses/buses_roundel": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/buses/buses_roundel_platform": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/buses/buses_roundel_platform_way_out_left": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/buses/buses_roundel_platform_way_out_right": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/buses/buses_roundel_pole": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/buses/buses_roundel_simple": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/buses/buses_roundel_small": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/buses/buses_roundel_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/buses/buses_roundel_wall": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/coaches/coaches_roundel": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/coaches/coaches_roundel_platform": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/coaches/coaches_roundel_platform_way_out_left": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/coaches/coaches_roundel_platform_way_out_right": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/coaches/coaches_roundel_pole": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/coaches/coaches_roundel_simple": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/coaches/coaches_roundel_small": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/coaches/coaches_roundel_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/coaches/coaches_roundel_wall": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/dlr/dlr_roundel": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/dlr/dlr_roundel_platform": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/dlr/dlr_roundel_platform_way_out_left": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/dlr/dlr_roundel_platform_way_out_right": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/dlr/dlr_roundel_pole": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/dlr/dlr_roundel_simple": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/dlr/dlr_roundel_small": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/dlr/dlr_roundel_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/dlr/dlr_roundel_wall": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/elizebeth/elizebeth_roundel": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/elizebeth/elizebeth_roundel_platform": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/elizebeth/elizebeth_roundel_platform_way_out_left": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/elizebeth/elizebeth_roundel_platform_way_out_right": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/elizebeth/elizebeth_roundel_pole": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/elizebeth/elizebeth_roundel_simple": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/elizebeth/elizebeth_roundel_small": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/elizebeth/elizebeth_roundel_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/elizebeth/elizebeth_roundel_wall": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/nle/nle_roundel": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/nle/nle_roundel_platform": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/nle/nle_roundel_platform_way_out_left": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/nle/nle_roundel_platform_way_out_right": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/nle/nle_roundel_pole": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/nle/nle_roundel_simple": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/nle/nle_roundel_small": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/nle/nle_roundel_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/nle/nle_roundel_wall": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/overground/overground_roundel": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/overground/overground_roundel_platform": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/overground/overground_roundel_platform_way_out_left": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/overground/overground_roundel_platform_way_out_right": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/overground/overground_roundel_pole": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/overground/overground_roundel_simple": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/overground/overground_roundel_small": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/overground/overground_roundel_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/overground/overground_roundel_wall": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/pride/pride_roundel": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/pride/pride_roundel_platform": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/pride/pride_roundel_platform_way_out_left": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/pride/pride_roundel_platform_way_out_right": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/pride/pride_roundel_pole": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/pride/pride_roundel_simple": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/pride/pride_roundel_small": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/pride/pride_roundel_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/pride/pride_roundel_wall": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/river/river_roundel": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/river/river_roundel_platform": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/river/river_roundel_platform_way_out_left": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/river/river_roundel_platform_way_out_right": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/river/river_roundel_pole": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/river/river_roundel_simple": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/river/river_roundel_small": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/river/river_roundel_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/river/river_roundel_wall": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/tfl/tfl_roundel": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/tfl/tfl_roundel_platform": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/tfl/tfl_roundel_platform_way_out_left": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/tfl/tfl_roundel_platform_way_out_right": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/tfl/tfl_roundel_pole": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/tfl/tfl_roundel_simple": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/tfl/tfl_roundel_small": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/tfl/tfl_roundel_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/tfl/tfl_roundel_wall": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/trams/trams_roundel": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/trams/trams_roundel_platform": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/trams/trams_roundel_platform_way_out_left": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/trams/trams_roundel_platform_way_out_right": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/trams/trams_roundel_pole": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/trams/trams_roundel_simple": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/trams/trams_roundel_small": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/trams/trams_roundel_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/trams/trams_roundel_wall": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/underground/underground_roundel": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/underground/underground_roundel_platform": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/underground/underground_roundel_platform_way_out_left": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/underground/underground_roundel_platform_way_out_right": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/underground/underground_roundel_pole": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/underground/underground_roundel_simple": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/underground/underground_roundel_small": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/underground/underground_roundel_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "roundel/generated/underground/underground_roundel_wall": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sandy_bricks": {},
+  "scotrail_blue": {},
+  "shunt_signal": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "shunt_signal_right": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "sign/platform_sign/bee_yellow/bee_yellow_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/black/black_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/blue/blue_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/dark_blue/dark_blue_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/dark_gray/dark_gray_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/dark_green/dark_green_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/gray/gray_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/green/green_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/light_blue/light_blue_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/orange/orange_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/pink/pink_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/purple/purple_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/red/red_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/royal_red/royal_red_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/rusty/rusty_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/steel/steel_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "sign/platform_sign/yellow/yellow_platform_sign": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "silty_bricks": {},
+  "smooth_mixed_stone": {},
+  "steel_nse_roof_clock": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "stone_paver": {},
+  "tram_junction_signal": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "tram_signal": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ],
+   "power": [
+    "0",
+    "1",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  "tyne_and_wear_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "uk_british_rail_sign_simple": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "uk_british_rail_sign_simple_wall": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "uk_british_rail_sign_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "uk_british_rail_sign_square_merseytravel": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "underground_platform_end": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "half": [
+    "lower",
+    "upper"
+   ],
+   "hinge": [
+    "left",
+    "right"
+   ],
+   "open": [
+    "false",
+    "true"
+   ],
+   "powered": [
+    "false",
+    "true"
+   ]
+  },
+  "underground_sign_square": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "underground_whiteboard": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  },
+  "white_bricks": {},
+  "yellow_nse_roof_clock": {
+   "facing": [
+    "east",
+    "north",
+    "south",
+    "west"
+   ],
+   "is_22_5": [
+    "false",
+    "true"
+   ],
+   "is_45": [
+    "false",
+    "true"
+   ]
+  }
+ }
+}
