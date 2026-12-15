@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKS = ("borderlink-announcements", "borderlink-bta-fixes", "borderlink-gbr", "borderlink-menu", "borderlink-mtr-signs", "borderlink-pids", "borderlink-railway", "borderlink-sign-objects", "borderlink-station-ads", "borderlink-totems")
+PACKS = ("borderlink-announcements", "borderlink-bta-fixes", "borderlink-fleet", "borderlink-gbr", "borderlink-menu", "borderlink-mtr-signs", "borderlink-pids", "borderlink-railway", "borderlink-sign-objects", "borderlink-station-ads", "borderlink-totems")
 # Enabled by the modpack's first-run options.txt, and offered once to upgraded instances by client/pack/PackMigration.
 ENABLED_BY_DEFAULT = PACKS
 OUT = ROOT / "build" / "resourcepacks"
@@ -84,8 +84,24 @@ def validate(pack):
             errors.append(f"{pack}: vehicle {veh.get('id')} must define both name and description")
         for m in veh.get("models", []):
             tref = m.get("textureResource", "")
-            if "borderlink" in tref:
-                refs.append(asset(pack, tref, f"vehicle texture for {veh['id']}"))
+            if "borderlink" in tref:   # MTR accepts the texture with or without its .png extension
+                refs.append(asset(pack, tref, f"vehicle texture for {veh['id']}", "" if tref.endswith(".png") else ".png"))
+    for vehicle in mtr.get("vehicles", []):   # OBJ vehicles: the model, its material library and every texture it names
+        for model in vehicle["models"]:
+            if model["modelResource"].startswith("mtr:"):   # a model in MTR's own jar (re-liveried stock), not this pack's
+                continue
+            obj, _ = asset(pack, model["modelResource"], "vehicle model")
+            refs += [(obj, f"vehicle model {model['modelResource']}"), 
+                     asset(pack, model["modelPropertiesResource"], "vehicle model properties"),
+                     asset(pack, model["positionDefinitionsResource"], "vehicle position definitions")]
+            if obj.is_file():
+                for line in obj.read_text(encoding="utf-8").splitlines():
+                    if line.startswith("mtllib "):
+                        mtl = obj.parent / line.split(None, 1)[1]
+                        refs.append((mtl, f"material library {line.split(None, 1)[1]} of {model['modelResource']}"))
+                        if mtl.is_file():
+                            refs += [(mtl.parent / m.split(None, 1)[1], f"texture {m.split(None, 1)[1]} of {model['modelResource']}")
+                                     for m in mtl.read_text(encoding="utf-8").splitlines() if m.startswith("map_Kd ")]
     ids = [x["id"] for x in mtr.get("vehicles", []) + mtr.get("signs", []) + mtr.get("objects", [])]
     if len(ids) != len(set(ids)):
         errors.append(f"{pack}: duplicate MTR resource ids")
