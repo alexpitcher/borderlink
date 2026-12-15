@@ -9,6 +9,8 @@
     "create-pattern-schematics",
     "worldedit",
     "cloth-config",
+    "syrup-library",
+    "syrup-essentials",
     "mapsyncer-for-xaeroworldmap",
     "bta"
   ],
@@ -314,6 +316,30 @@
       "kind": "mod",
       "plan": "dependency",
       "note": "DragonLib, required by TrafficCraft"
+    },
+    {
+      "slug": "syrup-library",
+      "version_id": "Y2lJCro4",
+      "kind": "mod",
+      "plan": "dependency",
+      "note": "Syrup Library 0.7.3 (source-available, Responsive Source License v1.0), required by Syrup Essentials (#148)",
+      "env": {
+        "client": "required",
+        "server": "required"
+      },
+      "env_why": "Server-side library (Modrinth: client unsupported, not needed to join a server). Installed on the client too so a single-player world's integrated server has it; required on a dedicated server"
+    },
+    {
+      "slug": "syrup-essentials",
+      "version_id": "TTpVThVF",
+      "kind": "mod",
+      "plan": "candidate",
+      "note": "Syrup Essentials 0.7.2, beta (#148): server-side homes, warps, TPA, /back and more for builders; clients need nothing. Chosen after Simple Warp TPA Home Back (CC0) was rejected: its chat is hard-coded Chinese. FTB Essentials is CurseForge-only and all-rights-reserved, so it cannot be in a plain Prism import",
+      "env": {
+        "client": "required",
+        "server": "required"
+      },
+      "env_why": "Server-side commands (Modrinth: client unsupported, a client joining a server needs nothing). Installed on the client too so single-player building worlds get warps and homes; required on a dedicated server"
     },
     {
       "slug": "cloth-config",
