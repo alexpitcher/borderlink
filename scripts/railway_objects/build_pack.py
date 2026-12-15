@@ -25,9 +25,11 @@ FONT = ROOT / "assets-src/fonts/Barlow-SemiBold.ttf"
 TEX = 128
 NAVY, WHITE = (23, 58, 99, 255), (245, 247, 250, 255)
 # 32 px colour cells in the bottom row of every texture
-CELLS = {"steel": (0, 96), "concrete": (32, 96), "insulator": (64, 96), "wire": (96, 96), "navy": (0, 64), "white": (32, 64)}
+CELLS = {"steel": (0, 96), "concrete": (32, 96), "insulator": (64, 96), "wire": (96, 96), "navy": (0, 64), "white": (32, 64),
+         "cream": (64, 64), "green": (96, 64), "roof": (64, 32), "perforated": (96, 32)}
 CELL_COLOURS = {"steel": (128, 134, 140, 255), "concrete": (168, 166, 160, 255), "insulator": (124, 74, 46, 255),
-                "wire": (58, 48, 40, 255), "navy": NAVY, "white": WHITE}
+                "wire": (58, 48, 40, 255), "navy": NAVY, "white": WHITE, "cream": (232, 224, 196, 255), "green": (34, 82, 58, 255),
+                "roof": (70, 74, 80, 255), "perforated": (150, 156, 162, 255)}
 
 CONTACT_Y, MESSENGER_Y, TRACK_X = 5.0, 6.1, 3.0  # contact wire 5 blocks above the rail; mast 3 blocks from the track centre
 
@@ -115,6 +117,81 @@ def sector(letter):
     ]
 
 
+ROOF_PITCH, ROOF_BACK, ROOF_TOP = 6.0, -1.9, 3.36   # roof falls by ROOF_PITCH degrees from the back gutter (x, top) towards the edge
+VALANCE_X = 2.24                                      # the valance's back face; the boards stand 0.03 in front of it
+
+
+def roof_top(x):
+    """Height of the roof deck's upper surface above the platform at `x`."""
+    return ROOF_TOP - (x - ROOF_BACK) * math.tan(math.radians(ROOF_PITCH))
+
+
+def canopy(length=4):
+    """A British platform canopy section along z: cast columns at the back, a roof sloping down to the platform edge (+x), and the
+    fretted valance of pointed boards hanging from the roof's edge. Sections join end to end every `length` blocks."""
+    h = length / 2
+    top = roof_top(VALANCE_X + 0.03)                  # the valance's top meets the roof's upper surface
+    roof_len = (VALANCE_X + 0.03 - ROOF_BACK) / math.cos(math.radians(ROOF_PITCH))
+    parts = [
+        box(-1.6, 0.0, -0.12, -1.36, 3.2, 0.12, "green"),                      # column
+        box(-1.7, 0.0, -0.2, -1.26, 0.15, 0.2, "green"),                        # base
+        box(-1.75, 3.15, -0.18, -1.21, 3.3, 0.18, "green"),                     # capital
+        tube(-1.48, 2.6, -0.6, 3.25, 0.05, "green"),                            # bracket towards the edge
+        box(ROOF_BACK, ROOF_TOP - 0.06, -h, ROOF_BACK + roof_len, ROOF_TOP, h, "roof", rot=(-ROOF_PITCH, ROOF_BACK, ROOF_TOP)),  # roof deck
+        box(ROOF_BACK, ROOF_TOP - 0.06, -h, ROOF_BACK + 0.15, ROOF_TOP + 0.39, h, "green"),           # back gutter beam
+        box(VALANCE_X - 0.06, top - 0.3, -h, VALANCE_X, top, h, "cream"),       # valance rail behind the boards
+    ]
+    n = int(length * 4)
+    w = length / n
+    for i in range(n):
+        z0 = -h + i * w
+        parts.append(box(VALANCE_X, top - 0.54, z0 + 0.01, VALANCE_X + 0.03, top, z0 + w - 0.01, "cream"))                # board
+        parts.append(box(VALANCE_X, top - 0.66, z0 + w * 0.3, VALANCE_X + 0.03, top - 0.54, z0 + w * 0.7, "cream"))    # pointed tip
+    return parts
+
+
+def bench():
+    """A two-seat British platform bench: perforated steel seat and back on a steel frame with armrests, along z."""
+    seat, back = (0, 0, 64, 16), (0, 16, 64, 32)
+    parts = [box(-0.22, 0.42, -0.9, 0.22, 0.47, 0.9, "perforated"),
+             box(0.16, 0.5, -0.9, 0.2, 0.95, 0.9, "perforated", front=None, rot=(-8, 0.18, 0.5))]
+    for z in (-0.88, 0.0, 0.88):
+        parts += [box(-0.2, 0.0, z - 0.03, -0.16, 0.42, z + 0.03, "steel"), box(0.12, 0.0, z - 0.03, 0.16, 0.5, z + 0.03, "steel")]
+        if z != 0.0:
+            parts.append(box(-0.22, 0.62, z - 0.03, 0.2, 0.66, z + 0.03, "steel"))   # armrest
+            parts.append(box(-0.2, 0.47, z - 0.03, -0.16, 0.62, z + 0.03, "steel"))
+    return parts
+
+
+def help_point():
+    """A station help point: a slim column with 'Help point', an information button and an emergency button, facing -z."""
+    return [box(-0.2, 0.0, -0.12, 0.2, 1.55, 0.12, "navy", front=(0, 0, 32, 64)),
+            box(-0.24, 0.0, -0.16, 0.24, 0.06, 0.16, "steel"),
+            box(-0.22, 1.55, -0.14, 0.22, 1.6, 0.14, "steel")]
+
+
+def help_point_art(im, d):
+    """The help point's face, in the top-left 32 x 64 px (the colour cells below stay intact)."""
+    small = ImageFont.truetype(str(FONT), 5, layout_engine=ImageFont.Layout.BASIC)
+    font = ImageFont.truetype(str(FONT), 8, layout_engine=ImageFont.Layout.BASIC)
+    d.rectangle((0, 0, 31, 63), NAVY)
+    d.rectangle((2, 3, 29, 17), WHITE)
+    d.text((16, 7), "Help", font=font, fill=NAVY, anchor="mm")
+    d.text((16, 14), "point", font=font, fill=NAVY, anchor="mm")
+    d.ellipse((10, 21, 21, 32), (0, 150, 70, 255)); d.text((16, 27), "i", font=font, fill=WHITE, anchor="mm")
+    d.text((16, 35), "Information", font=small, fill=WHITE, anchor="mm")
+    d.ellipse((10, 39, 21, 50), (215, 30, 35, 255)); d.text((16, 45), "!", font=font, fill=WHITE, anchor="mm")
+    d.text((16, 53), "Emergency", font=small, fill=WHITE, anchor="mm")
+    d.rectangle((11, 56, 20, 61), (20, 20, 24, 255))
+
+
+def perforated_art(im, d):
+    x0, y0 = CELLS["perforated"]
+    for y in range(y0 + 2, y0 + 31, 3):
+        for x in range(x0 + 2, x0 + 31, 3):
+            d.point((x, y), (90, 96, 102, 255))
+
+
 def texture(art=None):
     im = Image.new("RGBA", (TEX, TEX), (0, 0, 0, 255))
     d = ImageDraw.Draw(im)
@@ -139,6 +216,9 @@ OBJECTS = {
     "ohle_span_8": ("Overhead contact wire, 8 blocks", span(8), texture(), "3A3028"),
     "ohle_span_16": ("Overhead contact wire, 16 blocks", span(16), texture(), "3A3028"),
     **{f"sector_{c.lower()}": (f"Platform sector {c}", sector(c), texture(sector_art(c)), "173A63") for c in "ABCDEF"},
+    "platform_canopy": ("British platform canopy with valance, 4 blocks", canopy(4), texture(), "E8E0C4"),
+    "platform_bench": ("British platform bench, 2 seats", bench(), texture(perforated_art), "969CA2"),
+    "help_point": ("Station help point", help_point(), texture(help_point_art), "173A63"),
 }
 
 
@@ -245,7 +325,26 @@ def preview():
         im = pv.render(scene, pv.camera((0.35, 0.1, 1) if i % 2 else (-0.35, 0.1, -1)), 360, False, np.array([0, 0.6 * 16, 0]), 0.9 * 16, bg=bg)
         signs.paste(im.crop((80, 0, 280, 360)), (200 * i, 0))
     signs.save(out / "railway-sectors.png")
-    print(out / "railway-ohle.png", out / "railway-sectors.png")
+
+    # a British platform: three canopy sections, benches and a help point, with a person for scale; +x is the platform edge
+    plat = []
+    for z in (-4, 0, 4):
+        plat += list(quads(OBJECTS["platform_canopy"][1], texture(), (0, 0, z)))
+    plat += list(quads(OBJECTS["platform_bench"][1], texture(perforated_art), (-0.6, 0, -2)))
+    plat += list(quads(OBJECTS["platform_bench"][1], texture(perforated_art), (-0.6, 0, 2)))
+    plat += list(quads(OBJECTS["help_point"][1], texture(help_point_art), (-0.9, 0, -0.75)))
+    plat += list(quads([box(-2.5, -0.1, -6.5, 2.5, 0, 6.5, "concrete"), box(2.3, -0.08, -6.5, 2.5, 0.0, 6.5, "white"), person(0.8, 0.6)], texture()))
+    sheet = Image.new("RGB", (560 * 3, 560), bg)
+    for i, direction in enumerate(((1, 0.45, 0.8), (1, 0.05, 0), (-0.5, 0.25, -1))):
+        im = pv.render(plat, pv.camera(direction), 560, False, np.array([0, 1.7 * 16, 0]), 7.5 * 16, bg=bg)
+        sheet.paste(im, (560 * i, 0))
+    sheet.save(out / "railway-platform.png")
+    close = Image.new("RGB", (2 * 420, 420), bg)
+    for i, (oid, tex) in enumerate((("platform_bench", texture(perforated_art)), ("help_point", texture(help_point_art)))):
+        sc = list(quads(OBJECTS[oid][1], tex))
+        close.paste(pv.render(sc, pv.camera((0.6, 0.3, -1)), 420, False, np.array([0, 0.75 * 16, 0]), 1.3 * 16, bg=bg), (420 * i, 0))
+    close.save(out / "railway-platform-close.png")
+    print(out / "railway-ohle.png", out / "railway-sectors.png", out / "railway-platform.png")
 
 
 if __name__ == "__main__":
