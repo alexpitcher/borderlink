@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  */
 public record Country(String id, String displayName, String demonym, String code,
                       int passportValidityDays, boolean selfServiceIssuance, EntryPolicy entry,
-                      int colour, List<String> languages, Flag flag) {
+                      int colour, List<String> languages, Flag flag, PassportDesign passportDesign) {
 
     private static final Pattern CODE = Pattern.compile("[A-Z0-9]{2,4}");
     private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2,3}");
@@ -41,13 +41,27 @@ public record Country(String id, String displayName, String demonym, String code
         if (languages.isEmpty()) throw new IllegalArgumentException("at least one language is required");
         for (String l : languages) if (!LANGUAGE.matcher(l).matches()) throw new IllegalArgumentException("bad language code '" + l + "'");
         Objects.requireNonNull(flag, "flag");
+        passportDesign = passportDesign == null ? PassportDesign.DEFAULT : passportDesign;
+    }
+
+    /** Convenience constructor preserving default passport cover design (inherits {@code colour} and {@code flag}). */
+    public Country(String id, String displayName, String demonym, String code,
+                   int passportValidityDays, boolean selfServiceIssuance, EntryPolicy entry,
+                   int colour, List<String> languages, Flag flag) {
+        this(id, displayName, demonym, code, passportValidityDays, selfServiceIssuance, entry,
+                colour, languages, flag, PassportDesign.DEFAULT);
     }
 
     /** A country with the default look: a colour derived from its code, English, and a solid flag in that colour. */
     public Country(String id, String displayName, String demonym, String code,
                    int passportValidityDays, boolean selfServiceIssuance, EntryPolicy entry) {
         this(id, displayName, demonym, code, passportValidityDays, selfServiceIssuance, entry,
-                defaultColour(code), List.of("en"), Flag.solid(defaultColour(code)));
+                defaultColour(code), List.of("en"), Flag.solid(defaultColour(code)), PassportDesign.DEFAULT);
+    }
+
+    /** Effective cloth cover colour for passports issued by this country. */
+    public int effectivePassportCover() {
+        return passportDesign.effectiveCover(colour);
     }
 
     /** Stable, readable fallback colour (hue from the code, fixed saturation/value) for countries that do not define one. */

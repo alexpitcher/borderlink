@@ -1,0 +1,50 @@
+newmtl bellows
+Ka 1 1 1
+Kd 1 1 1
+map_Kd bellows.png
+
+newmtl body
+Ka 1 1 1
+Kd 1 1 1
+map_Kd mid_body.png
+
+newmtl dark
+Ka 1 1 1
+Kd 1 1 1
+map_Kd dark.png
+
+newmtl leaf
+Ka 1 1 1
+Kd 1 1 1
+map_Kd mid_leaf.png
+
+newmtl pod
+Ka 1 1 1
+Kd 1 1 1
+map_Kd pod.png
+
+newmtl pod_grille
+Ka 1 1 1
+Kd 1 1 1
+map_Kd pod_grille.png
+
+newmtl step
+Ka 1 1 1
+Kd 1 1 1
+map_Kd step.png
+
+newmtl under
+Ka 1 1 1
+Kd 1 1 1
+map_Kd mid_under.png
+
+newmtl underframe
+Ka 1 1 1
+Kd 1 1 1
+map_Kd underframe.png
+
+newmtl wheel
+Ka 1 1 1
+Kd 1 1 1
+map_Kd wheel.png
+

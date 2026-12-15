@@ -1,0 +1,30 @@
+newmtl bellows
+Ka 1 1 1
+Kd 1 1 1
+map_Kd bellows.png
+
+newmtl body
+Ka 1 1 1
+Kd 1 1 1
+map_Kd panto.png
+
+newmtl dark
+Ka 1 1 1
+Kd 1 1 1
+map_Kd dark.png
+
+newmtl leaf
+Ka 1 1 1
+Kd 1 1 1
+map_Kd panto_leaf.png
+
+newmtl underframe
+Ka 1 1 1
+Kd 1 1 1
+map_Kd dark.png
+
+newmtl wheel
+Ka 1 1 1
+Kd 1 1 1
+map_Kd wheel.png
+
