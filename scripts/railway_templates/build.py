@@ -19,6 +19,7 @@ Conventions (track templates run along +z, 16 blocks long, origin = the north-we
 import argparse
 import gzip
 import io
+import json
 import struct
 import sys
 from pathlib import Path
@@ -264,7 +265,54 @@ def platform_shelter():
     return t, {"rail_x": [], "note": "platform shelter, open to the west, stands on the platform deck"}
 
 
-TEMPLATES = [side_platform, island_platform, tunnel_double, viaduct_single, embankment_single, cutting_double, platform_shelter]
+def viaduct_arch():
+    """Single-track brick arch viaduct: one 12-wide semicircular span (radius 6) with 2-block piers at both ends, so segments laid end to
+    end make a continuous viaduct on 4-block piers. Original design (a generic Victorian masonry viaduct, not a copy of any real bridge).
+    Brick arch rings in stone brick, spandrels in brick, 7 wide, deck 10 above the ground, parapets 2 high, rail nodes at y = 12."""
+    t = Template("viaduct_arch", 7, 13)
+    centre_z, centre_y, radius = 8.0, 3.0, 6.0
+    for z in range(L):
+        for y in range(10):
+            d2 = (z + 0.5 - centre_z) ** 2 + (y + 0.5 - centre_y) ** 2
+            inside = z in range(2, 14) and (y < 3 or d2 <= radius ** 2)
+            if inside:
+                continue
+            ring = y >= 3 and d2 <= (radius + 1.2) ** 2 and z in range(1, 15)
+            t.fill(0, y, z, 6, y, z, "minecraft:stone_bricks" if ring else "minecraft:bricks")
+    t.fill(0, 10, 0, 6, 10, L - 1, "minecraft:smooth_stone")        # deck
+    t.fill(1, 11, 0, 5, 11, L - 1, BED)                              # ballast; rail nodes at y = 12
+    for x in (0, 6):
+        t.fill(x, 11, 0, x, 12, L - 1, "minecraft:stone_brick_wall")  # parapets
+    return t, {"rail_x": [3], "rail_y": 12, "note": "single-track brick arch viaduct, 12 m span, deck 10 above ground"}
+
+
+def bridge_truss():
+    """Single-track through-truss bridge, 16 long: two Warren trusses 8 apart, deck at y = 0, rail nodes at y = 2 on x = 4, 5 blocks
+    clear above the rail between the trusses. Original design. Place it between abutments or piers; it carries only physical blocks."""
+    t = Template("bridge_truss", 9, 9)
+    CHORD, BARS = "minecraft:polished_andesite", "minecraft:iron_bars"
+    t.fill(0, 0, 0, 8, 0, L - 1, "minecraft:smooth_stone")           # deck
+    t.fill(2, 1, 0, 6, 1, L - 1, BED)                                  # ballast; rail nodes at y = 2
+    for x in (0, 8):
+        t.fill(x, 1, 0, x, 1, L - 1, CHORD)                            # lower chord
+        t.fill(x, 8, 0, x, 8, L - 1, CHORD)                            # upper chord
+        for z in (0, 5, 10, 15):
+            t.fill(x, 2, z, x, 7, z, BARS)                             # verticals
+        for z0, z1, up in ((0, 5, True), (5, 10, False), (10, 15, True)):
+            steps = 5
+            for k in range(steps + 1):                                 # Warren diagonal, drawn as a 4-connected line
+                z = z0 + k if up else z1 - k
+                y = 2 + round(5 * k / steps)
+                t.put(x, y, z, BARS)
+                if k < steps:
+                    t.put(x, y, z + 1 if up else z - 1, BARS)
+    for z in (0, 15):
+        t.fill(1, 8, z, 7, 8, z, CHORD)                                # end portals
+    return t, {"rail_x": [4], "rail_y": 2, "note": "single-track through-truss bridge, trusses 8 apart, 5 clear above rail"}
+
+
+TEMPLATES = [side_platform, island_platform, tunnel_double, viaduct_single, embankment_single, cutting_double, platform_shelter,
+             viaduct_arch, bridge_truss]
 
 
 def _file_stem(t):
@@ -272,11 +320,22 @@ def _file_stem(t):
 
 
 def build():
-    out = {}
+    out, index = {}, {}
     for t, meta in (f() for f in TEMPLATES):
         out[_file_stem(t) + ".nbt"] = (t.nbt(), meta, t)
         out[_file_stem(t) + ".schem"] = (t.schem(), meta, t)
+        index[_file_stem(t)] = {"size": list(t.size), "rail_x": meta["rail_x"], "rail_y": meta.get("rail_y", 1), "note": meta["note"]}
+        check_clearance(t, meta)
+    out["index.json"] = (json.dumps(index, indent=2, sort_keys=True).encode() + b"\n", {}, None)
     return out
+
+
+def check_clearance(t, meta):
+    """A train up to three blocks wide and four high on each rail column must find the space above the rail empty (templates with rails only)."""
+    for rx in meta["rail_x"]:
+        for (x, y, z), (block, _) in t.blocks.items():
+            if abs(x - rx) <= 1 and meta.get("rail_y", 1) <= y < meta.get("rail_y", 1) + 4:
+                raise SystemExit(f"{t.name}: {block} at {x},{y},{z} is inside the train clearance of rail column x={rx}")
 
 
 def write():
@@ -289,7 +348,7 @@ def write():
 
 def check():
     built = build()
-    on_disk = {p.name for p in OUT.iterdir() if p.suffix in (".nbt", ".schem")}
+    on_disk = {p.name for p in OUT.iterdir() if p.suffix in (".nbt", ".schem", ".json")}
     problems = sorted(set(built) ^ on_disk)
     problems += [n for n, (data, _, _) in built.items() if n in on_disk and (OUT / n).read_bytes() != data]
     if problems:
@@ -301,7 +360,8 @@ COLOURS = {BED: (128, 118, 110), KERB: (170, 170, 168), DECK: (150, 152, 152), W
            PLATFORM: (230, 196, 40), "minecraft:smooth_stone": (168, 168, 166), "minecraft:stone_brick_wall": (126, 126, 122),
            "minecraft:stone_bricks": (122, 122, 118), "minecraft:dirt": (134, 96, 67), "minecraft:grass_block": (96, 140, 70),
            "minecraft:smooth_stone_slab": (168, 168, 166), "minecraft:dark_oak_log": (66, 46, 30), "minecraft:glass": (196, 222, 232),
-           "minecraft:dark_oak_slab": (72, 50, 32), "minecraft:dark_oak_stairs": (92, 64, 40)}
+           "minecraft:dark_oak_slab": (72, 50, 32), "minecraft:dark_oak_stairs": (92, 64, 40),
+           "minecraft:bricks": (150, 86, 70), "minecraft:iron_bars": (110, 114, 120)}
 
 
 def preview():
@@ -326,16 +386,17 @@ def preview():
         pts = np.array([c for f in faces for c in (f["o"], f["o"] + f["u"], f["o"] + f["v"], f["o"] + f["u"] + f["v"])])
         lo, hi = pts.min(0), pts.max(0)
         row = []
-        for d in ((0, 0, -1), (-1, 0.9, -1.2)):
+        for d in ((0, 0, -1), (-1, 0, 0), (-1, 0.9, -1.2)):
             row.append(pv.render(faces, pv.camera(d), 360, False, (lo + hi) / 2, max(np.linalg.norm(hi - lo) / 2 * 1.02, 4.0), bg=(217, 224, 231)))
-        tile = Image.new("RGB", (720, 380), (217, 224, 231))
-        tile.paste(row[0], (0, 20)); tile.paste(row[1], (360, 20))
+        tile = Image.new("RGB", (1080, 380), (217, 224, 231))
+        for k, img in enumerate(row):
+            tile.paste(img, (k * 360, 20))
         from PIL import ImageDraw
         ImageDraw.Draw(tile).text((8, 4), f"{name}  {t.size[0]}x{t.size[1]}x{t.size[2]}  ({meta['note']})", fill=(30, 30, 30))
         tiles.append(tile)
-    sheet = Image.new("RGB", (720 * 2, 380 * ((len(tiles) + 1) // 2)), (217, 224, 231))
+    sheet = Image.new("RGB", (1080, 380 * len(tiles)), (217, 224, 231))
     for k, tile in enumerate(tiles):
-        sheet.paste(tile, ((k % 2) * 720, (k // 2) * 380))
+        sheet.paste(tile, (0, k * 380))
     out = ROOT / "build/preview/railway-templates.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out)
