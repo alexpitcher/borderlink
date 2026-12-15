@@ -201,6 +201,19 @@ public final class BorderLedger {
         return new Page<>(rows, total, off);
     }
 
+    /**
+     * The person's completed clearances paired into stays (see {@link Stays}), newest first, one page. Only the person's own stampable
+     * events are ever read, so nobody else's record can appear, and each event appears in exactly one row.
+     */
+    public Page<Stays.Stay> staysOf(UUID player, int offset, int limit) {
+        int lim = Math.min(EventQuery.MAX_LIMIT, Math.max(1, limit)), off = Math.max(0, offset);
+        List<BorderEvent> mine = new ArrayList<>();
+        for (BorderEvent e : events) if (stampable(e, player)) mine.add(e);
+        List<Stays.Stay> all = Stays.pair(mine);
+        int from = Math.min(off, all.size());
+        return new Page<>(new ArrayList<>(all.subList(from, Math.min(all.size(), from + lim))), all.size(), off);
+    }
+
     /** One of the person's own completed clearances by id (the receipt of it); empty for anyone else's, a refusal or an unknown id. */
     public java.util.Optional<BorderEvent> receiptOf(UUID player, UUID eventId) {
         for (Iterator<BorderEvent> it = events.descendingIterator(); it.hasNext(); ) {

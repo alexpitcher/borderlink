@@ -9,6 +9,8 @@
     "create-pattern-schematics",
     "worldedit",
     "cloth-config",
+    "syrup-library",
+    "syrup-essentials",
     "mapsyncer-for-xaeroworldmap",
     "bta"
   ],
@@ -314,6 +316,30 @@
       "kind": "mod",
       "plan": "dependency",
       "note": "DragonLib, required by TrafficCraft"
+    },
+    {
+      "slug": "syrup-library",
+      "version_id": "Y2lJCro4",
+      "kind": "mod",
+      "plan": "dependency",
+      "note": "Syrup Library 0.7.3 (source-available, Responsive Source License v1.0), required by Syrup Essentials (#148)",
+      "env": {
+        "client": "required",
+        "server": "required"
+      },
+      "env_why": "Server-side library (Modrinth: client unsupported, not needed to join a server). Installed on the client too so a single-player world's integrated server has it; required on a dedicated server"
+    },
+    {
+      "slug": "syrup-essentials",
+      "version_id": "TTpVThVF",
+      "kind": "mod",
+      "plan": "candidate",
+      "note": "Syrup Essentials 0.7.2, beta (#148): server-side homes, warps, TPA, /back and more for builders; clients need nothing. Chosen after Simple Warp TPA Home Back (CC0) was rejected: its chat is hard-coded Chinese. FTB Essentials is CurseForge-only and all-rights-reserved, so it cannot be in a plain Prism import",
+      "env": {
+        "client": "required",
+        "server": "required"
+      },
+      "env_why": "Server-side commands (Modrinth: client unsupported, a client joining a server needs nothing). Installed on the client too so single-player building worlds get warps and homes; required on a dedicated server"
     },
     {
       "slug": "cloth-config",
@@ -657,6 +683,17 @@
       "kind": "mod",
       "plan": "candidate",
       "note": "British Transport Addon (#79): British ticket barriers, roundels, clocks, ticket machines, signs; code MIT, textures all rights reserved, Modrinth modpack use permitted"
+    },
+    {
+      "slug": "bta",
+      "version_id": "dZR4rCo6",
+      "kind": "bta-legacy",
+      "plan": "candidate",
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "note": "Official BTA 1.0.0-alpha.7-h3 jar, unmodified and not loaded as a mod: BorderLink reads the models and textures that BTA beta.3 dropped for the ~1,450 blocks it ships blockstates for but no longer registers (#152). Client only."
     },
     {
       "slug": "uk-signs-mtr",
@@ -1057,10 +1094,26 @@
       "plan": "candidate",
       "note": "[MTR3/4]Srt European Continental Trains (#79 Europe/Russia); licence CC-BY-NC-SA-4.0",
       "pack_format": 22
+    },
+    {
+      "slug": "mtr4china-high-speed-railway-trains-1",
+      "version_id": "cYLCsGR0",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] China High-speed Railway Trains (Pack 1) (#79 China high speed, Fuxing family: CR400AF/BF, CR450AF/BF, CR300AF/BF, CR200J); 80 vehicles; licence MIT (recoloured from Soodari's and dewon2301's Modrinth models, per its description)",
+      "pack_format": 22
+    },
+    {
+      "slug": "mtr4-china-high-speed-railway-trains-pack-2",
+      "version_id": "C5BHlboy",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] China High-speed Railway Trains (Pack 2) (#79 China high speed, Hexie family: CRH1A/B/E, CRH2A/C/E/G, CRH3A/C, CRH5A/E, CRH380A/B/C/D); 44 vehicles; licence MIT (recoloured from Soodari's and dewon2301's Modrinth models, per its description)",
+      "pack_format": 15
     }
   ],
   "not_included": {
-    "British Transit Addon (BTA)": "NO LONGER EXCLUDED: pinned and enabled by #157 with five missing textures supplied by borderlink-bta-fixes. The model gap below was not repaired and still holds (re-checked 14 December with modpack/tools/audit_assets.py: only 232 of 1585 blockstates fully resolve, 1353 reference models the jar does not contain; see #27). Earlier note: static audit of every release (alpha.9 to 1.0.0-beta.3): 1417 of 1586 inventory items (89%) and 1401 of 1559 blockstates reference block models that are not in the jar (about 4800 missing models), plus rotations without an origin and blockstate properties the registered blocks do not have; the in-game inventory shows them as missing-model cubes. Not repairable from the pack side; re-add when upstream ships the models",
+    "British Transit Addon (BTA)": "No longer excluded: pinned since #157. The gap this entry described (about 1,370 blockstates whose models BTA beta.3 does not ship or register) is repaired by BorderLink's BTA completion (#152): every one is registered and drawn from the player's official BTA jars plus the pinned alpha.7-h3 file (see modpack/README.md, 'British Transport Addon: every block').",
     "CityMod": "tested: on its own it overflows the block texture atlas (32768x16384, over the 16384 limit) in this pack and crashes the client at startup; the plan also asks for one coherent road palette",
     "Nemo's Transit Expansion": "its own page says it is not compatible with MTR 4 (it references MTR 3 classes and crashes MTR 4.0.5 at startup, reproduced); World Tram Pack 2.0.0 for MTR 4 lists it as incompatible, so the two are consistent without it",
     "World Tram Pack 1.2.5f and older": "the MTR 3 / Nemo's Transit Expansion line; superseded here by 2.0.0 alpha-5",

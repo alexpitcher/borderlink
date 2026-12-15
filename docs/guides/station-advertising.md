@@ -13,7 +13,7 @@ Aurelia and Borealis are BorderLink's fictional example countries. Nothing adver
 
 ## Use
 
-1. Enable `borderlink-station-ads` in Options → Resource Packs (the BorderLink modpack carries it, off by default). Tianjin Metro reads `assets/tjmetro/pids_tianjin_ads.json` from **every** resource pack and merges the categories,
+1. Enable `borderlink-station-ads` in Options → Resource Packs (the BorderLink modpack carries it and enables it). Tianjin Metro reads `assets/tjmetro/pids_tianjin_ads.json` from **every** resource pack and merges the categories,
    so the addon's own category stays available.
 2. Place a **Passenger Information Display System (Tianjin)**, open it, and tick *Travel information* and/or *Aurelia and Borealis*.
 3. Each advert shows its poster with a scrolling caption; when the caption has scrolled past, the next advert in the category appears.

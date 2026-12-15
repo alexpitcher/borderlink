@@ -10,7 +10,7 @@
 
 ## Placing them
 
-1. Enable `borderlink-railway` in Options → Resource Packs above MTR's (the BorderLink modpack carries it, off by default). Place MTR's **Decoration Object** and choose the object in its selector.
+1. Enable `borderlink-railway` in Options → Resource Packs above MTR's (the BorderLink modpack carries it and enables it). Place MTR's **Decoration Object** and choose the object in its selector.
 2. **Mast:** stand beside the track, look along it with the track on your **right**, and place the mast 3 blocks from the track centre. The cantilever reaches to your right. Put a mast every 16 blocks (or every 8 with the short span).
 3. **Wire:** place a span on the track centre line, facing along the track, half-way between two masts: a 16-block span between masts 16 blocks apart, an 8-block span between masts 8 blocks apart. Use the same base level as the masts.
 4. **Sector signs:** place under a canopy or ceiling; the sign hangs from the block above and reads from both sides.

@@ -21,9 +21,9 @@ Auditing `mtr4_great_british_railways_387_pack_hotfix.zip` (`CC-BY-SA-4.0`, by E
 2. **Literal selector search:** MTR 4.0.5's `DashboardList` search matches only the literal `name` field (`Class 387 GBR Southern (...)`), so searching `Great British Railways` or `United Kingdom` returned zero results.
 
 `GbrFleetActivation` (`FleetPackActivation`) resolves the activation path during `AddPackFindersEvent`:
-- Offers `borderlink-gbr-<version>.zip` and pinned GBR/UK rolling-stock ZIPs (`mtr4_great_british_railways_387_pack_hotfix.zip`, `IET Pack v1.0.zip`, `British Rail Class 80x Livery Pack [1.0].zip`, `mtr4_great_western_railway_class_387.zip`, `class75 5.zip`, `lert-flirts.zip`) **at most once** per client instance (`config/borderlink-gbr-packs.json`).
+- Offers pinned third-party GBR/UK rolling-stock ZIPs (`mtr4_great_british_railways_387_pack_hotfix.zip`, `IET Pack v1.0.zip`, `British Rail Class 80x Livery Pack [1.0].zip`, `mtr4_great_western_railway_class_387.zip`, `class75 5.zip`, `lert-flirts.zip`) **at most once** per client instance (`config/borderlink-gbr-packs.json`).
 - Reads each ZIP's `pack.mcmeta` `pack_format` and synchronises `options.incompatibleResourcePacks` whenever `pack_format != 15` (also repairing half-configured entries).
-- Upgrades `file/borderlink-gbr-<version>.zip` in place across mod versions while respecting player opt-outs and leaving unrelated `options.txt` preferences untouched.
+- BorderLink's own `borderlink-gbr-<version>.zip` uses the general `PackMigration` ledger and is upgraded in place while respecting player opt-outs. The two hooks manage disjoint pack sets.
 - Existing third-party vehicle IDs (`class_387_gbr_southern_*`) remain untouched for save compatibility.
 
 ## Regenerating & Previewing

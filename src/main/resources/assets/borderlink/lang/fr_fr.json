@@ -975,11 +975,6 @@
   "borderlink.pass.tab.travel": "Tampons de voyage",
   "borderlink.pass.tab.stats": "Statistiques",
   "borderlink.pass.tab.settings": "Réglages",
-  "borderlink.pass.tab.identity.short": "Id",
-  "borderlink.pass.tab.visas.short": "Vi",
-  "borderlink.pass.tab.travel.short": "Vo",
-  "borderlink.pass.tab.stats.short": "St",
-  "borderlink.pass.tab.settings.short": "Ré",
   "borderlink.pass.f.passport": "Passeport",
   "borderlink.pass.f.document": "Document",
   "borderlink.pass.f.holder": "Titulaire",
@@ -1298,5 +1293,13 @@
   "borderlink.diag.bound_auto": "Liée par la carte des territoires à %s.",
   "borderlink.diag.bound_hand": "Liée à la main à %s ; la carte des territoires n'est pas utilisée.",
   "borderlink.diag.facility": "Voie %2$s de %1$s.",
-  "borderlink.diag.working": "En service : %s vers %s, gérée par %s."
+  "borderlink.diag.working": "En service : %s vers %s, gérée par %s.",
+  "itemGroup.borderlink.bta_completion": "British Transport Addon : autres panneaux et mobilier urbain",
+  "borderlink.pass.filter.stays": "Séjours",
+  "borderlink.pass.stay.in": "Entrée :",
+  "borderlink.pass.stay.out": "Sortie :",
+  "borderlink.pass.stay.no_entry": "aucune entrée enregistrée",
+  "borderlink.pass.stay.no_exit": "aucune sortie enregistrée",
+  "borderlink.pass.stay.basis.journey": "Voyage",
+  "borderlink.pass.stay.basis.stay": "Séjour"
 }

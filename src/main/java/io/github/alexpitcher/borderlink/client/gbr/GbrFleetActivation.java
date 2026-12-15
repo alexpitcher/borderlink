@@ -28,7 +28,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLPaths;
 
 /**
- * Ensures BorderLink's {@code borderlink-gbr} fleet and pinned GBR/UK train packs (including {@code pack_format != 15} zips such as
+ * Ensures pinned third-party GBR/UK train packs (including {@code pack_format != 15} zips such as
  * {@code mtr4_great_british_railways_387_pack_hotfix.zip}) are offered once on existing client instances without overwriting
  * unrelated {@code options.txt} preferences (#80).
  */
@@ -76,7 +76,8 @@ public final class GbrFleetActivation {
             for (Path p : s.sorted().toList()) {
                 if (!Files.isRegularFile(p)) continue;
                 String name = p.getFileName().toString();
-                if (FleetPackActivation.keyOf(name) == null) continue;
+                // The general PackMigration hook owns BorderLink's own versioned packs.
+                if (FleetPackActivation.keyOf(name) == null || name.startsWith(FleetPackActivation.OWN_GBR_PREFIX)) continue;
                 out.put(name, readPackFormat(p));
             }
         }
