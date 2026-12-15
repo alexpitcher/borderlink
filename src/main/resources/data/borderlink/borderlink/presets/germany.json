@@ -6,6 +6,15 @@
   "colour": "#DD8A00",
   "languages": ["de", "en"],
   "flag": { "pattern": "horizontal", "colours": ["#000000", "#DD0000", "#FFCE00"] },
-  "passport": { "validity_days": 30, "self_service": true },
+  "passport": {
+    "validity_days": 30,
+    "self_service": true,
+    "cover_colour": "#6B1A29",
+    "header": "EUROPÄISCHE UNION",
+    "title": "BUNDESREPUBLIK DEUTSCHLAND",
+    "word": "REISEPASS",
+    "emblem": "crest",
+    "biometric": true
+  },
   "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
 }

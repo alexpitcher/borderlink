@@ -22,8 +22,13 @@ Permissions are checked on the server for every change; a client that sends a fo
 ## Map layers
 **Layers** switches each layer on or off independently: terrain, coordinate grid, country territory, gates and kiosks and — only when Minecraft Transit Railway 4.x is installed — MTR stations, MTR routes (in their own colours, following the real track) and MTR rails. Without MTR the same map works with those three entries absent. MTR sends its network to each client only for the area around the player; BorderLink draws exactly what MTR has sent, so distant lines appear as you travel there. See [ADR 0006](../adr/0006-mtr-map-integration.md).
 
-## Languages, flags and look
-A country's languages are shown on its readers and kiosks in the order you set (France: French then English; Germany: German then English; United Kingdom: English). Terminal text ships in English, French and German; another language code falls back to English for any missing line until a resource pack supplies `<code>_<code>.json` terminal strings.
+## Languages, flags and passport cover design
+A country's languages are shown on its readers and kiosks in the order you set (France: French then English; Germany: German then English; United Kingdom: English; Russia & Soviet Union: Russian then English). Terminal text ships in English, French, German and Russian; another language code falls back to English for any missing line until a resource pack supplies `<code>_<code>.json` terminal strings.
+
+In **Edit country → Passport** (or under `"passport": { ... }` in a datapack preset JSON), a country's passport cloth cover and front-cover foil typography are decoupled from its map zone colour (`colour`):
+- `cover_colour` (`#RRGGBB`, optional): cloth cover & booklet binding colour (defaults to `colour` when omitted or reset via *Use map colour*).
+- `header` / `title` / `word` (optional strings): top overline (e.g. `UNION EUROPÉENNE`, `СОЮЗ СОВЕТСКИХ`), main issuer title (e.g. `RÉPUBLIQUE FRANÇAISE`, `СССР`), and foot document word (`PASSEPORT`, `ПАСПОРТ`).
+- `emblem` (`flag`, `crest`, `soviet`, or `harp`) and `biometric` (`true`/`false` e-passport chip mark). Existing issued passports remain valid unchanged.
 
 ## Adding countries without code
 Drop a JSON file at `data/<namespace>/borderlink/presets/<name>.json` in a datapack (same format as the files in `src/main/resources/data/borderlink/borderlink/presets/`); `/reload` and it appears in **+ Add country**. Addons can register presets and equipment types with `RegisterCountryPresetsEvent` / `RegisterEquipmentTypesEvent`.

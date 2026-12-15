@@ -27,11 +27,13 @@ import java.util.Optional;
  */
 final class CountryScreen extends Screen {
 
-    private enum Tab { IDENTITY, FLAG, RULES, ADMINS }
+    private enum Tab { IDENTITY, FLAG, PASSPORT, RULES, ADMINS }
 
     private static final int[] SWATCHES = {
             0xE5484D, 0xF76808, 0xFFB224, 0xF5D90A, 0x99D52A, 0x30A46C, 0x12A594, 0x00A2C7,
             0x4FA3FF, 0x3E63DD, 0x6E56CF, 0xAB4ABA, 0xE93D82, 0x8B8D98, 0xEDEEF0, 0x1B1F24};
+    private static final int[] COVER_SWATCHES = {
+            0x681828, 0x6E1620, 0xA81418, 0x101E38, 0x1A2E4C, 0x163C2B, 0x2B241E, 0x363D47};
     private static final String[] LANGS = {"en", "fr", "de"};
 
     private final Screen parent;
@@ -83,6 +85,7 @@ final class CountryScreen extends Screen {
         switch (tab) {
             case IDENTITY -> initIdentity(x, y, w);
             case FLAG -> initFlag(x, y, w);
+            case PASSPORT -> initPassport(x, y, w);
             case RULES -> initRules(x, y, w);
             default -> initAdmins(x, y, w);
         }
@@ -94,7 +97,7 @@ final class CountryScreen extends Screen {
     }
 
     private List<Tab> visibleTabs() {
-        List<Tab> t = new ArrayList<>(List.of(Tab.IDENTITY, Tab.FLAG, Tab.RULES));
+        List<Tab> t = new ArrayList<>(List.of(Tab.IDENTITY, Tab.FLAG, Tab.PASSPORT, Tab.RULES));
         if (editing.isPresent()) t.add(Tab.ADMINS);
         return t;
     }
@@ -131,6 +134,27 @@ final class CountryScreen extends Screen {
         rem.active = form.flagColours.size() > 1;
         hex = box(x, y + 100, 70, CountryForm.hex(form.flagColours.get(Math.min(slot, form.flagColours.size() - 1))), 7, "borderlink.dash.form.hex",
                 s -> { int c = CountryForm.parseColour(s); if (c >= 0) form.setFlagColour(slot, c); });
+    }
+
+    private void initPassport(int x, int y, int w) {
+        hex = box(x, y + 28, 70, CountryForm.hex(form.effectivePassportCover()), 7, "borderlink.dash.form.hex",
+                s -> { int c = CountryForm.parseColour(s); if (c >= 0) form.passportCover = c; });
+        addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.form.passport.use_map_colour"), b -> {
+            form.passportCover = io.github.alexpitcher.borderlink.core.model.PassportDesign.INHERIT_COLOUR;
+            init();
+        }).bounds(x + 76, y + 27, 108, 18).build());
+        addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.form.passport.emblem." + form.passportEmblem.name().toLowerCase(Locale.ROOT)), b -> {
+            form.cyclePassportEmblem();
+            init();
+        }).bounds(x, y + 52, 118, 18).build());
+        addRenderableWidget(Button.builder(Component.translatable(form.passportBiometric ? "borderlink.dash.form.passport.bio.on" : "borderlink.dash.form.passport.bio.off"), b -> {
+            form.passportBiometric = !form.passportBiometric;
+            init();
+        }).bounds(x + 124, y + 52, 118, 18).build());
+        int colW = (w - 110) / 2 - 3;
+        box(x, y + 84, colW, form.passportHeader, io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_HEADER, "borderlink.dash.form.passport.header", s -> form.passportHeader = s);
+        box(x + colW + 6, y + 84, colW, form.passportWord, io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_WORD, "borderlink.dash.form.passport.word", s -> form.passportWord = s);
+        box(x, y + 114, w - 110, form.passportTitle, io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_TITLE, "borderlink.dash.form.passport.title", s -> form.passportTitle = s);
     }
 
     private void initRules(int x, int y, int w) {
@@ -234,6 +258,16 @@ final class CountryScreen extends Screen {
                 int sx = x + i * 26;
                 if (mx >= sx && mx < sx + 22 && my >= y + 26 && my < y + 44) { slot = i; hex.setValue(CountryForm.hex(form.flagColours.get(i))); return true; }
             }
+        } else if (tab == Tab.PASSPORT) {
+            for (int i = 0; i < COVER_SWATCHES.length; i++) {
+                int sx = x + i * 16, sy = y + 11;
+                if (mx >= sx && mx < sx + 14 && my >= sy && my < sy + 14) {
+                    form.passportCover = COVER_SWATCHES[i];
+                    hex.setValue(CountryForm.hex(form.passportCover));
+                    refreshSave();
+                    return true;
+                }
+            }
         } else if (tab == Tab.RULES) {
             for (int i = 0; i < form.languages.size(); i++) { }
         } else if (tab == Tab.ADMINS) {
@@ -312,6 +346,7 @@ final class CountryScreen extends Screen {
         switch (tab) {
             case IDENTITY -> drawIdentity(g, x, y, w);
             case FLAG -> drawFlag(g, x, y, w);
+            case PASSPORT -> drawPassportTab(g, x, y, w);
             case RULES -> drawRules(g, x, y, w);
             default -> drawAdmins(g, mx, my, x, w);
         }
@@ -360,6 +395,40 @@ final class CountryScreen extends Screen {
         int fx = x + 130, fy = y + 28, fw = w - 130, fh = Math.min(70, fw * 2 / 3);
         FlagRenderer.draw(g, form.flagPreview(), fx + (fw - fh * 3 / 2) / 2, fy, fh * 3 / 2, fh);
         label(g, "borderlink.dash.form.flag.where", x, y + 124);
+    }
+
+    private void drawPassportTab(GuiGraphics g, int x, int y, int w) {
+        label(g, "borderlink.dash.form.passport.cover", x, y);
+        int cur = form.effectivePassportCover();
+        for (int i = 0; i < COVER_SWATCHES.length; i++) {
+            int sx = x + i * 16, sy = y + 11;
+            g.fill(sx, sy, sx + 13, sy + 13, Palette.opaque(COVER_SWATCHES[i]));
+            g.renderOutline(sx - 1, sy - 1, 15, 15, COVER_SWATCHES[i] == cur ? 0xFFFFFFFF : 0x66000000);
+        }
+        int colW = (w - 110) / 2 - 3;
+        label(g, "borderlink.dash.form.passport.header", x, y + 74);
+        label(g, "borderlink.dash.form.passport.word", x + colW + 6, y + 74);
+        label(g, "borderlink.dash.form.passport.title", x, y + 104);
+
+        // Live cover preview card on the right
+        int bx = x + w - 96, by = y + 6, bw = 92, bh = 126;
+        int foil = Palette.opaque(io.github.alexpitcher.borderlink.item.PassportLook.foilFor(cur));
+        g.fill(bx + 2, by + 2, bx + bw + 3, by + bh + 1, 0xFFEDE2C4);
+        g.fill(bx, by, bx + bw, by + bh, Palette.opaque(cur));
+        g.renderOutline(bx + 3, by + 3, bw - 6, bh - 6, foil);
+        String topTxt = form.passportHeader.trim();
+        String midTxt = !form.passportTitle.trim().isEmpty() ? form.passportTitle.trim() : (form.name.isBlank() ? form.code : form.name.trim()).toUpperCase(Locale.ROOT);
+        String botTxt = !form.passportWord.trim().isEmpty() ? form.passportWord.trim() : "PASSPORT";
+        if (!topTxt.isEmpty()) g.drawCenteredString(font, font.plainSubstrByWidth(topTxt, bw - 12), bx + bw / 2, by + 10, foil);
+        g.drawCenteredString(font, font.plainSubstrByWidth(midTxt, bw - 12), bx + bw / 2, by + (topTxt.isEmpty() ? 16 : 22), foil);
+        if (form.passportEmblem == io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem.FLAG) {
+            FlagRenderer.draw(g, form.flagPreview(), bx + (bw - 36) / 2, by + 48, 36, 24);
+        } else {
+            g.renderOutline(bx + (bw - 26) / 2, by + 46, 26, 28, foil);
+            g.fill(bx + (bw - 14) / 2, by + 59, bx + (bw + 14) / 2, by + 61, foil);
+        }
+        g.drawCenteredString(font, font.plainSubstrByWidth(botTxt, bw - 12), bx + bw / 2, by + (form.passportBiometric ? 92 : 98), foil);
+        if (form.passportBiometric) g.renderOutline(bx + bw / 2 - 7, by + 108, 14, 8, foil);
     }
 
     private void drawRules(GuiGraphics g, int x, int y, int w) {

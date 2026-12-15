@@ -1318,5 +1318,17 @@
   "borderlink.item.receipt.souvenir": "Nur ein Erinnerungsstück. Gilt nicht zum Grenzübertritt.",
   "borderlink.pass.print": "Drucken",
   "borderlink.pass.ok.receipt_printed": "Quittung gedruckt.",
-  "borderlink.pass.ok.receipt_have": "Du hast diese Quittung schon."
+  "borderlink.pass.ok.receipt_have": "Du hast diese Quittung schon.",
+  "borderlink.dash.form.tab.passport": "Reisepass",
+  "borderlink.dash.form.passport.cover": "Umschlagfarbe",
+  "borderlink.dash.form.passport.use_map_colour": "Kartenfarbe nutzen",
+  "borderlink.dash.form.passport.header": "Kopfzeile Umschlag",
+  "borderlink.dash.form.passport.title": "Umschlagtitel (leer = Landesname)",
+  "borderlink.dash.form.passport.word": "Dokumentbezeichnung",
+  "borderlink.dash.form.passport.emblem.flag": "Emblem: Flagge",
+  "borderlink.dash.form.passport.emblem.crest": "Emblem: Wappen",
+  "borderlink.dash.form.passport.emblem.soviet": "Emblem: Sowjetisch",
+  "borderlink.dash.form.passport.emblem.harp": "Emblem: Harfe",
+  "borderlink.dash.form.passport.bio.on": "e-Pass-Symbol: Ein",
+  "borderlink.dash.form.passport.bio.off": "e-Pass-Symbol: Aus"
 }

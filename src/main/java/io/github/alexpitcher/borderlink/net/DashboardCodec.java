@@ -274,6 +274,13 @@ public final class DashboardCodec {
         EntryPolicy e = c.entry();
         b.writeEnum(e.mode()); writeStrings(b, new java.util.TreeSet<>(e.visaFreeFrom())); b.writeBoolean(e.allowOwnNationals()); b.writeVarInt(e.minValidityDays());
         b.writeInt(c.colour()); writeLanguages(b, c.languages()); writeFlag(b, c.flag());
+        var pd = c.passportDesign();
+        b.writeInt(pd.coverColour());
+        b.writeUtf(pd.headerLine(), io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_HEADER);
+        b.writeUtf(pd.titleLine(), io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_TITLE);
+        b.writeUtf(pd.documentWord(), io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_WORD);
+        b.writeEnum(pd.emblem());
+        b.writeBoolean(pd.biometricSymbol());
     }
 
     /** Throws {@link IllegalArgumentException} for anything the {@link Country} invariants refuse. */
@@ -288,7 +295,14 @@ public final class DashboardCodec {
         int colour = b.readInt();
         List<String> languages = readLanguages(b);
         Flag flag = readFlag(b);
-        return new Country(id, name, demonym, code, validity, self, new EntryPolicy(mode, visaFree, own, minValidity), colour, languages, flag);
+        int pCover = b.readInt();
+        String pHeader = b.readUtf(io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_HEADER);
+        String pTitle = b.readUtf(io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_TITLE);
+        String pWord = b.readUtf(io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_WORD);
+        var pEmb = b.readEnum(io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem.class);
+        boolean pBio = b.readBoolean();
+        var pd = new io.github.alexpitcher.borderlink.core.model.PassportDesign(pCover, pHeader, pTitle, pWord, pEmb, pBio);
+        return new Country(id, name, demonym, code, validity, self, new EntryPolicy(mode, visaFree, own, minValidity), colour, languages, flag, pd);
     }
 
     private static void writeSetting(FriendlyByteBuf b, GateSetting s) {
