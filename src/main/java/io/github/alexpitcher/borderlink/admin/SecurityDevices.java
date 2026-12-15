@@ -57,6 +57,10 @@ public final class SecurityDevices {
             Equipment gate = lane == null ? null : data.territory().equipment().get(lane).orElse(null);
             if (gate == null || !gate.type().equals(BuiltinEquipmentTypes.GATE)) return Status.MISSING_TARGET;
             if (!gate.dimension().equals(dimension)) return Status.OTHER_DIMENSION;
+        } else if (b.kind() == DeviceBinding.Kind.CHECKPOINT) {
+            Checkpoint cp = data.definitions().checkpoint(b.targetId()).orElse(null);
+            if (cp == null) return Status.MISSING_TARGET;
+            if (!dimension.isEmpty() && !NetworkScope.checkpointInDimension(data, dimension, cp)) return Status.OTHER_DIMENSION;
         }
         return authorityOf(data, b).isPresent() ? Status.OK : Status.MISSING_TARGET;
     }

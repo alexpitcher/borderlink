@@ -740,6 +740,44 @@
     "_env_source": "modrinth"
   },
   {
+    "path": "mods/syrup_library-0.7.3+1.20.1-forge.jar",
+    "hashes": {
+      "sha1": "f6b595df2ed8beb037e7b40dd91b89c7ca1ea9cd",
+      "sha512": "f4a08257914351217e2632cb30eaec6072de2bb1ee029097e29af9534a9850683c30cbc15ef536b2eb913ba2456d4266260827a4c00bc3e84dab04ccf24e493a"
+    },
+    "env": {
+      "client": "required",
+      "server": "required"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/9tBNzmjo/versions/Y2lJCro4/syrup_library-0.7.3%2B1.20.1-forge.jar"
+    ],
+    "fileSize": 836101,
+    "_requires": [],
+    "_plan": "dependency",
+    "_env_source": "pack.json"
+  },
+  {
+    "path": "mods/syrup_essentials-0.7.2.jar",
+    "hashes": {
+      "sha1": "9fde5231c08bd882793a1c287bbe7b7e0724ec1f",
+      "sha512": "45bf74709f63a50218b12aa5adc920e4c95af07e79f6b32c33b4877fb78f3138901017ecbb9ccb54766f20a1289f02eaa0456e959f0792573d85732b9dc75ae9"
+    },
+    "env": {
+      "client": "required",
+      "server": "required"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/5ilOuE0e/versions/TTpVThVF/syrup_essentials-0.7.2.jar"
+    ],
+    "fileSize": 186367,
+    "_requires": [
+      "9tBNzmjo"
+    ],
+    "_plan": "candidate",
+    "_env_source": "pack.json"
+  },
+  {
     "path": "mods/cloth-config-11.1.165-forge.jar",
     "hashes": {
       "sha1": "9649282f21d2c8c5a9b7be819b42a68f16fb4194",
@@ -2469,6 +2507,42 @@
       "https://cdn.modrinth.com/data/XmodF98W/versions/USaVl0tu/MTR_srteuropean_continental_base_4.0_260327.zip"
     ],
     "fileSize": 21857276,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/pack.zip",
+    "hashes": {
+      "sha1": "f1c24324976627a4f90ba00b1e211df3253ad2ca",
+      "sha512": "164045a9585617e78fe018b5bbd60510a97131cf235062d1863a54adf915dc3ffff10c21f3cd9c1c3e7176d5169fe047157ea079ea11202bb387c7fa99d35449"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/eKfFn6Cc/versions/cYLCsGR0/pack.zip"
+    ],
+    "fileSize": 73214210,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/PackA.zip",
+    "hashes": {
+      "sha1": "2a18ee50d706d8b8cc98ce2ef48ea78ed63585dd",
+      "sha512": "2c08334518ccaddf9747a54b12ecc5a607743cc9fb393a0b61d4a109fc5d96112f82084adebba3924e5886afeaf6aaa77791208ce331056c8523844008778072"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/uSJY2aS0/versions/C5BHlboy/PackA.zip"
+    ],
+    "fileSize": 10434369,
     "_requires": [],
     "_plan": "candidate",
     "_env_source": "resourcepack"

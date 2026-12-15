@@ -1,0 +1,111 @@
+{
+  "bridge_truss_16": {
+    "note": "single-track through-truss bridge, trusses 8 apart, 5 clear above rail",
+    "rail_x": [
+      4
+    ],
+    "rail_y": 2,
+    "size": [
+      9,
+      9,
+      16
+    ]
+  },
+  "cutting_double_16": {
+    "note": "double-track cutting, retaining walls 5 above rail level, 10 wide inside",
+    "rail_x": [
+      3,
+      8
+    ],
+    "rail_y": 1,
+    "size": [
+      12,
+      7,
+      16
+    ]
+  },
+  "embankment_single_16": {
+    "note": "single-track embankment, 4 high, 1:1 grassed sides",
+    "rail_x": [
+      5
+    ],
+    "rail_y": 5,
+    "size": [
+      11,
+      5,
+      16
+    ]
+  },
+  "platform_island_16": {
+    "note": "island platform, 5 wide, between two tracks",
+    "rail_x": [
+      1,
+      9
+    ],
+    "rail_y": 1,
+    "size": [
+      11,
+      2,
+      16
+    ]
+  },
+  "platform_shelter": {
+    "note": "platform shelter, open to the west, stands on the platform deck",
+    "rail_x": [],
+    "rail_y": 1,
+    "size": [
+      3,
+      4,
+      6
+    ]
+  },
+  "platform_side_16": {
+    "note": "side platform, 4 wide, east of the track",
+    "rail_x": [
+      1
+    ],
+    "rail_y": 1,
+    "size": [
+      7,
+      2,
+      16
+    ]
+  },
+  "tunnel_double_16": {
+    "note": "double-track tunnel, 10 wide x 6 high clear above rail level",
+    "rail_x": [
+      3,
+      8
+    ],
+    "rail_y": 1,
+    "size": [
+      12,
+      8,
+      16
+    ]
+  },
+  "viaduct_arch_16": {
+    "note": "single-track brick arch viaduct, 12 m span, deck 10 above ground",
+    "rail_x": [
+      3
+    ],
+    "rail_y": 12,
+    "size": [
+      7,
+      13,
+      16
+    ]
+  },
+  "viaduct_single_16": {
+    "note": "single-track viaduct, deck 8 above ground, pier at z = 6..9",
+    "rail_x": [
+      3
+    ],
+    "rail_y": 10,
+    "size": [
+      7,
+      11,
+      16
+    ]
+  }
+}

@@ -21,6 +21,8 @@ Track templates run along **+z (south)** and are 16 blocks long, so segments til
 | `cutting_double_16` | 12×7×16 | x = 3, 8 | y = 1 | Double-track cutting between 5-high retaining walls with a slab coping. |
 | `viaduct_single_16` | 7×11×16 | x = 3 | y = 10 | Single-track viaduct: deck 8 above the ground, parapets, central pier at z = 6..9. |
 | `embankment_single_16` | 11×5×16 | x = 5 | y = 5 | Single track on a 4-high embankment with 1:1 grassed sides. |
+| `viaduct_arch_16` | 7×13×16 | x = 3 | y = 12 | Single-track brick arch viaduct: one 12-block semicircular span with 2-block piers (segments end to end make a continuous viaduct), deck 10 above the ground, parapets. |
+| `bridge_truss_16` | 9×9×16 | x = 4 | y = 2 | Single-track through-truss bridge: two Warren trusses 8 apart with iron-bar diagonals, end portals, 5 clear above the rail. Place it between abutments or piers. |
 | `platform_shelter` | 3×4×6 | none | n/a | Waiting shelter: open to the west, glass back and ends, bench, slab roof. |
 
 Layout rules:
@@ -57,12 +59,18 @@ Palette: gravel, smooth stone, smooth-stone slab, polished andesite, stone brick
 2. Use a platform rail connector along platform edges so MTR creates the platform.
 3. Add signals and stations as usual.
 
+## Bridge templates (design preview)
+
+![arch viaduct and through-truss, end, side and isometric](../evidence/railway-templates/bridges_preview.png)
+
+`index.json` in `schematics/railway/` lists every template's size, rail columns and rail level (generated with them, checked in CI).
+
 ## Source
 
 `python3 scripts/railway_templates/build.py` generates both formats of every template.
 
 - The generator uses only the standard library. It includes a small NBT writer, writes gzip with a fixed timestamp, and uses DataVersion 3465 (Minecraft 1.20.1).
-- `--check` regenerates both formats in memory and compares them byte for byte. CI runs it.
+- `--check` regenerates both formats and `index.json` in memory and compares them byte for byte. CI runs it. The generator also refuses a template that has any block in the three-wide, four-high clearance of its rail column.
 - `--preview` renders `build/preview/railway-templates.png` with the repository preview renderer. It needs Pillow and NumPy.
 
 The geometry is original.
@@ -71,7 +79,7 @@ Why it is built this way:
 
 - **Code-generated geometry:** blocky geometry is easier to review as code than as hand-built world saves. Dimensions, clearances and rail columns stay exact and documented.
 - **Two formats:** shipping only `.nbt` would have left WorldEdit users without a loader, because WorldEdit 7 reads only `.schem` and `.schematic`.
-- **No bridge reproductions:** this PR does not import or recreate real bridges. No licensed source was identified.
+- **Bridges are original generic designs** (a Victorian-style brick arch viaduct and a Warren through-truss), not copies or recreations of any real bridge. No licensed source for real bridge schematics was identified; if one is wanted, name the bridge and its licence and it can be adapted to the loading gauge here.
 
 ## Verified on the Core jump box (14 December 2026)
 
@@ -104,3 +112,7 @@ Not checked:
 - the WorldEdit chat commands; the fixture used the same API those commands call;
 - MTR rails and trains on the templates, including train clearance in motion;
 - a dedicated server.
+
+## Automated placement test (15 December 2026)
+
+`RailwayTemplateGameTests` (in the GameTest suite, so in CI) places every template listed in `index.json` with `StructureTemplate.placeInWorld`, the way a structure block or Schematicannon does, on a real server: every block must match the template, the space above each rail column (three wide, four high) must be empty, and the truss's iron bars must join up after placement. It passed on the Core jump box with the other 258 GameTests. The two bridge templates were **not** placed with WorldEdit or a Schematicannon, and not looked at in a client: their `.schem` and `.nbt` come from the same writer that was checked for the first seven.
