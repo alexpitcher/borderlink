@@ -21,7 +21,9 @@ Verification status: JSON structure and field names were checked against MTR 4.0
 
 ![closeup](../evidence/signs/closeup.png) ![longest texts](../evidence/signs/long_texts.png)
 
-NOT done: the sign brush screen itself (signs were placed by a test fixture through MTR's own block and data), shaders, and native-speaker review of the German and French.
+**Through MTR's own sign screen (14 December 2026, Core jump box, MTR 4.0.5, `docs/evidence/signs/brush/`):** a player holding MTR's brush right-clicks a real `railway_sign_6_even` board; the screen opens and lists the BorderLink signs with their icons and text (paged, 17 pages in total with MTR's own); six slots were picked by clicking the screen's own buttons (a territory-order passport sign, an arrow, border control, EU passports, exit and an arrival sign), the screen closed through MTR's own update packet, and the server-side board held exactly those six ids (`SignBrushShowcase`, dev-only, `./gradlew runClient -Psignbrush`; 8 of 8 checks pass). The placed board renders them correctly. MTR only opens the screen for a player holding the brush, and the click must hit the board's front or back. A scripted run: nobody pressed keys or used a mouse; the clicks go to the screen's own widgets.
+
+NOT done: shaders, a second client watching the board, other orientations of the board, and native-speaker review of the German and French.
 
 ## Counts (kept in step with the generator)
 `python3 scripts/mtr_signs/build_pack.py` regenerates the pack; the entry count is `len(signs)` in `assets/mtr/mtr_custom_resources.json` (448 at the time of writing) and the textures are the 56 files in `assets/borderlink_signs/textures/sign/`. `scripts/mtr_signs/check_counts.py` fails if this guide's headline number, the JSON and the texture count disagree.
