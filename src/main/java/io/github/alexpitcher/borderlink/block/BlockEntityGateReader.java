@@ -399,7 +399,8 @@ public final class BlockEntityGateReader extends BlockEntity {
     }
 
     private static PolicyEngine.Context policyContext(ServerLevel sl, BorderLinkData data) {
-        return new PolicyEngine.Context(data.definitions(), data.passports(), data.immigration(), sl.getGameTime(), System.currentTimeMillis());
+        return new PolicyEngine.Context(data.definitions(), data.passports(), data.immigration(), sl.getGameTime(), System.currentTimeMillis(),
+                io.github.alexpitcher.borderlink.admin.NetworkScope.recognisedIssuers(data, io.github.alexpitcher.borderlink.admin.EquipmentSync.dimensionOf(sl)));
     }
 
     /**

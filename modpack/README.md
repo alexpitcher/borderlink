@@ -58,8 +58,8 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | Konkrete, required by Just Zoom | `konkrete_forge_1.8.0_MC_1.20-1.20.1.jar` | dependency | 0.6 MB |
 | Screenshot to Clipboard (#64) | `screenshot-to-clipboard-1.0.9-forge.jar` | client-qol | 0.0 MB |
 | Better Ping Display: numeric latency (#64) | `BetterPingDisplay-1.20.1-1.1.jar` | client-qol | 0.0 MB |
-| British Transport Addon (#79): British ticket barriers, roundels, clocks, ticket machines, signs; code MIT, textures all rights reserved, Modrinth modpack use permitted | `BTA-forge-1.0.0-beta.3+1.20.1.jar` | candidate | 57.2 MB |
 | British Transport Addon 1.0.0-alpha.7-h3, the official file unmodified, **not loaded as a mod** (client only, in `borderlink/bta-legacy/`): BorderLink reads from it the models and textures BTA beta.3 dropped, so the ~1,370 BTA blocks beta.3 no longer registers all draw (#152, see below) | `BTA-forge-1.0.0-alpha.7-h3+1.20.1.jar` | candidate | 84.9 MB |
+| British Transport Addon (#79): British ticket barriers, roundels, clocks, ticket machines, signs; code MIT, textures all rights reserved, Modrinth modpack use permitted | `BTA-forge-1.0.0-beta.3+1.20.1.jar` | candidate | 57.2 MB |
 
 ### Mods only on CurseForge (installed by `install-extras.sh`)
 The `.mrpack` format only allows downloads from a few hosts, and some of these are all-rights-reserved, so they are fetched from CurseForge's CDN to your own machine
@@ -280,7 +280,7 @@ Linux container, software OpenGL, offline user, 6 GB heap). **This is not Prism 
   lists exactly the mismatched ones under `incompatibleResourcePacks` (measured per pack, recorded in `pack.json`; listing a compatible
   pack there would drop it). (2) Nemo's Transit Expansion crashes MTR 4.0.5 at startup (it targets MTR 3) and was removed; World Tram Pack 2.0.0 is
   its MTR 4 line. (3) CityMod alone overflows the block texture atlas (32768x16384 > 16384) and crashes the client, so it is excluded.
-- Known upstream defects seen in the log (not fixed here): British Transit Addon was removed (see `not_included`); inventory audit of the rest: MTR Renfe Addon 92 of 169 items and MTR France Addon 69 of 281 items have broken item models or textures, Saro's Road Signs 15 of 111, TrafficCraft 5 of 70 (static audit, partly spot-checked in game; re-run on 14 December with `modpack/tools/audit_assets.py`, see `docs/audit/modpack-asset-audit-27.md`: TrafficCraft 5 and MTR France 69 reproduce, Renfe 92 and Saro 15 do not, so treat those two as unverified); MTR 4.0.5 has two
+- Known upstream defects seen in the log: the BTA beta.3 upstream model gap recorded in #27 is repaired at runtime by BorderLink's BTA completion (see above); inventory audit of the rest: MTR Renfe Addon 92 of 169 items and MTR France Addon 69 of 281 items have broken item models or textures, Saro's Road Signs 15 of 111, TrafficCraft 5 of 70 (static audit, partly spot-checked in game; re-run on 14 December with `modpack/tools/audit_assets.py`, see `docs/audit/modpack-asset-audit-27.md`: TrafficCraft 5 and MTR France 69 reproduce, Renfe 92 and Saro 15 do not, so treat those two as unverified); MTR 4.0.5 has two
   loot tables for items that do not exist; one mod ships a Mixin config without `minVersion`; Saro's Road Signs, Metro Deco and TrafficCraft
   reference missing tag entries; Oculus modifies Embeddium internals, so Embeddium labels the instance "tainted" (a support banner, no observed
   fault here). Saro's Road Blocks registers an item under an unexpected id (a harmless warning).
