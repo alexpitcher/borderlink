@@ -137,7 +137,11 @@ public final class PassengerSessions {
         if (granted != null) hand(player, granted.granted(), granted.replaced());
         for (PassengerApi.Out o : out) {
             PassMessage.Kind k = o.kind() == PassengerApi.Kind.ACK ? PassMessage.Kind.ACK : PassMessage.Kind.VIEW;
-            send(player, k, o.body());
+            CompoundTag body = o.body();
+            if (o.receipt() != null && !io.github.alexpitcher.borderlink.item.ItemReceipt.handOver(player, o.receipt())) {
+                body = PassengerApi.ack(true, "borderlink.pass.ok.receipt_have", List.of()).body();   // one event, one receipt: already carried
+            }
+            send(player, k, body);
         }
         if (!changed && !out.isEmpty() && out.get(0).kind() == PassengerApi.Kind.ACK) {
             Init.LOGGER.debug("[BorderLink] passenger request from {} refused: {}", player.getGameProfile().getName(), out.get(0).body().getString("key"));
