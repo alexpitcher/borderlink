@@ -231,13 +231,13 @@ public final class TransitShowcase {
     private static final String[] THEMES = {"fra", "gbr", "deu", "aut", "bel", "irl", "lux", "neutral"};
     private static List<Board> fullBoards() {
         List<Board> l = new ArrayList<>();
-        for (int i = 0; i < THEMES.length; i++) l.add(new Board("jsblock:pids_1a", 1, 0, 6 * i, "borderlink_arrivals_" + THEMES[i], "theme_arr_" + THEMES[i]));
-        l.add(new Board("jsblock:pids_1a", 1, 0, -6, "borderlink_board_fra", "dep_fra"));
-        l.add(new Board("jsblock:pids_1a", 0, 0, 0, "borderlink_arrivals_gbr", "london_terminating_gbr"));
-        l.add(new Board("jsblock:pids_1a", 2, 0, 0, "borderlink_arrivals_deu", "berlin_terminating_deu"));
-        l.add(new Board("jsblock:pids_projector", 1, 12, -6, "borderlink_arrivals_deu", "projector_arr_deu"));
-        l.add(new Board("jsblock:rv_pids_sil_1", 1, 30, 0, "borderlink_debug", "probe_sil_1"));
-        l.add(new Board("jsblock:rv_pids_sil_2", 1, 30, 8, "borderlink_debug", "probe_sil_2"));
+        l.add(new Board("jsblock:pids_1a", 0, 0, 0, "borderlink_arrivals_gbr", "c_london_terminating_gbr"));
+        l.add(new Board("jsblock:pids_1a", 2, 0, 0, "borderlink_arrivals_deu", "c_berlin_terminating_deu"));
+        l.add(new Board("jsblock:pids_1a", 1, 0, 6, "borderlink_arrivals_fra", "c_paris_arrivals_fra"));
+        l.add(new Board("jsblock:pids_1a", 1, 0, 12, "borderlink_board_fra", "c_paris_departures_fra"));
+        l.add(new Board("jsblock:pids_projector", 1, 12, -6, "borderlink_concourse_arrivals_fra", "p_concourse_arrivals_fra"));
+        l.add(new Board("jsblock:pids_projector", 1, 12, -14, "borderlink_concourse_fra", "p_concourse_departures_fra"));
+        l.add(new Board("jsblock:pids_projector", 1, 12, -22, "borderlink_arrivals_fra", "p_platform_arrivals_fra"));
         return l;
     }
     private static final List<Board> BOARDS = Boolean.getBoolean("borderlink.transit.full") ? fullBoards() : Boolean.getBoolean("borderlink.transit.probe") ? List.of(
@@ -293,11 +293,15 @@ public final class TransitShowcase {
     }
 
     private static void shotAt(String name, double x, double z) { shotAt(name, x, -59.0, z, 0f, 180f); }
+    private static String lastBoardShot = "";
     private static void shotAt(String name, double x, double y, double z, float pitch) { shotAt(name, x, y, z, pitch, 180f); }
 
     private static void shotAt(String name, double x, double y, double z, float pitch, float yaw) {
         act("camera " + name, () -> server().execute(() -> player().connection.teleport(x, y, z, yaw, pitch)));
-        pause(Boolean.getBoolean("borderlink.transit.full") ? 90 : 200);
+        String board = name.replaceAll("_\\d+m$", "");
+        // a new board: wait for MTR client data; further shots of the same board: 5 s apart so both phases of the 8 s From/Towards cycle are seen
+        pause(Boolean.getBoolean("borderlink.transit.full") ? (board.equals(lastBoardShot) ? 100 : 320) : 200);
+        lastBoardShot = board;
         act("client sees " + name, () -> {
             var p = mc().player; var lvl = mc().level;
             log("camera {}: player at {} {} {} yaw={} pitch={}; client block at board = {}; chunk loaded={}", name, p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot(),
@@ -315,14 +319,9 @@ public final class TransitShowcase {
             for (int d : ds) shotAt(b.tag() + "_" + d + "m", p.getX() + 0.5 + d, -59.0, p.getZ() + 0.5, (float) Math.toDegrees(Math.atan(2.0 / d)), 90f);
         };
         for (Board b : BOARDS) {
-            if (b.tag().equals("theme_arr_fra") || b.tag().equals("dep_fra")) side.accept(b, new int[]{5, 10, 15, 20});
-            else if (b.tag().startsWith("theme_arr_") || b.tag().endsWith("terminating_gbr") || b.tag().endsWith("terminating_deu")) side.accept(b, new int[]{8});
-            else if (b.tag().equals("projector_arr_deu")) { net.minecraft.core.BlockPos p = boardPos(b); shotAt(b.tag() + "_6m", p.getX() + 0.5, -59.0, p.getZ() + 6.5, 0f, 180f); }
-            else if (b.tag().startsWith("probe_sil")) {
-                net.minecraft.core.BlockPos p = boardPos(b);
-                shotAt(b.tag() + "_east_4m", p.getX() + 4.5, -59.0, p.getZ() + 0.5, 0f, 90f);
-                shotAt(b.tag() + "_west_4m", p.getX() - 3.5, -59.0, p.getZ() + 0.5, 0f, 270f);
-            }
+            if (b.tag().equals("c_paris_arrivals_fra")) side.accept(b, new int[]{3, 4, 5, 6});
+            else if (b.tag().startsWith("c_")) side.accept(b, new int[]{3, 5});
+            else if (b.tag().startsWith("p_")) { net.minecraft.core.BlockPos p = boardPos(b); shotAt(b.tag() + "_3m", p.getX() + 0.5, -59.0, p.getZ() + 3.5, (float) Math.toDegrees(Math.atan(2.0 / 3)), 180f); shotAt(b.tag() + "_6m", p.getX() + 0.5, -59.0, p.getZ() + 6.5, (float) Math.toDegrees(Math.atan(2.0 / 6)), 180f); }
         }
     }
 
@@ -331,7 +330,7 @@ public final class TransitShowcase {
         pause(300);
         act("place and configure boards", () -> server().execute(() -> { for (Board b : BOARDS) placeBoard(b); }));
         pause(200);
-        if (Boolean.getBoolean("borderlink.transit.full")) { fullShots(); return; }
+        if (Boolean.getBoolean("borderlink.transit.full")) { pause(1200); fullShots(); return; }
         for (Board b : BOARDS) {
             if (Boolean.getBoolean("borderlink.transit.quick") && !(b.tag().equals("paris_arrivals_projector") || b.tag().equals("paris_departures_projector") || b.tag().startsWith("probe_"))) continue;
             net.minecraft.core.BlockPos p = boardPos(b);

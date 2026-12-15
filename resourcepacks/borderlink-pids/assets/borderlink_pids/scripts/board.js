@@ -172,14 +172,15 @@ BL.drawWide = function (ctx, pids, rows, now) {
     BL.text(ctx, BL.hhmm(now), W - pad, headH * 0.16, W * 0.2, headH * 0.68, T.text, "r", true);
     BL.rect(ctx, pad, headH, W - pad * 2, Math.max(0.4, H * 0.006), T.accent);
     var org = BL.hasOrigin(rows);
+    // Two city names plus a status do not fit legibly side by side on a 186 px board, so when origins are known the one wide column
+    // alternates every four seconds between "From <origin>" and "Towards <destination>" (the header changes with it).
+    var showFrom = org && (Math.floor(now / 4000) % 2 === 0);
     var x = { time: pad, route: W * 0.115, dest: W * 0.215, stat: W * 0.60, plat: W * 0.98 }, dw = W * 0.37;
-    if (org) { x.dest = W * 0.41; dw = W * 0.18; }
-    var ox = W * 0.215, ow = W * 0.19;
+    if (org) dw = W * 0.37;
     var yc = headH + colH * 0.15, hh = colH * 0.62;
     BL.text(ctx, BL.words("time"), x.time, yc, W * 0.1, hh, T.muted, "l");
     BL.text(ctx, BL.words("route"), x.route, yc, W * 0.09, hh, T.muted, "l");
-    if (org) BL.text(ctx, BL.words("from"), ox, yc, ow, hh, T.muted, "l");
-    BL.text(ctx, BL.isArr() ? BL.words("towards") : BL.words("dest"), x.dest, yc, dw, hh, T.muted, "l");
+    BL.text(ctx, showFrom ? BL.words("from") : (BL.isArr() ? BL.words("towards") : BL.words("dest")), x.dest, yc, dw, hh, T.muted, "l");
     BL.text(ctx, BL.words("status"), x.stat, yc, W * 0.27, hh, T.muted, "l");
     BL.text(ctx, BL.words("plat"), x.plat, yc, W * 0.10, hh, T.muted, "r");
     var pg = BL.page(rows, per, now);
@@ -190,8 +191,7 @@ BL.drawWide = function (ctx, pids, rows, now) {
         BL.timeCell(ctx, r, x.time, y, rowH, W * 0.1, "l", true);
         BL.rect(ctx, x.route, y + rowH * 0.18, W * 0.085, rowH * 0.64, T.badge(r.a.routeColor));
         BL.text(ctx, r.a.routeNumber || r.a.routeName, x.route + W * 0.004, ty, W * 0.077, txtH, T.badgeText, "l", true);
-        if (org) BL.text(ctx, r.a.origin, ox, ty, ow, txtH, T.text, "l", true);
-        BL.text(ctx, BL.destText(r.a), x.dest, ty, dw, txtH, T.text, "l", true);
+        BL.text(ctx, showFrom ? r.a.origin : BL.destText(r.a), x.dest, ty, dw, txtH, T.text, "l", true);
         BL.text(ctx, BL.statusText(r.c), x.stat, ty, W * 0.31, txtH, BL.statusColour(r.c.kind), "l");
         BL.chip(ctx, r.a.platformName, x.plat, y + rowH * 0.14, W * 0.05, rowH * 0.72, T.accent);
     }
@@ -352,7 +352,7 @@ BL.drawRzdPlatform = function (ctx, pids, rows, now) {
 BL.render = function (ctx, pids, list, now) {
     var rows = BL.collect(list, now), ratio = pids.width / pids.height;
     var rzd = BL_THEME.layout === "rzd";
-    if (ratio >= 2.5 && pids.height >= 20) (rzd ? BL.drawRzdWide : BL.drawWide)(ctx, pids, rows, now);
+    if ((BL_THEME.force === "wide" && pids.width >= pids.height) || (ratio >= 2.5 && pids.height >= 20)) (rzd ? BL.drawRzdWide : BL.drawWide)(ctx, pids, rows, now);
     else if (pids.height > pids.width) BL.drawPortrait(ctx, pids, rows, now);
     else (rzd ? BL.drawRzdPlatform : BL.drawPlatform)(ctx, pids, rows, now);
 };
