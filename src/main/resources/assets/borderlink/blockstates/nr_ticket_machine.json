@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "borderlink:block/british/nr_ticket_machine"
+  },
+  "facing=east": {
+   "model": "borderlink:block/british/nr_ticket_machine",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "borderlink:block/british/nr_ticket_machine",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "borderlink:block/british/nr_ticket_machine",
+   "y": 270
+  }
+ }
+}

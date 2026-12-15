@@ -1,0 +1,49 @@
+{
+ "variants": {
+  "facing=north,gate=closed": {
+   "model": "borderlink:block/british/lu_gate_wide"
+  },
+  "facing=north,gate=pending": {
+   "model": "borderlink:block/british/lu_gate_wide"
+  },
+  "facing=north,gate=open": {
+   "model": "borderlink:block/british/lu_gate_wide_open"
+  },
+  "facing=east,gate=closed": {
+   "model": "borderlink:block/british/lu_gate_wide",
+   "y": 90
+  },
+  "facing=east,gate=pending": {
+   "model": "borderlink:block/british/lu_gate_wide",
+   "y": 90
+  },
+  "facing=east,gate=open": {
+   "model": "borderlink:block/british/lu_gate_wide_open",
+   "y": 90
+  },
+  "facing=south,gate=closed": {
+   "model": "borderlink:block/british/lu_gate_wide",
+   "y": 180
+  },
+  "facing=south,gate=pending": {
+   "model": "borderlink:block/british/lu_gate_wide",
+   "y": 180
+  },
+  "facing=south,gate=open": {
+   "model": "borderlink:block/british/lu_gate_wide_open",
+   "y": 180
+  },
+  "facing=west,gate=closed": {
+   "model": "borderlink:block/british/lu_gate_wide",
+   "y": 270
+  },
+  "facing=west,gate=pending": {
+   "model": "borderlink:block/british/lu_gate_wide",
+   "y": 270
+  },
+  "facing=west,gate=open": {
+   "model": "borderlink:block/british/lu_gate_wide_open",
+   "y": 270
+  }
+ }
+}
