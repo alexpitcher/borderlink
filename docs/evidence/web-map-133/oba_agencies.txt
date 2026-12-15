@@ -1,0 +1,9 @@
+STATUS 200
+Access-Control-Allow-Origin: *
+Content-Length: 448
+Content-Type: application/json
+Date: Tue, 15 Dec 2026 16:22:17 GMT
+Server: Jetty(9.4.54.v20240208)
+
+
+{"code":200,"currentTime":1797351737566,"text":"OK - agencies-with-coverage","version":1,"data":{"references":{"agencies":[{"id":"1","name":"My Agency","url":"https://github.com/jonafanho/Transport-Simulation-Core","timezone":"Europe/London","lang":"en","phone":"","fareUrl":"","email":""}],"routes":[],"stops":[],"trips":[]},"limitedExceeded":false,"outOfRange":false,"list":[{"agencyId":"1","lat":0.0,"lon":0.0,"latSpan":180.0,"lonSpan":360.0}]}}
