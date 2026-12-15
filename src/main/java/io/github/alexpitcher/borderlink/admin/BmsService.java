@@ -41,7 +41,12 @@ import java.util.function.Function;
 public final class BmsService {
 
     /** The world, as far as the service needs it. @param livePhase the gate's current phase, or {@code UNLOADED} if its chunk is not loaded */
-    public record Env(long nowMillis, long gameTick, Function<Equipment, String> livePhase) {}
+    public record Env(long nowMillis, long gameTick, Function<Equipment, String> livePhase, String dimension) {
+        public Env { dimension = dimension == null ? "" : dimension; }
+        public Env(long nowMillis, long gameTick, Function<Equipment, String> livePhase) {
+            this(nowMillis, gameTick, livePhase, "");
+        }
+    }
 
     public static final int MAX_EXPORT_ROWS = 5000;
     private static final int MAX_NOTE = 80;
@@ -52,23 +57,23 @@ public final class BmsService {
     public static Scope scopeOf(TerritoryService.Actor a) { return Scope.of(a.authorized(), a.countries()); }
 
     public static BmsResponse handle(BorderLinkData data, TerritoryService.Actor actor, BmsRequest req, Env env) {
-        Scope scope = scopeOf(actor);
-        if (!scope.any()) return BmsResponse.Ack.fail("borderlink.bms.err.unauthorized");
+        if (!actor.any()) return BmsResponse.Ack.fail("borderlink.bms.err.unauthorized");
+        Scope scope = NetworkScope.scopeInDimension(data, scopeOf(actor), env.dimension());
         if (req instanceof BmsRequest.Overview) return overview(data, actor, scope, env);
         if (req instanceof BmsRequest.Events r) { var p = data.ledger().query(scope, r.query()); return new BmsResponse.Events(p, names(data, p.rows())); }
         if (req instanceof BmsRequest.Visitors r) { var p = data.ledger().visitors(scope, r.query()); return new BmsResponse.Visitors(p, names(data, p.rows())); }
         if (req instanceof BmsRequest.Profiles r) return people(data, scope, r);
         if (req instanceof BmsRequest.Profile r) return profile(data, scope, r.player(), env);
         if (req instanceof BmsRequest.Passports r) return passports(data, scope, r, env);
-        if (req instanceof BmsRequest.Revoke r) return revoke(data, actor, r, env);
-        if (req instanceof BmsRequest.Checkpoints) return gates(data, actor, scope, env);
-        if (req instanceof BmsRequest.SetOps r) return setOps(data, actor, r, env);
-        if (req instanceof BmsRequest.Reset r) return reset(data, actor, r, env);
-        if (req instanceof BmsRequest.SetHours r) return setHours(data, actor, r, env);
+        if (req instanceof BmsRequest.Revoke r) return revoke(data, actor, scope, r, env);
+        if (req instanceof BmsRequest.Checkpoints) return gates(data, scope, env);
+        if (req instanceof BmsRequest.SetOps r) return setOps(data, actor, scope, r, env);
+        if (req instanceof BmsRequest.Reset r) return reset(data, actor, scope, r, env);
+        if (req instanceof BmsRequest.SetHours r) return setHours(data, actor, scope, r, env);
         if (req instanceof BmsRequest.Authorizations r) return authorizations(data, scope, r, env);
-        if (req instanceof BmsRequest.RevokeAuthorization r) return revokeAuthorization(data, actor, r, env);
+        if (req instanceof BmsRequest.RevokeAuthorization r) return revokeAuthorization(data, actor, scope, r, env);
         if (req instanceof BmsRequest.Alerts r) return alerts(data, scope, r, env);
-        if (req instanceof BmsRequest.Audit r) return audit(data, actor, r);
+        if (req instanceof BmsRequest.Audit r) return audit(data, actor, scope, r, env);
         if (req instanceof BmsRequest.Export r) return export(data, actor, scope, r, env);
         if (req instanceof BmsRequest.GetNotifications) return new BmsResponse.Notifications(data.bms().notificationsOf(actor.id()));
         if (req instanceof BmsRequest.SetNotifications r) {
@@ -89,13 +94,16 @@ public final class BmsService {
         }
         int gates = 0, closed = 0, maint = 0;
         for (Equipment e : data.territory().equipment().all()) {
+            if (!env.dimension().isEmpty() && !e.dimension().equals(env.dimension())) continue;
             if (gateInfo(data, e, scope) == null) continue;
             gates++;
             switch (data.bms().opsOf(e.id())) { case CLOSED -> closed++; case MAINTENANCE -> maint++; default -> { } }
         }
         Map<String, String> countries = new HashMap<>();
         for (Country c : data.definitions().countries().values()) if (scope.allowsCountry(c.id())) countries.put(c.id(), c.displayName());
-        return new BmsResponse.Overview(new BmsResponse.Viewer(actor.authorized(), actor.countries()), env.nowMillis(), stats, valid, notValid, gates, closed, maint,
+        java.util.Set<String> viewerCountries = env.dimension().isEmpty() ? actor.countries()
+                : actor.countries().stream().filter(id -> NetworkScope.inDimension(data, env.dimension(), id)).collect(java.util.stream.Collectors.toSet());
+        return new BmsResponse.Overview(new BmsResponse.Viewer(actor.authorized(), viewerCountries), env.nowMillis(), stats, valid, notValid, gates, closed, maint,
                 StayWatch.find(data.ledger().all(), scope, env.nowMillis(), null).size(), countries);
     }
 
@@ -222,10 +230,10 @@ public final class BmsService {
         return new BmsResponse.Passports(new Page<>(rows, page.total(), page.offset()), countryNames(data, rows.stream().map(BmsResponse.PassportRow::countryId).toList()));
     }
 
-    private static BmsResponse revoke(BorderLinkData data, TerritoryService.Actor actor, BmsRequest.Revoke r, Env env) {
+    private static BmsResponse revoke(BorderLinkData data, TerritoryService.Actor actor, Scope scope, BmsRequest.Revoke r, Env env) {
         PassportRecord p = data.passports().get(r.passport()).orElse(null);
-        // A passport that does not exist and one the actor may not administer get the identical answer: foreign passports are not confirmed.
-        if (p == null || !actor.canAdminister(p.countryId())) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_passport");
+        // A passport that does not exist, belongs to another network or one the actor may not administer get the identical answer.
+        if (p == null || !scope.allowsCountry(p.countryId())) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_passport");
         String note = clip(r.note(), MAX_NOTE);
         if (!data.passports().revoke(p.id(), env.gameTick(), note)) return BmsResponse.Ack.fail("borderlink.bms.err.not_valid");
         audit(data, actor, env, "revoked passport " + p.serial() + " of " + p.holderName() + (note.isEmpty() ? "" : " (" + note + ")"), p.countryId());
@@ -264,7 +272,9 @@ public final class BmsService {
         return new BmsResponse.Authorizations(new Page<>(rows, page.total(), page.offset()), countryNames(data, ids));
     }
 
-    private static BmsResponse revokeAuthorization(BorderLinkData data, TerritoryService.Actor actor, BmsRequest.RevokeAuthorization r, Env env) {
+    private static BmsResponse revokeAuthorization(BorderLinkData data, TerritoryService.Actor actor, Scope scope, BmsRequest.RevokeAuthorization r, Env env) {
+        Authorization a = data.immigration().authorizations().get(r.id()).orElse(null);
+        if (a == null || !scope.allowsCountry(a.issuerCountryId())) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_authorization");
         var res = ImmigrationService.revoke(data, actor, r.id(), clip(r.note(), MAX_NOTE), env.nowMillis());
         if (res.ok()) return BmsResponse.Ack.ok("borderlink.bms.ok.auth_revoked");
         return BmsResponse.Ack.fail(switch (res.key()) {
@@ -282,11 +292,12 @@ public final class BmsService {
 
     // ------------------------------------------------------------------ checkpoints
 
-    private static BmsResponse gates(BorderLinkData data, TerritoryService.Actor actor, Scope scope, Env env) {
+    private static BmsResponse gates(BorderLinkData data, Scope scope, Env env) {
         var counts = data.ledger().perCheckpoint(scope, env.nowMillis(), 7);
         List<BmsResponse.GateRow> rows = new ArrayList<>();
         List<String> ids = new ArrayList<>();
         for (Equipment e : data.territory().equipment().all()) {
+            if (!env.dimension().isEmpty() && !e.dimension().equals(env.dimension())) continue;
             Monitored i = gateInfo(data, e, scope);
             if (i == null) continue;
             var cp = data.definitions().checkpoint(i.checkpointId());
@@ -304,14 +315,15 @@ public final class BmsService {
         return new BmsResponse.Gates(rows, truncated, countryNames(data, ids));
     }
 
-    /** The gate, if it is a crossing the actor may operate. */
-    private static Monitored operable(BorderLinkData data, TerritoryService.Actor actor, UUID equipment) {
+    /** The gate, if it is a crossing in this network that the actor may operate. */
+    private static Monitored operable(BorderLinkData data, Scope scope, String dimension, UUID equipment) {
         Equipment e = data.territory().equipment().get(equipment).orElse(null);
-        return e == null ? null : gateInfo(data, e, scopeOf(actor));
+        if (e == null || (!dimension.isEmpty() && !e.dimension().equals(dimension))) return null;
+        return gateInfo(data, e, scope);
     }
 
-    private static BmsResponse setOps(BorderLinkData data, TerritoryService.Actor actor, BmsRequest.SetOps r, Env env) {
-        Monitored i = operable(data, actor, r.equipment());
+    private static BmsResponse setOps(BorderLinkData data, TerritoryService.Actor actor, Scope scope, BmsRequest.SetOps r, Env env) {
+        Monitored i = operable(data, scope, env.dimension(), r.equipment());
         if (i == null) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_gate");
         if (!data.bms().setOps(r.equipment(), r.ops(), actor.name(), env.nowMillis())) return BmsResponse.Ack.fail("borderlink.bms.err.no_change");
         String name = data.definitions().checkpoint(i.checkpointId()).map(c -> c.displayName()).orElse(r.equipment().toString());
@@ -319,8 +331,8 @@ public final class BmsService {
         return BmsResponse.Ack.ok("borderlink.bms.ok.ops_" + r.ops().name().toLowerCase(Locale.ROOT), name);
     }
 
-    private static BmsResponse setHours(BorderLinkData data, TerritoryService.Actor actor, BmsRequest.SetHours r, Env env) {
-        Monitored i = operable(data, actor, r.equipment());
+    private static BmsResponse setHours(BorderLinkData data, TerritoryService.Actor actor, Scope scope, BmsRequest.SetHours r, Env env) {
+        Monitored i = operable(data, scope, env.dimension(), r.equipment());
         if (i == null) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_gate");
         GateSchedule schedule = null;
         if (r.openMinute() < 0 && (r.openMinute() != -1 || r.closeMinute() != -1)) return BmsResponse.Ack.fail("borderlink.bms.err.hours");
@@ -334,8 +346,8 @@ public final class BmsService {
         return schedule == null ? BmsResponse.Ack.ok("borderlink.bms.ok.hours_cleared", name) : BmsResponse.Ack.ok("borderlink.bms.ok.hours_set", name, schedule.text());
     }
 
-    private static BmsResponse reset(BorderLinkData data, TerritoryService.Actor actor, BmsRequest.Reset r, Env env) {
-        Monitored i = operable(data, actor, r.equipment());
+    private static BmsResponse reset(BorderLinkData data, TerritoryService.Actor actor, Scope scope, BmsRequest.Reset r, Env env) {
+        Monitored i = operable(data, scope, env.dimension(), r.equipment());
         if (i == null) return BmsResponse.Ack.fail("borderlink.bms.err.unknown_gate");
         data.bms().requestReset(r.equipment());
         String name = data.definitions().checkpoint(i.checkpointId()).map(c -> c.displayName()).orElse(r.equipment().toString());
@@ -345,9 +357,11 @@ public final class BmsService {
 
     // ------------------------------------------------------------------ audit, export
 
-    private static BmsResponse audit(BorderLinkData data, TerritoryService.Actor actor, BmsRequest.Audit r) {
+    private static BmsResponse audit(BorderLinkData data, TerritoryService.Actor actor, Scope scope, BmsRequest.Audit r, Env env) {
         var entries = data.territory().audit().latestVisibleTo(500, actor.authorized(), actor.countries());
-        List<BmsResponse.AuditRow> rows = entries.stream().map(a -> new BmsResponse.AuditRow(a.epochMillisUtc(), a.actorName(), a.summary())).toList();
+        List<BmsResponse.AuditRow> rows = entries.stream()
+                .filter(a -> env.dimension().isEmpty() || (a.countries().isEmpty() && actor.authorized()) || a.countries().stream().anyMatch(scope::allowsCountry))
+                .map(a -> new BmsResponse.AuditRow(a.epochMillisUtc(), a.actorName(), a.summary())).toList();
         return new BmsResponse.AuditPage(window(rows, r.offset(), r.limit()));
     }
 
@@ -361,7 +375,7 @@ public final class BmsService {
      * file is a row that matched when the export started. Bounded by {@link #MAX_EXPORT_ROWS} per export and dropped when the last
      * page is read, when the administrator closes the screen, or when the scope they hold changes.
      */
-    private record ExportSnapshot(Scope scope, List<BorderEvent> rows, boolean capped) {}
+    private record ExportSnapshot(Scope scope, String dimension, List<BorderEvent> rows, boolean capped) {}
 
     private static final Map<UUID, ExportSnapshot> EXPORTS = new HashMap<>();
 
@@ -376,15 +390,15 @@ public final class BmsService {
             if (r.offset() <= 0) {
                 List<BorderEvent> all = data.ledger().matching(scope, r.query(), MAX_EXPORT_ROWS + 1);
                 boolean capped = all.size() > MAX_EXPORT_ROWS;
-                snap = new ExportSnapshot(scope, capped ? List.copyOf(all.subList(0, MAX_EXPORT_ROWS)) : List.copyOf(all), capped);
+                snap = new ExportSnapshot(scope, env.dimension(), capped ? List.copyOf(all.subList(0, MAX_EXPORT_ROWS)) : List.copyOf(all), capped);
                 EXPORTS.put(actor.id(), snap);
                 audit(data, actor, env, "exported " + snap.rows().size() + " register row(s) to CSV" + (capped ? " (capped)" : ""),
-                        actor.authorized() ? "" : actor.countries().stream().sorted().findFirst().orElse(""));
+                        actor.authorized() ? "" : scope.countries().stream().sorted().findFirst().orElse(""));
             } else {
                 snap = EXPORTS.get(actor.id());
                 // No snapshot (the server restarted, the screen was closed, another export replaced it) or the viewer's scope changed
                 // meanwhile: say so instead of guessing where to continue.
-                if (snap == null || !snap.scope().equals(scope)) return BmsResponse.Ack.fail("borderlink.bms.err.export_expired");
+                if (snap == null || !snap.scope().equals(scope) || !snap.dimension().equals(env.dimension())) return BmsResponse.Ack.fail("borderlink.bms.err.export_expired");
             }
             int from = Math.min(Math.max(0, r.offset()), snap.rows().size());
             int to = Math.min(snap.rows().size(), from + BmsRequest.EXPORT_PAGE);

@@ -37,10 +37,22 @@ import java.util.UUID;
  */
 public final class BorderLinkCommand {
 
-    private static final SuggestionProvider<CommandSourceStack> COUNTRIES = (c, b) ->
-            SharedSuggestionProvider.suggest(BorderLinkData.get(c.getSource().getServer()).definitions().countries().keySet(), b);
-    private static final SuggestionProvider<CommandSourceStack> CHECKPOINTS = (c, b) ->
-            SharedSuggestionProvider.suggest(BorderLinkData.get(c.getSource().getServer()).definitions().checkpoints().keySet(), b);
+    private static String sourceDimension(CommandContext<CommandSourceStack> c) {
+        return io.github.alexpitcher.borderlink.admin.EquipmentSync.dimensionOf(c.getSource().getLevel());
+    }
+
+    private static final SuggestionProvider<CommandSourceStack> COUNTRIES = (c, b) -> {
+        var d = BorderLinkData.get(c.getSource().getServer());
+        String dim = sourceDimension(c);
+        return SharedSuggestionProvider.suggest(io.github.alexpitcher.borderlink.admin.NetworkScope.countriesIn(d, dim), b);
+    };
+    private static final SuggestionProvider<CommandSourceStack> CHECKPOINTS = (c, b) -> {
+        var d = BorderLinkData.get(c.getSource().getServer());
+        String dim = sourceDimension(c);
+        return SharedSuggestionProvider.suggest(d.definitions().checkpoints().values().stream()
+                .filter(cp -> io.github.alexpitcher.borderlink.admin.NetworkScope.checkpointInDimension(d, dim, cp))
+                .map(io.github.alexpitcher.borderlink.core.model.Checkpoint::id), b);
+    };
 
     private BorderLinkCommand() {}
 
@@ -53,17 +65,23 @@ public final class BorderLinkCommand {
 
         root.then(Commands.literal("example").then(Commands.literal("import").executes(BorderLinkCommand::importExample)));
         root.then(Commands.literal("country").then(Commands.literal("list").executes(c -> {
-            Definitions defs = data(c).definitions();
-            defs.countries().values().forEach(k -> reply(c, k.id() + " — " + k.displayName() + " [" + k.code() + "] entry=" + k.entry().mode()));
-            reply(c, defs.countries().size() + " countries");
-            return defs.countries().size();
+            BorderLinkData data = data(c);
+            String dim = sourceDimension(c);
+            var list = data.definitions().countries().values().stream()
+                    .filter(k -> io.github.alexpitcher.borderlink.admin.NetworkScope.inDimension(data, dim, k.id())).toList();
+            list.forEach(k -> reply(c, k.id() + " — " + k.displayName() + " [" + k.code() + "] entry=" + k.entry().mode()));
+            reply(c, list.size() + " countries in " + dim);
+            return list.size();
         })));
         root.then(Commands.literal("checkpoint").then(Commands.literal("list").executes(c -> {
-            Definitions defs = data(c).definitions();
-            defs.checkpoints().values().forEach(k -> reply(c, k.id() + " — " + k.fromCountryId() + " -> " + k.toCountryId()
+            BorderLinkData data = data(c);
+            String dim = sourceDimension(c);
+            var list = data.definitions().checkpoints().values().stream()
+                    .filter(k -> io.github.alexpitcher.borderlink.admin.NetworkScope.checkpointInDimension(data, dim, k)).toList();
+            list.forEach(k -> reply(c, k.id() + " — " + k.fromCountryId() + " -> " + k.toCountryId()
                     + (k.eligibleNationalities().isEmpty() ? "" : " only " + k.eligibleNationalities()) + (k.accessible() ? " (accessible)" : "")));
-            reply(c, defs.checkpoints().size() + " checkpoints");
-            return defs.checkpoints().size();
+            reply(c, list.size() + " checkpoints in " + dim);
+            return list.size();
         })));
 
         root.then(Commands.literal("bind")
@@ -71,7 +89,12 @@ public final class BorderLinkCommand {
                         .then(Commands.argument("checkpoint", StringArgumentType.string()).suggests(CHECKPOINTS).executes(c -> {
                             BlockPos pos = BlockPosArgument.getLoadedBlockPos(c, "pos");
                             String id = StringArgumentType.getString(c, "checkpoint");
-                            if (data(c).definitions().checkpoint(id).isEmpty()) return fail(c, "Unknown checkpoint " + id);
+                            String dim = sourceDimension(c);
+                            var cp = data(c).definitions().checkpoint(id).orElse(null);
+                            if (cp == null) return fail(c, "Unknown checkpoint " + id);
+                            if (!io.github.alexpitcher.borderlink.admin.NetworkScope.checkpointInDimension(data(c), dim, cp)) {
+                                return fail(c, "Checkpoint " + id + " belongs to another dimension.");
+                            }
                             if (!(c.getSource().getLevel().getBlockEntity(pos) instanceof BlockEntityGateReader be)) return fail(c, "No gate reader at " + pos.toShortString());
                             be.bind(id);
                             reply(c, "Reader at " + pos.toShortString() + " bound to " + id);
@@ -81,7 +104,11 @@ public final class BorderLinkCommand {
                         .then(Commands.argument("country", StringArgumentType.string()).suggests(COUNTRIES).executes(c -> {
                             BlockPos pos = BlockPosArgument.getLoadedBlockPos(c, "pos");
                             String id = StringArgumentType.getString(c, "country");
+                            String dim = sourceDimension(c);
                             if (data(c).definitions().country(id).isEmpty()) return fail(c, "Unknown country " + id);
+                            if (!io.github.alexpitcher.borderlink.admin.NetworkScope.inDimension(data(c), dim, id)) {
+                                return fail(c, "Country " + id + " belongs to another dimension.");
+                            }
                             if (!(c.getSource().getLevel().getBlockEntity(pos) instanceof BlockEntityPassportKiosk be)) return fail(c, "No kiosk at " + pos.toShortString());
                             be.bind(id);
                             reply(c, "Kiosk at " + pos.toShortString() + " issues passports of " + id);
@@ -174,7 +201,8 @@ public final class BorderLinkCommand {
                             || !(player.level().getBlockEntity(seat.anchor()) instanceof io.github.alexpitcher.borderlink.block.ConsoleDesk desk)
                             || !desk.owns(player) || !layout.matches("[012]{3}")
                             || !io.github.alexpitcher.borderlink.admin.ConsoleService.valid(data(c),
-                            io.github.alexpitcher.borderlink.admin.BmsService.scopeOf(io.github.alexpitcher.borderlink.admin.Authorization.actor(player)), scope)) {
+                            io.github.alexpitcher.borderlink.admin.BmsService.scopeOf(io.github.alexpitcher.borderlink.admin.Authorization.actor(player)),
+                            io.github.alexpitcher.borderlink.admin.EquipmentSync.dimensionOf(player.serverLevel()), scope)) {
                         c.getSource().sendFailure(Component.literal("Sit at a console and supply a valid layout and authorised scope."));
                         return 0;
                     }
@@ -190,8 +218,12 @@ public final class BorderLinkCommand {
                         .then(Commands.argument("country", StringArgumentType.string()).suggests(COUNTRIES).executes(c -> {
                             ServerPlayer p = EntityArgument.getPlayer(c, "player");
                             BorderLinkData data = data(c);
+                            String dim = sourceDimension(c);
                             Country country = data.definitions().country(StringArgumentType.getString(c, "country")).orElse(null);
                             if (country == null) return fail(c, "Unknown country");
+                            if (!io.github.alexpitcher.borderlink.admin.NetworkScope.inDimension(data, dim, country.id())) {
+                                return fail(c, "Country " + country.id() + " belongs to another dimension.");
+                            }
                             Issuance.Result r = Issuance.admin(data.passports(), country, p.getUUID(), p.getGameProfile().getName(),
                                     c.getSource().getLevel().getGameTime(), UUID.randomUUID());
                             if (r.passport() == null) return fail(c, "Not issued: " + r.outcome());
