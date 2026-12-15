@@ -1,0 +1,4 @@
+[14:50:35] [Render thread/INFO]: Reloading ResourceManager: <95 packs>
+[14:51:03] [Worker-ResourceReload-5/INFO]: BorderLink atlas budget: 5933 sprites filled 99.0% of 16384x16384; left out 73 unreferenced sprites of 128 px or more (29610752 px) -> 88.0% (26011 ms)
+[14:51:31] [Render thread/INFO]: Created: 16384x16384x4 minecraft:textures/atlas/blocks.png-atlas
+[14:52:27] [Render thread/WARN]: Game took 170.702 seconds to start
