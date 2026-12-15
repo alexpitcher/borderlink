@@ -299,7 +299,15 @@ if __name__ == "__main__":
     a = ap.parse_args()
     fs = files()
     if a.check:
-        bad = [k for k, v in fs.items() if not (RES / k).exists() or (RES / k).read_bytes() != v]
+        def same(k, v):
+            have = RES / k
+            if not have.exists():
+                return False
+            if k.endswith(".png"):   # compare pixels: PNG bytes differ between platforms' zlib builds
+                with Image.open(have) as a, Image.open(io.BytesIO(v)) as b:
+                    return a.size == b.size and a.convert("RGBA").tobytes() == b.convert("RGBA").tobytes()
+            return have.read_bytes() == v
+        bad = [k for k, v in fs.items() if not same(k, v)]
         if bad:
             sys.exit(f"stale British station assets: {bad[:5]}; rerun scripts/british_station/build.py")
         print(f"{len(fs)} British station files match")
