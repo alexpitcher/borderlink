@@ -17,7 +17,7 @@ function sandbox(calls) {
   return vm.createContext(ctx);
 }
 const w = (o) => ({ destination: () => o.dest, arrivalTime: () => o.arr, departureTime: () => o.dep, deviation: () => o.dev, realtime: () => o.rt,
-  terminating: () => !!o.term, departed: () => false, routeName: () => o.rn || "", routeNumber: () => o.num || "", routeColor: () => o.col || 0x1E88E5, platformName: () => o.pl });
+  terminating: () => !!o.term, departed: () => false, arrived: () => !!o.arrived, platformId: () => o.pid || Number(o.pl) || 1, routeId: () => o.rid || 7, departureIndex: () => o.idx || 0, cancelled: () => false, routeName: () => o.rn || "", routeNumber: () => o.num || "", routeColor: () => o.col || 0x1E88E5, platformName: () => o.pl });
 const NOW = Date.UTC(2026, 0, 1, 14, 30, 0), MIN = 60000;
 const mkPids = (W, H, entries) => ({ width: W, height: H, arrivals: () => ({ length: () => entries.length, get: i => w(entries[i]) }) });
 const E = (dest, depMin, devMin, rt, pl, extra) => Object.assign({ dest, arr: NOW + depMin * MIN, dep: NOW + depMin * MIN, dev: devMin * MIN, rt, pl, num: "RE" + pl }, extra || {});
@@ -54,32 +54,107 @@ for (const theme of THEMES) for (const [lname, [W, H]] of Object.entries(layouts
 // ---- pure logic
 const c0 = sandbox([]); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", "fra.js"), "utf8"), c0);
 const BL = vm.runInContext("BL", c0);
-const mk = (dep, dev, rt, term) => ({ arrival: dep, departure: dep, deviation: dev, realtime: rt, terminating: !!term, departed: false });
-assert.strictEqual(BL.classify(mk(NOW + 5 * MIN, 0, true), NOW).kind, "on_time");
-assert.strictEqual(BL.classify(mk(NOW + 5 * MIN, 59 * 1000, true), NOW).kind, "on_time", "within 60 s is on time");
-assert.strictEqual(BL.classify(mk(NOW + 5 * MIN, 61 * 1000, true), NOW).kind, "delayed");
-assert.strictEqual(BL.classify(mk(NOW + 5 * MIN, -90 * 1000, true), NOW).kind, "early");
-assert.strictEqual(BL.classify(mk(NOW + 5 * MIN, 9 * MIN, false), NOW).kind, "sched", "schedule-only never says on time");
-const d = BL.classify(mk(NOW + 8 * MIN, 3 * MIN, true), NOW);
+const mk = (dep, dev, rt, term, extra) => Object.assign({ arrival: dep, departure: dep, deviation: dev, realtime: rt, terminating: !!term, departed: false, platformId: "1", routeId: "7", departureIndex: 0, platformName: "1", routeName: "R", destination: "X" }, extra || {});
+const cls = (e, now) => { const r = BL.collect([e], now, { bl: BL.newLedger() }); return r.length ? r[0].c : null; };
+assert.strictEqual(cls(mk(NOW + 5 * MIN, 0, true), NOW).kind, "on_time");
+assert.strictEqual(cls(mk(NOW + 5 * MIN, 59 * 1000, true), NOW).kind, "on_time", "within 60 s is on time");
+assert.strictEqual(cls(mk(NOW + 5 * MIN, 61 * 1000, true), NOW).kind, "delayed");
+assert.strictEqual(cls(mk(NOW + 5 * MIN, -90 * 1000, true), NOW).kind, "early");
+assert.strictEqual(cls(mk(NOW + 5 * MIN, 60000, false), NOW).kind, "sched", "schedule-only never says on time");
+assert.strictEqual(cls(mk(NOW + 90 * 1000, 0, false), NOW).kind, "awaiting", "schedule-only and due soon: awaiting live data");
+const d = cls(mk(NOW + 8 * MIN, 3 * MIN, true), NOW);
 assert.strictEqual(d.late, 3); assert.strictEqual(d.sched, NOW + 5 * MIN, "scheduled = expected - deviation"); assert.strictEqual(d.expected, NOW + 8 * MIN);
-assert.strictEqual(BL.classify(mk(NOW - 2 * MIN, 0, true), NOW).minutes, 0, "no negative countdown");
-assert.strictEqual(BL.collect([mk(NOW + MIN, 0, true, true)], NOW).length, 0, "terminating trains are not departures");
-assert.strictEqual(BL.classify(mk(NOW + MIN, NaN, true), NOW).kind, "unknown", "missing deviation must not report on time");
-// Replay of real MTR 4.0.5 rows (docs/evidence/transit-boards/arrivals-log-excerpt.txt, 15 Dec 2026): MTR/JCM hand the script `deviation` in
-// MILLISECONDS (ArrivalWrapper.deviation() returns ArrivalResponse.getDeviation() unchanged). The harness logged 135, 136, 124 and 135 seconds.
-for (const secs of [135, 136, 124, 135]) {
-  const live = BL.classify(mk(NOW + 3 * MIN, secs * 1000, true), NOW);
-  assert.strictEqual(live.kind, "delayed", `a live deviation of ${secs} s is delayed`);
-  assert.strictEqual(live.late, 2, `${secs} s reads as +2 min`);
+assert.strictEqual(d.minutes, 5, "countdown is towards the SCHEDULED time");
+assert.strictEqual(cls(mk(NOW - 2 * MIN, 0, true), NOW).minutes, 0, "no negative countdown");
+assert.strictEqual(BL.collect([mk(NOW + MIN, 0, true, true)], NOW, {}).length, 0, "terminating trains are not departures");
+assert.strictEqual(cls(mk(NOW + MIN, NaN, true), NOW).kind, "unknown", "missing deviation must not report on time");
+assert.notStrictEqual(cls(mk(NOW + 5 * MIN, 0, true, false, { cancelled: false }), NOW).kind, "cancelled");
+assert.strictEqual(cls(mk(NOW + 5 * MIN, 0, true, false, { cancelled: true }), NOW).kind, "cancelled", "only an explicit flag cancels");
+// real MTR rows: deviation is MILLISECONDS (harness logged 135, 136, 124, 135 s)
+for (const secs of [135, 136, 124, 135]) { const l = cls(mk(NOW + 3 * MIN, secs * 1000, true), NOW); assert.strictEqual(l.kind, "delayed"); assert.strictEqual(l.late, 2); }
+assert.strictEqual(cls(mk(NOW + 3 * MIN, 1000, true), NOW).kind, "on_time");
+assert.strictEqual(cls(mk(NOW + 5 * MIN, 0, false), NOW).kind, "sched");
+assert.strictEqual(BL.collect([mk(NaN, 0, true)], NOW, {}).length, 0, "invalid departure time is omitted");
+assert.strictEqual(BL.collect([mk(NOW + 5 * MIN, 0, true), mk(NOW + MIN, 0, true, false, { departureIndex: 1 })], NOW, {})[0].c.sched, NOW + MIN, "sorted by scheduled time");
+
+// ---- ledger: stability, hysteresis, departure
+{
+  const led = { bl: BL.newLedger() }, S = NOW + 10 * MIN, step = (t, dev, rt) => BL.collect([mk(S + dev, dev, rt !== false)], t, led)[0];
+  const r0 = step(NOW, 0), r1 = step(NOW + 3000, 2 * MIN), r2 = step(NOW + 6000, 2 * MIN + 30000);
+  assert.strictEqual(r0.c.sched, S); assert.strictEqual(r1.c.sched, S); assert.strictEqual(r2.c.sched, S, "scheduled time never moves while the expected time does");
+  assert.strictEqual(r1.c.kind, "delayed"); assert.strictEqual(r1.c.expected, S + 2 * MIN);
+  assert(r1.c.minutes === r0.c.minutes, "countdown does not jump when a delay is confirmed");
+  // hysteresis: a delay that flickers 44..61 s does not toggle the status every poll
+  const h = { bl: BL.newLedger() }, kinds = [61, 50, 46, 44, 50, 61, 46].map((s, i) => BL.collect([mk(S + s * 1000, s * 1000, true)], NOW + i * 3000, h)[0].c.kind);
+  assert.deepStrictEqual(kinds, ["delayed", "delayed", "delayed", "on_time", "on_time", "delayed", "delayed"].map((k, i) => i === 3 ? "on_time" : k), "hysteresis: enter at 60 s, leave below 45 s");
 }
-assert.strictEqual(BL.classify(mk(NOW + 3 * MIN, 1000, true), NOW).kind, "on_time", "the live 0-1 s rows are on time");
-assert.strictEqual(BL.classify(mk(NOW + 3 * MIN, 0, false), NOW).kind, "sched", "the live realtime=false rows are schedule-only, never on time");
-
-assert.strictEqual(BL.collect([mk(NaN, 0, true)], NOW).length, 0, "invalid departure time is omitted");
-assert.strictEqual(BL.collect([mk(NOW + 5 * MIN, 0, true), mk(NOW + MIN, 0, true)], NOW)[0].c.expected, NOW + MIN, "sort by expected departure");
-
+{ // identity survives a shifted schedule within tolerance and different order of the feed
+  const led = { bl: BL.newLedger() }, a = mk(NOW + 5 * MIN, 0, true, false, { departureIndex: 0 }), b = mk(NOW + 9 * MIN, 0, true, false, { departureIndex: 1 });
+  const o1 = BL.collect([a, b], NOW, led).map(r => r.rec.id), o2 = BL.collect([b, a], NOW + 3000, led).map(r => r.rec.id);
+  assert.deepStrictEqual(o1, o2, "feed order does not change row order or identity");
+}
+{ // Departed: positively established only
+  const dep = NOW + 60000, other = mk(NOW + 10 * MIN, 0, true, false, { departureIndex: 5, platformId: "2", platformName: "2" });
+  const led = { bl: BL.newLedger() }, t = (n, list) => BL.collect(list, n, led);
+  t(NOW + 54000, [mk(dep, 0, true), other]); t(NOW + 57000, [mk(dep, 0, true), other]);
+  let rows = t(NOW + 61000, [other]);
+  assert(rows.some(r => r.c.kind === "departed"), "vanished at its departure with a live feed = departed");
+  rows = t(NOW + 61000 + 16000, [other]); assert(!rows.some(r => r.c.kind === "departed"), "hold ends after 15 s");
+  // vanished early (chunk unload, siding change): not departed
+  const l2 = { bl: BL.newLedger() }; BL.collect([mk(dep, 0, true), other], NOW, l2); rows = BL.collect([other], NOW + 3000, l2);
+  assert(!rows.some(r => r.c.kind === "departed"), "a row that disappears 57 s early is not a departure");
+  // empty feed: never departed
+  const l3 = { bl: BL.newLedger() }; BL.collect([mk(dep, 0, true)], NOW + 57000, l3); rows = BL.collect([], NOW + 61000, l3);
+  assert.strictEqual(rows.length, 0, "an empty or interrupted feed removes the row without claiming a departure");
+  // terminating services never depart (arrivals board still shows them, but with no departure claim)
+  const l4 = { bl: BL.newLedger() }; BL.collect([mk(dep, 0, true, true), other], NOW + 57000, l4); rows = BL.collect([other], NOW + 61000, l4);
+  assert(!rows.some(r => r.c.kind === "departed"), "terminating is not departed");
+  // schedule-only rows never become departed
+  const l5 = { bl: BL.newLedger() }; BL.collect([mk(dep, 0, false), other], NOW + 57000, l5); rows = BL.collect([other], NOW + 61000, l5);
+  assert(!rows.some(r => r.c.kind === "departed"), "never-live service is not departed");
+}
+{ // chunk reload: a fresh ledger fed the same rows gives the same order and the same scheduled times
+  const feed = [mk(NOW + 5 * MIN + 400, 400, true), mk(NOW + 9 * MIN, 0, false, false, { departureIndex: 1 }), mk(NOW + 12 * MIN, 0, false, false, { departureIndex: 2 })];
+  const a = BL.collect(feed, NOW, { bl: BL.newLedger() }), b = BL.collect(feed.slice().reverse(), NOW + 9000, { bl: BL.newLedger() });
+  assert.deepStrictEqual(a.map(r => r.c.sched), b.map(r => r.c.sched)); assert.deepStrictEqual(a.map(r => r.a.departureIndex), b.map(r => r.a.departureIndex));
+}
+{ // replay the committed live probe (healthy line, 9 min, 3300 rows): every service keeps ONE scheduled time and rows never reorder
+  const f = path.join(__dirname, "..", "..", "docs", "evidence", "design-proposals", "schedule-probe", "live-arrivals-probe.txt");
+  if (fs.existsSync(f)) {
+    const polls = {}; for (const l of fs.readFileSync(f, "utf8").split("\n")) { const m = {}; l.replace(/(\w+)=(\S+)/g, (_, k, v) => (m[k] = v)); if (m.now && m.arr) (polls[m.now] = polls[m.now] || []).push(m); }
+    const led = { bl: BL.newLedger() }, seenSched = {}; let maxMove = 0, n = 0;
+    for (const now of Object.keys(polls).sort((x, y) => x - y)) {
+      const list = polls[now].map(m => mk(+m.arr, +m.dev, m.rt === "true", m.term === "true", { departure: +m.dep, platformId: m.plat, routeId: m.route, departureIndex: +m.idx, platformName: m.plat, destination: m.dest }));
+      const rows = BL.collect(list, +now, led); n++;
+      for (let i = 1; i < rows.length; i++) assert(rows[i - 1].c.sched <= rows[i].c.sched, "rows ordered by scheduled time");
+      for (const r of rows) { const k = r.rec.id; if (seenSched[k] !== undefined) maxMove = Math.max(maxMove, Math.abs(seenSched[k] - r.c.sched)); seenSched[k] = r.c.sched; }
+    }
+    assert.strictEqual(maxMove, 0, "scheduled time never moves across the live replay"); assert(n > 50, "replayed " + n + " polls");
+  }
+}
+{ // stacked slices: every slice computes the same page from the clock and shows contiguous, non-overlapping row ranges; same geometry
+  const mkRows = n => Array.from({ length: n }, (_, i) => E("Ziel " + i, 3 + i, 0, true, String(1 + i % 4), { idx: i }));
+  const draw = (k, n, now, nrows) => { const calls = [], c = sandbox(calls); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", "deu_conc.js"), "utf8"), c);
+    const rn = Date.now; Date.now = () => now; const state = {};
+    c.render({}, state, { width: 186, height: 60, getCustomMessage: i => i === 0 ? k + "/" + n : "", isRowHidden: () => false, arrivals: () => ({ length: () => nrows, get: i => w(mkRows(nrows)[i]) }) }); Date.now = rn; return calls; };
+  for (const now of [NOW, NOW + 8000, NOW + 16000]) {
+    const seen = []; let ys = null;
+    for (let k = 1; k <= 3; k++) { const t = draw(k, 3, now, 27).filter(d => d.kind === "text" && /^Ziel /.test(d.text)); seen.push(...t.map(d => d.text)); const y = t.map(d => d.y.toFixed(2)).join(); ys = ys || y; assert.strictEqual(t.length, 3, "slice shows its rows"); }
+    assert.strictEqual(new Set(seen).size, seen.length, "no row repeats across slices"); 
+    const nums = seen.map(x => +x.split(" ")[1]); for (let i = 1; i < nums.length; i++) assert.strictEqual(nums[i], nums[i - 1] + 1, "slices continue one another");
+  }
+  const p0 = draw(1, 3, NOW, 27).filter(d => /^Ziel /.test(d.text || "")).map(d => d.text)[0], p1 = draw(1, 3, NOW + 8000, 27).filter(d => /^Ziel /.test(d.text || "")).map(d => d.text)[0];
+  assert.notStrictEqual(p0, p1, "pages advance with the clock");
+}
+{ // localisation: every status string has all four languages; every theme renders each kind in its own languages
+  for (const k of Object.keys(BL.STR)) { const v = BL.STR[k]; for (const l of ["en", "fr", "de", "ru"]) assert(v[l], `string ${k} missing ${l}`); }
+  const kinds = ["on_time", "delayed", "early", "sched", "unknown", "awaiting", "approaching", "boarding", "departing", "at", "departed", "cancelled"];
+  for (const th of THEMES) { const cc = sandbox([]); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", th), "utf8"), cc); const B = vm.runInContext("BL", cc);
+    for (const kd of kinds) { const t = B.statusText({ kind: kd, late: 3, expected: NOW, sched: NOW }, NOW); assert(t && t !== "undefined" && !/undefined/.test(t), `${th}: ${kd} -> ${t}`); }
+    assert(B.emptyText() && !/undefined/.test(B.emptyText())); }
+}
 const rows = Array.from({ length: 12 }, (_, i) => i);
-const p0 = BL.page(rows, 5, NOW), p1 = BL.page(rows, 5, NOW + 5000);
+const p0 = BL.page(rows, 5, NOW), p1 = BL.page(rows, 5, NOW + 8000);
 assert.strictEqual(p0.pages, 3); assert.notDeepStrictEqual(p0.rows, p1.rows); assert.deepStrictEqual(BL.page(rows, 5, NOW + 100).rows, p0.rows, "stable within a page interval");
 assert.strictEqual(BL.words("on_time").split("|").length, 2, "FRA: two languages");
 assert.strictEqual(vm.runInContext("BL_THEME.langs.join()", c0), "fr,en");
@@ -99,13 +174,9 @@ assert.strictEqual(vm.runInContext("BL_THEME.langs.join()", c0), "fr,en");
   for (const k of Object.keys(BR.STR)) assert(BR.STR[k].ru, "board string " + k + " has no Russian");
   assert.strictEqual(BR.words("title"), "Отправление|Departures");
 }
-assert.strictEqual(BL.statusText({ kind: "delayed", late: 5, expected: NOW + 5 * MIN }).split("|").every(x => x.includes("+5 min")), true, "delay shown in every language");
-{ // a delayed row draws the planned time AND the expected time, with a strike-through rect between them
-  const calls = [], cc = sandbox(calls); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", "deu.js"), "utf8"), cc);
-  const rn = Date.now; Date.now = () => NOW; cc.render({}, {}, mkPids(128, 32, [E("Paris", 12, 5, true, "1")])); Date.now = rn;
-  const times = calls.filter(d => d.kind === "text" && /^\d\d:\d\d$/.test(d.text)).map(d => d.text);
-  assert.strictEqual(times.length, 3, "clock + planned + expected"); assert(times.includes(BL.hhmm(NOW + 7 * MIN)) && times.includes(BL.hhmm(NOW + 12 * MIN)));
-}
+{ const dl = { kind: "delayed", late: 5, expected: NOW + 5 * MIN }, ph = [NOW, NOW + 4000].map(t => BL.statusText(dl, t));
+  assert(ph.some(t => t.split("|").every(x => x.includes("+5 min"))), "delay shown in every language");
+  assert(ph.some(t => t.split("|").every(x => x.includes(BL.hhmm(NOW + 5 * MIN)))), "alternates with the expected time"); }
 assert.strictEqual(BL.withSuffix("plat", " 2"), "Voie 2|Gleis 2".replace("Gleis", "Platform"), "platform number on every language");
 // JCM 2.3.0 reads exactly jsblock:joban_custom_resources.json; a copy in this pack's own namespace is never loaded (verified in a real client with JCM)
 assert(!fs.existsSync(path.join(PACK, "joban_custom_resources.json")), "the definition file must not sit in the pack's own namespace, JCM would not read it");
@@ -117,18 +188,19 @@ for (const p of cj) for (const f of p.scriptFiles) assert(fs.existsSync(path.joi
 {
   const ca = sandbox([]); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", "fra_arr.js"), "utf8"), ca);
   const A = vm.runInContext("BL", ca);
-  const ar = (arr, dev, rt, term, extra) => Object.assign({ arrival: arr, departure: arr + 30000, deviation: dev, realtime: rt, terminating: !!term, departed: false }, extra || {});
+  const clsA = (e, n) => { const r = A.collect([e], n, { bl: A.newLedger() }); return r.length ? r[0].c : null; };
+  const ar = (arr, dev, rt, term, extra) => Object.assign({ platformId: '1', routeId: '7', departureIndex: 0, platformName: '1', routeName: 'R', destination: 'X',  arrival: arr, departure: arr + 30000, deviation: dev, realtime: rt, terminating: !!term, departed: false }, extra || {});
   assert.strictEqual(vm.runInContext("BL_THEME.mode", ca), "arrivals");
   assert.strictEqual(vm.runInContext("BL_THEME.mode", c0), "departures");
-  assert.strictEqual(A.collect([ar(NOW + MIN, 0, true, true)], NOW).length, 1, "terminating services ARE arrivals");
-  assert.strictEqual(A.collect([ar(NOW + MIN, 0, true), Object.assign(ar(NOW + 2 * MIN, 0, true), { departed: true })], NOW).length, 1, "already departed are dropped");
-  const c = A.classify(ar(NOW + 8 * MIN, 3 * MIN, true), NOW);
+  assert.strictEqual(A.collect([ar(NOW + MIN, 0, true, true)], NOW, { bl: A.newLedger() }).length, 1, "terminating services ARE arrivals");
+  assert.strictEqual(A.collect([ar(NOW + MIN, 0, true), Object.assign(ar(NOW + 2 * MIN, 0, true), { departed: true })], NOW, { bl: A.newLedger() }).length, 1, "already departed are dropped");
+  const c = clsA(ar(NOW + 8 * MIN, 3 * MIN, true), NOW);
   assert.strictEqual(c.expected, NOW + 8 * MIN, "expected ARRIVAL time, not departure"); assert.strictEqual(c.sched, NOW + 5 * MIN); assert.strictEqual(c.late, 3);
-  assert.strictEqual(A.classify(ar(NOW + MIN, 0, true), NOW).at, false);
-  assert.strictEqual(A.classify(ar(NOW - MIN, 0, true), NOW).at, false, "elapsed ETA alone does not prove a train is at the platform");
-  assert.strictEqual(A.classify(ar(NOW - MIN, 0, true, false, { arrived: true }), NOW).at, true, "arrived and not departed = at platform");
-  assert.strictEqual(A.classify(ar(NOW + 5 * MIN, 0, false), NOW).kind, "sched", "schedule-only never says on time");
-  assert.strictEqual(A.statusText(A.classify(ar(NOW - MIN, 0, true, false, { arrived: true }), NOW)).split("|").length, 2);
+  assert.strictEqual(clsA(ar(NOW + MIN, 0, true), NOW).at, false);
+  assert.strictEqual(clsA(ar(NOW - MIN, 0, true), NOW).at, false, "elapsed ETA alone does not prove a train is at the platform");
+  assert.strictEqual(clsA(ar(NOW - MIN, 0, true, false, { arrived: true }), NOW).at, true, "arrived and not departed = at platform");
+  assert.strictEqual(clsA(ar(NOW + 5 * MIN, 0, false), NOW).kind, "sched", "schedule-only never says on time");
+  assert.strictEqual(A.statusText(clsA(ar(NOW - MIN, 0, true, false, { arrived: true }), NOW)).split("|").length, 2);
   assert.strictEqual(A.destText({ terminating: true, destination: "Here" }).includes("Terminus"), true, "terminating shows 'terminates here', not a destination");
   assert.strictEqual(c0 && BL.destText({ terminating: true, destination: "X" }), "X", "departure boards unchanged");
   // origin: never the destination, never guessed
