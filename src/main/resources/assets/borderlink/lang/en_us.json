@@ -1313,5 +1313,10 @@
   "block.borderlink.nr_card_validator": "National Rail-style smartcard and contactless validator",
   "block.borderlink.lu_ticket_machine": "Underground-style ticket machine",
   "block.borderlink.nr_ticket_machine": "National Rail-style ticket machine",
-  "itemGroup.borderlink.british_fares": "British fare line (MTR fares)"
+  "itemGroup.borderlink.british_fares": "British fare line (MTR fares)",
+  "item.borderlink.border_receipt": "Border receipt",
+  "borderlink.item.receipt.souvenir": "Souvenir only. Not valid to cross.",
+  "borderlink.pass.print": "Print",
+  "borderlink.pass.ok.receipt_printed": "Receipt printed.",
+  "borderlink.pass.ok.receipt_have": "You already have this receipt."
 }

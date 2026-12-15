@@ -79,6 +79,27 @@ public final class StaysShowcase {
     private static Minecraft mc() { return Minecraft.getInstance(); }
     private static MinecraftServer server() { return mc().getSingleplayerServer(); }
     private static ServerPlayer player() { return server().getPlayerList().getPlayers().get(0); }
+    private static int receiptCount() {
+        return mc().player == null ? -1 : mc().player.getInventory().items.stream().filter(x -> x.getItem() instanceof io.github.alexpitcher.borderlink.item.ItemReceipt).mapToInt(ItemStack::getCount).sum();
+    }
+
+    /** Draws one item large with its real tooltip (the item's own appendHoverText), since a screenshot cannot hover an inventory slot. */
+    private static final class ItemPreview extends net.minecraft.client.gui.screens.Screen {
+        private final ItemStack stack;
+        ItemPreview(ItemStack stack) { super(net.minecraft.network.chat.Component.empty()); this.stack = stack; }
+        @Override public void render(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float pt) {
+            renderBackground(g);
+            g.fill(60, 60, 120, 120, 0xFF8B8B8B);
+            g.pose().pushPose();
+            g.pose().translate(66, 66, 0);
+            g.pose().scale(3.0f, 3.0f, 1f);
+            g.renderItem(stack, 0, 0);
+            g.pose().popPose();
+            g.drawString(font, "the item at 3x, and its tooltip as an inventory slot shows it:", 60, 40, 0xFFFFFF);
+            g.renderTooltip(font, stack, 140, 92);
+        }
+    }
+
     private static PassportScreen book() { return mc().screen instanceof PassportScreen b ? b : null; }
 
     private static BorderEvent event(ServerPlayer p, io.github.alexpitcher.borderlink.core.model.PassportRecord pass, Clearance c, String authority, String from, String to, String cp, long at) {
@@ -119,6 +140,17 @@ public final class StaysShowcase {
         act("tap the newest row", () -> { if (book() != null) book().press("stay:0"); });
         until("its receipt opens", 120, () -> book() != null && book().hasReceipt());
         shot("stays_03_receipt_of_a_stay");
+        act("press Print", () -> { if (book() != null) book().press("borderlink.pass.print"); });
+        pause(40);
+        check("one Border receipt is in the inventory for that stay", () -> receiptCount() == 1);
+        act("press Print again", () -> { if (book() != null) book().press("borderlink.pass.print"); });
+        pause(40);
+        check("printing again while carrying it gives no second receipt", () -> receiptCount() == 1);
+        act("show the item and its tooltip", () -> {
+            ItemStack r = mc().player.getInventory().items.stream().filter(x -> x.getItem() instanceof io.github.alexpitcher.borderlink.item.ItemReceipt).findFirst().orElse(ItemStack.EMPTY);
+            mc().setScreen(new ItemPreview(r));
+        });
+        shot("stays_04_receipt_item_and_tooltip");
         act("quit", () -> mc().stop());
     }
 
