@@ -12,7 +12,7 @@ import java.util.Set;
  */
 public final class OwnPackSelection {
     public static final List<String> STEMS = List.of("borderlink-announcements", "borderlink-bta-fixes", "borderlink-gbr", "borderlink-menu", "borderlink-mtr-signs",
-            "borderlink-pids", "borderlink-railway", "borderlink-station-ads", "borderlink-totems");
+            "borderlink-pids", "borderlink-railway", "borderlink-sign-objects", "borderlink-station-ads", "borderlink-totems");
 
     public record Result(List<String> selected, Set<String> offered, boolean changed) {
     }

@@ -224,6 +224,11 @@ def main(out):
         for suffix, arrow in variants:
             icon = BASES[base]() if arrow is None else with_arrow(BASES[base](), arrow)
             icon.save(os.path.join(tex, f"{sid}{suffix}.png")); icons += 1
+            # size families (docs/guides/sign-objects.md): pictogram-only cells with no text, so a board can hold 2-7 of them side by side.
+            #   _square: one full 0.5-block cell; _compact: MTR's small flag, the pictogram drawn at 75 % (0.375 block) in the same cell.
+            for fam, small in (("square", False), ("compact", True)):
+                signs.append({"id": f"borderlink_{sid}{suffix}_{fam}", "textureResource": f"borderlink_signs:textures/sign/{sid}{suffix}.png", "customText": "",
+                              "small": small, "flipTexture": False, "flipCustomText": False, "backgroundColor": BG})
             for order, make in ORDERS.items():
                 key = f"sign.borderlink.{sid}{suffix}_{order}"; lang[key] = f"{RU[sid]}|{en}" if order == "ru" else make(fr, en, de)
                 for flipped in (False, True):

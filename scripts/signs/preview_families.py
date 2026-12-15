@@ -120,7 +120,7 @@ def build():
             text_fit(sheet, x + 3, top + 4, t, 13, 2 * 0.5 * B - 6, WHITE); text_fit(sheet, x + 3, top + 17, "Passport control" if k0(t) else "Departures", 9, 2 * 0.5 * B - 6, (190, 205, 225))
             x += 2 * 0.5 * B
     y = row(sheet, d, y, "3  Standard overhead", "Railway sign 6 slots (even or odd) = 3 blocks x 0.75 block frame; 7 slots = 3.5 blocks",
-            ["Native and in the pack today (448 entries):", "icon cell + two-language text that runs", "into the empty cells to its right"], standard, 1.2)
+            ["Native and in the pack today (560 entries):", "icon cell + two-language text that runs", "into the empty cells to its right"], standard, 1.2)
 
     def gantry(g):
         top = g - 2.9 * B

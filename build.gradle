@@ -112,6 +112,11 @@ minecraft {
                 property 'borderlink.railway', 'true'
                 args '--width', '1280', '--height', '720'
             }
+            // Dev-only sign-objects showcase: ./gradlew runClient -Psignobjects  -> run/screenshots/signobjects_*.png
+            if (project.hasProperty('signobjects')) {
+                property 'borderlink.signobjects', 'true'
+                args '--width', '1280', '--height', '720'
+            }
             // Dev-only staffed-booth showcase (issue #61): ./gradlew runClient -Pbooth  -> run/screenshots/booth_*.png
             if (project.hasProperty('booth')) {
                 property 'borderlink.booth', 'true'

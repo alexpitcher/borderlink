@@ -35,6 +35,12 @@ class MtrSignPackTest {
             assertEquals(128, img.getWidth(), png.toString());
             assertEquals(128, img.getHeight(), png.toString());
             String key = s.get("customText").getAsString();
+            if (id.endsWith("_square") || id.endsWith("_compact")) {   // pictogram-only cells: no text, compact uses MTR's small flag (75 %)
+                assertEquals("", key, id + " carries no text");
+                assertEquals(id.endsWith("_compact"), s.get("small").getAsBoolean(), id + " small flag");
+                assertEquals("173A63", s.get("backgroundColor").getAsString().toUpperCase());
+                continue;
+            }
             assertTrue(lang.has(key), "missing lang key " + key);
             String[] parts = lang.get(key).getAsString().split("\\|");
             assertEquals(2, parts.length, key + " is first|second");
@@ -47,15 +53,20 @@ class MtrSignPackTest {
     void flippedSignsMoveTheirTextButNeverMirrorTheIcon() throws Exception {
         // MTR's flipTexture mirrors the whole icon: a "_right" arrow would point left and flags would read backwards (found on a real client).
         JsonObject root = JsonParser.parseString(Files.readString(PACK.resolve("assets/mtr/mtr_custom_resources.json"))).getAsJsonObject();
-        int flipped = 0;
+        int flipped = 0, withText = 0;
         for (var el : root.getAsJsonArray("signs")) {
             JsonObject s = el.getAsJsonObject();
             String id = s.get("id").getAsString();
             assertFalse(s.get("flipTexture").getAsBoolean(), id + " must not mirror its icon");
+            if (id.endsWith("_square") || id.endsWith("_compact")) {
+                assertFalse(s.get("flipCustomText").getAsBoolean(), id);
+                continue;
+            }
+            withText++;
             assertEquals(id.endsWith("_flipped"), s.get("flipCustomText").getAsBoolean(), id);
             if (id.endsWith("_flipped")) flipped++;
         }
-        assertEquals(root.getAsJsonArray("signs").size() / 2, flipped);
+        assertEquals(withText / 2, flipped);
     }
 
     @Test

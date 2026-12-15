@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKS = ("borderlink-announcements", "borderlink-bta-fixes", "borderlink-gbr", "borderlink-menu", "borderlink-mtr-signs", "borderlink-pids", "borderlink-railway", "borderlink-station-ads", "borderlink-totems")
+PACKS = ("borderlink-announcements", "borderlink-bta-fixes", "borderlink-gbr", "borderlink-menu", "borderlink-mtr-signs", "borderlink-pids", "borderlink-railway", "borderlink-sign-objects", "borderlink-station-ads", "borderlink-totems")
 # Enabled by the modpack's first-run options.txt, and offered once to upgraded instances by client/pack/PackMigration.
 ENABLED_BY_DEFAULT = PACKS
 OUT = ROOT / "build" / "resourcepacks"
@@ -71,7 +71,8 @@ def validate(pack):
     lang = parsed.get("assets/mtr/lang/en_us.json", {})
     for sign in mtr.get("signs", []):
         refs.append(asset(pack, sign["textureResource"], "sign texture"))
-        if sign["customText"] not in lang:
+        pictogram_only = sign["customText"] == "" and sign["id"].endswith(("_square", "_compact"))   # deliberate text-free cells (docs/guides/sign-objects.md)
+        if sign["customText"] not in lang and not pictogram_only:
             errors.append(f"{pack}: sign {sign['id']} has no en_us text {sign['customText']}")
     for obj in mtr.get("objects", []):
         refs.append(asset(pack, obj["modelResource"], "object model"))
