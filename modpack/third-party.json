@@ -1498,5 +1498,537 @@
     ],
     "_plan": "candidate",
     "_env_source": "resourcepack"
+  },
+  {
+    "path": "mods/BTA-forge-1.0.0-beta.3+1.20.1.jar",
+    "hashes": {
+      "sha1": "c27311784dd55ef1fa92b3e30020a5e627213f70",
+      "sha512": "2d110696a03b436ec7675cfa036f1e784039294dd2a55bba2990b2f0b1ce2784e9d60f71f68ff6b9c185e81b7baa7bc1bfcf6da01b6e157e55f97fbcd4634273"
+    },
+    "env": {
+      "client": "required",
+      "server": "required"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/EohbPKqQ/versions/5qXzvF1j/BTA-forge-1.0.0-beta.3%2B1.20.1.jar"
+    ],
+    "fileSize": 59982968,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "modrinth"
+  },
+  {
+    "path": "resourcepacks/UKSigns V4.0 beta-1.1.zip",
+    "hashes": {
+      "sha1": "5f3e6fdf6672e2b6256419b67633b871c1258f2a",
+      "sha512": "98ca17512d032e282329adb409715235fb83d8e049cfafe1186c6099ea19eea86a180cd0da274267f50290a6329a0bdd81f092511a9b0738387b805e790317c1"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/rtIySn3x/versions/Ihjz0bRP/UKSigns%20V4.0%20beta-1.1.zip"
+    ],
+    "fileSize": 675804,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/World_PIDS-Pack-221.zip",
+    "hashes": {
+      "sha1": "648dafca2320984d2fb317668d931bc7a88e088a",
+      "sha512": "dcacd06f811255c30cd772738a08b5210313b932e764adc0e71fcf8f70a7c97a7dc39f1ad963aba9ef4581c7ae742c4e934e8e7e1f94193a6d4a2cf395cf1003"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/szeOgXns/versions/ioCv5mVa/World_PIDS-Pack-221.zip"
+    ],
+    "fileSize": 1831852,
+    "_requires": [
+      "XKPAmI6u",
+      "lQqKCDhg"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/Curved_Platform_Pack-2.0.0.zip",
+    "hashes": {
+      "sha1": "f643392a7971c65bec0bff3392b2b3ed2ccc7299",
+      "sha512": "4aebc5cf23f1d26bd24685fc9024f4210c3229a33cd936cd0acfbe4719b8349e3936ecafd6c68f8a61a0e28c3ee010937ce70625f73f70eef9fb09e958654985"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/UfIQRRAY/versions/DUuD7xTx/Curved_Platform_Pack-2.0.0.zip"
+    ],
+    "fileSize": 62534,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/BR_Class390_MTR4.zip",
+    "hashes": {
+      "sha1": "caf0078e2c73ef885dadbaf7aba6278d8acb7b9b",
+      "sha512": "326594c7c26c544e58f21c5d831f28d6bca89ac879c34f2376f53071aaffe594607bca53da1da68b46d7c5376fd72885cbc1aaab797f9f8647a905a7adc70a49"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/xnWrCZTc/versions/lzHafObw/BR_Class390_MTR4.zip"
+    ],
+    "fileSize": 113103794,
+    "_requires": [
+      "XKPAmI6u",
+      "lQqKCDhg"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/Class68_MTR4.zip",
+    "hashes": {
+      "sha1": "5f407b1df64ae542b379ba746eeaec473f01649b",
+      "sha512": "4d8ce4e53c5070ff1596eb4c3e65bb26264ab4c0680ec8587bc864beae458103907817e6983092d2dc083e6166711049c1b216de551cff412a9a8a8f39a7e968"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/a1VTejC2/versions/Gycdylqe/Class68_MTR4.zip"
+    ],
+    "fileSize": 69018350,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/British_Rail_Class_158_MTR4.zip",
+    "hashes": {
+      "sha1": "de067ec15e22277f95b1dbe4fb0e602b5e8bf798",
+      "sha512": "c1c2b50551a416eda2cc6a0d3008016fa3bc0287032c8b52732b384ff2a0a21a4c1947d35dee6fe4f61d4f3daba54b0f038252828261f332ede45b4bad38833b"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/OdeYmQW0/versions/2q7gPbkl/British_Rail_Class_158_MTR4.zip"
+    ],
+    "fileSize": 31332698,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/Avanti West Coast Super Voyager.zip",
+    "hashes": {
+      "sha1": "66e1b1694a1245c1760a83d205a0f19a13026061",
+      "sha512": "fa0518b601c173e5ae45402ce495a6d8a4d048ff31a9616d1e8823096ec879e74947332ad94630a1795139606dd463101cdb39c9eb601895105562b34da330ab"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/8EBre0TF/versions/NrkLDDoq/Avanti%20West%20Coast%20Super%20Voyager.zip"
+    ],
+    "fileSize": 71642284,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/intercity_225_class_91.zip",
+    "hashes": {
+      "sha1": "4cdb441c7f74de54c7b8d121af17716505b70f4d",
+      "sha512": "17266816e105e627159401e9d25b6c29a47ecc423a41e7fd711ea763e28b57dc33fcd1223dab9d1f9ebc59b717d1af6e262b9e21d6575991c035385d9c236a05"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/D0msAQoZ/versions/ClZC9pSE/intercity_225_class_91.zip"
+    ],
+    "fileSize": 286392760,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/Mark5a 'Nova 3' Set MTR4.zip",
+    "hashes": {
+      "sha1": "d741c4c61223d204ff72548b973c44719da82d30",
+      "sha512": "f8c7c5b1dd8b187424b602eb5e99eb8569b00d84af6c56d7bf53be6abce0ea61056b2213af1bd5a14f1e8a63836234c9e5f2d19eb74e22e1984c9fff9dbee35a"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/tssvQQ52/versions/VQpHdGc6/Mark5a%20%27Nova%203%27%20Set%20MTR4.zip"
+    ],
+    "fileSize": 65306012,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/c2c_class_357s_v1_2.zip",
+    "hashes": {
+      "sha1": "835f92e1153e39fdd9d94a022e092152b60f32c2",
+      "sha512": "0a7bea0bfb80c9cc9cd694253420efc207cedbf802b27a0572f1369307dce6823de83e55d47b96dd53c1e93f458dd955ec5878728725908a859fde3d22a59977"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/G4BdltRs/versions/K4SGrXeZ/c2c_class_357s_v1_2.zip"
+    ],
+    "fileSize": 3956559,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/mtr4_southeastern_electrostar_pack.zip",
+    "hashes": {
+      "sha1": "5c9af1df84761f201f52f09601f2dfb2cb93649b",
+      "sha512": "f0c5e00aee048d8e0b47446e6310347685ef81171fee2447f3722b06ae6cafcb4abfd59a385f9117be638983e526fb6169bcff02496e457a6d9a9818cdcd17b5"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/iHsezfJ1/versions/ZyC5zunC/mtr4_southeastern_electrostar_pack.zip"
+    ],
+    "fileSize": 12843689,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/165pack.zip",
+    "hashes": {
+      "sha1": "9ea50ba705716e15a4c46b36eba38b1947d5a65e",
+      "sha512": "f16f634013bd67f42b2209d289c696f69539d896544af67ed5e0859f96613cf4cd897f257b7749d2a81afa8f77a42674e0cb2d2d3659c7cc02eb41561aec1f5b"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/Yf30PvzS/versions/B0tkcDc9/165pack.zip"
+    ],
+    "fileSize": 40079668,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/mtr4_turbostar_168_170_171_172_pack.zip",
+    "hashes": {
+      "sha1": "61eba3c7ae6669e743ccebca51c1348e7d46c9ae",
+      "sha512": "fa20d515f38adb28dce2ecd0e5f979b582f84506b2f63242509e23fa4cc27783f0ca96749805e2a43f07462189e3d2c5d8ee0b4952071ddf4e42fee57ed7d3de"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/f44fvFms/versions/2rNO4J2g/mtr4_turbostar_168_170_171_172_pack.zip"
+    ],
+    "fileSize": 38873343,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/MTR4_BR_Class_395_Javelin.zip",
+    "hashes": {
+      "sha1": "1978c3077d97e465a35ba1dd8ef09cf21c99f0d9",
+      "sha512": "3e5cc0552d63f117c24671f6b29c4619b0bec92f98960ff5f20fcbbfe80e86edf19f01ec85f313cedae5c606e0bdd4f3ec176785e753658adba01dc08524c7b0"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/lqxWc97X/versions/KS6fMjG4/MTR4_BR_Class_395_Javelin.zip"
+    ],
+    "fileSize": 14811128,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/MTR4_Pacer_Class142.zip",
+    "hashes": {
+      "sha1": "30123db2ddfe7fcce6021b2dedf98274a5821479",
+      "sha512": "36649a06e62fa0121f17f85facd2666aa5784f4a22ca408de02751b73e537dd1efd02b4224133a740f0f0c90dae111c871ec98cacd7432feac914c6318ef3f7f"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/sv4kQoDt/versions/nwoA0vQQ/MTR4_Pacer_Class142.zip"
+    ],
+    "fileSize": 28925327,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/MTR4_BR_Class360_srt_260823.zip",
+    "hashes": {
+      "sha1": "6814470e8cf4cc0294936883ccf6483c6d1f0105",
+      "sha512": "4fa055540c9a2f862dd07a67f67914892eb0da6191b27af353f5dfefdf86f958f29a09be0dd1c579e773541d9898e4f31ecdb29902e5f3b7e32a3c45592083cf"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/LUvLIsY4/versions/n2872oXb/MTR4_BR_Class360_srt_260823.zip"
+    ],
+    "fileSize": 5485917,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/Class 777.zip",
+    "hashes": {
+      "sha1": "dc0af5abbfdb678f461f2562631b1acf237071cc",
+      "sha512": "c8213058a32171fe07c38599ad22c0dad7c17de445966028c9313491461b253118a1b4468e8e4435d3fa9a5e3d05275456b358fc31412a55daf94b3611042472"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/NKQBDWM7/versions/Dcysdwur/Class%20777.zip"
+    ],
+    "fileSize": 342620,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/London Underground Piccadilly Line 2024 Tube Stock (New Tube For London)-Skywalker_6517 - Version 2.zip",
+    "hashes": {
+      "sha1": "a288756984ca08b7b21c41bc17ca75838862c340",
+      "sha512": "e50d44508623db341f64ba6d826699306b943f4933a55459013ac47d4b2e649fcdb9e87417464670adfb8fde3936b77ddc316ad08251017395f20a44764ba541"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/nyIjTORD/versions/GNgIawUX/London%20Underground%20Piccadilly%20Line%202024%20Tube%20Stock%20%28New%20Tube%20For%20London%29-Skywalker_6517%20-%20Version%202.zip"
+    ],
+    "fileSize": 1144692,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/Updated 1995TS Refurbished V3.zip",
+    "hashes": {
+      "sha1": "dce022075235c82a37bb911339860f3a2196208b",
+      "sha512": "a856b0e12384ace42a25f8a046243288eecc9bb4bb7fe64eea26ccc31ec8a6a4df4fc9255e7caa4f944babf56baa3a3b156acda6865f8f6f43f1a2522c5c877d"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/96CBSqEI/versions/IwhhHSsE/Updated%201995TS%20Refurbished%20V3.zip"
+    ],
+    "fileSize": 1907970,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/ltm_1938_stock_by_skywalker.zip",
+    "hashes": {
+      "sha1": "ed419488fa3e71aa1f19cb8d038779841d7abdbe",
+      "sha512": "60971dd552f625cfe511033e4c0c4c073faedcac1c1954c3c090203cee8a32da7554b7e01e7ac261c59d7d48471c81c837dee338b6d1239f380fdeb8cb9d8b02"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/5oyFnsG6/versions/KIrwetwM/ltm_1938_stock_by_skywalker.zip"
+    ],
+    "fileSize": 478040,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/British Rail Class 80x Livery Pack [1.0].zip",
+    "hashes": {
+      "sha1": "328d05ebbc86e3e4e48f30792e68fed8c242c2d7",
+      "sha512": "88a1c72e2f573b185a1117b51b010b75ecfae06e964cdea510ce7c11359163915e64c755980a66702956ec49595230fd6f3337c05dca6856ea6353744cb70d5d"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/48GPtIa2/versions/uJcyYw3w/British%20Rail%20Class%2080x%20Livery%20Pack%20%5B1.0%5D.zip"
+    ],
+    "fileSize": 3517313,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/swt_458.zip",
+    "hashes": {
+      "sha1": "d90f57c355c4e2c14a3b332a8f2b705198506850",
+      "sha512": "760e2801b7be7a3d0a1c42359b71c97058e05516f5d9cc1c2dd21e6a56b7152437325702207e7235f62df95ff9fb8bfae4375613dd05e7b4f5b2ffec05884707"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/H6t3jRbC/versions/MaPhNrlB/swt_458.zip"
+    ],
+    "fileSize": 307669,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/DLR B07 Stock v1.0.zip",
+    "hashes": {
+      "sha1": "5247bf168660f9dbaa18d6e53f30a142c535c343",
+      "sha512": "733a58225f367ca39a5928dc152d6dd2b6b94527c8d8cff954565afaebe46b5e3a84006bfe08ea6575b300790be85fa715eed28ebfd6a8ece2b5fa30b69ec7b6"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/M8QSEpRI/versions/phOiBnMA/DLR%20B07%20Stock%20v1.0.zip"
+    ],
+    "fileSize": 2275049,
+    "_requires": [
+      "XKPAmI6u"
+    ],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/class_331_pack.zip",
+    "hashes": {
+      "sha1": "19aefa5ff20d0470dab35027e2a6d4b58b3d4595",
+      "sha512": "43855bc5b6bdbae5bdcd84602b69c70dc1a025f0273b42dfdf2056ebaf2335091cd82a99712047fcc7c7a028f7952d87939429a8a924cdb61fd6fbaf3e4f4a0d"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/wLedI8Vi/versions/sUoQjuhA/class_331_pack.zip"
+    ],
+    "fileSize": 1921730,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/class_378.zip",
+    "hashes": {
+      "sha1": "ef58ebf2a64790ebb84eec6fd60e6ba1294b6bba",
+      "sha512": "dfa593862f74e3f6ec1a4b791c202bca4880c356a404b90b6aea42e5962b5dc4d1c91b78e48ac141eb67edf1f5eec2e14355e0a4aa941d3debd13150953f9369"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/AH6n8rNt/versions/BJ1Fx8cB/class_378.zip"
+    ],
+    "fileSize": 751386,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/lu1972stockv2.zip",
+    "hashes": {
+      "sha1": "0eb7d7e473eb5534306b5463f061f254ba614882",
+      "sha512": "48b12513bede1287533dac70596ca0ff0b6ff16839f34e30f8efdafdf0db393374a8e2dea14db8e1db908d68d5679ce4740b42239e9015e4f4d5ba343f89a3e0"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/Xq8dLzlL/versions/9gxKGbtc/lu1972stockv2.zip"
+    ],
+    "fileSize": 196823,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/swr_class_455_pack.zip",
+    "hashes": {
+      "sha1": "d584c10ef69d49f66f4dd66fcfc3e2e20faafc9f",
+      "sha512": "a912c0578fad9d0e23d426e1d8b1a0f45ed33fd2a98637c5ff984e4ed11da3186f4ca544ee3add3770287f685767df9856ebc27183c4391192e69f76da468cc9"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/GvgurRyM/versions/ooXIsQwA/swr_class_455_pack.zip"
+    ],
+    "fileSize": 16544158,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   }
 ]
