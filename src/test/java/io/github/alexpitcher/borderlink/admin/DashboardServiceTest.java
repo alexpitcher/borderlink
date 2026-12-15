@@ -343,9 +343,9 @@ class DashboardServiceTest {
     }
 
     private void twoNetworks() {
-        h(admin, new Request.AddCountry(FR));
-        h(admin, new Request.AddCountry(UK));
-        h(admin, new Request.ApplyEdits(data.territory().map().revision(), List.of(new Edit.Add(FR, OW, new Rect(0, 0, 49, 49)))));
+        hIn(OW, new Request.AddCountry(FR));
+        hIn(NETHER, new Request.AddCountry(UK));
+        hIn(OW, new Request.ApplyEdits(data.territory().map().revision(), List.of(new Edit.Add(FR, OW, new Rect(0, 0, 49, 49)))));
         assertTrue(hIn(NETHER, new Request.ApplyEdits(data.territory().map().revision(), List.of(new Edit.Add(UK, NETHER, new Rect(0, 0, 49, 49))))).ok());
     }
 
@@ -368,10 +368,16 @@ class DashboardServiceTest {
     }
 
     @Test
-    void aCountryPlacedNowhereYetIsOfferedInEveryDimensionSoItCanBePlaced() {
-        h(admin, new Request.AddCountry(FR));
-        assertEquals(1, snapIn(OW).countries().size());
+    void anUnplacedDashboardCountryStaysInItsOwnDimensionWhileAnImportedOneCanBePlacedAnywhere() {
+        TerritoryService.addCountry(data, presets, admin, FR, null, NOW);
+        assertEquals(1, snapIn(OW).countries().size(), "a datapack/imported country has no dimension yet so it can be placed anywhere");
         assertEquals(1, snapIn(NETHER).countries().size());
+
+        hIn(OW, new Request.AddCountry(UK));
+        assertEquals(2, snapIn(OW).countries().size(), "a country added from Overworld's dashboard belongs to Overworld immediately");
+        assertEquals(1, snapIn(NETHER).countries().size(), "and never leaks into the Nether before its territory is drawn");
+        assertEquals("borderlink.dash.err.other_dimension",
+                hIn(NETHER, new Request.ApplyEdits(data.territory().map().revision(), List.of(new Edit.Add(UK, NETHER, new Rect(0, 0, 9, 9))))).key());
     }
 
     @Test

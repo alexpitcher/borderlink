@@ -26,11 +26,16 @@ public final class ConsoleSettings {
 
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e) { edits.remove(e.getEntity().getUUID()); }
 
+    private static String dimensionOf(ConsoleDesk desk) {
+        return desk.getLevel() instanceof net.minecraft.server.level.ServerLevel sl ? EquipmentSync.dimensionOf(sl) : "";
+    }
+
     private static boolean mayEdit(ServerPlayer player, ConsoleDesk desk, BorderLinkData data, Scope access) {
+        String dim = dimensionOf(desk);
         return player.isAlive() && !player.isSpectator() && player.level() == desk.getLevel()
                 && player.distanceToSqr(Vec3.atCenterOf(desk.getBlockPos())) <= 64
                 && (!desk.occupied() || desk.owns(player)) && access.any()
-                && (access.global() || desk.scope().isEmpty() || ConsoleService.valid(data,access,desk.scope()));
+                && (access.global() || desk.scope().isEmpty() || ConsoleService.valid(data, access, dim, desk.scope()));
     }
 
     public static void open(ServerPlayer player, ConsoleDesk desk) {
@@ -40,16 +45,22 @@ public final class ConsoleSettings {
             player.displayClientMessage(Component.translatable("borderlink.bms.restricted"),true);
             return;
         }
+        String dim = EquipmentSync.dimensionOf(player.serverLevel());
+        Scope netAccess = NetworkScope.scopeInDimension(data, access, dim);
         Map<String,String> options = new LinkedHashMap<>();
-        data.definitions().checkpoints().values().stream().filter(c -> access.allowsCountry(c.authorityCountryId()))
+        data.definitions().checkpoints().values().stream()
+                .filter(c -> NetworkScope.checkpointInDimension(data, dim, c) && netAccess.allowsCountry(c.authorityCountryId()))
                 .forEach(c -> options.put("checkpoint:"+c.id(), c.displayName()));
-        data.territory().facilities().all().stream().filter(f -> access.allowsCountry(f.country()))
+        data.territory().facilities().all().stream()
+                .filter(f -> f.dimension().equals(dim) && netAccess.allowsCountry(f.country()))
                 .forEach(f -> options.put("facility:"+f.id(),f.name()));
-        data.definitions().countries().values().stream().filter(c -> access.allowsCountry(c.id()))
+        data.definitions().countries().values().stream()
+                .filter(c -> NetworkScope.inDimension(data, dim, c.id()) && netAccess.allowsCountry(c.id()))
                 .forEach(c -> options.put("country:"+c.id(),c.displayName()));
         if (access.global()) options.put("global","");
         for (var e : data.territory().equipment().all()) {
-            var gate = BmsService.gateInfo(data,e,access);
+            if (!e.dimension().equals(dim)) continue;
+            var gate = BmsService.gateInfo(data,e,netAccess);
             if (gate != null) options.put("gate:"+e.id(),data.definitions().checkpoint(gate.checkpointId())
                     .map(c -> c.displayName()).orElse(gate.checkpointId())+"  ("+e.x()+", "+e.y()+", "+e.z()+")");
         }
@@ -81,7 +92,7 @@ public final class ConsoleSettings {
                 || !player.level().isLoaded(edit.pos()) || !(player.level().getBlockEntity(edit.pos()) instanceof ConsoleDesk desk)
                 || !desk.identity().equals(edit.desk()) || !desk.scope().equals(edit.oldScope()) || !desk.preset().equals(edit.oldLayout())
                 || !mayEdit(player,desk,data,access) || !request.layout().matches("[012]{3}")
-                || !ConsoleService.valid(data,access,request.scope())) {
+                || !ConsoleService.valid(data,access,edit.dimension(),request.scope())) {
             player.displayClientMessage(Component.translatable("borderlink.console.expired"),true);
             return;
         }

@@ -83,7 +83,11 @@ public final class DashboardService {
         if (truncated) infos = new ArrayList<>(infos.subList(0, DashboardSnapshot.MAX_EQUIPMENT));
 
         List<DashboardSnapshot.AuditInfo> audit = new ArrayList<>();
-        for (var a : data.territory().audit().latestVisibleTo(DashboardSnapshot.MAX_AUDIT, viewer.authorized(), viewer.countries())) audit.add(new DashboardSnapshot.AuditInfo(a.epochMillisUtc(), a.actorName(), a.summary()));
+        for (var a : data.territory().audit().latestVisibleTo(DashboardSnapshot.MAX_AUDIT * 4, viewer.authorized(), viewer.countries())) {
+            if (!a.countries().isEmpty() && a.countries().stream().noneMatch(inDimension::contains)) continue;
+            audit.add(new DashboardSnapshot.AuditInfo(a.epochMillisUtc(), a.actorName(), a.summary()));
+            if (audit.size() >= DashboardSnapshot.MAX_AUDIT) break;
+        }
 
         // The online-player list exists only to appoint administrators, which only a global administrator may do.
         List<DashboardSnapshot.PlayerInfo> players = !viewer.authorized() ? List.of()
@@ -104,9 +108,7 @@ public final class DashboardService {
 
     /** The countries this dimension's network can see and change: see {@link NetworkScope}. */
     static java.util.Set<String> countriesIn(BorderLinkData data, String dimension) {
-        java.util.Set<String> out = new java.util.HashSet<>();
-        for (Country c : data.definitions().countries().values()) if (NetworkScope.inDimension(data, dimension, c.id())) out.add(c.id());
-        return out;
+        return NetworkScope.countriesIn(data, dimension);
     }
 
     private static long dist2(int x, int z, int px, int pz) {
@@ -188,7 +190,8 @@ public final class DashboardService {
         var visible = countriesIn(data, dimension);
         if (request instanceof Request.ApplyEdits r) {
             for (var edit : r.edits()) {
-                if (edit instanceof io.github.alexpitcher.borderlink.core.territory.Edit.Add a && !a.dimension().equals(dimension)) return true;
+                if (edit instanceof io.github.alexpitcher.borderlink.core.territory.Edit.Add a
+                        && (!a.dimension().equals(dimension) || !visibleOrNew(data, visible, a.countryId()))) return true;
                 String regionId = edit instanceof io.github.alexpitcher.borderlink.core.territory.Edit.Reshape s ? s.regionId()
                         : edit instanceof io.github.alexpitcher.borderlink.core.territory.Edit.Remove d ? d.regionId() : null;
                 if (regionId != null && data.territory().map().region(regionId).map(x -> !x.dimension().equals(dimension)).orElse(false)) return true;
