@@ -84,6 +84,7 @@ minecraft {
                 if (project.hasProperty('trains')) property 'borderlink.transit.trains', 'true'
                 if (project.hasProperty('probe')) property 'borderlink.transit.probe', 'true'
                 if (project.hasProperty('full')) property 'borderlink.transit.full', 'true'
+                if (project.hasProperty('schedule')) property 'borderlink.transit.schedule', 'true'
                 if (project.hasProperty('delay')) property 'borderlink.transit.delay', 'true'
                 args '--width', '1280', '--height', '720'
             }
@@ -115,6 +116,11 @@ minecraft {
             // Dev-only MTR sign-screen showcase (#81): ./gradlew runClient -Psignbrush  -> run/screenshots/signbrush_*.png
             if (project.hasProperty('signbrush')) {
                 property 'borderlink.signbrush', 'true'
+                args '--width', '1280', '--height', '720'
+            }
+            // Dev-only booklet Stays view (#137): ./gradlew runClient -Pstays  -> run/screenshots/stays_*.png
+            if (project.hasProperty('stays')) {
+                property 'borderlink.stays', 'true'
                 args '--width', '1280', '--height', '720'
             }
             if (project.hasProperty('showcase')) {

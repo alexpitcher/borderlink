@@ -1,0 +1,6 @@
+{
+ "parent": "jta:block/steel_no_waiting",
+ "textures": {
+  "3": "jta:block/borderlink_night_tube"
+ }
+}
