@@ -50,6 +50,27 @@ public final class BtaClientPack implements PackResources {
                 net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(id), net.minecraft.client.renderer.RenderType.cutout())));
     }
 
+    /** Blocks whose BTA blockstate the game cannot load at all (an invalid model name): the recipe's own models, per state. */
+    static void onRegisterModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional e) {
+        BtaCompletion.recipe().getAsJsonObject("state_models").entrySet().forEach(b ->
+                b.getValue().getAsJsonObject().entrySet().forEach(v -> e.register(new ResourceLocation(v.getValue().getAsString()))));
+    }
+
+    static void onModifyBakingResult(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult e) {
+        var models = e.getModels();
+        for (var b : BtaCompletion.recipe().getAsJsonObject("state_models").entrySet()) {
+            var block = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new ResourceLocation(BtaCompletion.BTA, b.getKey()));
+            if (block == null) continue;
+            JsonObject byKey = b.getValue().getAsJsonObject();
+            for (var state : block.getStateDefinition().getPossibleStates()) {
+                String key = net.minecraft.client.renderer.block.BlockModelShaper.statePropertiesToString(state.getValues());
+                if (!byKey.has(key)) continue;
+                var baked = models.get(new ResourceLocation(byKey.get(key).getAsString()));
+                if (baked != null) models.put(net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state), baked);
+            }
+        }
+    }
+
     static void onAddPackFinders(AddPackFindersEvent e) {
         if (e.getPackType() != PackType.CLIENT_RESOURCES) return;
         e.addRepositorySource(add -> {

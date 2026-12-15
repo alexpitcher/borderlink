@@ -1289,5 +1289,6 @@
   "borderlink.diag.bound_auto": "Liée par la carte des territoires à %s.",
   "borderlink.diag.bound_hand": "Liée à la main à %s ; la carte des territoires n'est pas utilisée.",
   "borderlink.diag.facility": "Voie %2$s de %1$s.",
-  "borderlink.diag.working": "En service : %s vers %s, gérée par %s."
+  "borderlink.diag.working": "En service : %s vers %s, gérée par %s.",
+  "itemGroup.borderlink.bta_completion": "British Transport Addon : autres panneaux et mobilier urbain"
 }

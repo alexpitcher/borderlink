@@ -200,6 +200,11 @@ block model. The 30 or so files that exist in no BTA release at all (two wall pa
 faces, five textures) are BorderLink's own art (`scripts/bta_completion/own_art.py`). Without the alpha.7 file (for example a hand-built
 instance), a warning is logged and the blocks whose art only alpha.7 has draw as missing models.
 
+The same recipe also repairs BTA's own blocks: 1,776 element rotations with only an angle (Minecraft refuses those models), faces left on
+`#missing`, unset texture variables, textures outside the block atlas, angled models that never turned (the roadwork barriers), and
+blockstates that leave states without a model or name a property the block lacks. In a client audit every one of the 1,579 `jta` blocks
+and 1,583 items draws with real models and textures ([evidence](../docs/evidence/bta-completion/README.md)).
+
 ### Deliberately not included
 - **Terralith 2.5.4**: optional terrain generation; the #31 client A/B test reproduced broken Superflat with it enabled. Keep it disabled for flat worlds; do not remove from existing Terralith worlds without backup and migration assessment.
 - **DEWON-TGV_Duplex_PBKA_2.0.zip and DEWON-TGV_M-1.2-MTR4.zip** (removed in #25): every vehicle in them (89 + 23 ids) is also defined by the pinned MTR France Addon 2.0.1, which ships the same TGVs repackaged into `tgv_duplex/` and `tgv_m/` folders. Same ids, names and models; only file paths and the BVE sound base differ. Both together produced 112 `MTR Vehicle resource contains duplicated id` warnings. All 1,312 model/texture/properties references of those 112 definitions resolve inside the France Addon jar, so removing the packs loses no id and no file it needs. Not compared in game: the sound base differs (`tgv` in the addon vs `tgv_duplex` / `tgv_m` in the packs), and one Duplex livery uses a differently named texture file.

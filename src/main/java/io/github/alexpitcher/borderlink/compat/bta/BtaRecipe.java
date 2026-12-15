@@ -99,7 +99,7 @@ public final class BtaRecipe {
 
     private static JsonObject parse(byte[] b) { return JsonParser.parseString(new String(b, StandardCharsets.UTF_8)).getAsJsonObject(); }
 
-    /** A correction on top of a model: set texture variables, replace texture values, re-point faces, add the rotation origin Minecraft requires (build_recipe.py's patch). */
+    /** A correction on top of a model: set texture variables, replace texture values, re-point faces, complete rotations to the axis and origin Minecraft requires (build_recipe.py's patch). */
     static JsonObject patch(JsonObject j, JsonObject f) {
         JsonObject t = j.has("textures") ? j.getAsJsonObject("textures") : new JsonObject();
         if (f.has("retex"))
@@ -107,10 +107,12 @@ public final class BtaRecipe {
                 for (String k : Set.copyOf(t.keySet())) if (t.get(k).getAsString().equals(e.getKey())) t.add(k, e.getValue());
         if (f.has("textures")) f.getAsJsonObject("textures").entrySet().forEach(e -> t.add(e.getKey(), e.getValue()));
         j.add("textures", t);
-        if (f.has("origin") && j.has("elements")) {
+        if (f.has("rotation") && j.has("elements")) {
             for (JsonElement el : j.getAsJsonArray("elements")) {
                 JsonObject rot = el.getAsJsonObject().getAsJsonObject("rotation");
-                if (rot != null && !rot.has("origin")) {
+                if (rot == null) continue;
+                if (!rot.has("axis")) rot.addProperty("axis", "y");
+                if (!rot.has("origin")) {
                     var o = new com.google.gson.JsonArray();
                     o.add(8); o.add(8); o.add(8);
                     rot.add("origin", o);

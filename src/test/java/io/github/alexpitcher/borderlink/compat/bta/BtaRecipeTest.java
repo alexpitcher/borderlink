@@ -111,6 +111,86 @@ class BtaRecipeTest {
         }
     }
 
+    /**
+     * Every state of every block (BTA's own, with the properties the game reports for them, and BorderLink's, with the properties
+     * {@link BtaCompletion#property} gives them) gets at least one model, and no condition names a property the block lacks.
+     */
+    @Test
+    void everyStateHasAModel() throws Exception {
+        JsonObject r = recipe();
+        JsonObject registered = JsonParser.parseString(Files.readString(Path.of("scripts/bta_completion/bta_registered_states.json"))).getAsJsonObject().getAsJsonObject("blocks");
+        try (ZipFile bta = jar(r, "bta"); ZipFile legacy = jar(r, "legacy")) {
+            BtaRecipe x = open(r, bta, legacy);
+            List<String> broken = new ArrayList<>();
+            Map<String, Map<String, List<String>>> blocks = new HashMap<>();
+            for (var e : registered.entrySet()) blocks.put(e.getKey(), values(e.getValue().getAsJsonObject()));
+            for (var e : r.getAsJsonObject("blocks").entrySet()) {
+                Map<String, List<String>> props = new HashMap<>();
+                for (var p : values(e.getValue().getAsJsonObject().getAsJsonObject("props")).entrySet()) {
+                    List<String> v = p.getValue();
+                    if (p.getKey().equals("type") && v.containsAll(List.of("bottom", "double", "top"))) {
+                        props.put("type", v);
+                        props.put("waterlogged", List.of("false", "true"));
+                    } else if (List.of("false", "true").containsAll(v)) props.put(p.getKey(), List.of("false", "true"));
+                    else if (v.size() > 1) props.put(p.getKey(), v);
+                }
+                blocks.put(e.getKey(), props);
+            }
+            for (var b : blocks.entrySet()) {
+                String n = "assets/jta/blockstates/" + b.getKey() + ".json";
+                byte[] raw = x.paths().contains(n) ? x.get(n) : bta.getEntry(n) == null ? null : bta.getInputStream(bta.getEntry(n)).readAllBytes();
+                if (raw == null) {
+                    broken.add(b.getKey() + ": no blockstate");
+                    continue;
+                }
+                JsonObject bs = JsonParser.parseString(new String(raw)).getAsJsonObject();
+                List<Map<String, String>> states = new ArrayList<>();
+                states.add(new HashMap<>());
+                for (var p : b.getValue().entrySet()) {
+                    List<Map<String, String>> next = new ArrayList<>();
+                    for (var st : states) for (String v : p.getValue()) { var c = new HashMap<>(st); c.put(p.getKey(), v); next.add(c); }
+                    states = next;
+                }
+                List<JsonObject> conds = new ArrayList<>();
+                if (bs.has("variants")) {
+                    for (String key : bs.getAsJsonObject("variants").keySet()) {
+                        JsonObject c = new JsonObject();
+                        for (String kv : key.split(",")) if (kv.contains("=")) c.addProperty(kv.split("=")[0], kv.split("=")[1]);
+                        conds.add(c);
+                    }
+                } else {
+                    for (JsonElement part : bs.getAsJsonArray("multipart"))
+                        conds.add(part.getAsJsonObject().has("when") ? part.getAsJsonObject().getAsJsonObject("when") : new JsonObject());
+                }
+                for (JsonObject c : conds) for (String k : keys(c)) if (!b.getValue().containsKey(k)) broken.add(b.getKey() + ": condition on unknown property " + k);
+                for (var st : states) if (conds.stream().noneMatch(c -> holds(c, st))) { broken.add(b.getKey() + ": no model for " + st); break; }
+            }
+            assertEquals(List.of(), broken.subList(0, Math.min(20, broken.size())), broken.size() + " problems");
+        }
+    }
+
+    private static Map<String, List<String>> values(JsonObject o) {
+        Map<String, List<String>> m = new HashMap<>();
+        for (var e : o.entrySet()) { List<String> v = new ArrayList<>(); e.getValue().getAsJsonArray().forEach(x -> v.add(x.getAsString())); m.put(e.getKey(), v); }
+        return m;
+    }
+
+    private static Set<String> keys(JsonObject c) {
+        Set<String> out = new LinkedHashSet<>();
+        for (var e : c.entrySet()) {
+            if (e.getKey().equals("OR") || e.getKey().equals("AND")) e.getValue().getAsJsonArray().forEach(x -> out.addAll(keys(x.getAsJsonObject())));
+            else out.add(e.getKey());
+        }
+        return out;
+    }
+
+    private static boolean holds(JsonObject c, Map<String, String> st) {
+        if (c.has("OR")) { for (JsonElement x : c.getAsJsonArray("OR")) if (holds(x.getAsJsonObject(), st)) return true; return false; }
+        if (c.has("AND")) { for (JsonElement x : c.getAsJsonArray("AND")) if (!holds(x.getAsJsonObject(), st)) return false; return true; }
+        for (var e : c.entrySet()) if (!List.of(e.getValue().getAsString().split("\\|")).contains(st.get(e.getKey()))) return false;
+        return true;
+    }
+
     private static void collect(JsonElement e, Set<String> out) {
         if (e.isJsonObject()) {
             for (var kv : e.getAsJsonObject().entrySet()) {
@@ -140,7 +220,7 @@ class BtaRecipeTest {
         if (owner == null) return;
         for (JsonElement el : owner.getAsJsonArray("elements")) {
             JsonObject rot = el.getAsJsonObject().getAsJsonObject("rotation");
-            if (rot != null && !rot.has("origin")) broken.add(block + ": " + ref + " has an element rotation without an origin (Minecraft rejects the model)");
+            if (rot != null && (!rot.has("origin") || !rot.has("axis"))) broken.add(block + ": " + ref + " has an element rotation without an origin or axis (Minecraft rejects the model)");
             JsonObject faces = el.getAsJsonObject().getAsJsonObject("faces");
             if (faces == null) continue;
             for (var f : faces.entrySet()) {

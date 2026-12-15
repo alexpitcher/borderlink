@@ -108,5 +108,6 @@
   "borderlink.display.unstaffed": "Нет сотрудника",
   "borderlink.status.security_hold": "Проверка безопасности: подождите",
   "borderlink.display.security_hold": "Досмотр",
-  "borderlink.booth.sign": "Паспортный контроль"
+  "borderlink.booth.sign": "Паспортный контроль",
+  "itemGroup.borderlink.bta_completion": "British Transport Addon: дополнительные знаки и уличная мебель"
 }

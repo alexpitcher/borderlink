@@ -1,0 +1,188 @@
+{
+ "multipart": [
+  {
+   "when": {
+    "facing": "north",
+    "is_22_5": "false",
+    "is_45": "false"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "is_22_5": "true",
+    "is_45": "false"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base_22_5"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "is_22_5": "false",
+    "is_45": "true"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base_45"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "is_22_5": "true",
+    "is_45": "true"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base_67_5",
+    "y": 90,
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "is_22_5": "false",
+    "is_45": "false"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base",
+    "y": 90,
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "is_22_5": "true",
+    "is_45": "false"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base_22_5",
+    "y": 90,
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "is_22_5": "false",
+    "is_45": "true"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base_45",
+    "y": 90,
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "is_22_5": "true",
+    "is_45": "true"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base_67_5",
+    "y": 180,
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "is_22_5": "false",
+    "is_45": "false"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base",
+    "y": 180,
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "is_22_5": "true",
+    "is_45": "false"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base_22_5",
+    "y": 180,
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "is_22_5": "false",
+    "is_45": "true"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base_45",
+    "y": 180,
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "is_22_5": "true",
+    "is_45": "true"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base_67_5",
+    "y": 270,
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "is_22_5": "false",
+    "is_45": "false"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base",
+    "y": 270,
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "is_22_5": "true",
+    "is_45": "false"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base_22_5",
+    "y": 270,
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "is_22_5": "false",
+    "is_45": "true"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base_45",
+    "y": 270,
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "is_22_5": "true",
+    "is_45": "true"
+   },
+   "apply": {
+    "model": "jta:block/borderlink_crossing_barrier_base_67_5"
+   }
+  }
+ ]
+}

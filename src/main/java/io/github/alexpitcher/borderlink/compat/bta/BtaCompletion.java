@@ -76,6 +76,8 @@ public final class BtaCompletion {
         if (FMLEnvironment.dist.isClient()) {
             modBus.addListener(BtaClientPack::onAddPackFinders);
             modBus.addListener(BtaClientPack::onClientSetup);
+            modBus.addListener(BtaClientPack::onRegisterModels);
+            modBus.addListener(BtaClientPack::onModifyBakingResult);
         }
     }
 

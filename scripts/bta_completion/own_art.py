@@ -87,6 +87,34 @@ def double_bollard():
     return {"textures": {"particle": "#1"}, "elements": els}
 
 
+def crossing_barrier_base():
+    """A level-crossing barrier pedestal: the cabinet the boom pivots from (BTA's renderer draws the moving boom)."""
+    w, r = "jta:block/white", "jta:block/red"
+    return {"textures": {"particle": w, "w": w, "r": r, "d": "jta:block/dark_gray"},
+            "elements": [box([4, 0, 4], [12, 1, 12], "#d"), box([5, 1, 5], [11, 12, 11], "#w"), box([5, 8, 5], [11, 10, 11], "#r"),
+                         box([4.5, 12, 4.5], [11.5, 13, 11.5], "#d"), box([7, 9, 2], [9, 11, 5], "#d")]}
+
+
+def angled_blockstate(model):
+    """BTA's 16-direction blockstate convention (facing plus is_22_5 / is_45; the 67.5 model carries a quarter turn)."""
+    parts = []
+    for i, facing in enumerate(("north", "east", "south", "west")):
+        for a22, a45, suffix, extra in ((False, False, "", 0), (True, False, "_22_5", 0), (False, True, "_45", 0), (True, True, "_67_5", 90)):
+            apply = {"model": model + suffix}
+            y = (i * 90 + extra) % 360
+            if y:
+                apply.update({"y": y, "uvlock": True})
+            parts.append({"when": {"facing": facing, "is_22_5": str(a22).lower(), "is_45": str(a45).lower()}, "apply": apply})
+    return {"multipart": parts}
+
+
+def blockstates():
+    return {"crossing_barrier": angled_blockstate("jta:block/borderlink_crossing_barrier_base"),
+            # drawn entirely by BTA's renderer (render shape INVISIBLE); a model keeps the game from logging missing variants
+            "barrier_platform": {"variants": {"": {"model": "mtr:block/platform_hk_1"}}},
+            "barrier_platform_slab": {"variants": {"": {"model": "mtr:block/platform_hk_1_slab_bottom"}}}}
+
+
 def sign_on(reference, texture):
     """A sign face on BTA's own flat sign-on-post geometry, by inheritance (BTA's model draws; only the face texture is ours)."""
     return {"parent": f"jta:block/{reference}", "textures": {"3": f"jta:block/{texture}"}}
@@ -100,7 +128,11 @@ def models():
            "block/bus_stop_shelter_right_with_advert_open": shelter("right", advert=True, open_back=True),
            "block/borderlink_double_bollard": double_bollard(),
            "block/british_ticket_barrier_fence": {"parent": "jta:block/british_ticket_barrier_fence_post"},
-           "block/route_indicator_signal": {"parent": "jta:block/signal/banner_repeater_signal_base"}}
+           "block/route_indicator_signal": {"parent": "jta:block/signal/banner_repeater_signal_base"},
+           "block/borderlink_crossing_barrier_base": crossing_barrier_base(),
+           "item/crossing_barrier": {"parent": "jta:block/borderlink_crossing_barrier_base"},
+           "item/barrier_platform": {"parent": "mtr:block/platform_hk_1"},
+           "item/barrier_platform_slab": {"parent": "mtr:block/platform_hk_1_slab_bottom"}}
     for colour in ("red", "white", "yellow"):
         out[f"block/black_double_bollard_{colour}"] = {"parent": "jta:block/borderlink_double_bollard",
                                                        "textures": {"1": "jta:block/black", "color": f"jta:block/{colour}"}}
@@ -230,6 +262,8 @@ def files():
     out = {}
     for k, v in models().items():
         out[f"models/{k}.json"] = (json.dumps(v, indent=1) + "\n").encode()
+    for k, v in blockstates().items():
+        out[f"blockstates/{k}.json"] = (json.dumps(v, indent=1) + "\n").encode()
     for k, im in textures().items():
         b = io.BytesIO()
         im.save(b, "PNG", optimize=True)
