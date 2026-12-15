@@ -1,0 +1,10 @@
+[Transit] at the late row: 8 arrivals at t=1797333509257
+[Transit]   row dest='Berlin Hbf|Berlin Central' route='Channel Line|Ligne Manche' plat='1' arrIn=10s depIn=20s dev=0s realtime=true terminating=false cars=3
+[Transit]   row dest='Londres Central|London Central' route='Return Line|Ligne Retour' plat='1' arrIn=46s depIn=56s dev=0s realtime=true terminating=false cars=3
+[Transit]   row dest='Londres Central|London Central' route='Return Line|Ligne Retour' plat='1' arrIn=82s depIn=92s dev=0s realtime=true terminating=false cars=3
+[Transit]   row dest='Londres Central|London Central' route='Return Line|Ligne Retour' plat='1' arrIn=114s depIn=124s dev=0s realtime=true terminating=true cars=3
+[Transit]   row dest='Berlin Hbf|Berlin Central' route='Channel Line|Ligne Manche' plat='1' arrIn=177s depIn=187s dev=0s realtime=false terminating=false cars=3
+[Transit]   row dest='Berlin Hbf|Berlin Central' route='Channel Line|Ligne Manche' plat='1' arrIn=209s depIn=219s dev=0s realtime=false terminating=false cars=3
+[Transit]   row dest='Londres Central|London Central' route='Return Line|Ligne Retour' plat='1' arrIn=246s depIn=256s dev=0s realtime=false terminating=false cars=3
+[Transit]   row dest='Londres Central|London Central' route='Return Line|Ligne Retour' plat='1' arrIn=281s depIn=291s dev=0s realtime=false terminating=false cars=3
+[Transit] delay watch finished; deviation seen = 0 ms

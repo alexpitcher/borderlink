@@ -378,6 +378,7 @@ public final class TransitShowcase {
         pause(200);
         act("depot status", () -> logClient("after generate"));
         pause(40);
+        if (Boolean.getBoolean("borderlink.transit.delay")) { delayWatch(); return; }
         act("instant deploy", () -> server().execute(() -> command("mtr instantDeploy depot " + DEPOT)));
         if (Boolean.getBoolean("borderlink.transit.schedule")) {
             for (int i = 0; i < 110; i++) { pause(100); act("sched " + i, () -> server().execute(TransitShowcase::pollSchedule)); }   // ~9 min at 5 s
@@ -424,4 +425,50 @@ public final class TransitShowcase {
         if (done) { index++; return; }
         if (++t.left()[0] > t.timeout()) { fails++; log("FAIL: step '{}' timed out after {} ticks", t.name(), t.timeout()); index++; }
     }
+
+    /**
+     * #82: boards first, then deploy, then wait for MTR to report a row on the Paris platform that is really late (realtime and more than
+     * 90 s of deviation, in milliseconds as MTR/JCM hand it over) and photograph the arrivals board at that moment. Nothing is injected:
+     * the data is whatever MTR's simulator predicts for its own trains.
+     */
+    private static void delayWatch() {
+        act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
+        pause(300);
+        act("place the Paris boards", () -> server().execute(() -> { for (Board b : BOARDS) if (b.tag().equals("paris_arrivals_projector") || b.tag().equals("paris_departures_projector")) placeBoard(b); }));
+        pause(100);
+        Board arr = BOARDS.stream().filter(b -> b.tag().equals("paris_arrivals_projector")).findFirst().orElseThrow();
+        net.minecraft.core.BlockPos p = boardPos(arr);
+        act("camera 3 m in front of the arrivals board", () -> server().execute(() -> player().connection.teleport(p.getX() + 0.5, -59.0, p.getZ() + 3.5, 180f, 12f)));
+        pause(60);
+        act("instant deploy", () -> server().execute(() -> command("mtr instantDeploy depot " + DEPOT)));
+        int[] n = {0};
+        long[] seen = new long[2];
+        until("a really late live row on the Paris platform", 8000, () -> {
+            if (n[0]++ % 20 == 0) server().execute(TransitShowcase::pollArrivals);
+            ArrivalsResponse r = lastArrivals;
+            if (r == null || PLATFORMS.size() < 2) return false;
+            long platform = PLATFORMS.get(1).getId(), now = r.getCurrentTime();
+            for (ArrivalResponse a : r.getArrivals()) {
+                if (a.getPlatformId() == platform && a.getRealtime() && Math.abs(a.getDeviation()) > 90_000) {
+                    log("LATE ROW: dest='{}' arrIn={}s deviation={} ms ({} s) realtime={} terminating={}", a.getDestination(), (a.getArrival() - now) / 1000, a.getDeviation(), a.getDeviation() / 1000, a.getRealtime(), a.getIsTerminating());
+                    seen[0] = a.getDeviation();
+                    return true;
+                }
+            }
+            return false;
+        });
+        pause(30);
+        act("log all rows", () -> server().execute(() -> logArrivals("at the late row")));
+        act("photograph the arrivals board", () -> net.minecraft.client.Screenshot.grab(mc().gameDirectory, "transit_delay_live_arrivals_3m.png", mc().getMainRenderTarget(), c -> log("{}", c.getString())));
+        pause(40);
+        Board dep = BOARDS.stream().filter(b -> b.tag().equals("paris_departures_projector")).findFirst().orElseThrow();
+        net.minecraft.core.BlockPos q = boardPos(dep);
+        act("camera 3 m in front of the departures board", () -> server().execute(() -> player().connection.teleport(q.getX() + 0.5, -59.0, q.getZ() + 3.5, 180f, 12f)));
+        pause(60);
+        act("photograph the departures board", () -> net.minecraft.client.Screenshot.grab(mc().gameDirectory, "transit_delay_live_departures_3m.png", mc().getMainRenderTarget(), c -> log("{}", c.getString())));
+        pause(40);
+        act("summary", () -> { log("delay watch finished; deviation seen = {} ms", seen[0]); passes++; });
+        act("quit", () -> mc().stop());
+    }
+
 }
