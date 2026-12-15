@@ -1,0 +1,34 @@
+1094 WARN/ERROR lines (74 errors)
+
+   435  MTR sound files a pack lists but does not ship  (0 errors)
+          e.g. File mtr:sounds/london_underground_1972/cpoend.ogg does not exist, cannot add it to event mtr:london_underground_1972_cpoff
+          e.g. File mtr:sounds/mf67/door_open.ogg does not exist, cannot add it to event mtr:son_mf67_door_open
+   410  MTR ids duplicated across resource packs  (0 errors)
+          e.g. MTR Vehicle resource contains duplicated id back_81-717-5!
+          e.g. MTR Vehicle resource contains duplicated id tgv_pse_carmillon_car1-forwards-panto5!
+   108  MTR France Addon  (0 errors)
+          e.g. Exception loading blockstate definition: 'mtrfranceaddon:blockstates/panneau_transilien.json' missing model for variant: 'mtrfranceaddon:panneau_transilien#category=6,fac
+    71  JCM presets from resource packs  (71 errors)
+          e.g. [JCM] Custom preset "bhmmulti" already added!
+          e.g. [JCM] Custom preset "bhmarrivals" already added!
+    17  other  (3 errors)
+          e.g. Mixin config mtrscripting.mixins.json does not specify "minVersion" property
+          e.g. Error loading class: xaero/map/gui/GuiMap (java.lang.ClassNotFoundException: xaero.map.gui.GuiMap)
+    16  stray files inside MTR resource packs  (0 errors)
+          e.g. Invalid path in datapack: mtr:sounds/.DS_Store, ignoring
+          e.g. Invalid path in datapack: mtr:sounds/2009_stock/.DS_Store, ignoring
+    12  British Transport Addon (jta)  (0 errors)
+          e.g. File jta:sounds/met_police_radio_in.ogg does not exist, cannot add it to event jta:met_police_radio_in
+          e.g. File jta:sounds/met_police_radio_incoming.ogg does not exist, cannot add it to event jta:met_police_radio_incoming
+    10  stray files inside resource packs  (0 errors)
+          e.g. Ignored non-lowercase namespace: .DS_Store in D:\borderlink-lab\pmc\mc\resourcepacks\MP_MTR4_1.0.0.zip
+     6  Forge library jars (launcher, harmless)  (0 errors)
+          e.g. Mod file D:\borderlink-lab\pmc\main\libraries\net\minecraftforge\fmlcore\1.20.1-47.4.28\fmlcore-1.20.1-47.4.28.jar is missing mods.toml file
+          e.g. Assets URL 'union:/D:/borderlink-lab/pmc/main/libraries/net/minecraft/client/1.20.1-20230612.114412/client-1.20.1-20230612.114412-srg.jar%23230!/assets/.mcassetsroot' use
+     5  MTR London Underground Addon  (0 errors)
+          e.g. File londonunderground:sounds/northernline/this_south_wimbledon_terminates_morden.ogg does not exist, cannot add it to event londonunderground:sw_mdn
+          e.g. File londonunderground:sounds/northernline/tootingbroadway_terminates.ogg does not exist, cannot add it to event londonunderground:tb_terminates
+     4  Saro's Road Signs  (0 errors)
+          e.g. Exception loading blockstate definition: 'saros_road_signs_mod:blockstates/custom_sign.json' missing model for variant: 'saros_road_signs_mod:custom_sign#facing=west'
+
+Data-reload errors (tags and loot tables; they appear only once a world is loaded):

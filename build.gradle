@@ -136,6 +136,11 @@ minecraft {
             if (project.hasProperty('packs')) {
                 property 'borderlink.packs', 'true'
             }
+            // Dev-only station announcement showcase (#83): ./gradlew runClient -Pannounce -> run/screenshots/announce_*.png
+            if (project.hasProperty('announce')) {
+                property 'borderlink.announce', 'true'
+                args '--width', '1280', '--height', '720'
+            }
             if (project.hasProperty('showcase')) {
                 property 'borderlink.showcase', 'true'
                 property 'borderlink.showcase.phase', (project.property('showcase') == '2' ? '2' : '1')
