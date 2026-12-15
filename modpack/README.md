@@ -92,7 +92,7 @@ Left out: ShulkerBoxTooltip, AppleSkin and Better Advancements (low value for a 
 **Not tested (needs a person with a client):** launching the client with these mods, Jade on BorderLink/MTR/Create blocks, keybind conflicts (Just Zoom default key vs the pack), F3, zoom, screenshot-to-clipboard,
 Embeddium/Oculus with shaders on and off (#59), joining the existing server without the mods installed server-side, macOS and Windows. Remove them by deleting those nine jars from `mods/`; nothing in a world depends on them.
 
-### Resource packs (66; all enabled by the shipped `options.txt`)
+### Resource packs (89; all enabled by the shipped `options.txt`)
 | Note | File | Plan status |
 |---|---|---|
 | intercity | `IET Pack v1.0.zip` | candidate |
@@ -161,6 +161,29 @@ Embeddium/Oculus with shaders on and off (#59), joining the existing server with
 | [MTR3/4] British Rail Class 378 Capitalstar (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence MIT | `class_378.zip` | candidate |
 | Retextured LU 1972 Stock (#79); 1 vehicle (MTR 3 format, converted by MTR 4); licence MIT | `lu1972stockv2.zip` | candidate |
 | Southwestern Railway Class 455 Pack for MTR (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence LicenseRef-All-Rights-Reserved | `swr_class_455_pack.zip` | candidate |
+| Metropack MTR (#79 Europe/Russia); 72 vehicles; licence LicenseRef-All-Rights-Reserved | `MP_MTR4_1.0.0.zip` | candidate |
+| [MTR/NTE] International MetroPack (#79 Europe/Russia); 6 vehicles; licence LicenseRef-All-Rights-Reserved | `[MTR4.0.4] MP Moscow Monorail 1.0.zip` | candidate |
+| [MTR/NTE] DB Train Pack (#79 Europe/Russia); 7 vehicles; licence LicenseRef-All-Rights-Reserved | `DB train pack v1.0 beta.zip` | candidate |
+| BVGPack [MTR] (#79 Europe/Russia); 15 vehicles; licence LicenseRef-All-Rights-Reserved | `BVGPack v1.0 (MTR4).zip` | candidate |
+| [MTR] TGV PSE + TGV Postal (#79 Europe/Russia); 60 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_PSE_&_postal-3.1.zip` | candidate |
+| MTR U-Bahn Wien Pack (#79 Europe/Russia); 34 vehicles; licence LicenseRef-All-Rights-Reserved | `JSC U-Bahn Wien Pack BETA 3.zip` | candidate |
+| [MTR] TGV Duplex (#79 Europe/Russia); 89 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_Duplex_PBKA_2.0.zip` | candidate |
+| [MTR] TGV Atlantique + Thalys (#79 Europe/Russia); 80 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_Atlantique_thalys-3.0-MTR4.zip` | candidate |
+| [MTR/JCM] S-Bahn Pack (#79 Europe/Russia); 34 vehicles; licence LicenseRef-All-Rights-Reserved | `Sbahn Zug Pack v2.1 Hotfix.zip` | candidate |
+| MTR Austrian Express Collection 1 Pack [BETA Phase] (#79 Europe/Russia); 29 vehicles; licence LicenseRef-All-Rights-Reserved | `Austrian Express Collection 1 Pack [BETA 2.2].zip` | candidate |
+| [MTR] Berlin GI1E (#79 Europe/Russia); 10 vehicles; licence CC-BY-NC-SA-4.0 | `BVG_GI1E_V1.0.zip` | candidate |
+| [MTR4] NMBS/SNCB I6 and I10 EUROFIMA Coaches (#79 Europe/Russia); 2 vehicles; licence CC-BY-NC-SA-4.0 | `SNCB_I6_I10_Coaches.zip` | candidate |
+| [MTR] Dutch and German Platforms (#79 Europe/Russia); licence CC-BY-NC-SA-4.0 | `dutchandgermanplatformpack.zip` | candidate |
+| [MTR4] Frankfurt U-Bahn Bombardier U5 Pack (#79 Europe/Russia); 9 vehicles; licence CC-BY-NC-SA-4.0 | `Bombardier U5 FGV Pack Release 1.zip` | candidate |
+| [MTR4] DART SLRV (#79 Europe/Russia); 4 vehicles; licence GPL-3.0-or-later | `DART SLRV v1.10.zip` | candidate |
+| [MTR4] Siemens Vectron & FlixTrain Rolling Stock (#79 Europe/Russia); 5 vehicles; licence CC-BY-NC-SA-4.0 | `MTR4_Siemens_Vectron_&_FlixTrain_Rolling_Stock.zip` | candidate |
+| [MTR4] DB Signs Pack (#79 Europe/Russia); licence MIT | `DB_signs_pack_V1.0-fix.zip` | candidate |
+| [MTR4] DB Retextured Trains (#79 Europe/Russia); 11 vehicles; licence MIT | `MTR4_DB_retextured_trains_V1.0.zip` | candidate |
+| [MTR] TGV M (Avelia Horizon) (#79 Europe/Russia); 23 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_M-1.2-MTR4.zip` | candidate |
+| [MTR 4] MP 05 RATP-IDFM (#79 Europe/Russia); 6 vehicles; licence CC-BY-SA-4.0 | `Speed_Rabbit_MP05_v2.0.1.zip` | candidate |
+| [MTR] TGV IRIS 320 (#79 Europe/Russia); 16 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_IRIS320-1.0-MTR4.zip` | candidate |
+| [MTR4] Iarnród Éireann Class 22000 (#79 Europe/Russia); 3 vehicles; licence MIT | `IE22K V2.zip` | candidate |
+| [MTR3/4]Srt European Continental Trains (#79 Europe/Russia); licence CC-BY-NC-SA-4.0 | `MTR_srteuropean_continental_base_4.0_260327.zip` | candidate |
 
 ### Deliberately not included
 - **Terralith 2.5.4**: optional terrain generation; the #31 client A/B test reproduced broken Superflat with it enabled. Keep it disabled for flat worlds; do not remove from existing Terralith worlds without backup and migration assessment.
@@ -187,7 +210,7 @@ is in `overrides/mods/` (not the index), so it goes to a server as an override.
 | `required` | 19 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands, MapSyncer for Xaero's World Map |
 | `optional` | 6 | spark, ModernFix, FerriteCore, Chunky, JEI, MezzConfig |
 | `unsupported` | 15 | Embeddium, Oculus, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains, and the nine client QoL files (Jade, Controlling, Searchables, Mouse Tweaks, BetterF3, Just Zoom, Konkrete, Screenshot to Clipboard, Better Ping Display) |
-| resource packs | 66 | all `unsupported` |
+| resource packs | 89 | all `unsupported` |
 
 Several values are **not** Modrinth's, each set in `pack.json` with its reason: WorldEdit (Modrinth: unknown both sides; set required), Cloth Config (Modrinth: server optional; Building Wands' `mods.toml`
 declares it mandatory on both sides, so required), and the two Xaero mods (Modrinth: server optional; client-only here, so unsupported). Filters API stays `unsupported` on purpose: Tianjin Metro's `mods.toml`

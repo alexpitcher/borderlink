@@ -873,6 +873,190 @@
       "plan": "candidate",
       "note": "Southwestern Railway Class 455 Pack for MTR (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence LicenseRef-All-Rights-Reserved",
       "pack_format": 6
+    },
+    {
+      "slug": "metropack-mtr",
+      "version_id": "XHrQKTP7",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "Metropack MTR (#79 Europe/Russia); 72 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 15
+    },
+    {
+      "slug": "international-metro-pack",
+      "version_id": "y0hoJHhd",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR/NTE] International MetroPack (#79 Europe/Russia); 6 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtrnte-db-train-pack",
+      "version_id": "I0LiQcve",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR/NTE] DB Train Pack (#79 Europe/Russia); 7 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 7
+    },
+    {
+      "slug": "bvg_pack",
+      "version_id": "nf2sgvZC",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "BVGPack [MTR] (#79 Europe/Russia); 15 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 13
+    },
+    {
+      "slug": "mtr-tgv-pse",
+      "version_id": "wUjWo88e",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] TGV PSE + TGV Postal (#79 Europe/Russia); 60 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "u-bahn-wien",
+      "version_id": "ylTWQF8i",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "MTR U-Bahn Wien Pack (#79 Europe/Russia); 34 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr-tgv-duplex",
+      "version_id": "jDkqeOjF",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] TGV Duplex (#79 Europe/Russia); 89 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr-tgv-atlantique-thalys",
+      "version_id": "cRwYQSAG",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] TGV Atlantique + Thalys (#79 Europe/Russia); 80 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtrjcm-de-s-bahn-pack",
+      "version_id": "1c6cEyYH",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR/JCM] S-Bahn Pack (#79 Europe/Russia); 34 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 7
+    },
+    {
+      "slug": "austrian-express-collection-1-pack",
+      "version_id": "wUtcqKf5",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "MTR Austrian Express Collection 1 Pack [BETA Phase] (#79 Europe/Russia); 29 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr-berlin-gi1e",
+      "version_id": "wrg1sQCw",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] Berlin GI1E (#79 Europe/Russia); 10 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr4-nmbssncb-i6-and-i10-eurofima-coaches",
+      "version_id": "CPsVyChy",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] NMBS/SNCB I6 and I10 EUROFIMA Coaches (#79 Europe/Russia); 2 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 9
+    },
+    {
+      "slug": "mtr-dutch-and-german-platforms",
+      "version_id": "f9Tm1goQ",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] Dutch and German Platforms (#79 Europe/Russia); licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "frankfurt-bombardier-u5-pack",
+      "version_id": "Zt6KC1FV",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] Frankfurt U-Bahn Bombardier U5 Pack (#79 Europe/Russia); 9 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "dart-slrv",
+      "version_id": "KERgMFq3",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] DART SLRV (#79 Europe/Russia); 4 vehicles; licence GPL-3.0-or-later",
+      "pack_format": 22
+    },
+    {
+      "slug": "mtr4-flixtrain-siemens-vectron-locomtive-eurofima-coaches",
+      "version_id": "dfj1Q3P7",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] Siemens Vectron & FlixTrain Rolling Stock (#79 Europe/Russia); 5 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr4-db-signs-pack",
+      "version_id": "D7BB13XU",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] DB Signs Pack (#79 Europe/Russia); licence MIT",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr4-db-retextured-trains",
+      "version_id": "vNic1bA0",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] DB Retextured Trains (#79 Europe/Russia); 11 vehicles; licence MIT",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr-tgv-m-avelia-horizon",
+      "version_id": "mGoCJQUc",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] TGV M (Avelia Horizon) (#79 Europe/Russia); 23 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr-4-mp-05-ratp-idfm",
+      "version_id": "yL0auRcw",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR 4] MP 05 RATP-IDFM (#79 Europe/Russia); 6 vehicles; licence CC-BY-SA-4.0",
+      "pack_format": 22
+    },
+    {
+      "slug": "mtr-tgv-iris-320",
+      "version_id": "qy1l4HKZ",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] TGV IRIS 320 (#79 Europe/Russia); 16 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "ie-class-22k",
+      "version_id": "iwm4s3Ai",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] Iarnród Éireann Class 22000 (#79 Europe/Russia); 3 vehicles; licence MIT",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr34srt_european_continental_trains",
+      "version_id": "USaVl0tu",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR3/4]Srt European Continental Trains (#79 Europe/Russia); licence CC-BY-NC-SA-4.0",
+      "pack_format": 22
     }
   ],
   "not_included": {
