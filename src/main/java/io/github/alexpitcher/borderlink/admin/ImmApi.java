@@ -40,7 +40,13 @@ public final class ImmApi {
 
     /** @param kioskCountry the country a kiosk issues for (empty for the admin context) */
     public record Ctx(BorderLinkData data, Actor actor, long nowMillis, long nowTick, String kioskCountry, Function<UUID, Optional<String>> onlineName,
-                      List<UUID> online) {}
+                      List<UUID> online, String dimension) {
+        public Ctx { dimension = dimension == null ? "" : dimension; }
+        public Ctx(BorderLinkData data, Actor actor, long nowMillis, long nowTick, String kioskCountry, Function<UUID, Optional<String>> onlineName,
+                   List<UUID> online) {
+            this(data, actor, nowMillis, nowTick, kioskCountry, onlineName, online, "");
+        }
+    }
 
     public static final int MAX_AUTHS = 300, MAX_AUDIT = 30, MAX_PEOPLE = 200;
 
@@ -65,6 +71,9 @@ public final class ImmApi {
         var d = c.data();
         var who = c.actor();
         String country = a.getString("country");
+        if (crossesDimension(c, op, a)) {
+            return List.of(ack(new ImmigrationService.Result(false, "borderlink.dash.err.other_dimension", List.of(), null)));
+        }
         ImmigrationService.Result r = switch (op) {
             case "save_policy" -> ImmigrationService.savePolicy(d, who, country, ImmigrationNbt.readPolicy(a.getCompound("policy")), a.getLong("revision"), c.nowMillis());
             case "propose" -> ImmigrationService.propose(d, who, country, ImmigrationNbt.readTerms(a.getCompound("terms")), c.nowMillis());
@@ -114,16 +123,66 @@ public final class ImmApi {
         return new Out(Kind.ACK, t);
     }
 
+    private static boolean otherDimension(BorderLinkData d, String dim, String countryId) {
+        return !dim.isEmpty() && countryId != null && !countryId.isEmpty()
+                && d.definitions().country(countryId).isPresent() && !NetworkScope.inDimension(d, dim, countryId);
+    }
+
+    private static boolean crossesDimension(Ctx c, String op, CompoundTag a) {
+        String dim = c.dimension();
+        if (dim.isEmpty()) return false;
+        var d = c.data();
+        var who = c.actor();
+        String country = a.getString("country");
+        switch (op) {
+            case "revoke" -> {
+                var auth = d.immigration().authorizations().get(a.getUUID("id")).orElse(null);
+                return auth != null && who.canAdminister(auth.issuerCountryId()) && otherDimension(d, dim, auth.issuerCountryId());
+            }
+            case "lift" -> {
+                UUID id = a.getUUID("id");
+                var res = d.immigration().restrictions().all().stream().filter(x -> x.id().equals(id)).findFirst().orElse(null);
+                return res != null && who.canAdminister(res.countryId()) && otherDimension(d, dim, res.countryId());
+            }
+            case "unblacklist" -> {
+                UUID id = a.getUUID("id");
+                var bl = d.immigration().blacklist().all().stream().filter(x -> x.id().equals(id)).findFirst().orElse(null);
+                return bl != null && who.canAdminister(bl.authorityCountryId()) && otherDimension(d, dim, bl.authorityCountryId());
+            }
+            default -> {
+                if (!country.isEmpty() && who.canAdminister(country) && otherDimension(d, dim, country)) return true;
+                if (op.equals("save_policy") && who.canAdminister(country)) {
+                    ImmigrationPolicy p = ImmigrationNbt.readPolicy(a.getCompound("policy"));
+                    for (var g : p.groups()) for (String m : g.members()) if (otherDimension(d, dim, m)) return true;
+                    for (var r : p.rows()) if (r.subject().kind() == io.github.alexpitcher.borderlink.core.immigration.Subject.Kind.COUNTRY && otherDimension(d, dim, r.subject().id())) return true;
+                    for (Offer o : p.offers().values()) for (String n : o.eligible()) if (otherDimension(d, dim, n)) return true;
+                    for (String n : p.citizenship().listedOthers()) if (otherDimension(d, dim, n)) return true;
+                }
+                if ((op.equals("propose") || op.equals("revise") || op.equals("amend")) && who.canAdminister(country)) {
+                    var terms = ImmigrationNbt.readTerms(a.getCompound("terms"));
+                    for (String party : terms.parties()) if (otherDimension(d, dim, party)) return true;
+                }
+                return false;
+            }
+        }
+    }
+
     /** What the admin screens show for one country (the first they may administer when none, or an unauthorised one, is asked for). */
     public static Out view(Ctx c, String requested) {
         var d = c.data();
+        String dim = c.dimension();
         CompoundTag t = new CompoundTag();
         t.putLong("now", c.nowMillis());
         t.putBoolean("global", c.actor().authorized());
         TreeSet<String> mine = new TreeSet<>();
-        for (Country k : d.definitions().countries().values()) if (c.actor().canAdminister(k.id())) mine.add(k.id());
+        for (Country k : d.definitions().countries().values()) {
+            if (!dim.isEmpty() && !NetworkScope.inDimension(d, dim, k.id())) continue;
+            if (c.actor().canAdminister(k.id())) mine.add(k.id());
+        }
         ListTag all = new ListTag();
-        for (Country k : d.definitions().countries().values().stream().sorted(Comparator.comparing(Country::displayName)).toList()) {
+        for (Country k : d.definitions().countries().values().stream()
+                .filter(k -> dim.isEmpty() || NetworkScope.inDimension(d, dim, k.id()))
+                .sorted(Comparator.comparing(Country::displayName)).toList()) {
             CompoundTag e = new CompoundTag();
             e.putString("id", k.id()); e.putString("name", k.displayName()); e.putString("demonym", k.demonym()); e.putString("code", k.code());
             e.putBoolean("mine", mine.contains(k.id()));
@@ -146,7 +205,10 @@ public final class ImmApi {
         }
         t.put("history", hist);
         ListTag ag = new ListTag();
-        for (Agreement x : imm.agreements().involving(country)) ag.add(ImmigrationNbt.write(x));
+        for (Agreement x : imm.agreements().involving(country)) {
+            if (!dim.isEmpty() && x.terms().parties().stream().anyMatch(p -> otherDimension(d, dim, p))) continue;
+            ag.add(ImmigrationNbt.write(x));
+        }
         t.put("agreements", ag);
         ListTag au = new ListTag();
         imm.authorizations().issuedBy(country).stream().sorted(Comparator.comparingLong(Authorization::issuedAt).reversed().thenComparing(Authorization::id)).limit(MAX_AUTHS)
@@ -166,11 +228,14 @@ public final class ImmApi {
             audit.add(x);
         }
         t.put("audit", audit);
-        // People that can be named for residence / restrictions: online players and holders of a passport. Names come from the server.
+        // People that can be named for residence / restrictions: online players and holders of a passport in this network. Names come from the server.
         ListTag people = new ListTag();
         java.util.LinkedHashMap<UUID, String> known = new java.util.LinkedHashMap<>();
         for (UUID u : c.online()) c.onlineName().apply(u).ifPresent(n -> known.put(u, n));
-        for (PassportRecord p : d.passports().all()) if (known.size() < MAX_PEOPLE) known.putIfAbsent(p.holderId(), p.holderName());
+        for (PassportRecord p : d.passports().all()) {
+            if (!dim.isEmpty() && !d.passportsAcrossDimensions() && !NetworkScope.inDimension(d, dim, p.countryId())) continue;
+            if (known.size() < MAX_PEOPLE) known.putIfAbsent(p.holderId(), p.holderName());
+        }
         known.forEach((u, n) -> { CompoundTag p = new CompoundTag(); p.putUUID("id", u); p.putString("name", n); people.add(p); });
         t.put("people", people);
         return new Out(Kind.VIEW, t);
@@ -178,10 +243,17 @@ public final class ImmApi {
 
     private static Out preview(Ctx c, CompoundTag a) {
         String country = a.getString("country");
+        String nationality = a.getString("nationality");
+        if (otherDimension(c.data(), c.dimension(), country)
+                || (!c.data().passportsAcrossDimensions() && otherDimension(c.data(), c.dimension(), nationality))) {
+            CompoundTag t = new CompoundTag();
+            t.putBoolean("valid", false);
+            return new Out(Kind.PREVIEW, t);
+        }
         ImmigrationPolicy draft = ImmigrationNbt.readPolicy(a.getCompound("policy"));
         var held = Held.valueOf(a.getString("held"));
         var kind = AuthKind.valueOf(a.getString("kind"));
-        var r = ImmigrationService.preview(c.data(), c.actor(), country, draft, a.getString("nationality"), held, kind, c.nowMillis());
+        var r = ImmigrationService.preview(c.data(), c.actor(), country, draft, nationality, held, kind, c.nowMillis());
         CompoundTag t = new CompoundTag();
         if (r.isEmpty()) { t.putBoolean("valid", false); return new Out(Kind.PREVIEW, t); }
         var x = r.get();

@@ -1298,5 +1298,6 @@
   "borderlink.diag.bound_auto": "Von der Gebietskarte an %s gebunden.",
   "borderlink.diag.bound_hand": "Von Hand an %s gebunden; die Gebietskarte wird nicht verwendet.",
   "borderlink.diag.facility": "Spur %2$s von %1$s.",
-  "borderlink.diag.working": "In Betrieb: %s nach %s, betrieben von %s."
+  "borderlink.diag.working": "In Betrieb: %s nach %s, betrieben von %s.",
+  "itemGroup.borderlink.bta_completion": "British Transport Addon: weitere Schilder und Straßenmöbel"
 }

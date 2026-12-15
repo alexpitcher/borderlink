@@ -73,3 +73,5 @@ the roundels) and **1353 reference a `jta:` model that is not in the jar** (6295
 inventory items, render as missing-model cubes. Not checked here: the client log volume this causes, or whether any of the 1353 are
 reachable by players. The choice (keep BTA for its 232 working blocks, hide the broken items from JEI, or drop it again until
 upstream ships the models) is a product decision for the maintainers.
+
+**Follow-up:** The raw upstream JAR findings above remain historical audit evidence. BorderLink's BTA completion (#169) registers missing blocks and resolves their models and textures at runtime from official BTA files and original fallback art. See [the client audit](../evidence/bta-completion/README.md) for the repaired runtime results.

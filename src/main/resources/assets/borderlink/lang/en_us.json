@@ -1298,5 +1298,6 @@
   "borderlink.diag.bound_auto": "Bound by the territory map to %s.",
   "borderlink.diag.bound_hand": "Bound by hand to %s; the territory map is not used for it.",
   "borderlink.diag.facility": "Lane %2$s of %1$s.",
-  "borderlink.diag.working": "Working: %s to %s, run by %s."
+  "borderlink.diag.working": "Working: %s to %s, run by %s.",
+  "itemGroup.borderlink.bta_completion": "British Transport Addon: more signs and street furniture"
 }
