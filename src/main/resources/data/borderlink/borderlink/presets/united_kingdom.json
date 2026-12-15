@@ -6,6 +6,15 @@
   "colour": "#C8102E",
   "languages": ["en"],
   "flag": { "pattern": "union", "colours": ["#012169", "#FFFFFF", "#C8102E"] },
-  "passport": { "validity_days": 30, "self_service": true },
+  "passport": {
+    "validity_days": 30,
+    "self_service": true,
+    "cover_colour": "#101E38",
+    "header": "BRITISH PASSPORT",
+    "title": "UNITED KINGDOM",
+    "word": "PASSPORT",
+    "emblem": "crest",
+    "biometric": true
+  },
   "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
 }

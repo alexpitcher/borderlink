@@ -34,6 +34,10 @@ public final class CountryForm {
     public final List<Integer> flagColours = new ArrayList<>(List.of(0x4FA3FF));
     public final List<String> languages = new ArrayList<>(List.of("en"));
     public boolean selfService = true;
+    public int passportCover = io.github.alexpitcher.borderlink.core.model.PassportDesign.INHERIT_COLOUR;
+    public String passportHeader = "", passportTitle = "", passportWord = "";
+    public io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem passportEmblem = io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem.FLAG;
+    public boolean passportBiometric = false;
     public EntryPolicy.Mode mode = EntryPolicy.Mode.OPEN;
     public final Set<String> visaFreeFrom = new LinkedHashSet<>();
     private boolean allowOwnNationals = true;
@@ -58,6 +62,13 @@ public final class CountryForm {
         f.languages.clear();
         f.languages.addAll(c.languages());
         f.selfService = c.selfServiceIssuance();
+        var pd = c.passportDesign();
+        f.passportCover = pd.coverColour();
+        f.passportHeader = pd.headerLine();
+        f.passportTitle = pd.titleLine();
+        f.passportWord = pd.documentWord();
+        f.passportEmblem = pd.emblem();
+        f.passportBiometric = pd.biometricSymbol();
         f.mode = c.entry().mode();
         f.visaFreeFrom.addAll(c.entry().visaFreeFrom());
         f.allowOwnNationals = c.entry().allowOwnNationals();
@@ -131,6 +142,27 @@ public final class CountryForm {
 
     public static String hex(int rgb) { return String.format(Locale.ROOT, "#%06X", rgb & 0xFFFFFF); }
 
+    public void cyclePassportEmblem() {
+        var all = io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem.values();
+        passportEmblem = all[(passportEmblem.ordinal() + 1) % all.length];
+    }
+
+    public int effectivePassportCover() {
+        return passportCover < 0 ? (colour & 0xFFFFFF) : (passportCover & 0xFFFFFF);
+    }
+
+    public io.github.alexpitcher.borderlink.core.model.PassportDesign passportDesign() {
+        String h = passportHeader == null ? "" : passportHeader.trim();
+        String t = passportTitle == null ? "" : passportTitle.trim();
+        String w = passportWord == null ? "" : passportWord.trim();
+        if (h.length() > io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_HEADER) h = h.substring(0, io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_HEADER);
+        if (t.length() > io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_TITLE) t = t.substring(0, io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_TITLE);
+        if (w.length() > io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_WORD) w = w.substring(0, io.github.alexpitcher.borderlink.core.model.PassportDesign.MAX_WORD);
+        return new io.github.alexpitcher.borderlink.core.model.PassportDesign(
+                passportCover < 0 ? io.github.alexpitcher.borderlink.core.model.PassportDesign.INHERIT_COLOUR : (passportCover & 0xFFFFFF),
+                h, t, w, passportEmblem, passportBiometric);
+    }
+
     /** The country this draft describes (with a placeholder id for a new one; the server chooses the real id), or what is wrong. */
     public Checked check() {
         List<Problem> p = new ArrayList<>();
@@ -146,7 +178,7 @@ public final class CountryForm {
         if (!p.isEmpty()) return new Checked(null, p);
         EntryPolicy policy = new EntryPolicy(mode, mode == EntryPolicy.Mode.AGREEMENTS ? visaFreeFrom : Set.of(), allowOwnNationals, minValidityDays);
         String id = existingId.isEmpty() ? "borderlink_custom:pending" : existingId;
-        return new Checked(new Country(id, n, d, code, validity, selfService, policy, colour, languages, flagPreview()), List.of());
+        return new Checked(new Country(id, n, d, code, validity, selfService, policy, colour, languages, flagPreview(), passportDesign()), List.of());
     }
 
     /** Whether the draft differs from {@code original} (so Save is meaningful). */

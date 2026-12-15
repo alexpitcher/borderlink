@@ -123,5 +123,17 @@
   "block.borderlink.nr_card_validator": "Валидатор смарт-карт и бесконтактных карт в стиле National Rail",
   "block.borderlink.lu_ticket_machine": "Билетный автомат в стиле лондонского метро",
   "block.borderlink.nr_ticket_machine": "Билетный автомат в стиле National Rail",
-  "itemGroup.borderlink.british_fares": "Британский билетный контроль (тарифы MTR)"
+  "itemGroup.borderlink.british_fares": "Британский билетный контроль (тарифы MTR)",
+  "borderlink.dash.form.tab.passport": "Паспорт",
+  "borderlink.dash.form.passport.cover": "Цвет обложки",
+  "borderlink.dash.form.passport.use_map_colour": "Цвет карты",
+  "borderlink.dash.form.passport.header": "Надзаголовок обложки",
+  "borderlink.dash.form.passport.title": "Заголовок обложки",
+  "borderlink.dash.form.passport.word": "Подпись документа",
+  "borderlink.dash.form.passport.emblem.flag": "Эмблема: Флаг",
+  "borderlink.dash.form.passport.emblem.crest": "Эмблема: Герб",
+  "borderlink.dash.form.passport.emblem.soviet": "Эмблема: СССР",
+  "borderlink.dash.form.passport.emblem.harp": "Эмблема: Арфа",
+  "borderlink.dash.form.passport.bio.on": "Знак биометрии: Вкл",
+  "borderlink.dash.form.passport.bio.off": "Знак биометрии: Выкл"
 }

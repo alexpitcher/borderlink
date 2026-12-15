@@ -1318,5 +1318,17 @@
   "borderlink.item.receipt.souvenir": "Souvenir uniquement. Non valable pour passer la frontière.",
   "borderlink.pass.print": "Imprimer",
   "borderlink.pass.ok.receipt_printed": "Reçu imprimé.",
-  "borderlink.pass.ok.receipt_have": "Vous avez déjà ce reçu."
+  "borderlink.pass.ok.receipt_have": "Vous avez déjà ce reçu.",
+  "borderlink.dash.form.tab.passport": "Passeport",
+  "borderlink.dash.form.passport.cover": "Couleur de couverture",
+  "borderlink.dash.form.passport.use_map_colour": "Couleur de carte",
+  "borderlink.dash.form.passport.header": "En-tête de couverture",
+  "borderlink.dash.form.passport.title": "Titre de couverture (vide = nom)",
+  "borderlink.dash.form.passport.word": "Mention document",
+  "borderlink.dash.form.passport.emblem.flag": "Emblème : Drapeau",
+  "borderlink.dash.form.passport.emblem.crest": "Emblème : Écu",
+  "borderlink.dash.form.passport.emblem.soviet": "Emblème : Soviétique",
+  "borderlink.dash.form.passport.emblem.harp": "Emblème : Harpe",
+  "borderlink.dash.form.passport.bio.on": "Puce biométrique : Oui",
+  "borderlink.dash.form.passport.bio.off": "Puce biométrique : Non"
 }
