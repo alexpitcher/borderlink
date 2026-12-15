@@ -1,0 +1,14 @@
+[Render thread/INFO] [net.minecraft.server.packs.resources.ReloadableResourceManager/]: Reloading ResourceManager: vanilla, mod_resources, file/borderlink-railway
+[Render thread/INFO] [MinecraftTransitRailway/]: Loaded 13 objects
+[Server thread/INFO] [io.github.alexpitcher.borderlink.Init/]: [Railway] scene built
+[Render thread/INFO] [io.github.alexpitcher.borderlink.Init/]: [Railway] object borderlink_platform_canopy loaded by MTR: name='British platform canopy with valance, 4 blocks'
+[Render thread/INFO] [io.github.alexpitcher.borderlink.Init/]: [Railway] object borderlink_platform_bench loaded by MTR: name='British platform bench, 2 seats'
+[Render thread/INFO] [io.github.alexpitcher.borderlink.Init/]: [Railway] object borderlink_help_point loaded by MTR: name='Station help point'
+[Render thread/INFO] [io.github.alexpitcher.borderlink.Init/]: [Railway] object borderlink_ohle_mast loaded by MTR: name='Overhead line mast with cantilever'
+[Render thread/INFO] [io.github.alexpitcher.borderlink.Init/]: [Railway] object borderlink_sector_a loaded by MTR: name='Platform sector A'
+[Render thread/INFO] [io.github.alexpitcher.borderlink.Init/]: [Railway] MTR objects total=13
+[IO-Worker-13/INFO] [io.github.alexpitcher.borderlink.Init/]: [Railway] Saved screenshot as railway_overview.png
+[IO-Worker-13/INFO] [io.github.alexpitcher.borderlink.Init/]: [Railway] Saved screenshot as railway_along_platform.png
+[IO-Worker-13/INFO] [io.github.alexpitcher.borderlink.Init/]: [Railway] Saved screenshot as railway_track_side.png
+[IO-Worker-13/INFO] [io.github.alexpitcher.borderlink.Init/]: [Railway] Saved screenshot as railway_furniture.png
+[IO-Worker-13/INFO] [io.github.alexpitcher.borderlink.Init/]: [Railway] Saved screenshot as railway_canopy_underside.png

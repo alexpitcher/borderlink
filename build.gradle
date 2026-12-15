@@ -103,6 +103,11 @@ minecraft {
                 property 'borderlink.panorama', (project.property('panorama') == '2' ? '2' : '1')
                 args '--width', '1280', '--height', '720'
             }
+            // Dev-only British platform from the borderlink-railway pack (issue #85): ./gradlew runClient -Prailway  -> run/screenshots/railway_*.png
+            if (project.hasProperty('railway')) {
+                property 'borderlink.railway', 'true'
+                args '--width', '1280', '--height', '720'
+            }
             // Dev-only staffed-booth showcase (issue #61): ./gradlew runClient -Pbooth  -> run/screenshots/booth_*.png
             if (project.hasProperty('booth')) {
                 property 'borderlink.booth', 'true'

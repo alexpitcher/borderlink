@@ -7,5 +7,8 @@
   "object.borderlink_railway.sector_c": "Platform sector C",
   "object.borderlink_railway.sector_d": "Platform sector D",
   "object.borderlink_railway.sector_e": "Platform sector E",
-  "object.borderlink_railway.sector_f": "Platform sector F"
+  "object.borderlink_railway.sector_f": "Platform sector F",
+  "object.borderlink_railway.platform_canopy": "British platform canopy with valance, 4 blocks",
+  "object.borderlink_railway.platform_bench": "British platform bench, 2 seats",
+  "object.borderlink_railway.help_point": "Station help point"
 }
