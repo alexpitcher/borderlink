@@ -1313,5 +1313,10 @@
   "block.borderlink.nr_card_validator": "Chipkarten- und Kontaktlos-Entwerter im National-Rail-Stil",
   "block.borderlink.lu_ticket_machine": "Fahrkartenautomat im U-Bahn-Stil",
   "block.borderlink.nr_ticket_machine": "Fahrkartenautomat im National-Rail-Stil",
-  "itemGroup.borderlink.british_fares": "Britische Fahrkartenkontrolle (MTR-Tarife)"
+  "itemGroup.borderlink.british_fares": "Britische Fahrkartenkontrolle (MTR-Tarife)",
+  "item.borderlink.border_receipt": "Grenzquittung",
+  "borderlink.item.receipt.souvenir": "Nur ein Erinnerungsstück. Gilt nicht zum Grenzübertritt.",
+  "borderlink.pass.print": "Drucken",
+  "borderlink.pass.ok.receipt_printed": "Quittung gedruckt.",
+  "borderlink.pass.ok.receipt_have": "Du hast diese Quittung schon."
 }
