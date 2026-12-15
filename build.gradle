@@ -102,6 +102,11 @@ minecraft {
                 property 'borderlink.security', 'true'
                 args '--width', '1280', '--height', '720'
             }
+            // Dev-only MTR sign-screen showcase (#81): ./gradlew runClient -Psignbrush  -> run/screenshots/signbrush_*.png
+            if (project.hasProperty('signbrush')) {
+                property 'borderlink.signbrush', 'true'
+                args '--width', '1280', '--height', '720'
+            }
             if (project.hasProperty('showcase')) {
                 property 'borderlink.showcase', 'true'
                 property 'borderlink.showcase.phase', (project.property('showcase') == '2' ? '2' : '1')
