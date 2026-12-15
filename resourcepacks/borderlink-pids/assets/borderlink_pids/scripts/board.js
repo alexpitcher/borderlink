@@ -165,8 +165,8 @@ BL.statusText = function (c) {
 BL.drawWide = function (ctx, pids, rows, now) {
     var W = pids.width, H = pids.height, T = BL_THEME, pad = W * 0.02;
     var headH = H * 0.14, colH = H * 0.09, footH = H * 0.07;
-    var avail = H - headH - colH - footH, per = 5;                   // five readable rows rather than a tiny six
-    var rowH = avail / per, txtH = rowH * 0.56;
+    var avail = H - headH - colH - footH, per = H >= 90 ? 5 : 3;      // 1A is 186x60: three rows at ~9px text beat five at ~5px
+    var rowH = avail / per, txtH = rowH * (per === 3 ? 0.62 : 0.56);
     BL.rect(ctx, 0, 0, W, H, T.bg);
     BL.text(ctx, BL.title(), pad, headH * 0.16, W * 0.5, headH * 0.68, T.text, "l", true);
     BL.text(ctx, BL.hhmm(now), W - pad, headH * 0.16, W * 0.2, headH * 0.68, T.text, "r", true);
@@ -238,8 +238,8 @@ BL.drawPlatform = function (ctx, pids, rows, now) {
     if (pg.rows.length === 0) BL.text(ctx, BL.words(BL.isArr() ? "none_arr" : "none"), pad, headH + rowH * 0.25, W - pad * 2, txtH, T.muted, "l");
     for (var i = 0; i < pg.rows.length; i++) {
         var r = pg.rows[i], y = headH + i * rowH + (rowH - txtH) / 2;
-        BL.text(ctx, BL.hhmm(r.c.sched), pad, y, W * 0.18, txtH, T.text, "l", true);
-        BL.text(ctx, BL.destText(r.a), W * 0.22, y, W * 0.42, txtH, T.text, "l", true);
+        BL.text(ctx, BL.hhmm(r.c.sched), pad, y, W * 0.2, txtH, T.text, "l", true);
+        BL.text(ctx, BL.destText(r.a), W * 0.27, y, W * 0.38, txtH, T.text, "l", true);
         var eta = r.c.kind === "delayed" ? "+" + r.c.late + " min" : (r.c.minutes > 0 ? r.c.minutes + " " + BL.STR.min[T.langs[0]] : BL.words("due"));
         BL.text(ctx, eta, W - pad, y, W * 0.3, txtH, BL.statusColour(r.c.kind), "r");
     }

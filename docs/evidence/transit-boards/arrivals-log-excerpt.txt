@@ -1,0 +1,4 @@
+it]   row dest='Berlin Hbf|Berlin Central' route='Channel Line|Ligne Manche' plat='1' arrIn=7s depIn=17s dev=135s realtime=true terminating=false cars=3
+it]   row dest='Berlin Hbf|Berlin Central' route='Channel Line|Ligne Manche' plat='1' arrIn=12s depIn=22s dev=136s realtime=true terminating=true cars=3
+it]   row dest='Berlin Hbf|Berlin Central' route='Channel Line|Ligne Manche' plat='1' arrIn=16s depIn=26s dev=124s realtime=true terminating=true cars=3
+it]   row dest='Berlin Hbf|Berlin Central' route='Channel Line|Ligne Manche' plat='1' arrIn=44s depIn=54s dev=135s realtime=true terminating=true cars=3

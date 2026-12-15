@@ -33,9 +33,9 @@ Same eight themes, same shared renderer (`board.js`, switched by `BL_THEME.mode 
 - The time is the **expected arrival** (MTR's arrival time, which already includes the deviation); a delay shows planned time struck through, expected time, and "+N min" exactly as on departures; schedule-only data is "Scheduled", never "On time".
 - Only a train whose `arrived()` flag is explicitly set and which has not departed shows "At platform" / "En gare" / "Am Gleis".
 - **Origin ("From") column - only when provable.** `ArrivalResponse` carries no origin. The board derives it from the route's own platform list (`ArrivalWrapper.route().getPlatforms()`, first stop) and shows a From column **only if every visible row has one**: non-circular route, at least two stops, this stop is not the first, first stop is a different station. Otherwise the column is omitted. The destination is never shown as an origin. Caveat: this is the route's first stop, not the previous stop; whether JCM's script sandbox lets the script call `route()` was not proven at runtime (a failure leaves the column omitted).
-- Tested: `node scripts/pids/test_board.js` (mock of JCM's API; includes arrivals logic, origin rules, terminating, delays, the 16 themes x 4 layouts x 5 scenarios). **Not tested with real running services or in game yet** - see `docs/research/signage-pids-feature-audit.md` and the procedure below.
+- Tested: `node scripts/pids/test_board.js` (mock of JCM's API; arrivals logic, origin rules, terminating, delays, 16 themes x 4 layouts x 5 scenarios, and a replay of four real MTR rows whose deviations were 124-136 s). **In game (15 December 2026, Core jump box, MTR 4.0.5 + JCM 2.3.0, shaders off):** arrivals and departures boards on a platform with trains running on a real MTR line show live rows and countdowns; units: MTR/JCM give `deviation` in milliseconds. **Not seen live:** a delayed row (MTR reported no deviation above 1 s in a 6.7-minute watch; the delayed layout is covered by the unit renders), shaders and a second client. See `docs/evidence/transit-boards/`.
 
-## Functional test procedure (needs a client; not yet performed)
+## Functional test procedure (performed 15 December 2026; repeat after changes to `board.js`)
 1. Dev client with MTR 4.0.5 + JCM 2.3.0, JCM scripting enabled, `borderlink-pids` selected.
 2. Build two stations, a route with a depot/siding (use MtrStage-style `update_data`, plus a depot and siding), deploy, wait for trains.
 3. Place a JCM PIDS block per layout, choose `BorderLink Arrivals ...` and `BorderLink ...` presets, select the platform(s).
@@ -67,3 +67,10 @@ The LCD and RV boards at Paris Nord, bound to its platform, showed the live depa
 ![platform board, final layout](../evidence/russia/rzd_live_platform_board.png) ![train at the platform](../evidence/russia/rzd_live_train.png)
 
 Not done: a Soviet/MPS-era board. It needs dated period references (owner scope in #106) and is still open.
+
+## Installing the four resource packs on a server or client
+Build the installable ZIPs reproducibly with `python3 scripts/packs/build_zips.py` (output in `build/resourcepacks/`, with `SHA256SUMS`; `--check` validates all four and proves the build is reproducible). The sign pack is **held** from published artifacts until the icon-rights decision (#116); build it locally with `--include-held`.
+- **Client (per player):** put the ZIP(s) in `resourcepacks/` and enable them in Options -> Resource Packs, above MTR's own pack. The BorderLink modpack ships `borderlink-pids`, `borderlink-totems` and `borderlink-announcements`, off by default.
+- **Server:** these are client resource packs (MTR signs, JCM PIDS scripts, totem models, chimes); a dedicated server does not load them. To make every player get them, set `resource-pack=<https URL of the ZIP>` and `resource-pack-sha1=<sha1>` in `server.properties` (host the ZIP somewhere you control; do not use the held sign pack until #116 is decided).
+- **PIDS also need** MTR 4.0.5 and JCM 2.3.0 on the client; choose a `BorderLink ...` or `BorderLink Arrivals ...` preset on a JCM PIDS block and select its platform.
+- **Reproducing the in-game test:** `./gradlew runClient -Ptransit -Pjcm` (see `docs/evidence/transit-boards/README.md`).
