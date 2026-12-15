@@ -18,11 +18,14 @@ class MtrSignPackTest {
     private static final Path PACK = Path.of("resourcepacks", "borderlink-mtr-signs");
 
     @Test
-    void everySignHasAUniqueIdAnExistingSquareTextureAndBilingualText() throws Exception {
+    void everySignAndObjectFollowsMtrCustomResourceSchema() throws Exception {
         JsonObject root = JsonParser.parseString(Files.readString(PACK.resolve("assets/mtr/mtr_custom_resources.json"))).getAsJsonObject();
         JsonObject lang = JsonParser.parseString(Files.readString(PACK.resolve("assets/mtr/lang/en_us.json"))).getAsJsonObject();
-        assertTrue(root.getAsJsonArray("signs").size() >= 16 * 3 * 2);
+        assertEquals(672, root.getAsJsonArray("signs").size());
+        assertEquals(128, root.getAsJsonArray("objects").size());
+
         Set<String> ids = new HashSet<>();
+        int iconOnly = 0, compact = 0;
         for (var el : root.getAsJsonArray("signs")) {
             JsonObject s = el.getAsJsonObject();
             String id = s.get("id").getAsString();
@@ -34,12 +37,37 @@ class MtrSignPackTest {
             var img = ImageIO.read(png.toFile());
             assertEquals(128, img.getWidth(), png.toString());
             assertEquals(128, img.getHeight(), png.toString());
+            if (s.get("small").getAsBoolean()) compact++;
             String key = s.get("customText").getAsString();
-            assertTrue(lang.has(key), "missing lang key " + key);
-            String[] parts = lang.get(key).getAsString().split("\\|");
-            assertEquals(2, parts.length, key + " is first|second");
-            assertFalse(parts[0].isBlank() || parts[1].isBlank());
+            if (key.isEmpty()) {
+                iconOnly++;
+            } else {
+                assertTrue(lang.has(key), "missing lang key " + key);
+                String[] parts = lang.get(key).getAsString().split("\\|");
+                assertEquals(2, parts.length, key + " is first|second");
+                assertFalse(parts[0].isBlank() || parts[1].isBlank());
+            }
             assertEquals("173A63", s.get("backgroundColor").getAsString().toUpperCase());
+        }
+        assertEquals(112, iconOnly, "56 square pictograms + 56 compact pictograms");
+        assertEquals(168, compact, "56 compact pictograms + 112 compact bilingual signs");
+
+        for (var el : root.getAsJsonArray("objects")) {
+            JsonObject o = el.getAsJsonObject();
+            String id = o.get("id").getAsString();
+            assertTrue(id.startsWith("borderlink_"), id);
+            assertTrue(ids.add(id), "duplicate object id " + id);
+            assertTrue(o.get("flipTextureV").getAsBoolean(), id + " must set flipTextureV=true for OBJ V coordinates");
+            String nameKey = o.get("name").getAsString();
+            assertTrue(lang.has(nameKey) && !lang.get(nameKey).getAsString().isBlank(), "missing object lang " + nameKey);
+            String modelRef = o.get("modelResource").getAsString();
+            Path objPath = PACK.resolve("assets/borderlink_signs/" + modelRef.substring("borderlink_signs:".length()));
+            assertTrue(Files.isRegularFile(objPath) && Files.size(objPath) > 64, "missing model " + objPath);
+            String texRef = o.get("textureResource").getAsString();
+            Path texPath = PACK.resolve("assets/borderlink_signs/" + texRef.substring("borderlink_signs:".length()));
+            var oimg = ImageIO.read(texPath.toFile());
+            assertNotNull(oimg, "unreadable texture " + texPath);
+            assertTrue(oimg.getWidth() >= 96 && oimg.getHeight() >= 112, texPath.toString());
         }
     }
 
@@ -47,15 +75,17 @@ class MtrSignPackTest {
     void flippedSignsMoveTheirTextButNeverMirrorTheIcon() throws Exception {
         // MTR's flipTexture mirrors the whole icon: a "_right" arrow would point left and flags would read backwards (found on a real client).
         JsonObject root = JsonParser.parseString(Files.readString(PACK.resolve("assets/mtr/mtr_custom_resources.json"))).getAsJsonObject();
-        int flipped = 0;
+        int flipped = 0, textBearing = 0;
         for (var el : root.getAsJsonArray("signs")) {
             JsonObject s = el.getAsJsonObject();
             String id = s.get("id").getAsString();
             assertFalse(s.get("flipTexture").getAsBoolean(), id + " must not mirror its icon");
             assertEquals(id.endsWith("_flipped"), s.get("flipCustomText").getAsBoolean(), id);
+            if (!s.get("customText").getAsString().isEmpty()) textBearing++;
             if (id.endsWith("_flipped")) flipped++;
         }
-        assertEquals(root.getAsJsonArray("signs").size() / 2, flipped);
+        assertEquals(560, textBearing, "448 standard + 112 compact bilingual signs");
+        assertEquals(textBearing / 2, flipped);
     }
 
     @Test

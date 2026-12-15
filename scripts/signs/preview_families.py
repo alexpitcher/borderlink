@@ -150,11 +150,15 @@ def build():
             ["New: Decoration Objects", "The one-block-wide 1 x 3 totem already exists"], vertical, 3.0)
 
     def wall(g):
+        import sys
+        sys.path.insert(0, str(ROOT / "scripts/mtr_signs"))
+        import sign_families
         x = x0
-        for code, nm, ttl, sub in (("FR", "welcome_france", "Bienvenue en France", "Welcome to France"), ("GB", "welcome_uk", "Welcome to the UK", "Bienvenue au Royaume-Uni"), ("DE", "welcome_eu", "Willkommen in Deutschland", "Welcome to Germany")):
+        for code, fcode, ttl, sub in (("FR", "fr", "Bienvenue en France", "Welcome to France"), ("GB", "gb", "Welcome to the UK", "Bienvenue au Royaume-Uni"), ("DE", "de", "Willkommen in Deutschland", "Welcome to Germany")):
             top = g - 2.4 * B; w = 4 * B
             d.rounded_rectangle([x, top, x + w, top + 2 * B], radius=4, fill=NAT[code], outline=(215, 222, 230), width=2)
-            put(sheet, icon(nm, 0.9 * B), x + 12, top + 12)
+            fl = sign_families.draw_flag(fcode, int(0.82 * B), int(0.52 * B))
+            put(sheet, fl, x + 12, top + 14)
             text_fit(sheet, x + 14 + 0.95 * B, top + 14, ttl, 20, w - 0.95 * B - 28, WHITE); text_fit(sheet, x + 14 + 0.95 * B, top + 42, sub, 14, w - 0.95 * B - 28, (190, 205, 225))
             d.line([x + 12, top + 1.1 * B, x + w - 12, top + 1.1 * B], fill=(200, 205, 212), width=1)
             ix = x + 14

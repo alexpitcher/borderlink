@@ -127,6 +127,11 @@ minecraft {
                 property 'borderlink.signbrush', 'true'
                 args '--width', '1280', '--height', '720'
             }
+            // Dev-only MTR sign-families gallery (#182): ./gradlew runClient -Psignfamilies -> run/screenshots/signfam_*.png
+            if (project.hasProperty('signfamilies')) {
+                property 'borderlink.signfamilies', 'true'
+                args '--width', '1280', '--height', '720'
+            }
             // Dev-only booklet Stays view (#137): ./gradlew runClient -Pstays  -> run/screenshots/stays_*.png
             if (project.hasProperty('stays')) {
                 property 'borderlink.stays', 'true'

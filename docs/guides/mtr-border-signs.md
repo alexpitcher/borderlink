@@ -1,7 +1,7 @@
 # Optional MTR border signs (static wayfinding)
 
-`resourcepacks/borderlink-mtr-signs/` is a plain resource pack that adds **448 sign entries** (32 base signs; six of them - passport control, border control, international departures, international arrivals, exit, platform access - also with straight/left/right/down arrows = 56 textures; each texture in four language orders and a text-position variant: 56 x 4 x 2 = 448)
-to Minecraft Transit Railway 4.x's sign block (MTR 4.0.5 custom-sign format, `assets/mtr/mtr_custom_resources.json`).
+`resourcepacks/borderlink-mtr-signs/` is a plain resource pack that adds **672 sign entries** (448 standard bilingual signs, 56 square pictogram-only cells, 56 compact pictogram-only cells, and 112 compact bilingual signs across 56 textures) plus **128 custom objects** (extra-wide 6m/8m/10m suspended gantries, 0.5×2 vertical hanging blades, 1×1.4 head-height pole signs, 2×1/4×2/6×3 flush wall panels, 3.6×2.85 three-row directories, and 1.2×2.2 / 3.6×2.2 modular passport-lane headers across 11 `.obj` meshes)
+to Minecraft Transit Railway 4.x (`assets/mtr/mtr_custom_resources.json` `"signs"` and `"objects"`).
 BorderLink itself does not depend on MTR or on this pack; live lane status stays on the BorderLink overhead sign.
 
 Signs (32 base signs including welcome/decoration; German, Austrian, Belgian, Irish, Luxembourg passports added): passport control (+ departure / arrival), UK Border, border control, UK / French / EU / French and EU / other / all passports, international departures / arrivals, exit, platform access, scan passport.
@@ -46,3 +46,23 @@ arrows and flags the right way round.
 | | |
 |---|---|
 | ![top](../evidence/russia/mtr_signs_top.png) | ![bottom](../evidence/russia/mtr_signs_bottom.png) |
+
+## Seven sign size families (#182)
+
+All seven families live inside `assets/mtr/mtr_custom_resources.json` using MTR 4.0.5's two native mechanisms (`"signs"` for brush-configured `mtr:railway_sign_*` slots and `"objects"` for 3D `mtrsteamloco:eye_candy` / MTR Decoration Objects):
+
+| # | Family | IDs | Mechanism & dimensions |
+|---|---|---|---|
+| 1 | **Compact** | `borderlink_compact_<icon>` (56) + `borderlink_compact_<sign>_<fr\|uk\|de\|ru>[_flipped]` (112) | MTR `"signs"`, `small: true` (`0.375` block icon in a `0.5` cell, icon-only or bilingual text) |
+| 2 | **Square pictogram** | `borderlink_icon_<icon>` (56) | MTR `"signs"`, `small: false`, `customText: ""` (`0.5 × 0.5` block icon-only cells composable in 2–7 slot groups) |
+| 3 | **Standard overhead** | `borderlink_<sign>_<fr\|uk\|de\|ru>[_flipped]` (448) | MTR `"signs"`, `small: false`, bilingual `first\|second` text across 56 pictograms |
+| 4 | **Extra-wide suspended gantry** | `borderlink_gantry_<6\|8\|10>_<passport\|departures\|arrivals>_<fr\|gb\|de\|ru>` (28) | MTR `"objects"` (`6×1`, `8×1`, `10×1` blocks, double-sided with brushed-steel ceiling rods) |
+| 5 | **Vertical blade & pole** | `borderlink_blade_<topic>_<fr\|gb\|de\|ru>` (20) + `borderlink_pole_sign_<fr\|gb\|de\|at\|be\|ie\|lu\|ru>` (8) | MTR `"objects"` (`0.5×2` hanging perpendicular blade & `1×1.4` head-height sign on a `2.55`m post) |
+| 6 | **Flush wall panels** | `borderlink_wall_2x1_<topic>_<code>` (20), `borderlink_wall_4x2_welcome_<fr..ru>` (8), `borderlink_wall_6x3_terminal_<code>` (4) | MTR `"objects"` (`2×1` directional plaques, `4×2` national welcome boards with proper national flags including Germany's tricolour, `6×3` concourse headers) |
+| 7 | **Modular multi-panel** | `borderlink_directory_<concourse\|border>_<code>` (8), `borderlink_lane_<cat>_<code>` (28), `borderlink_lane_triple_<code>` (4) | MTR `"objects"` (`3.6×2.85` 3-slat stacked directory, `1.2×2.2` individual modular passport-lane headers, and `3.6×2.2` 3-lane headers) |
+
+Regenerate or check in CI (requires only `Pillow==11.3.0`):
+```sh
+python3 scripts/mtr_signs/build_pack.py --check
+python3 scripts/mtr_signs/check_counts.py
+```

@@ -71,7 +71,7 @@ def validate(pack):
     lang = parsed.get("assets/mtr/lang/en_us.json", {})
     for sign in mtr.get("signs", []):
         refs.append(asset(pack, sign["textureResource"], "sign texture"))
-        if sign["customText"] not in lang:
+        if sign.get("customText") and sign["customText"] not in lang:
             errors.append(f"{pack}: sign {sign['id']} has no en_us text {sign['customText']}")
     for obj in mtr.get("objects", []):
         refs.append(asset(pack, obj["modelResource"], "object model"))

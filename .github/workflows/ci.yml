@@ -59,12 +59,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
-      # Regenerates the totems from source and checks the committed pack; scripts/packs/build_zips.py packages it with the others.
-      - name: Entrance totems match their generator
+      # Regenerates the totems and MTR sign families from source and checks the committed packs.
+      - name: Entrance totems and MTR sign families match their generators
         run: |
           python3 -m venv "$RUNNER_TEMP/totems"
           "$RUNNER_TEMP/totems/bin/pip" install --only-binary=:all: Pillow==11.3.0
           "$RUNNER_TEMP/totems/bin/python" scripts/totems/build_pack.py --check
+          "$RUNNER_TEMP/totems/bin/python" scripts/mtr_signs/build_pack.py --check
+          python3 scripts/mtr_signs/check_counts.py
 
       - name: Railway construction templates match their generator
         run: python3 scripts/railway_templates/build.py --check

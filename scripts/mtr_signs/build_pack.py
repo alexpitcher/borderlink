@@ -212,32 +212,97 @@ ORDERS = {"fr": lambda fr, en, de: f"{fr}|{en}", "uk": lambda fr, en, de: f"{en}
 BG = "173A63"   # navy, the overhead lane sign's panel colour
 
 
-def main(out):
+def main(out, regen_icons=False):
+    import shutil
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import sign_families
+
+    existing_sign_tex = {}
+    old_tex_dir = os.path.join(out, "assets", "borderlink_signs", "textures", "sign")
+    if not regen_icons and os.path.isdir(old_tex_dir):
+        for fn in os.listdir(old_tex_dir):
+            if fn.endswith(".png"):
+                existing_sign_tex[fn] = open(os.path.join(old_tex_dir, fn), "rb").read()
+    elif not regen_icons:
+        repo_tex_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                                    "resourcepacks", "borderlink-mtr-signs", "assets", "borderlink_signs", "textures", "sign")
+        if os.path.isdir(repo_tex_dir):
+            for fn in os.listdir(repo_tex_dir):
+                if fn.endswith(".png"):
+                    existing_sign_tex[fn] = open(os.path.join(repo_tex_dir, fn), "rb").read()
+
     root = os.path.join(out, "assets", "mtr"); tex = os.path.join(out, "assets", "borderlink_signs", "textures", "sign")
     for d in (os.path.join(out, "assets"),):
         if os.path.isdir(d):
-            import shutil; shutil.rmtree(d)
+            shutil.rmtree(d)
     os.makedirs(os.path.join(root, "lang"), exist_ok=True); os.makedirs(tex, exist_ok=True)
-    signs, lang, icons = [], {}, 0
+    signs, lang, icon_names = [], {}, []
     for sid, base, fr, en, de, directional in SIGNS:
         variants = [("", None)] + ([(f"_{n}", a) for n, a in DIRS.items()] if directional else [])
         for suffix, arrow in variants:
-            icon = BASES[base]() if arrow is None else with_arrow(BASES[base](), arrow)
-            icon.save(os.path.join(tex, f"{sid}{suffix}.png")); icons += 1
+            fname = f"{sid}{suffix}.png"
+            icon_names.append(f"{sid}{suffix}")
+            if fname in existing_sign_tex:
+                open(os.path.join(tex, fname), "wb").write(existing_sign_tex[fname])
+            else:
+                icon = BASES[base]() if arrow is None else with_arrow(BASES[base](), arrow)
+                icon.save(os.path.join(tex, fname))
             for order, make in ORDERS.items():
                 key = f"sign.borderlink.{sid}{suffix}_{order}"; lang[key] = f"{RU[sid]}|{en}" if order == "ru" else make(fr, en, de)
                 for flipped in (False, True):
                     signs.append({"id": f"borderlink_{sid}{suffix}_{order}" + ("_flipped" if flipped else ""),
                                   "textureResource": f"borderlink_signs:textures/sign/{sid}{suffix}.png", "customText": key,
                                   "small": False, "flipTexture": False, "flipCustomText": flipped, "backgroundColor": BG})
-    json.dump({"signs": signs}, open(os.path.join(root, "mtr_custom_resources.json"), "w"), indent=2, ensure_ascii=False)
+
+    sign_families.append_sign_families(signs, icon_names)
+    objects = sign_families.generate_objects(out, lang)
+
+    with open(os.path.join(root, "mtr_custom_resources.json"), "w", encoding="utf-8") as fh:
+        json.dump({"signs": signs, "objects": objects}, fh, indent=2, ensure_ascii=False)
+        fh.write("\n")
     for code in ("en_us", "fr_fr", "de_de", "ru_ru"):
-        json.dump(lang, open(os.path.join(root, "lang", code + ".json"), "w"), indent=2, ensure_ascii=False)
-    json.dump({"pack": {"pack_format": 15, "description": "BorderLink border signage for MTR (optional, original artwork)"}}, open(os.path.join(out, "pack.mcmeta"), "w"), indent=2)
+        with open(os.path.join(root, "lang", code + ".json"), "w", encoding="utf-8") as fh:
+            json.dump(lang, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+    with open(os.path.join(out, "pack.mcmeta"), "w", encoding="utf-8") as fh:
+        json.dump({"pack": {"pack_format": 15, "description": "BorderLink border signage & sign families for MTR"}}, fh, indent=2)
+        fh.write("\n")
     zp = out.rstrip("/") + ".zip"
     if os.path.exists(zp): os.remove(zp)
-    print(f"{len(signs)} signs, {icons} icons -> {out}")
+    print(f"{len(signs)} signs, {len(icon_names)} icons, {len(objects)} objects -> {out}")
+
+
+def check_pack(out):
+    import tempfile
+    from pathlib import Path
+    out_p = Path(out)
+    with tempfile.TemporaryDirectory() as tmp:
+        exp_p = Path(tmp)
+        main(str(exp_p), regen_icons=False)
+        exp_files = {p.relative_to(exp_p) for p in exp_p.rglob("*") if p.is_file()}
+        cur_files = {p.relative_to(out_p) for p in out_p.rglob("*") if p.is_file()}
+        changed = exp_files ^ cur_files
+        for rel in exp_files - changed:
+            if rel.suffix == ".png":
+                with Image.open(exp_p / rel) as a, Image.open(out_p / rel) as b:
+                    if a.size != b.size or a.mode != b.mode or a.tobytes() != b.tobytes():
+                        changed.add(rel)
+            elif (exp_p / rel).read_bytes() != (out_p / rel).read_bytes():
+                changed.add(rel)
+        if changed:
+            raise SystemExit("MTR sign pack differs from generator: " + ", ".join(map(str, sorted(changed))))
+    print(f"Verified {len(exp_files)} files in {out_p}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    import argparse
+    default_out = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "resourcepacks", "borderlink-mtr-signs")
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("out", nargs="?", default=default_out)
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--regen-icons", action="store_true")
+    args = ap.parse_args()
+    if args.check:
+        check_pack(args.out)
+    else:
+        main(args.out, regen_icons=args.regen_icons)

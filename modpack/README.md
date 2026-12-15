@@ -252,7 +252,7 @@ The pack carries BorderLink's nine own resource packs in `resourcepacks/`, all *
 | File | What it adds | Notes |
 |---|---|---|
 | `borderlink-gbr-<version>.zip` | GBR Class 800, 387 and 730 rolling stock ([guide](../docs/guides/gbr-fleet.md)) | Native MTR pack |
-| `borderlink-mtr-signs-<version>.zip` | Bilingual border and station signs in MTR's sign block ([guide](../docs/guides/mtr-border-signs.md)) | Icons from the owner-supplied AI sheet; rights not established (`assets-src/ai-icons/PROVENANCE.md`) |
+| `borderlink-mtr-signs-<version>.zip` | Seven sign size families (`672` MTR Railway Sign entries + `128` MTR Custom Objects: compact, square-pictogram, standard, 6/8/10m gantries, vertical blades/poles, 2×1/4×2/6×3 wall panels, 3-row directories & modular lane headers; [guide](../docs/guides/mtr-border-signs.md)) | Pictograms cut from owner-supplied sheet (#114, `assets-src/ai-icons/PROVENANCE.md`) |
 | `borderlink-totems-<version>.zip` | 14 national welcome and border totems for MTR's Decoration Object ([guide](../docs/guides/national-totems.md)) | |
 | `borderlink-railway-<version>.zip` | Overhead line masts, contact wire spans and platform sector markers for MTR's Decoration Object ([guide](../docs/guides/railway-equipment.md)) | |
 | `borderlink-station-ads-<version>.zip` | Six original station adverts for Tianjin Metro's PIDS ([guide](../docs/guides/station-advertising.md)) | Needs the Tianjin Metro addon |
