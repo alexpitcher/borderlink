@@ -1,6 +1,6 @@
 # Station boards (optional JCM PIDS presets)
 
-`resourcepacks/borderlink-pids` adds eighteen PIDS presets (nine departure boards and nine matching **arrivals** boards) to **JCM 2.3.0** (MTR 4.0.5, Forge 1.20.1) that show MTR arrivals and departures:
+`resourcepacks/borderlink-pids` adds 36 PIDS presets (nine departure boards, nine matching **arrivals** boards, and the same eighteen again as **concourse** presets, see below) to **JCM 2.3.0** (MTR 4.0.5, Forge 1.20.1) that show MTR arrivals and departures:
 `borderlink_board_fra`, `_gbr`, `_deu` (approved themes), `_aut`, `_bel`, `_irl`, `_lux`, `_rus` (proposed, awaiting review; Russia is Russian first, then English) and `_neutral`
 (unknown country, high contrast). One shared renderer (`scripts/board.js`) chooses its layout from the block's own size:
 wide concourse board (>= 2.5:1 and tall enough for five rows), portrait (taller than wide), otherwise a platform board.
@@ -33,13 +33,25 @@ Same eight themes, same shared renderer (`board.js`, switched by `BL_THEME.mode 
 - The time is the **expected arrival** (MTR's arrival time, which already includes the deviation); a delay shows planned time struck through, expected time, and "+N min" exactly as on departures; schedule-only data is "Scheduled", never "On time".
 - Only a train whose `arrived()` flag is explicitly set and which has not departed shows "At platform" / "En gare" / "Am Gleis".
 - **Origin ("From") column - only when provable.** `ArrivalResponse` carries no origin. The board derives it from the route's own platform list (`ArrivalWrapper.route().getPlatforms()`, first stop) and shows a From column **only if every visible row has one**: non-circular route, at least two stops, this stop is not the first, first stop is a different station. Otherwise the column is omitted. The destination is never shown as an origin. Caveat: this is the route's first stop, not the previous stop; whether JCM's script sandbox lets the script call `route()` was not proven at runtime (a failure leaves the column omitted).
-- Tested: `node scripts/pids/test_board.js` (mock of JCM's API; arrivals logic, origin rules, terminating, delays, 16 themes x 4 layouts x 5 scenarios, and a replay of four real MTR rows whose deviations were 124-136 s). **In game (15 December 2026, Core jump box, MTR 4.0.5 + JCM 2.3.0, shaders off):** arrivals and departures boards on a platform with trains running on a real MTR line show live rows and countdowns; units: MTR/JCM give `deviation` in milliseconds. **Not seen live:** a delayed row (MTR reported no deviation above 1 s in a 6.7-minute watch; the delayed layout is covered by the unit renders), shaders and a second client. See `docs/evidence/transit-boards/`.
+- Tested: `node scripts/pids/test_board.js` (mock of JCM's API; includes arrivals logic, origin rules, terminating, delays, the 16 themes x 4 layouts x 5 scenarios). **Not tested with real running services or in game yet** - see `docs/research/signage-pids-feature-audit.md` and the procedure below.
 
-## Functional test procedure (performed 15 December 2026; repeat after changes to `board.js`)
-1. Dev client with MTR 4.0.5 + JCM 2.3.0, JCM scripting enabled, `borderlink-pids` selected.
-2. Build two stations, a route with a depot/siding (use MtrStage-style `update_data`, plus a depot and siding), deploy, wait for trains.
-3. Place a JCM PIDS block per layout, choose `BorderLink Arrivals ...` and `BorderLink ...` presets, select the platform(s).
-4. Check from 3, 6, 10 m: readability, terminating row, delay row, platform; repeat with a shader pack; record screenshots in `docs/evidence/station-boards/`.
+## In-game results (15 December 2026, real client, MTR 4.0.5, JCM 2.3.0, Mesa llvmpipe, 720p, shaders off)
+Harness: `./gradlew runClient -Ptransit -Pjcm -Pquick -Pfull` on the existing three-station test railway (no extra world building). Evidence: `docs/evidence/transit-boards/final-pass/`.
+The harness fills the JCM block's data in code (it does not click through JCM's config screen), so the **preset picker in JCM's own GUI has not been exercised by a person**.
+
+| Check | Result |
+|---|---|
+| Terminating wording, live | **Seen.** London arrivals (GBR amber) show "Terminates here" on rows MTR flags `terminating=true`, and "At platform" for the train in the platform. |
+| Terminating on a German board ("Endet hier") | **Not seen live.** MTR flagged no terminating arrival at Berlin in the window (the Channel Line train there turns back onto the Return Line). Wording is covered by unit renders only. |
+| Origin ("From") live | **Seen**, derived from the route's first stop; on a 186 px board two city names plus a status do not fit legibly, so the wide column now alternates every 4 s between "From <origin>" and "Towards <destination>". |
+| Delays live | **Not seen.** MTR reported 0-1 s deviation on the healthy line (a jam earlier produced 20-60 s but was not photographed on a board). A separate 6.7-minute `-Pdelay` watch also reported no deviation above 1 s. JCM `ArrivalWrapper.deviation()` returns MTR's milliseconds unchanged; the 124–136 s logged rows are replayed as +2 min in `test_board.js`. See `docs/evidence/transit-boards/delay-watch/`. |
+| PIDS 1A (186x60) | Wide layout, three rows, ~9 px text: readable at 3-5 m at 720p, not at 10 m+. By design a concourse board is read close; no attempt was made to make it readable at long range. |
+| Projector (136x76) | Gets the small **platform** layout by itself. It can also show the **concourse** layout: use the new `BorderLink Concourse ...` presets (`borderlink_concourse_<theme>`, `borderlink_concourse_arrivals_<theme>`), which force the wide layout on any landscape block. Seen live on the projector at 3 m. |
+| Portrait layout | **Unit renders only.** No stock JCM block tested (1A, projector, RV sil 1 and 2) is taller than wide. The concourse presets leave tall blocks on the portrait layout; there is nothing to test it on until a tall PIDS block is available. |
+| Shader packs | **Outstanding / not tested.** Impractical in the software-GL test client; needs a person with the modpack's shader (Complementary Reimagined via Embeddium/Oculus). |
+
+## Installing
+See [install-signs-boards.md](install-signs-boards.md) for building the zips, client and server installation and in-game placement of boards, signs, totems and chimes. To reproduce the in-game test: `./gradlew runClient -Ptransit -Pjcm`.
 
 ## Russian boards: RZD layout (#106)
 
@@ -67,10 +79,3 @@ The LCD and RV boards at Paris Nord, bound to its platform, showed the live depa
 ![platform board, final layout](../evidence/russia/rzd_live_platform_board.png) ![train at the platform](../evidence/russia/rzd_live_train.png)
 
 Not done: a Soviet/MPS-era board. It needs dated period references (owner scope in #106) and is still open.
-
-## Installing the four resource packs on a server or client
-Build the installable ZIPs reproducibly with `python3 scripts/packs/build_zips.py` (output in `build/resourcepacks/`, with `SHA256SUMS`; `--check` validates all four and proves the build is reproducible). The sign pack is **held** from published artifacts until the icon-rights decision (#116); build it locally with `--include-held`.
-- **Client (per player):** put the ZIP(s) in `resourcepacks/` and enable them in Options -> Resource Packs, above MTR's own pack. The BorderLink modpack ships `borderlink-pids`, `borderlink-totems` and `borderlink-announcements`, off by default.
-- **Server:** these are client resource packs (MTR signs, JCM PIDS scripts, totem models, chimes); a dedicated server does not load them. To make every player get them, set `resource-pack=<https URL of the ZIP>` and `resource-pack-sha1=<sha1>` in `server.properties` (host the ZIP somewhere you control; do not use the held sign pack until #116 is decided).
-- **PIDS also need** MTR 4.0.5 and JCM 2.3.0 on the client; choose a `BorderLink ...` or `BorderLink Arrivals ...` preset on a JCM PIDS block and select its platform.
-- **Reproducing the in-game test:** `./gradlew runClient -Ptransit -Pjcm` (see `docs/evidence/transit-boards/README.md`).

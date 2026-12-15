@@ -151,9 +151,9 @@ for (const p of cj) for (const f of p.scriptFiles) assert(fs.existsSync(path.joi
   const rn = Date.now; Date.now = () => NOW;
   const mkW = (o, origin) => Object.assign(w(o), { route: () => mkRoute("NONE", [origin, "Metz", o.dest], 1), platformId: () => 1, arrived: () => false });
   const pids = { width: 128, height: 32, arrivals: () => ({ length: () => 2, get: i => mkW(E(["Strasbourg", "Nancy"][i], 6 + i, 0, true, "1"), "Paris") }) };
-  cc.render({}, {}, pids); Date.now = rn;
+  cc.render({}, {}, pids); Date.now = () => NOW + 4000; cc.render({}, {}, pids); Date.now = rn;   // the wide column alternates From / Towards every 4 s
   const texts = calls.filter(d => d.kind === "text").map(d => d.text);
-  assert(texts.includes("Paris") && texts.includes("Strasbourg"), "origin and destination both drawn, as separate cells");
+  assert(texts.includes("Paris") && texts.includes("Strasbourg"), "origin and destination both drawn, as separate cells, in alternating phases");
   assert(texts.some(t => /Ankunft/.test(t)), "title says arrivals");
 }
 

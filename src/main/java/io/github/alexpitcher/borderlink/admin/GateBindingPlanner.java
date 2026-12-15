@@ -40,7 +40,8 @@ public final class GateBindingPlanner {
         }
         FacilityAssigner.assign(data, gate, a);
         if (a instanceof Assignment.Crossing c) {
-            var defs = AutoCheckpoints.ensure(data.definitions(), gate.id(), c, width > 1);
+            var pool = data.passportsAcrossDimensions() ? data.definitions().countries().keySet() : NetworkScope.countriesIn(data, gate.dimension());
+            var defs = AutoCheckpoints.ensure(data.definitions(), pool, gate.id(), c, width > 1);
             if (defs != data.definitions()) data.setDefinitions(defs);
             return new Plan(a, AutoCheckpoints.idFor(gate.id()), true);
         }

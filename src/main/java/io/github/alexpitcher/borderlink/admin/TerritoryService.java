@@ -107,6 +107,7 @@ public final class TerritoryService {
         Result clash = uniqueness(data, c, c.id(), dimension);
         if (!clash.ok()) return clash;
         data.setDefinitions(data.definitions().withCountry(c));
+        if (dimension != null && !dimension.isEmpty()) data.setCountryOrigin(c.id(), dimension);
         data.territory().equipment().touch();
         audit(data, actor, nowMillisUtc, "added country " + c.displayName() + " (" + c.id() + ") from preset", c.id());
         return Result.success();
@@ -156,6 +157,7 @@ public final class TerritoryService {
         if (!clash.ok()) return clash;
         if (c.equals(before)) return Result.success();
         data.setDefinitions(data.definitions().withCountry(c));
+        if (creating && dimension != null && !dimension.isEmpty()) data.setCountryOrigin(c.id(), dimension);
         data.territory().equipment().touch();
         audit(data, actor, nowMillisUtc, (creating ? "created country " : "changed country ") + c.displayName() + " (" + c.id() + ")", c.id());
         return Result.success();
@@ -166,6 +168,7 @@ public final class TerritoryService {
         if (!actor.authorized()) return Result.fail(Failure.UNAUTHORIZED, actor.name());
         if (data.passportsAcrossDimensions() == enabled) return Result.success();
         data.setPassportsAcrossDimensions(enabled);
+        data.territory().equipment().touch();
         audit(data, actor, nowMillisUtc, enabled ? "now accepts passports across dimensions" : "no longer accepts passports across dimensions");
         return Result.success();
     }
@@ -214,6 +217,7 @@ public final class TerritoryService {
         int regions = data.territory().map().removeCountry(countryId).size();
         data.territory().admins().removeCountry(countryId);
         data.immigration().removeCountry(countryId, nowMillisUtc);
+        data.clearCountryOrigin(countryId);
         data.territory().equipment().touch();
         data.setDirty();
         audit(data, actor, nowMillisUtc, "removed country " + c.displayName() + " (" + countryId + ") and " + regions + " region(s)", countryId);

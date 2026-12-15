@@ -19,6 +19,24 @@
       "blacklist": []
     },
     {
+      "id": "borderlink_concourse_fra",
+      "name": "BorderLink Concourse France (LCD)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/fra_conc.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_arrivals_fra",
+      "name": "BorderLink Concourse Arrivals France (LCD)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/fra_conc_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
       "id": "borderlink_board_gbr",
       "name": "BorderLink United Kingdom (amber LED)",
       "builtin": false,
@@ -33,6 +51,24 @@
       "builtin": false,
       "scriptFiles": [
         "borderlink_pids:scripts/themes/gbr_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_gbr",
+      "name": "BorderLink Concourse United Kingdom (amber LED)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/gbr_conc.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_arrivals_gbr",
+      "name": "BorderLink Concourse Arrivals United Kingdom (amber LED)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/gbr_conc_arr.js"
       ],
       "blacklist": []
     },
@@ -55,6 +91,24 @@
       "blacklist": []
     },
     {
+      "id": "borderlink_concourse_deu",
+      "name": "BorderLink Concourse Germany (LCD)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/deu_conc.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_arrivals_deu",
+      "name": "BorderLink Concourse Arrivals Germany (LCD)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/deu_conc_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
       "id": "borderlink_board_aut",
       "name": "BorderLink Austria (LCD, proposed)",
       "builtin": false,
@@ -69,6 +123,24 @@
       "builtin": false,
       "scriptFiles": [
         "borderlink_pids:scripts/themes/aut_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_aut",
+      "name": "BorderLink Concourse Austria (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/aut_conc.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_arrivals_aut",
+      "name": "BorderLink Concourse Arrivals Austria (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/aut_conc_arr.js"
       ],
       "blacklist": []
     },
@@ -91,6 +163,24 @@
       "blacklist": []
     },
     {
+      "id": "borderlink_concourse_bel",
+      "name": "BorderLink Concourse Belgium (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/bel_conc.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_arrivals_bel",
+      "name": "BorderLink Concourse Arrivals Belgium (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/bel_conc_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
       "id": "borderlink_board_irl",
       "name": "BorderLink Ireland (LCD, proposed)",
       "builtin": false,
@@ -105,6 +195,24 @@
       "builtin": false,
       "scriptFiles": [
         "borderlink_pids:scripts/themes/irl_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_irl",
+      "name": "BorderLink Concourse Ireland (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/irl_conc.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_arrivals_irl",
+      "name": "BorderLink Concourse Arrivals Ireland (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/irl_conc_arr.js"
       ],
       "blacklist": []
     },
@@ -127,6 +235,24 @@
       "blacklist": []
     },
     {
+      "id": "borderlink_concourse_lux",
+      "name": "BorderLink Concourse Luxembourg (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/lux_conc.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_arrivals_lux",
+      "name": "BorderLink Concourse Arrivals Luxembourg (LCD, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/lux_conc_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
       "id": "borderlink_board_rus",
       "name": "BorderLink Russia (RZD layout, proposed)",
       "builtin": false,
@@ -145,6 +271,24 @@
       "blacklist": []
     },
     {
+      "id": "borderlink_concourse_rus",
+      "name": "BorderLink Concourse Russia (RZD layout, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/rus_conc.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_arrivals_rus",
+      "name": "BorderLink Concourse Arrivals Russia (RZD layout, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/rus_conc_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
       "id": "borderlink_board_neutral",
       "name": "BorderLink Neutral high-contrast (unknown country)",
       "builtin": false,
@@ -159,6 +303,24 @@
       "builtin": false,
       "scriptFiles": [
         "borderlink_pids:scripts/themes/neutral_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_neutral",
+      "name": "BorderLink Concourse Neutral high-contrast (unknown country)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/neutral_conc.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_arrivals_neutral",
+      "name": "BorderLink Concourse Arrivals Neutral high-contrast (unknown country)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/neutral_conc_arr.js"
       ],
       "blacklist": []
     }
