@@ -7,30 +7,30 @@
 
 var BL = {
     STR: {
-        title:   { en: "Departures", fr: "Départs", de: "Abfahrt" },
-        title_arr: { en: "Arrivals", fr: "Arrivées", de: "Ankunft" },
-        from:    { en: "From", fr: "De", de: "Von" },
-        towards: { en: "Towards", fr: "Vers", de: "Richtung" },
-        terminates: { en: "Terminates here", fr: "Terminus", de: "Endet hier" },
-        at_plat: { en: "At platform", fr: "En gare", de: "Am Gleis" },
-        none_arr: { en: "No arrival data", fr: "Pas de données", de: "Keine Daten" },
-        next_arr: { en: "Next arrival", fr: "Prochaine arrivée", de: "Nächste Ankunft" },
-        time:    { en: "Time", fr: "Heure", de: "Zeit" },
-        route:   { en: "Service", fr: "Service", de: "Linie" },
-        dest:    { en: "Destination", fr: "Destination", de: "Ziel" },
-        status:  { en: "Status", fr: "Statut", de: "Status" },
-        plat:    { en: "Platform", fr: "Voie", de: "Gleis" },
-        on_time: { en: "On time", fr: "À l'heure", de: "Pünktlich" },
-        delayed: { en: "Delayed", fr: "Retard", de: "Verspätet" },
-        early:   { en: "Early", fr: "En avance", de: "Früher" },
-        sched:   { en: "Scheduled", fr: "Prévu", de: "Planmäßig" },
-        unknown: { en: "Status unknown", fr: "Statut inconnu", de: "Status unbekannt" },
-        none:    { en: "No departure data", fr: "Pas de données", de: "Keine Daten" },
-        due:     { en: "Due", fr: "Imminent", de: "Gleich" },
-        next:    { en: "Next train", fr: "Prochain train", de: "Nächster Zug" },
-        then:    { en: "Then", fr: "Ensuite", de: "Danach" },
-        exp:     { en: "Expected", fr: "Prévu à", de: "Erwartet" },
-        min:     { en: "min", fr: "min", de: "Min" }
+        title:   { en: "Departures", fr: "Départs", de: "Abfahrt", ru: "Отправление" },
+        title_arr: { en: "Arrivals", fr: "Arrivées", de: "Ankunft", ru: "Прибытие" },
+        from:    { en: "From", fr: "De", de: "Von", ru: "Из" },
+        towards: { en: "Towards", fr: "Vers", de: "Richtung", ru: "Направление" },
+        terminates: { en: "Terminates here", fr: "Terminus", de: "Endet hier", ru: "Конечная" },
+        at_plat: { en: "At platform", fr: "En gare", de: "Am Gleis", ru: "На пути" },
+        none_arr: { en: "No arrival data", fr: "Pas de données", de: "Keine Daten", ru: "Нет данных" },
+        next_arr: { en: "Next arrival", fr: "Prochaine arrivée", de: "Nächste Ankunft", ru: "Следующее прибытие" },
+        time:    { en: "Time", fr: "Heure", de: "Zeit", ru: "Время" },
+        route:   { en: "Service", fr: "Service", de: "Linie", ru: "Поезд" },
+        dest:    { en: "Destination", fr: "Destination", de: "Ziel", ru: "Назначение" },
+        status:  { en: "Status", fr: "Statut", de: "Status", ru: "Статус" },
+        plat:    { en: "Platform", fr: "Voie", de: "Gleis", ru: "Путь" },
+        on_time: { en: "On time", fr: "À l'heure", de: "Pünktlich", ru: "По расписанию" },
+        delayed: { en: "Delayed", fr: "Retard", de: "Verspätet", ru: "Задержка" },
+        early:   { en: "Early", fr: "En avance", de: "Früher", ru: "Раньше" },
+        sched:   { en: "Scheduled", fr: "Prévu", de: "Planmäßig", ru: "По графику" },
+        unknown: { en: "Status unknown", fr: "Statut inconnu", de: "Status unbekannt", ru: "Статус неизвестен" },
+        none:    { en: "No departure data", fr: "Pas de données", de: "Keine Daten", ru: "Нет данных об отправлении" },
+        due:     { en: "Due", fr: "Imminent", de: "Gleich", ru: "Прибывает" },
+        next:    { en: "Next train", fr: "Prochain train", de: "Nächster Zug", ru: "Следующий поезд" },
+        then:    { en: "Then", fr: "Ensuite", de: "Danach", ru: "Далее" },
+        exp:     { en: "Expected", fr: "Prévu à", de: "Erwartet", ru: "Ожидается" },
+        min:     { en: "min", fr: "min", de: "Min", ru: "мин" }
     },
     // Real-time deviation within +-ON_TIME_MS counts as on time (handoff rule).
     ON_TIME_MS: 60000,
@@ -245,11 +245,116 @@ BL.drawPlatform = function (ctx, pids, rows, now) {
     }
 };
 
+// ---------------------------------------------------------------- RZD layouts (BL_THEME.layout === "rzd")
+// After the RZD unified wayfinding guide (2013), section 5.3: a blue-grey frieze with the white information disc, the title in Russian
+// with English beneath, a black clock box; a red band of column headings (Russian, English beneath); light alternating rows. The compact
+// platform board keeps the frieze and band and shows its data as yellow-green LED text on black. Only fields MTR supplies are shown:
+// no train category or origin column, and the delay column is empty when MTR has no real-time data.
+BL.RZD = { frieze: 0x2B4859, band: 0xE8352B, row: 0xFFFFFF, rowAlt: 0xE4E7EA, ink: 0x1D2B36, led: 0xC6E83A, ledBg: 0x050705 };
+BL.RZD_STR = {
+    title: ["Отправление поездов", "Departures"], title_arr: ["Прибытие поездов", "Arrivals"],
+    num: ["Номер поезда", "Train number"], dest: ["Назначение", "Destination"], dest_plat: ["Станция назначения", "Destination"],
+    dep: ["Отправление", "Departs"], arr: ["Прибытие", "Arrives"], track: ["Путь", "Track"], delay: ["Опоздание (мин)", "Delay (min)"],
+    delay_short: ["Опозд. (мин)", "Delay (min)"],
+    plat_dep: ["Отправление поездов", "Departure trains"], plat_arr: ["Прибытие поездов", "Arriving trains"],
+    none: ["Нет данных", "No data"]
+};
+BL.rzdPair = function (ctx, key, x, y, w, h, colour, align) {   // Russian above, English smaller beneath
+    var t = BL.RZD_STR[key];
+    BL.text(ctx, t[0], x, y, w, h * 0.58, colour, align, true);
+    BL.text(ctx, t[1], x, y + h * 0.6, w, h * 0.36, colour, align, false);
+};
+BL.rzdDisc = function (ctx, cx, cy, r, fg, bg) {                // a stepped disc with a lower-case i
+    BL.rect(ctx, cx - r * 0.42, cy - r, r * 0.84, r * 2, fg);
+    BL.rect(ctx, cx - r * 0.78, cy - r * 0.72, r * 1.56, r * 1.44, fg);
+    BL.rect(ctx, cx - r, cy - r * 0.42, r * 2, r * 0.84, fg);
+    BL.rect(ctx, cx - r * 0.13, cy - r * 0.62, r * 0.26, r * 0.26, bg);
+    BL.rect(ctx, cx - r * 0.13, cy - r * 0.22, r * 0.26, r * 0.86, bg);
+};
+BL.rzdDelay = function (r) {
+    if (r.c.kind === "delayed") return String(r.c.late);
+    if (r.c.kind === "on_time" || r.c.kind === "early") return "0";
+    return "";                                                    // no real-time data: say nothing rather than guess
+};
+BL.rzdOrder = function (rows) {                                 // RZD boards list trains by timetable, delay shown beside
+    return rows.slice().sort(function (a, b) { return a.c.sched - b.c.sched; });
+};
+BL.rzdTrack = function (rows) {                                 // the header number only when every train shown uses that track
+    if (rows.length === 0) return "";
+    for (var i = 1; i < rows.length; i++) if (rows[i].a.platformName !== rows[0].a.platformName) return "";
+    return rows[0].a.platformName;
+};
+BL.rzdClock = function (ctx, now, xRight, y, w, h) {
+    BL.rect(ctx, xRight - w, y, w, h, 0x000000);
+    BL.text(ctx, BL.hhmm(now), xRight - w / 2, y + h * 0.15, w * 0.86, h * 0.7, 0xFFFFFF, "c", true);
+};
+
+BL.drawRzdWide = function (ctx, pids, rows, now) {
+    var W = pids.width, H = pids.height, Z = BL.RZD, pad = W * 0.015;
+    var headH = H * 0.2, bandH = H * 0.13, per = H >= 40 ? 7 : 5, rowH = (H - headH - bandH) / per, txtH = rowH * 0.56;
+    BL.rect(ctx, 0, 0, W, H, Z.row);
+    BL.rect(ctx, 0, 0, W, headH, Z.frieze);
+    var r = headH * 0.32;
+    BL.rzdDisc(ctx, pad + r, headH / 2, r, 0xFFFFFF, Z.frieze);
+    BL.rzdPair(ctx, BL.isArr() ? "title_arr" : "title", pad + r * 2 + W * 0.02, headH * 0.14, W * 0.6, headH * 0.74, 0xFFFFFF, "l");
+    BL.rzdClock(ctx, now, W - pad, headH * 0.25, W * 0.11, headH * 0.5);
+    BL.rect(ctx, 0, headH, W, bandH, Z.band);
+    var x = { num: pad, dest: W * 0.19, time: W * 0.58, track: W * 0.73, delay: W - pad };
+    var hy = headH + bandH * 0.1, hh = bandH * 0.8;
+    BL.rzdPair(ctx, "num", x.num, hy, W * 0.16, hh, 0xFFFFFF, "l");
+    BL.rzdPair(ctx, "dest", x.dest, hy, W * 0.37, hh, 0xFFFFFF, "l");
+    BL.rzdPair(ctx, BL.isArr() ? "arr" : "dep", x.time, hy, W * 0.14, hh, 0xFFFFFF, "l");
+    BL.rzdPair(ctx, "track", x.track, hy, W * 0.08, hh, 0xFFFFFF, "l");
+    BL.rzdPair(ctx, "delay", x.delay, hy, W * 0.17, hh, 0xFFFFFF, "r");
+    var top = headH + bandH, pg = BL.page(BL.rzdOrder(rows), per, now);
+    for (var i = 0; i < per; i++) if (i % 2 === 1) BL.rect(ctx, 0, top + i * rowH, W, rowH, Z.rowAlt);
+    if (pg.rows.length === 0) BL.rzdPair(ctx, "none", W / 2, top + rowH * 0.15, W * 0.5, rowH * 0.8, Z.ink, "c");
+    for (var j = 0; j < pg.rows.length; j++) {
+        var row = pg.rows[j], ty = top + j * rowH + (rowH - txtH) / 2;
+        BL.text(ctx, row.a.routeNumber || row.a.routeName, x.num, ty, W * 0.16, txtH, Z.ink, "l", true);
+        BL.text(ctx, BL.destText(row.a), x.dest, ty, W * 0.37, txtH, Z.ink, "l", true);
+        BL.text(ctx, BL.hhmm(row.c.sched), x.time, ty, W * 0.13, txtH, Z.ink, "l", true);
+        BL.text(ctx, row.a.platformName, x.track, ty, W * 0.08, txtH, Z.ink, "l", true);
+        BL.text(ctx, BL.rzdDelay(row), x.delay, ty, W * 0.1, txtH, row.c.kind === "delayed" ? Z.band : Z.ink, "r", true);
+    }
+    if (pg.pages > 1) BL.text(ctx, (pg.page + 1) + "/" + pg.pages, W - pad, H - rowH * 0.45, W * 0.06, rowH * 0.4, Z.ink, "r");
+};
+
+BL.drawRzdPlatform = function (ctx, pids, rows, now) {
+    var W = pids.width, H = pids.height, Z = BL.RZD, pad = W * 0.025;
+    var headH = H * 0.34, bandH = H * 0.14, per = H >= 14 ? 3 : 2, rowH = (H - headH - bandH) / per, txtH = rowH * 0.6;
+    BL.rect(ctx, 0, 0, W, H, Z.ledBg);
+    BL.rect(ctx, 0, 0, W, headH, Z.frieze);
+    var pg = BL.page(BL.rzdOrder(rows), per, now), track = BL.rzdTrack(pg.rows);
+    if (track) {
+        BL.text(ctx, "Путь", pad, headH * 0.1, W * 0.1, headH * 0.42, 0xFFFFFF, "l", false);
+        BL.text(ctx, "Track", pad, headH * 0.56, W * 0.1, headH * 0.32, 0xFFFFFF, "l", false);
+        BL.text(ctx, track, pad + W * 0.11, headH * 0.06, W * 0.12, headH * 0.88, 0xFFFFFF, "l", true);
+    }
+    BL.rzdPair(ctx, BL.isArr() ? "plat_arr" : "plat_dep", W - pad, headH * 0.1, W * 0.55, headH * 0.8, 0xFFFFFF, "r");
+    BL.rect(ctx, 0, headH, W, bandH, Z.band);
+    var x = { num: pad, dest: W * 0.25, time: W * 0.64, delay: W - pad }, hy = headH + bandH * 0.08, hh = bandH * 0.84;
+    BL.rzdPair(ctx, "num", x.num, hy, W * 0.19, hh, 0xFFFFFF, "l");
+    BL.rzdPair(ctx, "dest_plat", x.dest, hy, W * 0.34, hh, 0xFFFFFF, "l");
+    BL.rzdPair(ctx, BL.isArr() ? "arr" : "dep", x.time, hy, W * 0.15, hh, 0xFFFFFF, "l");
+    BL.rzdPair(ctx, "delay_short", x.delay, hy, W * 0.14, hh, 0xFFFFFF, "r");
+    var top = headH + bandH;
+    if (pg.rows.length === 0) BL.text(ctx, BL.RZD_STR.none[0], pad, top + rowH * 0.2, W * 0.5, txtH, Z.led, "l", true);
+    for (var i = 0; i < pg.rows.length; i++) {
+        var r = pg.rows[i], ty = top + i * rowH + (rowH - txtH) / 2;
+        BL.text(ctx, r.a.routeNumber || r.a.routeName, x.num, ty, W * 0.19, txtH, Z.led, "l", true);
+        BL.text(ctx, BL.destText(r.a), x.dest, ty, W * 0.36, txtH, Z.led, "l", true);
+        BL.text(ctx, BL.hhmm(r.c.sched), x.time, ty, W * 0.15, txtH, Z.led, "l", true);
+        BL.text(ctx, BL.rzdDelay(r), x.delay, ty, W * 0.12, txtH, Z.led, "r", true);
+    }
+};
+
 BL.render = function (ctx, pids, list, now) {
     var rows = BL.collect(list, now), ratio = pids.width / pids.height;
-    if (ratio >= 2.5 && pids.height >= 20) BL.drawWide(ctx, pids, rows, now);
+    var rzd = BL_THEME.layout === "rzd";
+    if (ratio >= 2.5 && pids.height >= 20) (rzd ? BL.drawRzdWide : BL.drawWide)(ctx, pids, rows, now);
     else if (pids.height > pids.width) BL.drawPortrait(ctx, pids, rows, now);
-    else BL.drawPlatform(ctx, pids, rows, now);
+    else (rzd ? BL.drawRzdPlatform : BL.drawPlatform)(ctx, pids, rows, now);
 };
 
 function create(ctx, state, pids) {}

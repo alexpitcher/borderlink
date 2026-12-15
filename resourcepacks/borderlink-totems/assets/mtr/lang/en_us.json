@@ -12,5 +12,7 @@
   "object.borderlink_totems.ie_welcome": "Ireland welcome totem",
   "object.borderlink_totems.ie_border": "Ireland border totem",
   "object.borderlink_totems.lu_welcome": "Luxembourg welcome totem",
-  "object.borderlink_totems.lu_border": "Luxembourg border totem"
+  "object.borderlink_totems.lu_border": "Luxembourg border totem",
+  "object.borderlink_totems.ru_welcome": "Russia welcome totem",
+  "object.borderlink_totems.ru_border": "Russia border totem"
 }

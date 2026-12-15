@@ -19,6 +19,16 @@ public final class FlagRenderer {
             case VERTICAL:
                 for (int i = 0; i < c.size(); i++) g.fill(x + w * i / c.size(), y, x + w * (i + 1) / c.size(), y + h, 0xFF000000 | c.get(i));
                 break;
+            case CANTON: {
+                g.fill(x, y, x + w, y + h, 0xFF000000 | c.get(0));
+                int n = Flag.EMBLEM.length;
+                for (int r = 0; r < n; r++) for (int k = 0; k < n; k++) if (Flag.EMBLEM[r].charAt(k) == '#') {
+                    int x0 = x + (int) Math.round(w * (Flag.EMBLEM_X + Flag.EMBLEM_W * k / n)), x1 = x + (int) Math.round(w * (Flag.EMBLEM_X + Flag.EMBLEM_W * (k + 1) / n));
+                    int y0 = y + (int) Math.round(h * (Flag.EMBLEM_Y + Flag.EMBLEM_H * r / n)), y1 = y + (int) Math.round(h * (Flag.EMBLEM_Y + Flag.EMBLEM_H * (r + 1) / n));
+                    if (x1 > x0 && y1 > y0) g.fill(x0, y0, x1, y1, 0xFF000000 | c.get(1));
+                }
+                break;
+            }
             case UNION: {
                 int f = 0xFF000000 | c.get(0), broad = 0xFF000000 | c.get(1), narrow = 0xFF000000 | c.get(2);
                 g.fill(x, y, x + w, y + h, f);

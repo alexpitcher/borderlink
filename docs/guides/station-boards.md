@@ -1,7 +1,7 @@
 # Station boards (optional JCM PIDS presets)
 
-`resourcepacks/borderlink-pids` adds sixteen PIDS presets (eight departure boards and eight matching **arrivals** boards) to **JCM 2.3.0** (MTR 4.0.5, Forge 1.20.1) that show MTR arrivals and departures:
-`borderlink_board_fra`, `_gbr`, `_deu` (approved themes), `_aut`, `_bel`, `_irl`, `_lux` (proposed, awaiting review) and `_neutral`
+`resourcepacks/borderlink-pids` adds eighteen PIDS presets (nine departure boards and nine matching **arrivals** boards) to **JCM 2.3.0** (MTR 4.0.5, Forge 1.20.1) that show MTR arrivals and departures:
+`borderlink_board_fra`, `_gbr`, `_deu` (approved themes), `_aut`, `_bel`, `_irl`, `_lux`, `_rus` (proposed, awaiting review; Russia is Russian first, then English) and `_neutral`
 (unknown country, high contrast). One shared renderer (`scripts/board.js`) chooses its layout from the block's own size:
 wide concourse board (>= 2.5:1 and tall enough for five rows), portrait (taller than wide), otherwise a platform board.
 No BorderLink dependency, no new block, no Java, no external API; JCM's and MTR's own presets stay available.
@@ -47,3 +47,30 @@ Build the installable ZIPs reproducibly with `python3 scripts/packs/build_zips.p
 - **Server:** these are client resource packs (MTR signs, JCM PIDS scripts, totem models, chimes); a dedicated server does not load them. To make every player get them, set `resource-pack=<https URL of the ZIP>` and `resource-pack-sha1=<sha1>` in `server.properties` (host the ZIP somewhere you control; do not use the held sign pack until #116 is decided).
 - **PIDS also need** MTR 4.0.5 and JCM 2.3.0 on the client; choose a `BorderLink ...` or `BorderLink Arrivals ...` preset on a JCM PIDS block and select its platform.
 - **Reproducing the in-game test:** `./gradlew runClient -Ptransit -Pjcm` (see `docs/evidence/transit-boards/README.md`).
+
+## Russian boards: RZD layout (#106)
+
+`borderlink_board_rus` and `borderlink_arrivals_rus` use their own layout in `board.js` (`layout: "rzd"`). It follows the RZD unified wayfinding guide (2013), section 5.3, pp. 114–118.
+
+- **Concourse board** (wide PIDS): a blue-grey frieze with the white «i» disc, the Russian title over the English one, and a black clock. Below it is a red band of column headings in Russian, with English beneath, then alternating white and light-grey rows.
+- **Platform board:** the same frieze with «Путь N / Track», and yellow-green LED rows on black. The number appears only when every train shown uses that track.
+- **Columns:** train, destination, time, track and delay. Trains are in timetable order.
+- **Only data MTR supplies:** there is no train category or origin column. The delay cell is blank when MTR has no real-time data, so the board never shows a guessed value.
+- **Portrait boards** keep the shared layout in the RZD colours.
+
+| Guide (top) and simulated layouts | Live on Core |
+|---|---|
+| ![reference](../evidence/russia/rzd_reference_vs_simulated.png) | ![live](../evidence/russia/rzd_live_boards.png) |
+
+**Live-service check (Core jump box, 14 December 2026).** Environment: Minecraft 1.20.1, Forge 47.4.28, MTR 4.0.5, JCM 2.3.0, and the 81-717 pack.
+
+A fixture built MTR's own three-station line through `update_data`:
+- a route;
+- a depot with a two-car 81-717 formation on a siding, generated and deployed;
+- five vehicles running.
+
+The LCD and RV boards at Paris Nord, bound to its platform, showed the live departures and arrivals («Channel Line · Berlin Hbf · 22:44»), with the track number in the header. The delay column stayed blank because the depot ran on its timetable without real-time data.
+
+![platform board, final layout](../evidence/russia/rzd_live_platform_board.png) ![train at the platform](../evidence/russia/rzd_live_train.png)
+
+Not done: a Soviet/MPS-era board. It needs dated period references (owner scope in #106) and is still open.

@@ -36,7 +36,6 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | Just Enough Items | `jei-1.20.1-forge-15.75.0.244.jar` | candidate | 6.6 MB |
 | pre-generate chunks | `Chunky-1.3.146.jar` | candidate | 0.3 MB |
 | MTR France Addon (~140 MB) | `mtrfranceaddon-forge-2.0.1+1.20.1.jar` | candidate | 139.8 MB |
-| British Transport Addon (beta, ~60 MB) | `BTA-forge-1.0.0-beta.3+1.20.1.jar` | candidate | 60.0 MB |
 | Ultra Metro Decorations (beta, ~29 MB) | `UMD0.8.0-BETA-1.20.1-FORGE.jar` | candidate | 28.6 MB |
 | Filters API, required by Tianjin Metro per Modrinth | `filters-forge-1.1.0+1.20.1.jar` | dependency | 0.0 MB |
 | Tianjin Metro (Modrinth marks alpha) | `Tianjin-Metro-1.1.2.261117+1.20.1.jar` | candidate | 13.7 MB |
@@ -59,6 +58,7 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | Konkrete, required by Just Zoom | `konkrete_forge_1.8.0_MC_1.20-1.20.1.jar` | dependency | 0.6 MB |
 | Screenshot to Clipboard (#64) | `screenshot-to-clipboard-1.0.9-forge.jar` | client-qol | 0.0 MB |
 | Better Ping Display: numeric latency (#64) | `BetterPingDisplay-1.20.1-1.1.jar` | client-qol | 0.0 MB |
+| British Transport Addon (#79): British ticket barriers, roundels, clocks, ticket machines, signs; code MIT, textures all rights reserved, Modrinth modpack use permitted | `BTA-forge-1.0.0-beta.3+1.20.1.jar` | candidate | 57.2 MB |
 
 ### Mods only on CurseForge (installed by `install-extras.sh`)
 The `.mrpack` format only allows downloads from a few hosts, and some of these are all-rights-reserved, so they are fetched from CurseForge's CDN to your own machine
@@ -92,7 +92,7 @@ Left out: ShulkerBoxTooltip, AppleSkin and Better Advancements (low value for a 
 **Not tested (needs a person with a client):** launching the client with these mods, Jade on BorderLink/MTR/Create blocks, keybind conflicts (Just Zoom default key vs the pack), F3, zoom, screenshot-to-clipboard,
 Embeddium/Oculus with shaders on and off (#59), joining the existing server without the mods installed server-side, macOS and Windows. Remove them by deleting those nine jars from `mods/`; nothing in a world depends on them.
 
-### Resource packs (37; all enabled by the shipped `options.txt`)
+### Resource packs (89; all enabled by the shipped `options.txt`)
 | Note | File | Plan status |
 |---|---|---|
 | intercity | `IET Pack v1.0.zip` | candidate |
@@ -132,6 +132,58 @@ Embeddium/Oculus with shaders on and off (#59), joining the existing server with
 | smb112x's CAF Urbos 3 Pack: CAF Urbos 3 tram | `smb112x's CAF Urbos 3 Pack.zip` | candidate |
 | Thadanorka Cargo Pack: freight | `Thadanorka Cargo Pack.zip` | candidate |
 | American Heavy Freight Pack: heavy freight | `American Heavy Freight Pack.zip` | candidate |
+| Russian metro: Moscow Metro 81-717/714 and refurbished variants, 42 vehicles (#108; textures MIT, motor sounds all rights reserved) | `81-717 BETA.zip` | candidate |
+| Russian suburban EMU: EP2D, 10 vehicles in 2 liveries (#108; all rights reserved; 3 blocks wide, built for 7-block catenary and low platforms) | `ep2d_main.zip` | candidate |
+| UK Signs [MTR 3/4] (#79); licence Apache-2.0 | `UKSigns V4.0 beta-1.1.zip` | candidate |
+| World PIDS-Pack [MTR 4/JCM] (#79); licence LicenseRef-See-Terms-of-Use-in-Description | `World_PIDS-Pack-221.zip` | candidate |
+| MTR: Curved Platform (#79); licence MIT | `Curved_Platform_Pack-2.0.0.zip` | candidate |
+| [MTR4/JCM] British Rail Class 390 'Pendolino' (#79); 40 vehicles; licence CC-BY-NC-SA-4.0 | `BR_Class390_MTR4.zip` | candidate |
+| [MTR4] British Rail Class 68 (#79); 6 vehicles; licence CC-BY-NC-SA-4.0 | `Class68_MTR4.zip` | candidate |
+| [MTR3/4] British Rail Class 158 Express Sprinter (#79); 10 vehicles; licence CC-BY-NC-SA-4.0 | `British_Rail_Class_158_MTR4.zip` | candidate |
+| [MTR3/4] Avanti West Coast BR Class 221 Super Voyager (#79); 6 vehicles; licence CC-BY-NC-SA-4.0 | `Avanti West Coast Super Voyager.zip` | candidate |
+| [MTR3/4] InterCity 225 (Class 91 + Mark 4 Coaches + DVT) (#79); 75 vehicles; licence CC-BY-NC-SA-4.0 | `intercity_225_class_91.zip` | candidate |
+| [MTR4] Mark5a 'Nova 3' Set (#79); 3 vehicles; licence CC-BY-NC-SA-4.0 | `Mark5a 'Nova 3' Set MTR4.zip` | candidate |
+| c2c Class 357 Electrostar Pack [MTR4] (#79); 19 vehicles; licence CC-BY-SA-4.0 | `c2c_class_357s_v1_2.zip` | candidate |
+| SouthEastern Class 375/376/377 Electrostar Pack [MTR4] (#79); 111 vehicles; licence CC-BY-SA-4.0 | `mtr4_southeastern_electrostar_pack.zip` | candidate |
+| [MTR3/4] British Rail Class 165 (#79); 9 vehicles; licence MIT | `165pack.zip` | candidate |
+| The Turbostar Class 168/170/171/172 DMU Pack [MTR4] (#79); 212 vehicles; licence CC-BY-SA-4.0 | `mtr4_turbostar_168_170_171_172_pack.zip` | candidate |
+| [MTR4] British Rail Class 395 Javelin (#79); 13 vehicles; licence LicenseRef-MTR-Resource-Pack-Terms-of-Use | `MTR4_BR_Class_395_Javelin.zip` | candidate |
+| [MTR4] British Rail Class 142 Pacer (#79); 2 vehicles; licence LicenseRef-MTR-Resource-Pack-Terms-of-Use | `MTR4_Pacer_Class142.zip` | candidate |
+| [MTR4]BR Class 360 EMR (#79); 10 vehicles; licence CC-BY-NC-SA-4.0 | `MTR4_BR_Class360_srt_260823.zip` | candidate |
+| [MTR4] Class 777 (#79); 5 vehicles; licence LicenseRef-MTR-Resource-Pack-TOU | `Class 777.zip` | candidate |
+| [MTR4] London Underground Piccadilly Line 2024 Tube Stock (#79); 8 vehicles; licence LicenseRef-All-Rights-Reserved | `London Underground Piccadilly Line 2024 Tube Stock (New Tube For London)-Skywalker_6517 - Version 2.zip` | candidate |
+| [MTR4] London Underground 1995 Stock Refurbished (#79); 3 vehicles; licence CC-BY-ND-4.0 | `Updated 1995TS Refurbished V3.zip` | candidate |
+| London Underground Piccadilly Line 1938 stock for MTR mod (#79); 1 vehicle (MTR 3 format, converted by MTR 4); licence LicenseRef-All-Rights-Reserved | `ltm_1938_stock_by_skywalker.zip` | candidate |
+| British Rail Class 80x Livery Pack (#79); 9 vehicles (MTR 3 format, converted by MTR 4); licence CC-BY-SA-4.0 | `British Rail Class 80x Livery Pack [1.0].zip` | candidate |
+| [MTR3/4] British Rail Class 458 (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence MIT | `swt_458.zip` | candidate |
+| Minecraft Transit Railway - DLR B07 Stock (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence CC-BY-SA-4.0 | `DLR B07 Stock v1.0.zip` | candidate |
+| [MTR] British Rail Class 331 (#79); 1 vehicle (MTR 3 format, converted by MTR 4); licence MIT | `class_331_pack.zip` | candidate |
+| [MTR3/4] British Rail Class 378 Capitalstar (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence MIT | `class_378.zip` | candidate |
+| Retextured LU 1972 Stock (#79); 1 vehicle (MTR 3 format, converted by MTR 4); licence MIT | `lu1972stockv2.zip` | candidate |
+| Southwestern Railway Class 455 Pack for MTR (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence LicenseRef-All-Rights-Reserved | `swr_class_455_pack.zip` | candidate |
+| Metropack MTR (#79 Europe/Russia); 72 vehicles; licence LicenseRef-All-Rights-Reserved | `MP_MTR4_1.0.0.zip` | candidate |
+| [MTR/NTE] International MetroPack (#79 Europe/Russia); 6 vehicles; licence LicenseRef-All-Rights-Reserved | `[MTR4.0.4] MP Moscow Monorail 1.0.zip` | candidate |
+| [MTR/NTE] DB Train Pack (#79 Europe/Russia); 7 vehicles; licence LicenseRef-All-Rights-Reserved | `DB train pack v1.0 beta.zip` | candidate |
+| BVGPack [MTR] (#79 Europe/Russia); 15 vehicles; licence LicenseRef-All-Rights-Reserved | `BVGPack v1.0 (MTR4).zip` | candidate |
+| [MTR] TGV PSE + TGV Postal (#79 Europe/Russia); 60 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_PSE_&_postal-3.1.zip` | candidate |
+| MTR U-Bahn Wien Pack (#79 Europe/Russia); 34 vehicles; licence LicenseRef-All-Rights-Reserved | `JSC U-Bahn Wien Pack BETA 3.zip` | candidate |
+| [MTR] TGV Duplex (#79 Europe/Russia); 89 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_Duplex_PBKA_2.0.zip` | candidate |
+| [MTR] TGV Atlantique + Thalys (#79 Europe/Russia); 80 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_Atlantique_thalys-3.0-MTR4.zip` | candidate |
+| [MTR/JCM] S-Bahn Pack (#79 Europe/Russia); 34 vehicles; licence LicenseRef-All-Rights-Reserved | `Sbahn Zug Pack v2.1 Hotfix.zip` | candidate |
+| MTR Austrian Express Collection 1 Pack [BETA Phase] (#79 Europe/Russia); 29 vehicles; licence LicenseRef-All-Rights-Reserved | `Austrian Express Collection 1 Pack [BETA 2.2].zip` | candidate |
+| [MTR] Berlin GI1E (#79 Europe/Russia); 10 vehicles; licence CC-BY-NC-SA-4.0 | `BVG_GI1E_V1.0.zip` | candidate |
+| [MTR4] NMBS/SNCB I6 and I10 EUROFIMA Coaches (#79 Europe/Russia); 2 vehicles; licence CC-BY-NC-SA-4.0 | `SNCB_I6_I10_Coaches.zip` | candidate |
+| [MTR] Dutch and German Platforms (#79 Europe/Russia); licence CC-BY-NC-SA-4.0 | `dutchandgermanplatformpack.zip` | candidate |
+| [MTR4] Frankfurt U-Bahn Bombardier U5 Pack (#79 Europe/Russia); 9 vehicles; licence CC-BY-NC-SA-4.0 | `Bombardier U5 FGV Pack Release 1.zip` | candidate |
+| [MTR4] DART SLRV (#79 Europe/Russia); 4 vehicles; licence GPL-3.0-or-later | `DART SLRV v1.10.zip` | candidate |
+| [MTR4] Siemens Vectron & FlixTrain Rolling Stock (#79 Europe/Russia); 5 vehicles; licence CC-BY-NC-SA-4.0 | `MTR4_Siemens_Vectron_&_FlixTrain_Rolling_Stock.zip` | candidate |
+| [MTR4] DB Signs Pack (#79 Europe/Russia); licence MIT | `DB_signs_pack_V1.0-fix.zip` | candidate |
+| [MTR4] DB Retextured Trains (#79 Europe/Russia); 11 vehicles; licence MIT | `MTR4_DB_retextured_trains_V1.0.zip` | candidate |
+| [MTR] TGV M (Avelia Horizon) (#79 Europe/Russia); 23 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_M-1.2-MTR4.zip` | candidate |
+| [MTR 4] MP 05 RATP-IDFM (#79 Europe/Russia); 6 vehicles; licence CC-BY-SA-4.0 | `Speed_Rabbit_MP05_v2.0.1.zip` | candidate |
+| [MTR] TGV IRIS 320 (#79 Europe/Russia); 16 vehicles; licence CC-BY-NC-SA-4.0 | `DEWON-TGV_IRIS320-1.0-MTR4.zip` | candidate |
+| [MTR4] Iarnród Éireann Class 22000 (#79 Europe/Russia); 3 vehicles; licence MIT | `IE22K V2.zip` | candidate |
+| [MTR3/4]Srt European Continental Trains (#79 Europe/Russia); licence CC-BY-NC-SA-4.0 | `MTR_srteuropean_continental_base_4.0_260327.zip` | candidate |
 
 ### Deliberately not included
 - **Terralith 2.5.4**: optional terrain generation; the #31 client A/B test reproduced broken Superflat with it enabled. Keep it disabled for flat worlds; do not remove from existing Terralith worlds without backup and migration assessment.
@@ -158,7 +210,7 @@ is in `overrides/mods/` (not the index), so it goes to a server as an override.
 | `required` | 19 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands, MapSyncer for Xaero's World Map |
 | `optional` | 6 | spark, ModernFix, FerriteCore, Chunky, JEI, MezzConfig |
 | `unsupported` | 15 | Embeddium, Oculus, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains, and the nine client QoL files (Jade, Controlling, Searchables, Mouse Tweaks, BetterF3, Just Zoom, Konkrete, Screenshot to Clipboard, Better Ping Display) |
-| resource packs | 37 | all `unsupported` |
+| resource packs | 89 | all `unsupported` |
 
 Several values are **not** Modrinth's, each set in `pack.json` with its reason: WorldEdit (Modrinth: unknown both sides; set required), Cloth Config (Modrinth: server optional; Building Wands' `mods.toml`
 declares it mandatory on both sides, so required), and the two Xaero mods (Modrinth: server optional; client-only here, so unsupported). Filters API stays `unsupported` on purpose: Tianjin Metro's `mods.toml`
@@ -175,7 +227,7 @@ server-required, or, given a built `.mrpack`, its index differs from `third-part
 because Modrinth says so. An installer may treat `optional` as "include" or "skip"; that choice is the server builder's.
 
 ### BorderLink's optional packs (included, off by default)
-The pack also carries BorderLink's own five optional resource packs in `resourcepacks/`, **disabled**. Turn them on per player in
+The pack also carries BorderLink's own six optional resource packs in `resourcepacks/`, **disabled**, plus `borderlink-bta-fixes` (original textures for five that British Transport Addon references but does not ship) and `borderlink-menu`, the main-menu panorama ([guide](../docs/guides/menu-panorama.md)), which the first-run `options.txt` **enables**. Turn them on per player in
 **Options → Resource Packs** (put them above the MTR packs); nothing breaks if they stay off.
 
 | File | What it adds | Notes |
@@ -183,11 +235,12 @@ The pack also carries BorderLink's own five optional resource packs in `resource
 | `borderlink-mtr-signs-<version>.zip` | Bilingual border and station signs in MTR's sign block ([guide](../docs/guides/mtr-border-signs.md)) | Icons from the owner-supplied AI sheet; rights not established (`assets-src/ai-icons/PROVENANCE.md`) |
 | `borderlink-totems-<version>.zip` | 14 national welcome and border totems for MTR's Decoration Object ([guide](../docs/guides/national-totems.md)) | |
 | `borderlink-railway-<version>.zip` | Overhead line masts, contact wire spans and platform sector markers for MTR's Decoration Object ([guide](../docs/guides/railway-equipment.md)) | |
+| `borderlink-station-ads-<version>.zip` | Six original station adverts for Tianjin Metro's PIDS ([guide](../docs/guides/station-advertising.md)) | Needs the Tianjin Metro addon |
 | `borderlink-pids-<version>.zip` | Live departure-board presets for JCM PIDS ([guide](../docs/guides/station-boards.md)) | Needs **scripting** on in JCM's config |
 | `borderlink-announcements-<version>.zip` | Seven national station chimes as sound events | Chimes only; no voice yet |
 
 They are built from `resourcepacks/` by `scripts/packs/build_zips.py`, which validates each pack (pack_format 15, JSON, every referenced
-texture, model, script and sound present, no stray files) and writes reproducible ZIPs. Main builds also publish the five ZIPs and a
+texture, model, script and sound present, no stray files) and writes reproducible ZIPs. Main builds also publish the six ZIPs and a
 `SHA256SUMS` beside the jar and `.mrpack`. To uninstall, disable them or delete them from the instance's `resourcepacks/`.
 
 ## Recommended settings on a Mac (Instance → Settings → Java; an `.mrpack` cannot carry them)
@@ -207,7 +260,7 @@ Linux container, software OpenGL, offline user, 6 GB heap). **This is not Prism 
   lists exactly the mismatched ones under `incompatibleResourcePacks` (measured per pack, recorded in `pack.json`; listing a compatible
   pack there would drop it). (2) Nemo's Transit Expansion crashes MTR 4.0.5 at startup (it targets MTR 3) and was removed; World Tram Pack 2.0.0 is
   its MTR 4 line. (3) CityMod alone overflows the block texture atlas (32768x16384 > 16384) and crashes the client, so it is excluded.
-- Known upstream defects seen in the log (not fixed here): British Transit Addon was removed (see `not_included`); inventory audit of the rest: MTR Renfe Addon 92 of 169 items and MTR France Addon 69 of 281 items have broken item models or textures, Saro's Road Signs 15 of 111, TrafficCraft 5 of 70 (static audit, partly spot-checked in game); MTR 4.0.5 has two
+- Known upstream defects seen in the log (not fixed here): British Transport/Transit Addon (BTA) is pinned and enabled again (#157, with five missing textures supplied by `borderlink-bta-fixes`), but its model gap is unrepaired: of 1585 blockstates only 232 fully resolve (ticket barriers, clocks, ticket machines and roundels are among them) and 1353 reference models the jar does not contain, so most of its inventory shows missing-model cubes (see #27); inventory audit of the rest: MTR Renfe Addon 92 of 169 items and MTR France Addon 69 of 281 items have broken item models or textures, Saro's Road Signs 15 of 111, TrafficCraft 5 of 70 (static audit, partly spot-checked in game; re-run on 14 December with `modpack/tools/audit_assets.py`, see `docs/audit/modpack-asset-audit-27.md`: TrafficCraft 5 and MTR France 69 reproduce, Renfe 92 and Saro 15 do not, so treat those two as unverified); MTR 4.0.5 has two
   loot tables for items that do not exist; one mod ships a Mixin config without `minVersion`; Saro's Road Signs, Metro Deco and TrafficCraft
   reference missing tag entries; Oculus modifies Embeddium internals, so Embeddium labels the instance "tainted" (a support banner, no observed
   fault here). Saro's Road Blocks registers an item under an unexpected id (a harmless warning).
@@ -243,7 +296,7 @@ The pack ships `config/mtr.json` with `disableShadowsForShaders: true`. Without 
 BorderLink: MIT (see repository LICENSE; third-party materials retain their own licences). Create: Create Mod License. MTR, Station Decoration, JCM, Pattern Schematics,
 FerriteCore, The Tube: MIT. WorldEdit and spark: GPL-3.0. ModernFix, Embeddium: LGPL-3.0. Xaero's World Map: all rights
 reserved. London Underground Trains: CC-BY-4.0. Oculus LGPL-3.0; Building Wands Apache-2.0; TrafficCraft GPL-3.0; World Tram Pack, Xaero's Minimap, Saro's Road Blocks and several others are all-rights-reserved or custom: check each project page before reuse. Several train packs: CC-BY-NC-SA or CC-BY-SA, IET Pack GPL-3.0. Added in this revision: JEI, MezzConfig (licence: see its Modrinth page), France/British Transport/Ultra Metro/Tianjin/Metro Deco add-ons MIT; Chunky GPL-3.0;
-Russian Metro LGPL-3.0; MTR Renfe Addon custom licence; Saro's Road Signs and the UK announcements extension all rights reserved; Eurostar 345 CC-BY-ND-4.0; Class 755 and the British FLIRTs MIT; UK LED PIDS CC-BY-4.0 (credit: sleepysapphire); Class 67 and Mark 2 CC-BY-NC-SA. Check each project page before reuse. Nothing third-party is
+Russian Metro LGPL-3.0; Low Effort 81-717/714 MIT for its own textures with all-rights-reserved motor sounds from International MetroPack (CH special licence); EP2D all rights reserved; MTR Renfe Addon custom licence; Saro's Road Signs and the UK announcements extension all rights reserved; Eurostar 345 CC-BY-ND-4.0; Class 755 and the British FLIRTs MIT; UK LED PIDS CC-BY-4.0 (credit: sleepysapphire); Class 67 and Mark 2 CC-BY-NC-SA. Check each project page before reuse. Nothing third-party is
 redistributed from this repository: the launcher downloads each file from Modrinth.
 
 ## Rebuild

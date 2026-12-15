@@ -9,7 +9,8 @@
     "create-pattern-schematics",
     "worldedit",
     "cloth-config",
-    "mapsyncer-for-xaeroworldmap"
+    "mapsyncer-for-xaeroworldmap",
+    "bta"
   ],
   "entries": [
     {
@@ -633,10 +634,433 @@
       "kind": "shaderpack",
       "plan": "optional",
       "note": "stock Complementary Reimagined shaders, downloaded from Modrinth"
+    },
+    {
+      "slug": "lert-81-717-714",
+      "version_id": "RfPFTJgq",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "Moscow Metro 81-717/714 (#108); textures MIT, motor sounds all rights reserved (CH special licence); 42 vehicles",
+      "pack_format": 15
+    },
+    {
+      "slug": "ep2d",
+      "version_id": "pjSEyBKb",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "Russian suburban EMU EP2D (#108); all rights reserved, downloaded from Modrinth, not redistributed; 10 vehicles, 3 blocks wide",
+      "pack_format": 13
+    },
+    {
+      "slug": "bta",
+      "version_id": "5qXzvF1j",
+      "kind": "mod",
+      "plan": "candidate",
+      "note": "British Transport Addon (#79): British ticket barriers, roundels, clocks, ticket machines, signs; code MIT, textures all rights reserved, Modrinth modpack use permitted"
+    },
+    {
+      "slug": "uk-signs-mtr",
+      "version_id": "Ihjz0bRP",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "UK Signs [MTR 3/4] (#79); licence Apache-2.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "world-pids-pack",
+      "version_id": "ioCv5mVa",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "World PIDS-Pack [MTR 4/JCM] (#79); licence LicenseRef-See-Terms-of-Use-in-Description",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr-curved-platform",
+      "version_id": "DUuD7xTx",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "MTR: Curved Platform (#79); licence MIT",
+      "pack_format": 9
+    },
+    {
+      "slug": "br-class-390-pendolino",
+      "version_id": "lzHafObw",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4/JCM] British Rail Class 390 'Pendolino' (#79); 40 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr4-british-rail-class-68",
+      "version_id": "Gycdylqe",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] British Rail Class 68 (#79); 6 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 9
+    },
+    {
+      "slug": "mtr3mtr4-british-rail-class-158-express-sprinter",
+      "version_id": "2q7gPbkl",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR3/4] British Rail Class 158 Express Sprinter (#79); 10 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "avanti-west-coast-br-class-221-super-voyager",
+      "version_id": "NrkLDDoq",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR3/4] Avanti West Coast BR Class 221 Super Voyager (#79); 6 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr3-br-intercity-225-set",
+      "version_id": "ClZC9pSE",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR3/4] InterCity 225 (Class 91 + Mark 4 Coaches + DVT) (#79); 75 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr4-mark5a-nova-3-set",
+      "version_id": "VQpHdGc6",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] Mark5a 'Nova 3' Set (#79); 3 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 9
+    },
+    {
+      "slug": "c2c-class-357-pack",
+      "version_id": "K4SGrXeZ",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "c2c Class 357 Electrostar Pack [MTR4] (#79); 19 vehicles; licence CC-BY-SA-4.0",
+      "pack_format": 6
+    },
+    {
+      "slug": "southeastern-electrostar-pack",
+      "version_id": "ZyC5zunC",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "SouthEastern Class 375/376/377 Electrostar Pack [MTR4] (#79); 111 vehicles; licence CC-BY-SA-4.0",
+      "pack_format": 6
+    },
+    {
+      "slug": "mtr-british-rail-class-165",
+      "version_id": "B0tkcDc9",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR3/4] British Rail Class 165 (#79); 9 vehicles; licence MIT",
+      "pack_format": 6
+    },
+    {
+      "slug": "the-turbostar-class-168170171172-pack-mtr4",
+      "version_id": "2rNO4J2g",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "The Turbostar Class 168/170/171/172 DMU Pack [MTR4] (#79); 212 vehicles; licence CC-BY-SA-4.0",
+      "pack_format": 6
+    },
+    {
+      "slug": "mtr4-british-rail-class-395-javelin",
+      "version_id": "KS6fMjG4",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] British Rail Class 395 Javelin (#79); 13 vehicles; licence LicenseRef-MTR-Resource-Pack-Terms-of-Use",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr4-british-rail-class-142-pacer",
+      "version_id": "nwoA0vQQ",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] British Rail Class 142 Pacer (#79); 2 vehicles; licence LicenseRef-MTR-Resource-Pack-Terms-of-Use",
+      "pack_format": 9
+    },
+    {
+      "slug": "mtr4br-class-360-emr",
+      "version_id": "n2872oXb",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4]BR Class 360 EMR (#79); 10 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 22
+    },
+    {
+      "slug": "class-777",
+      "version_id": "Dcysdwur",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] Class 777 (#79); 5 vehicles; licence LicenseRef-MTR-Resource-Pack-TOU",
+      "pack_format": 15
+    },
+    {
+      "slug": "london-underground-piccadilly-line-2024-tube-stock",
+      "version_id": "GNgIawUX",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] London Underground Piccadilly Line 2024 Tube Stock (#79); 8 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 22
+    },
+    {
+      "slug": "lu-1995ts-refurbished",
+      "version_id": "IwhhHSsE",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] London Underground 1995 Stock Refurbished (#79); 3 vehicles; licence CC-BY-ND-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "1938-stock-for-mtr-mod",
+      "version_id": "KIrwetwM",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "London Underground Piccadilly Line 1938 stock for MTR mod (#79); 1 vehicle (MTR 3 format, converted by MTR 4); licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 13
+    },
+    {
+      "slug": "80xliverypack",
+      "version_id": "uJcyYw3w",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "British Rail Class 80x Livery Pack (#79); 9 vehicles (MTR 3 format, converted by MTR 4); licence CC-BY-SA-4.0",
+      "pack_format": 6
+    },
+    {
+      "slug": "british-rail-class-458",
+      "version_id": "MaPhNrlB",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR3/4] British Rail Class 458 (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence MIT",
+      "pack_format": 6
+    },
+    {
+      "slug": "minecraft-transit-railway-dlr-b07-stock",
+      "version_id": "phOiBnMA",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "Minecraft Transit Railway - DLR B07 Stock (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence CC-BY-SA-4.0",
+      "pack_format": 9
+    },
+    {
+      "slug": "mtr-british-rail-class-331",
+      "version_id": "sUoQjuhA",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] British Rail Class 331 (#79); 1 vehicle (MTR 3 format, converted by MTR 4); licence MIT",
+      "pack_format": 6
+    },
+    {
+      "slug": "mtr-british-rail-class-378-capitalstar",
+      "version_id": "BJ1Fx8cB",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR3/4] British Rail Class 378 Capitalstar (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence MIT",
+      "pack_format": 6
+    },
+    {
+      "slug": "retextured-lu-1972-stock",
+      "version_id": "9gxKGbtc",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "Retextured LU 1972 Stock (#79); 1 vehicle (MTR 3 format, converted by MTR 4); licence MIT",
+      "pack_format": 6
+    },
+    {
+      "slug": "southwestern-railway-class-455-pack",
+      "version_id": "ooXIsQwA",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "Southwestern Railway Class 455 Pack for MTR (#79); 2 vehicles (MTR 3 format, converted by MTR 4); licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 6
+    },
+    {
+      "slug": "metropack-mtr",
+      "version_id": "XHrQKTP7",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "Metropack MTR (#79 Europe/Russia); 72 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 15
+    },
+    {
+      "slug": "international-metro-pack",
+      "version_id": "y0hoJHhd",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR/NTE] International MetroPack (#79 Europe/Russia); 6 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtrnte-db-train-pack",
+      "version_id": "I0LiQcve",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR/NTE] DB Train Pack (#79 Europe/Russia); 7 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 7
+    },
+    {
+      "slug": "bvg_pack",
+      "version_id": "nf2sgvZC",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "BVGPack [MTR] (#79 Europe/Russia); 15 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 13
+    },
+    {
+      "slug": "mtr-tgv-pse",
+      "version_id": "wUjWo88e",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] TGV PSE + TGV Postal (#79 Europe/Russia); 60 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "u-bahn-wien",
+      "version_id": "ylTWQF8i",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "MTR U-Bahn Wien Pack (#79 Europe/Russia); 34 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr-tgv-duplex",
+      "version_id": "jDkqeOjF",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] TGV Duplex (#79 Europe/Russia); 89 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr-tgv-atlantique-thalys",
+      "version_id": "cRwYQSAG",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] TGV Atlantique + Thalys (#79 Europe/Russia); 80 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtrjcm-de-s-bahn-pack",
+      "version_id": "1c6cEyYH",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR/JCM] S-Bahn Pack (#79 Europe/Russia); 34 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 7
+    },
+    {
+      "slug": "austrian-express-collection-1-pack",
+      "version_id": "wUtcqKf5",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "MTR Austrian Express Collection 1 Pack [BETA Phase] (#79 Europe/Russia); 29 vehicles; licence LicenseRef-All-Rights-Reserved",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr-berlin-gi1e",
+      "version_id": "wrg1sQCw",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] Berlin GI1E (#79 Europe/Russia); 10 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr4-nmbssncb-i6-and-i10-eurofima-coaches",
+      "version_id": "CPsVyChy",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] NMBS/SNCB I6 and I10 EUROFIMA Coaches (#79 Europe/Russia); 2 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 9
+    },
+    {
+      "slug": "mtr-dutch-and-german-platforms",
+      "version_id": "f9Tm1goQ",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] Dutch and German Platforms (#79 Europe/Russia); licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "frankfurt-bombardier-u5-pack",
+      "version_id": "Zt6KC1FV",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] Frankfurt U-Bahn Bombardier U5 Pack (#79 Europe/Russia); 9 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "dart-slrv",
+      "version_id": "KERgMFq3",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] DART SLRV (#79 Europe/Russia); 4 vehicles; licence GPL-3.0-or-later",
+      "pack_format": 22
+    },
+    {
+      "slug": "mtr4-flixtrain-siemens-vectron-locomtive-eurofima-coaches",
+      "version_id": "dfj1Q3P7",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] Siemens Vectron & FlixTrain Rolling Stock (#79 Europe/Russia); 5 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr4-db-signs-pack",
+      "version_id": "D7BB13XU",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] DB Signs Pack (#79 Europe/Russia); licence MIT",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr4-db-retextured-trains",
+      "version_id": "vNic1bA0",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] DB Retextured Trains (#79 Europe/Russia); 11 vehicles; licence MIT",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr-tgv-m-avelia-horizon",
+      "version_id": "mGoCJQUc",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] TGV M (Avelia Horizon) (#79 Europe/Russia); 23 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr-4-mp-05-ratp-idfm",
+      "version_id": "yL0auRcw",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR 4] MP 05 RATP-IDFM (#79 Europe/Russia); 6 vehicles; licence CC-BY-SA-4.0",
+      "pack_format": 22
+    },
+    {
+      "slug": "mtr-tgv-iris-320",
+      "version_id": "qy1l4HKZ",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR] TGV IRIS 320 (#79 Europe/Russia); 16 vehicles; licence CC-BY-NC-SA-4.0",
+      "pack_format": 15
+    },
+    {
+      "slug": "ie-class-22k",
+      "version_id": "iwm4s3Ai",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] Iarnród Éireann Class 22000 (#79 Europe/Russia); 3 vehicles; licence MIT",
+      "pack_format": 15
+    },
+    {
+      "slug": "mtr34srt_european_continental_trains",
+      "version_id": "USaVl0tu",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR3/4]Srt European Continental Trains (#79 Europe/Russia); licence CC-BY-NC-SA-4.0",
+      "pack_format": 22
     }
   ],
   "not_included": {
-    "British Transit Addon (BTA)": "static audit of every release (alpha.9 to 1.0.0-beta.3): 1417 of 1586 inventory items (89%) and 1401 of 1559 blockstates reference block models that are not in the jar (about 4800 missing models), plus rotations without an origin and blockstate properties the registered blocks do not have; the in-game inventory shows them as missing-model cubes. Not repairable from the pack side; re-add when upstream ships the models",
+    "British Transit Addon (BTA)": "NO LONGER EXCLUDED: pinned and enabled by #157 with five missing textures supplied by borderlink-bta-fixes. The model gap below was not repaired and still holds (re-checked 14 December with modpack/tools/audit_assets.py: only 232 of 1585 blockstates fully resolve, 1353 reference models the jar does not contain; see #27). Earlier note: static audit of every release (alpha.9 to 1.0.0-beta.3): 1417 of 1586 inventory items (89%) and 1401 of 1559 blockstates reference block models that are not in the jar (about 4800 missing models), plus rotations without an origin and blockstate properties the registered blocks do not have; the in-game inventory shows them as missing-model cubes. Not repairable from the pack side; re-add when upstream ships the models",
     "CityMod": "tested: on its own it overflows the block texture atlas (32768x16384, over the 16384 limit) in this pack and crashes the client at startup; the plan also asks for one coherent road palette",
     "Nemo's Transit Expansion": "its own page says it is not compatible with MTR 4 (it references MTR 3 classes and crashes MTR 4.0.5 at startup, reproduced); World Tram Pack 2.0.0 for MTR 4 lists it as incompatible, so the two are consistent without it",
     "World Tram Pack 1.2.5f and older": "the MTR 3 / Nemo's Transit Expansion line; superseded here by 2.0.0 alpha-5",

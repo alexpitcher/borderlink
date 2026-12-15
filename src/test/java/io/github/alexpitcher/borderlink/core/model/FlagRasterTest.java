@@ -37,7 +37,7 @@ class FlagRasterTest {
     @Test
     void everyBundledFlagShowsEveryColourItDeclares() throws IOException {
         List<CountryPreset> all = presets();
-        assertEquals(8, all.size(), "FR, GB, DE, AT, BE, IE, LU, RU");
+        assertEquals(9, all.size(), "FR, GB, DE, AT, BE, IE, LU, RU, SUN");
         for (CountryPreset p : all) {
             Flag f = p.country().flag();
             int[] px = FlagRaster.raster(f, W, H);
@@ -82,5 +82,19 @@ class FlagRasterTest {
         Flag custom = new Flag(Flag.Pattern.HORIZONTAL, List.of(0x123456));
         int[] px = FlagRaster.raster(custom, 8, 5);
         for (int v : px) assertEquals(0x123456, v);
+    }
+
+    @Test
+    void cantonDrawsTheEmblemInTheUpperHoistOnly() {
+        Flag f = new Flag(Flag.Pattern.CANTON, java.util.List.of(0xCC0000, 0xFFD700));
+        int[] px = FlagRaster.raster(f, 96, 48);
+        int gold = 0, goldOutsideCanton = 0;
+        for (int y = 0; y < 48; y++) for (int x = 0; x < 96; x++) if (px[y * 96 + x] == 0xFFD700) {
+            gold++;
+            if (x > 96 * 0.3 || y > 48 * 0.5) goldOutsideCanton++;
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(gold > 40, "emblem visible: " + gold);
+        assertEquals(0, goldOutsideCanton);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> new Flag(Flag.Pattern.CANTON, java.util.List.of(0xCC0000)));
     }
 }

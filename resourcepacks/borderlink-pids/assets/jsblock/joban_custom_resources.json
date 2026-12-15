@@ -127,6 +127,24 @@
       "blacklist": []
     },
     {
+      "id": "borderlink_board_rus",
+      "name": "BorderLink Russia (RZD layout, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/rus.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_arrivals_rus",
+      "name": "BorderLink Arrivals Russia (RZD layout, proposed)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/rus_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
       "id": "borderlink_board_neutral",
       "name": "BorderLink Neutral high-contrast (unknown country)",
       "builtin": false,

@@ -36,7 +36,7 @@ From this log:
   - `trafficcraft:plants` → `#minecraft:replaceable_plants`
   - `fabric:needs_tool_level_1` → `metro_deco:ceiling_light_small`
   - `forge:traffic_lights` → `saros_road_signs_mod:trafficlight_1`
-- Static audit of item models in the pinned jars (earlier in this work, not re-run): Renfe 92/169, MTR France 69/281, Saro signs 15/111, TrafficCraft 5/70 items point at missing models. British Transit Addon was removed from the pack for 89% missing models.
+- Static audit of item models in the pinned jars (earlier in this work, not re-run): Renfe 92/169, MTR France 69/281, Saro signs 15/111, TrafficCraft 5/70 items point at missing models. British Transit Addon was removed from the pack for 89% missing models. **Re-run on 14 December: see [`modpack-asset-audit-27.md`](modpack-asset-audit-27.md); the TrafficCraft and MTR France numbers reproduce, the Renfe and Saro ones do not.**
 - The loot-table errors about `train_cargo_loader` and `train_cargo_unloader`, and the `tjmetro.json` first-run `NoSuchFileException`, are **not in this log**. They were in the original 35k-line paste. In the pinned `MTR-forge-4.0.5` jar the two cargo loot tables reference `mtr:train_cargo_loader` and `mtr:train_cargo_unloader` as items. I did not check whether those items are registered, so I can't confirm or rule out the error.
 - No fixes were made. These are upstream defects. The correct step is reporting them upstream, not patching vendor jars.
 

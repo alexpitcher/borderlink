@@ -15,3 +15,16 @@ disposable copy, the wide lane branded with the Russia look:
 
 The reader alternates Russian and English. Cyrillic is drawn with Minecraft's own glyphs: the signage font (Barlow) has no Cyrillic,
 so the font provider falls back, legibly but in a different style from Latin text. Not reviewed by a native speaker.
+
+## Soviet Union (historical, `borderlink:soviet_union`)
+
+The Soviet Union is a separate, independently selectable historical jurisdiction (code `SUN`), not Russia renamed. It uses Russian and English, and the same ordinary Passport Control defaults as every bundled preset, with no real-world entry rules.
+
+Its flag uses a new `canton` flag pattern: a plain field with the emblem in the upper hoist. The emblem is a 16×16 mask defined once in `Flag.EMBLEM` and drawn by every flag renderer: cloth, screens, the dashboard and the passport item.
+
+![flag raster: full size and at 48×24](sun_flag_raster.png)
+
+Still open in #106:
+- an era-specific Soviet passport cover (#135);
+- Soviet totems and signs;
+- an MPS-era station board.

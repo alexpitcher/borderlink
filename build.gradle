@@ -95,6 +95,12 @@ minecraft {
                 property 'borderlink.imm.phase', (project.property('imm') == '2' ? '2' : '1')
                 args '--width', '1280', '--height', '720'
             }
+            // Dev-only main-menu panorama (issue #138): -Ppanorama builds the scene and saves run/screenshots/panorama_*.png;
+            // -Ppanorama=2 checks the title screen with the borderlink-menu pack enabled
+            if (project.hasProperty('panorama')) {
+                property 'borderlink.panorama', (project.property('panorama') == '2' ? '2' : '1')
+                args '--width', '1280', '--height', '720'
+            }
             // Dev-only staffed-booth showcase (issue #61): ./gradlew runClient -Pbooth  -> run/screenshots/booth_*.png
             if (project.hasProperty('booth')) {
                 property 'borderlink.booth', 'true'
@@ -103,6 +109,11 @@ minecraft {
             // Dev-only security-alarm showcase (issue #65): ./gradlew runClient -Psecurity  -> run/screenshots/security_*.png
             if (project.hasProperty('security')) {
                 property 'borderlink.security', 'true'
+                args '--width', '1280', '--height', '720'
+            }
+            // Dev-only MTR sign-screen showcase (#81): ./gradlew runClient -Psignbrush  -> run/screenshots/signbrush_*.png
+            if (project.hasProperty('signbrush')) {
+                property 'borderlink.signbrush', 'true'
                 args '--width', '1280', '--height', '720'
             }
             if (project.hasProperty('showcase')) {
