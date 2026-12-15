@@ -8,7 +8,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -17,9 +16,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * One-time client {@code options.txt} upgrade helper for #83 so existing Prism/Forge instances enable both
- * {@code borderlink-announcements-<version>.zip} and {@code CWP Extension - Announcements.zip} when installed in
- * {@code resourcepacks/}, while preserving a player's choice if they subsequently disable either pack.
+ * One-time client {@code options.txt} upgrade helper for the external CWP announcement pack and dev pack (#83).
+ * PackMigration owns the shipped BorderLink versioned announcement ZIP, including upgrades and player opt-outs.
  */
 public final class AnnouncementPackActivation {
 
@@ -39,15 +37,6 @@ public final class AnnouncementPackActivation {
             targets.add(DEV_BUILTIN_ID);
         }
         if (Files.isDirectory(resourcepacksDir)) {
-            List<String> ownZips = new ArrayList<>();
-            try (DirectoryStream<Path> ds = Files.newDirectoryStream(resourcepacksDir, "borderlink-announcements-*.zip")) {
-                for (Path p : ds) {
-                    ownZips.add("file/" + p.getFileName().toString());
-                }
-            }
-            ownZips.sort(String::compareTo);
-            targets.addAll(ownZips);
-
             Path cwp = resourcepacksDir.resolve(CWP_PACK_FILENAME);
             if (Files.isRegularFile(cwp)) {
                 targets.add("file/" + CWP_PACK_FILENAME);
@@ -165,6 +154,15 @@ public final class AnnouncementPackActivation {
         }
         obj.add("seeded", arr);
         Files.writeString(stateJson, GSON.toJson(obj) + "\n", StandardCharsets.UTF_8);
+    }
+
+    /** Read actual selected pack IDs after applying the one-time migration. */
+    public static List<String> readSelected(Path optionsTxt) throws IOException {
+        if (!Files.isRegularFile(optionsTxt)) return List.of();
+        for (String line : Files.readAllLines(optionsTxt, StandardCharsets.UTF_8)) {
+            if (line.startsWith("resourcePacks:")) return parseStringArray(line.substring("resourcePacks:".length()));
+        }
+        return List.of();
     }
 
     static List<String> parseStringArray(String raw) {

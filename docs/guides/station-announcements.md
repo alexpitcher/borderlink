@@ -5,7 +5,7 @@ BorderLink ships two active station-announcement resource packs by default:
 1. **`borderlink-announcements-<version>.zip`** (`resourcepacks/borderlink-announcements`) — 7 original national chimes, 21 spoken **English (`en_GB`) / French (`fr_FR`) / German (`de_DE`)** international rail & border-control announcements, localised subtitles (`en_us`, `fr_fr`, `de_de`), and 6 **Joban Client Mod (JCM 2.3.0)** live station PA presets.
 2. **`CWP Extension - Announcements.zip`** (Modrinth `tgA4e8Ho`, `Vo2DgCqC`, `pack_format` 15) — 6 UK route calling/terminating sound events under `mtr:*`, hash-pinned in `modpack/third-party.json` and downloaded directly from Modrinth CDN (`LicenseRef-All-Rights-Reserved`, never copied into git).
 
-Both packs are enabled on fresh modpack installs (`overrides/options.txt`) and seeded once onto existing instances via `config/borderlink-announcements-packs.json` (`AnnouncementPackActivation`). If a player manually disables either pack in **Options → Resource Packs**, BorderLink preserves that opt-out on subsequent launches.
+Both packs are enabled on fresh modpack installs (`overrides/options.txt`). On existing instances, `PackMigration` manages the shipped BorderLink pack via `config/borderlink-packs.json`, and `AnnouncementPackActivation` offers the external CWP pack once via `config/borderlink-announcements-packs.json`. If a player manually disables either pack in **Options → Resource Packs**, BorderLink preserves that opt-out on subsequent launches.
 
 ---
 

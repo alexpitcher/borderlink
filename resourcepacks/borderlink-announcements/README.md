@@ -19,7 +19,7 @@ Default-enabled resource pack shipped with BorderLink and its modpack alongside 
 
 ## Use
 
-Enabled by default on both fresh modpack installs (`overrides/options.txt`) and existing instances (one-time upgrade via `config/borderlink-announcements-packs.json`; manual opt-outs in **Options → Resource Packs** are preserved).
+Enabled by default on both fresh modpack installs (`overrides/options.txt`) and existing instances (one-time upgrade via `config/borderlink-packs.json` for the shipped BorderLink pack and `config/borderlink-announcements-packs.json` for CWP; manual opt-outs in **Options → Resource Packs** are preserved).
 
 1. **MTR 4.0.5 Train Announcer block (`mtr:train_announcer`):** Right-click with MTR's brush and pick any `borderlink_announce:voice.<en|fr|de>.<cue>`, `borderlink_announce:chime.<cc>`, or CWP `mtr:*` sound ID, with route filter, `stoppedOnly` / `movingOnly`, and delay.
 2. **JCM 2.3.0 Live Station PA (`PIDS` block with JCM scripting enabled):** Choose `BorderLink PA — UK/France/Germany International Departures` or `Arrivals`. Announces real-time boarding passport control, arrival border-control direction (never `welcome`, avoiding double-welcome with BorderLink `ENTRY` eGates/booths), real-time delays `>= 2 min`, and verified platform switches, with sequential bilingual queuing and station-wide cooldown.

@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "borderlink:block/british/lu_card_validator"
+  },
+  "facing=east": {
+   "model": "borderlink:block/british/lu_card_validator",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "borderlink:block/british/lu_card_validator",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "borderlink:block/british/lu_card_validator",
+   "y": 270
+  }
+ }
+}

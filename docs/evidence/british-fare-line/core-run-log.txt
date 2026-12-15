@@ -1,0 +1,27 @@
+DONE: exit 0 
+[GATES] start: MTR balance 20
+[GATES] LU entry: gate opened after 401 ms
+[GATES] LU entry: player at z=1.61, gate open=false
+[GATES] after LU entry: MTR balance 20
+[GATES] LU exit: gate opened after 405 ms
+[GATES] LU exit: player at z=15.34, gate open=false
+[GATES] after LU exit: MTR balance 18
+[GATES] bidirectional in: gate opened after 414 ms
+[GATES] bidirectional in: player at z=1.66, gate open=false
+[GATES] after bidirectional in: MTR balance 18
+[GATES] bidirectional out: gate opened after 65 ms
+[GATES] bidirectional out: player at z=13.87, gate open=false
+[GATES] after bidirectional out: MTR balance 16
+[GATES] set negative: MTR balance -5
+[GATES] refused entry: gate opened after 63 ms
+[GATES] refused entry: player at z=8.83, gate open=false
+[GATES] after refused entry: MTR balance -5
+[GATES] refused: player z=8.831250011920929 (blocked at the paddles if > 8.5)
+[GATES] topped up: MTR balance 25
+[GATES] after validator touch in: MTR balance 25
+[GATES] after validator touch out: MTR balance 23
+[GATES] NR entry: gate opened after 398 ms
+[GATES] NR entry: player at z=1.61, gate open=false
+[GATES] after NR entry: MTR balance 23
+[GATES] ticket machine screen: org.mtr.mod.screen.TicketMachineScreen
+[GATES] done

@@ -11,7 +11,7 @@ import java.util.Set;
  * then leaves the player's choice alone. Pure logic, no Minecraft types.
  */
 public final class OwnPackSelection {
-    public static final List<String> STEMS = List.of("borderlink-announcements", "borderlink-bta-fixes", "borderlink-menu", "borderlink-mtr-signs",
+    public static final List<String> STEMS = List.of("borderlink-announcements", "borderlink-bta-fixes", "borderlink-gbr", "borderlink-menu", "borderlink-mtr-signs",
             "borderlink-pids", "borderlink-railway", "borderlink-station-ads", "borderlink-totems");
 
     public record Result(List<String> selected, Set<String> offered, boolean changed) {

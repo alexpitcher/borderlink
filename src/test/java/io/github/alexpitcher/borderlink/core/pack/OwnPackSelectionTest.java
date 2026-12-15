@@ -18,9 +18,10 @@ class OwnPackSelectionTest {
         var r = OwnPackSelection.apply(before, ALL, Set.of());
         assertTrue(r.changed());
         assertEquals(before, r.selected().subList(0, 5));
-        assertEquals(11, r.selected().size());
+        assertEquals(3 + ALL.size(), r.selected().size());
         assertTrue(r.selected().contains("file/borderlink-pids-0.1.0.zip"));
-        assertEquals(8, r.offered().size());
+        assertTrue(r.selected().contains("file/borderlink-gbr-0.1.0.zip"));
+        assertEquals(ALL.size(), r.offered().size());
     }
 
     @Test

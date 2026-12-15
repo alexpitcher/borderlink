@@ -246,11 +246,12 @@ server-required, or, given a built `.mrpack`, its index differs from `third-part
 because Modrinth says so. An installer may treat `optional` as "include" or "skip"; that choice is the server builder's.
 
 ### BorderLink's own packs (included, on by default)
-The pack carries BorderLink's eight own resource packs in `resourcepacks/`, all **enabled** above the MTR packs: the first-run `options.txt` enables them on a new instance, and on an existing one the mod adds each pack to the selected list once, at the next launch (`config/borderlink-packs.json` records which were offered). A pack you switch off in
+The pack carries BorderLink's nine own resource packs in `resourcepacks/`, all **enabled** above the MTR packs: the first-run `options.txt` enables them on a new instance, and on an existing one the mod adds each pack to the selected list once, at the next launch (`config/borderlink-packs.json` records which were offered). A pack you switch off in
 **Options → Resource Packs** stays off; nothing breaks if they are off. A newer version of a pack replaces the older file in your selection.
 
 | File | What it adds | Notes |
 |---|---|---|
+| `borderlink-gbr-<version>.zip` | GBR Class 800, 387 and 730 rolling stock ([guide](../docs/guides/gbr-fleet.md)) | Native MTR pack |
 | `borderlink-mtr-signs-<version>.zip` | Bilingual border and station signs in MTR's sign block ([guide](../docs/guides/mtr-border-signs.md)) | Icons from the owner-supplied AI sheet; rights not established (`assets-src/ai-icons/PROVENANCE.md`) |
 | `borderlink-totems-<version>.zip` | 14 national welcome and border totems for MTR's Decoration Object ([guide](../docs/guides/national-totems.md)) | |
 | `borderlink-railway-<version>.zip` | Overhead line masts, contact wire spans and platform sector markers for MTR's Decoration Object ([guide](../docs/guides/railway-equipment.md)) | |
@@ -259,7 +260,7 @@ The pack carries BorderLink's eight own resource packs in `resourcepacks/`, all 
 | `borderlink-announcements-<version>.zip` | Seven national chimes, 21 spoken EN/FR/DE PA announcements & 6 JCM live PA presets ([guide](../docs/guides/station-announcements.md)) | Enabled alongside `CWP Extension - Announcements.zip`; JCM presets need **scripting** on |
 
 They are built from `resourcepacks/` by `scripts/packs/build_zips.py`, which validates each pack (pack_format 15, JSON, every referenced
-texture, model, script and sound present, no stray files) and writes reproducible ZIPs. Main builds also publish the six ZIPs and a
+texture, model, script and sound present, no stray files) and writes reproducible ZIPs. Main builds also publish the resource-pack ZIPs and a
 `SHA256SUMS` beside the jar and `.mrpack`. To uninstall, disable them or delete them from the instance's `resourcepacks/`.
 
 ## Warps, homes and teleporting (#148)

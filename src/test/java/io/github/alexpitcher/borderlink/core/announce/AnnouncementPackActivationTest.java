@@ -17,38 +17,32 @@ import org.junit.jupiter.api.io.TempDir;
 class AnnouncementPackActivationTest {
 
     @Test
-    void seedsBothBorderLinkAndCwpPacksOnceAndPreservesSubsequentUserOptOut(@TempDir Path tmp) throws IOException {
+    void seedsExternalPackOnceWithoutOverridingOwnPackMigration(@TempDir Path tmp) throws IOException {
         Path rpDir = Files.createDirectories(tmp.resolve("resourcepacks"));
         Files.writeString(rpDir.resolve("borderlink-announcements-0.1.0.zip"), "stub", StandardCharsets.UTF_8);
         Files.writeString(rpDir.resolve(AnnouncementPackActivation.CWP_PACK_FILENAME), "stub", StandardCharsets.UTF_8);
-
         Path options = tmp.resolve("options.txt");
         Files.writeString(options, "soundCategory_master:1.0\nresourcePacks:[\"vanilla\",\"mod_resources\"]\n", StandardCharsets.UTF_8);
         Path state = tmp.resolve("config").resolve("borderlink-announcements-packs.json");
 
         List<String> targets = AnnouncementPackActivation.discoverTargetEntries(rpDir, false);
-        assertEquals(List.of(
-                "file/borderlink-announcements-0.1.0.zip",
-                "file/CWP Extension - Announcements.zip"), targets);
-
+        assertEquals(List.of("file/CWP Extension - Announcements.zip"), targets);
         assertTrue(AnnouncementPackActivation.applyOnce(options, state, targets));
-        String updated = Files.readString(options, StandardCharsets.UTF_8);
-        assertTrue(updated.contains("\"file/borderlink-announcements-0.1.0.zip\""));
-        assertTrue(updated.contains("\"file/CWP Extension - Announcements.zip\""));
+        assertEquals(List.of("vanilla", "mod_resources", "file/CWP Extension - Announcements.zip"),
+                AnnouncementPackActivation.readSelected(options));
 
-        // Player disables CWP pack manually; subsequent launch must NOT re-force it.
-        Files.writeString(options, "soundCategory_master:1.0\nresourcePacks:[\"vanilla\",\"mod_resources\",\"file/borderlink-announcements-0.1.0.zip\"]\n", StandardCharsets.UTF_8);
-        assertFalse(AnnouncementPackActivation.applyOnce(options, state, targets));
-        String afterOptOut = Files.readString(options, StandardCharsets.UTF_8);
-        assertFalse(afterOptOut.contains("CWP Extension - Announcements.zip"));
-
-        // Upgrading to borderlink-announcements-0.2.0.zip seeds only the new versioned zip.
+        // A disabled shipped pack remains the responsibility of PackMigration, including when its version changes.
+        Files.writeString(options, "soundCategory_master:1.0\nresourcePacks:[\"vanilla\",\"mod_resources\"]\n", StandardCharsets.UTF_8);
         Files.writeString(rpDir.resolve("borderlink-announcements-0.2.0.zip"), "stub", StandardCharsets.UTF_8);
-        List<String> upgradedTargets = AnnouncementPackActivation.discoverTargetEntries(rpDir, false);
-        assertTrue(AnnouncementPackActivation.applyOnce(options, state, upgradedTargets));
-        String afterUpgrade = Files.readString(options, StandardCharsets.UTF_8);
-        assertTrue(afterUpgrade.contains("\"file/borderlink-announcements-0.2.0.zip\""));
-        assertFalse(afterUpgrade.contains("CWP Extension - Announcements.zip"));
+        assertFalse(AnnouncementPackActivation.applyOnce(options, state,
+                AnnouncementPackActivation.discoverTargetEntries(rpDir, false)));
+        assertEquals(List.of("vanilla", "mod_resources"), AnnouncementPackActivation.readSelected(options));
+
+        // A newly discovered dev pack must not re-enable the previously disabled CWP pack.
+        assertTrue(AnnouncementPackActivation.applyOnce(options, state,
+                AnnouncementPackActivation.discoverTargetEntries(rpDir, true)));
+        assertEquals(List.of("vanilla", "mod_resources", AnnouncementPackActivation.DEV_BUILTIN_ID),
+                AnnouncementPackActivation.readSelected(options));
     }
 
     @Test

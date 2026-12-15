@@ -19,8 +19,8 @@ import net.minecraftforge.fml.event.lifecycle.FMLConstructModEvent;
 import net.minecraftforge.fml.loading.FMLPaths;
 
 /**
- * Ensures {@code borderlink-announcements} and {@code CWP Extension - Announcements.zip} are enabled once on existing
- * client instances (#83), and exposes the repo's unpacked {@code resourcepacks/borderlink-announcements} directory
+ * Ensures the external {@code CWP Extension - Announcements.zip} is enabled once on existing client instances (#83).
+ * PackMigration owns the shipped BorderLink ZIP. Exposes the repo's unpacked {@code resourcepacks/borderlink-announcements} directory
  * during development {@code runClient} runs.
  */
 @Mod.EventBusSubscriber(modid = Init.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -42,8 +42,9 @@ public final class StationAnnouncementActivation {
             if (updated) {
                 var mc = net.minecraft.client.Minecraft.getInstance();
                 if (mc != null && mc.options != null && mc.options.resourcePacks != null) {
+                    List<String> selected = AnnouncementPackActivation.readSelected(gameDir.resolve("options.txt"));
                     for (String t : targets) {
-                        if (!mc.options.resourcePacks.contains(t)) {
+                        if (selected.contains(t) && !mc.options.resourcePacks.contains(t)) {
                             mc.options.resourcePacks.add(t);
                         }
                     }
