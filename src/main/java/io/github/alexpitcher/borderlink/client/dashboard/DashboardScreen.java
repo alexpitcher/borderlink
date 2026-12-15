@@ -34,7 +34,7 @@ public final class DashboardScreen extends Screen {
     private final DashboardModel model;
     private final MapWidget map;
     private EditBox search;
-    private Button save, cancel, add, custom, edit, remove, removeZone, fit, dimension, equipment, conflict;
+    private Button save, cancel, add, custom, edit, remove, removeZone, fit, dimension, equipment, conflict, across;
     private int listX, listY, listW, listH, rightX, rightW;
     private double listScroll;
     private boolean closing;
@@ -87,7 +87,7 @@ public final class DashboardScreen extends Screen {
         listW = sideW;
         listY = TOP + 22;
         int bottomBarY = height - BOTTOM;
-        listH = bottomBarY - 8 - 42 - listY - 2;
+        listH = bottomBarY - 8 - 64 - listY - 2;
         rightX = width - MARGIN - rightW;
 
         search = new EditBox(font, listX, TOP, listW, 18, Component.translatable("borderlink.dash.search"));
@@ -100,6 +100,9 @@ public final class DashboardScreen extends Screen {
                 .bounds(listX, listY + listH + 2, listW, 20).build());
         custom = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.new_country"), b -> minecraft.setScreen(new CountryScreen(this, model, null)))
                 .bounds(listX, listY + listH + 24, listW, 20).tooltip(Tooltip.create(Component.translatable("borderlink.dash.new_country.tip"))).build());
+
+        across = addRenderableWidget(Button.builder(acrossLabel(), b -> model.setPassportsAcrossDimensions(!model.snapshot().passportsAcrossDimensions()).ifPresent(DashboardClient::send))
+                .bounds(listX, listY + listH + 46, listW, 20).build());
 
         int mapX = listX + listW + MARGIN;
         int mapW = (wide ? rightX - MARGIN : width - MARGIN) - mapX;
@@ -136,6 +139,10 @@ public final class DashboardScreen extends Screen {
         refreshButtons();
     }
 
+    private Component acrossLabel() {
+        return Component.translatable(model.snapshot().passportsAcrossDimensions() ? "borderlink.dash.across.on" : "borderlink.dash.across.off");
+    }
+
     private Component dimensionLabel() {
         return dimensionName(model.dimension());
     }
@@ -162,6 +169,9 @@ public final class DashboardScreen extends Screen {
         add.active = !model.busy() && viewer.global();
         add.setTooltip(viewer.global() ? null : Tooltip.create(Component.translatable("borderlink.dash.operators_only")));
         custom.active = !model.busy() && viewer.global();
+        across.active = !model.busy() && viewer.global();
+        across.setMessage(acrossLabel());
+        across.setTooltip(Tooltip.create(Component.translatable(viewer.global() ? "borderlink.dash.across.tip" : "borderlink.dash.operators_only")));
         if (dimension != null) dimension.active = model.dimensions().size() > 1;
         int attn = model.needsDirection().size();
         int total = model.snapshot().equipment().size();

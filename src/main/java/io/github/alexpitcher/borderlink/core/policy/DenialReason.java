@@ -12,6 +12,8 @@ public enum DenialReason {
     DOCUMENT_REPLACED,
     DOCUMENT_EXPIRED,
     ISSUER_UNKNOWN,
+    /** The issuing country belongs to another dimension's network and this server does not accept passports across dimensions (#147). */
+    OTHER_NETWORK,
     WRONG_LANE,
     DOCUMENT_EXPIRES_TOO_SOON,
     ENTRY_NOT_PERMITTED,

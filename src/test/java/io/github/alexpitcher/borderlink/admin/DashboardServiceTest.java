@@ -404,4 +404,61 @@ class DashboardServiceTest {
         assertEquals("borderlink.dash.err.other_dimension", h(admin, new Request.ConfigureGate(gate.id(), Direction.ARRIVAL, UK, "", LaneMode.ALL)).key());
         assertEquals("borderlink.dash.err.other_dimension", h(admin, new Request.ConfigureGate(gate.id(), Direction.ARRIVAL, FR, UK, LaneMode.ALL)).key());
     }
+
+    @Test
+    void thePresetCanBeAddedAgainInAnotherDimensionAsItsOwnIndependentCountry() {
+        h(admin, new Request.AddCountry(FR));
+        hIn(OW, new Request.ApplyEdits(data.territory().map().revision(), List.of(new Edit.Add(FR, OW, new Rect(0, 0, 49, 49)))));
+        assertTrue(snapIn(NETHER).presets().stream().noneMatch(p -> p.country().id().equals(FR) && p.added()), "the Nether has not got France yet");
+        assertTrue(snapIn(OW).presets().stream().anyMatch(p -> p.country().id().equals(FR) && p.added()));
+
+        assertTrue(hIn(NETHER, new Request.AddCountry(FR)).ok(), "a second, independent France for the Nether");
+        String copy = FR + "_the_nether";
+        assertTrue(data.definitions().country(copy).isPresent());
+        assertEquals("France", data.definitions().country(copy).get().displayName());
+        assertTrue(snapIn(NETHER).presets().stream().anyMatch(p -> p.country().id().equals(FR) && p.added()));
+        assertEquals("borderlink.dash.err.country_exists", hIn(NETHER, new Request.AddCountry(FR)).key(), "but only once per dimension");
+
+        assertTrue(hIn(NETHER, new Request.ApplyEdits(data.territory().map().revision(), List.of(new Edit.Add(copy, NETHER, new Rect(0, 0, 49, 49))))).ok(),
+                "the same coordinates in the other dimension are free");
+        assertEquals(List.of(copy), snapIn(NETHER).countries().stream().map(c -> c.country().id()).toList(), "once placed it belongs to the Nether only");
+        assertEquals(List.of(FR), snapIn(OW).countries().stream().map(c -> c.country().id()).toList());
+        assertTrue(hIn(NETHER, new Request.SaveCountry(copy, data.definitions().country(copy).get())).ok(), "a copy can still be edited");
+    }
+
+    @Test
+    void onlyAnOperatorChangesWhetherPassportsWorkAcrossDimensionsAndItIsAudited() {
+        assertFalse(data.passportsAcrossDimensions(), "off by default: each dimension is its own network");
+        assertEquals("borderlink.dash.err.unauthorized", h(new Actor(UUID.randomUUID(), "Marie", false, java.util.Set.of(FR)), new Request.SetPassportsAcrossDimensions(true)).key());
+        assertFalse(data.passportsAcrossDimensions());
+        assertTrue(h(admin, new Request.SetPassportsAcrossDimensions(true)).ok());
+        assertTrue(data.passportsAcrossDimensions());
+        assertTrue(snap().passportsAcrossDimensions());
+        assertTrue(data.territory().audit().latestVisibleTo(5, true, java.util.Set.of()).stream().anyMatch(a -> a.summary().contains("across dimensions")));
+        assertTrue(h(admin, new Request.SetPassportsAcrossDimensions(false)).ok());
+        assertFalse(snap().passportsAcrossDimensions());
+    }
+
+    @Test
+    void aCheckpointOnlyTakesPassportsOfItsOwnDimensionUnlessTheServerAcceptsThemAcross() {
+        twoNetworks();                                   // France in the overworld, the United Kingdom in the Nether
+        var atNether = NetworkScope.recognisedIssuers(data, NETHER);
+        assertFalse(atNether.test(FR), "a French passport is not taken in the Nether");
+        assertTrue(atNether.test(UK));
+        assertTrue(NetworkScope.recognisedIssuers(data, OW).test(FR));
+        assertFalse(NetworkScope.recognisedAtDestination(data, UK, OW).test(FR), "a journey to the UK's network");
+        data.setPassportsAcrossDimensions(true);
+        assertTrue(NetworkScope.recognisedIssuers(data, NETHER).test(FR));
+        assertTrue(NetworkScope.recognisedAtDestination(data, UK, OW).test(FR));
+    }
+
+    @Test
+    void theSettingSurvivesASaveAndReload() {
+        data.setPassportsAcrossDimensions(true);
+        var back = BorderLinkData.load(data.save(new net.minecraft.nbt.CompoundTag()));
+        assertTrue(back.passportsAcrossDimensions());
+        data.setPassportsAcrossDimensions(false);
+        assertFalse(BorderLinkData.load(data.save(new net.minecraft.nbt.CompoundTag())).passportsAcrossDimensions());
+        assertFalse(BorderLinkData.load(new net.minecraft.nbt.CompoundTag()).passportsAcrossDimensions(), "a save from before the setting existed loads as off");
+    }
 }

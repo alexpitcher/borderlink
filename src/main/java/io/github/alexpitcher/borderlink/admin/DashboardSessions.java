@@ -181,7 +181,7 @@ public final class DashboardSessions {
             out.add(next);
         }
         return !any ? s : new DashboardSnapshot(s.revision(), s.dimension(), s.playerX(), s.playerZ(), s.viewer(), s.countries(), s.presets(), s.regions(),
-                out, s.equipmentTruncated(), s.players(), s.audit());
+                out, s.equipmentTruncated(), s.players(), s.audit(), s.passportsAcrossDimensions());
     }
 
     private static void reply(ServerPlayer player, Reply reply) {
