@@ -657,8 +657,8 @@
     ],
     "fileSize": 2198659,
     "_requires": [
-      "lQqKCDhg",
-      "XKPAmI6u"
+      "XKPAmI6u",
+      "lQqKCDhg"
     ],
     "_plan": "candidate",
     "_env_source": "resourcepack"
@@ -1520,6 +1520,29 @@
     "_env_source": "modrinth"
   },
   {
+    "path": "borderlink/bta-legacy/BTA-forge-1.0.0-alpha.7-h3+1.20.1.jar",
+    "hashes": {
+      "sha1": "99b5d94442bd35520c72005bae55515daff4c198",
+      "sha512": "989f0af9b7d03a2be76ad52230190053340da93a39b2aa62577bcbd0f60ebc69132a0604391b2c40ffab725eef3814631d377629360ce7cbcb1b4b9495b12f7f"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/EohbPKqQ/versions/dZR4rCo6/BTA-forge-1.0.0-alpha.7-h3%2B1.20.1.jar"
+    ],
+    "fileSize": 89034428,
+    "_requires": [
+      "8BmcQJ2H",
+      "vvuO3ImH",
+      "XKPAmI6u",
+      "9eGKb6K1"
+    ],
+    "_plan": "candidate",
+    "_env_source": "pack.json"
+  },
+  {
     "path": "resourcepacks/UKSigns V4.0 beta-1.1.zip",
     "hashes": {
       "sha1": "5f3e6fdf6672e2b6256419b67633b871c1258f2a",
@@ -2255,8 +2278,8 @@
     ],
     "fileSize": 2538058,
     "_requires": [
-      "XmodF98W",
-      "XKPAmI6u"
+      "XKPAmI6u",
+      "XmodF98W"
     ],
     "_plan": "candidate",
     "_env_source": "resourcepack"

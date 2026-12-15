@@ -659,6 +659,17 @@
       "note": "British Transport Addon (#79): British ticket barriers, roundels, clocks, ticket machines, signs; code MIT, textures all rights reserved, Modrinth modpack use permitted"
     },
     {
+      "slug": "bta",
+      "version_id": "dZR4rCo6",
+      "kind": "bta-legacy",
+      "plan": "candidate",
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "note": "Official BTA 1.0.0-alpha.7-h3 jar, unmodified and not loaded as a mod: BorderLink reads the models and textures that BTA beta.3 dropped for the ~1,450 blocks it ships blockstates for but no longer registers (#152). Client only."
+    },
+    {
       "slug": "uk-signs-mtr",
       "version_id": "Ihjz0bRP",
       "kind": "resourcepack",
@@ -1060,7 +1071,7 @@
     }
   ],
   "not_included": {
-    "British Transit Addon (BTA)": "static audit of every release (alpha.9 to 1.0.0-beta.3): 1417 of 1586 inventory items (89%) and 1401 of 1559 blockstates reference block models that are not in the jar (about 4800 missing models), plus rotations without an origin and blockstate properties the registered blocks do not have; the in-game inventory shows them as missing-model cubes. Not repairable from the pack side; re-add when upstream ships the models",
+    "British Transit Addon (BTA)": "No longer excluded: pinned since #157. The gap this entry described (about 1,370 blockstates whose models BTA beta.3 does not ship or register) is repaired by BorderLink's BTA completion (#152): every one is registered and drawn from the player's official BTA jars plus the pinned alpha.7-h3 file (see modpack/README.md, 'British Transport Addon: every block').",
     "CityMod": "tested: on its own it overflows the block texture atlas (32768x16384, over the 16384 limit) in this pack and crashes the client at startup; the plan also asks for one coherent road palette",
     "Nemo's Transit Expansion": "its own page says it is not compatible with MTR 4 (it references MTR 3 classes and crashes MTR 4.0.5 at startup, reproduced); World Tram Pack 2.0.0 for MTR 4 lists it as incompatible, so the two are consistent without it",
     "World Tram Pack 1.2.5f and older": "the MTR 3 / Nemo's Transit Expansion line; superseded here by 2.0.0 alpha-5",
