@@ -95,7 +95,7 @@ Left out: ShulkerBoxTooltip, AppleSkin and Better Advancements (low value for a 
 **Not tested (needs a person with a client):** launching the client with these mods, Jade on BorderLink/MTR/Create blocks, keybind conflicts (Just Zoom default key vs the pack), F3, zoom, screenshot-to-clipboard,
 Embeddium/Oculus with shaders on and off (#59), joining the existing server without the mods installed server-side, macOS and Windows. Remove them by deleting those nine jars from `mods/`; nothing in a world depends on them.
 
-### Resource packs (91; all enabled by the shipped `options.txt`)
+### Resource packs (84; all enabled by the shipped `options.txt`)
 | Note | File | Plan status |
 |---|---|---|
 | intercity | `IET Pack v1.0.zip` | candidate |
@@ -116,21 +116,14 @@ Embeddium/Oculus with shaders on and off (#59), joining the existing server with
 | Metrolink T-68 (older tram) | `MetroLink_t68.zip` | candidate |
 | World Tram Pack 2.0.0 alpha-5 (465 MB, alpha) | `WTP 2.0.0 alpha-5.zip` | candidate |
 | JR East E131 (MTR European Project) | `JR_East_E131_Series_v1.5.zip` | candidate |
-| BR_Class390_MTR4: Class 390 Pendolino (plan names it from All The Trains) | `BR_Class390_MTR4.zip` | candidate |
-| UKSigns v4.0 beta-1.0: UK Signs (plan names it from All The Trains) | `UKSigns v4.0 beta-1.0.zip` | candidate |
-| World_PIDS-Pack-200: World PIDS pack (plan names it from MTR European Project) | `World_PIDS-Pack-200.zip` | candidate |
-| MTR_srteuropean_continental_base_4.0_260327: European continental base | `MTR_srteuropean_continental_base_4.0_260327.zip` | candidate |
 | e5_shinkansen_exterior_test: Shinkansen E5 (test release) | `e5_shinkansen_exterior_test.zip` | candidate |
 | DEWON-N700_&_Kamome-4.0-MTR4: Shinkansen N700 | `DEWON-N700_&_Kamome-4.0-MTR4.zip` | candidate |
 | SCR Class 730 MTR4 3.0: Class 730 | `SCR Class 730 MTR4 3.0.zip` | candidate |
 | Class 720 Greater Anglia - Skywalker_6517: Class 720 Greater Anglia | `Class 720 Greater Anglia - Skywalker_6517.zip` | candidate |
 | Class 720 C2C - Skywalker_6517: Class 720 c2c | `Class 720 C2C - Skywalker_6517.zip` | candidate |
-| Class 777: Class 777 (kept over `[MTR 4] Metro 777.zip`, see below) | `Class 777.zip` | candidate |
 | BR_Class_350: Class 350 | `BR_Class_350.zip` | candidate |
-| MTR4_BR_Class360_srt_260823: Class 360 | `MTR4_BR_Class360_srt_260823.zip` | candidate |
 | class_345_official_release (May24): Class 345 | `class_345_official_release (May24).zip` | candidate |
 | London_Underground_345: Class 345 (London Underground) | `London_Underground_345.zip` | candidate |
-| London Underground Piccadilly Line 2024 Tube Stock (New Tube For London)-Skywalker_6517 - Version 2: 2024 Piccadilly stock | `London Underground Piccadilly Line 2024 Tube Stock (New Tube For London)-Skywalker_6517 - Version 2.zip` | candidate |
 | DLR_B90_Stock_trains_04: DLR B90 (automated metro) | `DLR_B90_Stock_trains_04.zip` | candidate |
 | smb112x's CAF Urbos 3 Pack: CAF Urbos 3 tram | `smb112x's CAF Urbos 3 Pack.zip` | candidate |
 | Thadanorka Cargo Pack: freight | `Thadanorka Cargo Pack.zip` | candidate |
@@ -212,6 +205,8 @@ and 1,583 items draws with real models and textures ([evidence](../docs/evidence
 ### Deliberately not included
 - **Terralith 2.5.4**: optional terrain generation; the #31 client A/B test reproduced broken Superflat with it enabled. Keep it disabled for flat worlds; do not remove from existing Terralith worlds without backup and migration assessment.
 - **DEWON-TGV_Duplex_PBKA_2.0.zip and DEWON-TGV_M-1.2-MTR4.zip** (removed in #25): every vehicle in them (89 + 23 ids) is also defined by the pinned MTR France Addon 2.0.1, which ships the same TGVs repackaged into `tgv_duplex/` and `tgv_m/` folders. Same ids, names and models; only file paths and the BVE sound base differ. Both together produced 112 `MTR Vehicle resource contains duplicated id` warnings. All 1,312 model/texture/properties references of those 112 definitions resolve inside the France Addon jar, so removing the packs loses no id and no file it needs. Not compared in game: the sound base differs (`tgv` in the addon vs `tgv_duplex` / `tgv_m` in the packs), and one Duplex livery uses a differently named texture file.
+- **`World_PIDS-Pack-200.zip` and `UKSigns v4.0 beta-1.0.zip`**: superseded by `World_PIDS-Pack-221.zip` (contains every preset of 200) and `UKSigns V4.0 beta-1.1.zip` (beta-1.0 also ships a `.git` folder), which stay in the pack. Each pair defines the same JCM PIDS presets, and a real-client launch logged 71 `Custom preset already added` errors for them (65 and 6).
+- **Five resource packs listed twice** (`BR_Class390_MTR4`, `MTR_srteuropean_continental_base_4.0_260327`, `Class 777`, `MTR4_BR_Class360_srt_260823`, the Piccadilly Line 2024 stock): the earlier of each pair, from the All The Trains list, is removed; the later entry, the same file and hash with its licence note (#79), stays.
 - **`[MTR 4] Metro 777.zip`** (removed in #25): defines the same 5 `class_777_*` ids as `Class 777.zip` at the same file paths, but 14 of its 15 files differ (different models, textures and properties), so it is a different build of the same train, not a copy. With both enabled MTR may take a definition from one and the files from the other. `Class 777.zip` is kept because it declares `pack_format` 15 (what 1.20.1 expects; the Metro build declares 22 and had to be force-listed in `incompatibleResourcePacks`). That choice is not based on how the two look; to prefer the Metro build instead, swap which entry is in `pack.json`.
 - **CityMod**: tested: on its own it overflows the block texture atlas (32768x16384, over the 16384 limit) in this pack and crashes the client at startup; the plan also asks for one coherent road palette
 - **Nemo's Transit Expansion**: its own page says it is not compatible with MTR 4 (it references MTR 3 classes and crashes MTR 4.0.5 at startup, reproduced); World Tram Pack 2.0.0 for MTR 4 lists it as incompatible, so the two are consistent without it

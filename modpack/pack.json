@@ -504,38 +504,6 @@
     },
     {
       "index": "all-the-trains-mtr/1uAzHm6V",
-      "path": "resourcepacks/BR_Class390_MTR4.zip",
-      "kind": "resourcepack",
-      "plan": "candidate",
-      "note": "BR_Class390_MTR4: Class 390 Pendolino (plan names it from All The Trains)",
-      "pack_format": 15
-    },
-    {
-      "index": "all-the-trains-mtr/1uAzHm6V",
-      "path": "resourcepacks/UKSigns v4.0 beta-1.0.zip",
-      "kind": "resourcepack",
-      "plan": "candidate",
-      "note": "UKSigns v4.0 beta-1.0: UK Signs (plan names it from All The Trains)",
-      "pack_format": 15
-    },
-    {
-      "index": "all-the-trains-mtr/1uAzHm6V",
-      "path": "resourcepacks/World_PIDS-Pack-200.zip",
-      "kind": "resourcepack",
-      "plan": "candidate",
-      "note": "World_PIDS-Pack-200: World PIDS pack (plan names it from MTR European Project)",
-      "pack_format": 15
-    },
-    {
-      "index": "all-the-trains-mtr/1uAzHm6V",
-      "path": "resourcepacks/MTR_srteuropean_continental_base_4.0_260327.zip",
-      "kind": "resourcepack",
-      "plan": "candidate",
-      "note": "MTR_srteuropean_continental_base_4.0_260327: European continental base",
-      "pack_format": 22
-    },
-    {
-      "index": "all-the-trains-mtr/1uAzHm6V",
       "path": "resourcepacks/e5_shinkansen_exterior_test.zip",
       "kind": "resourcepack",
       "plan": "candidate",
@@ -576,27 +544,11 @@
     },
     {
       "index": "all-the-trains-mtr/1uAzHm6V",
-      "path": "resourcepacks/Class 777.zip",
-      "kind": "resourcepack",
-      "plan": "candidate",
-      "note": "Class 777: Class 777",
-      "pack_format": 15
-    },
-    {
-      "index": "all-the-trains-mtr/1uAzHm6V",
       "path": "resourcepacks/BR_Class_350.zip",
       "kind": "resourcepack",
       "plan": "candidate",
       "note": "BR_Class_350: Class 350",
       "pack_format": 13
-    },
-    {
-      "index": "all-the-trains-mtr/1uAzHm6V",
-      "path": "resourcepacks/MTR4_BR_Class360_srt_260823.zip",
-      "kind": "resourcepack",
-      "plan": "candidate",
-      "note": "MTR4_BR_Class360_srt_260823: Class 360",
-      "pack_format": 22
     },
     {
       "index": "all-the-trains-mtr/1uAzHm6V",
@@ -612,14 +564,6 @@
       "kind": "resourcepack",
       "plan": "candidate",
       "note": "London_Underground_345: Class 345 (London Underground)",
-      "pack_format": 22
-    },
-    {
-      "index": "all-the-trains-mtr/1uAzHm6V",
-      "path": "resourcepacks/London Underground Piccadilly Line 2024 Tube Stock (New Tube For London)-Skywalker_6517 - Version 2.zip",
-      "kind": "resourcepack",
-      "plan": "candidate",
-      "note": "London Underground Piccadilly Line 2024 Tube Stock (New Tube For London)-Skywalker_6517 - Version 2: 2024 Piccadilly stock",
       "pack_format": 22
     },
     {
@@ -1123,6 +1067,7 @@
     "Prebeta Trafficraft 1.1.0 (was labelled 'CityCraft' in this manifest)": "It is a one-mob MCreator mod (a 'Fat Train' spawning in every biome at weight 1000), not CityCraft and not a road mod; the owner's list was a mod inventory, not a request to keep a high-weight mob spawn. Re-add by version if wanted.",
     "Terralith 2.5.4": "Optional terrain generation only; playtest A/B reproduced broken Superflat with Terralith enabled. Use only in a new compatible world; do not remove from existing Terralith worlds without backup and migration assessment.",
     "ICE 3neo/Velaro, CR400, Eurostar e320, HS2-style stock, Class 196/197, Citadis/Avenio": "searched on 14 December 2026 (Modrinth search for each class and common names, GitHub, CurseForge search is blocked to scripts): no MTR 4 pack found for any of them. Closest: 'China High-Speed Train CRH3C' (an ICE 3, not a 3neo; all rights reserved, a 'secondary creation'; loads as 4 vehicles) and 'DB Retextured Trains'. The installed Eurostar 345 is a reskin of the Elizabeth line 345 in the e320 livery, not a Velaro model. Genuine gaps for original model work (#80).",
-    "Found and loadable, not pinned (rights need an owner decision)": "Class 195 'British Rail Class 195' (CC-BY-NC-SA-4.0, pack_format 6 from the MTR 3 era; MTR 4.0.5 loads it as 24 vehicles when forced as an incompatible pack); CRH3C ICE 3 (all rights reserved, secondary creation); SNCF PIDS 0.2 (CC-BY-NC-4.0, beta: its SNCF_INFORMATION_DISPLAY script includes a file the pack does not contain, the other 6 presets load)."
+    "Found and loadable, not pinned (rights need an owner decision)": "Class 195 'British Rail Class 195' (CC-BY-NC-SA-4.0, pack_format 6 from the MTR 3 era; MTR 4.0.5 loads it as 24 vehicles when forced as an incompatible pack); CRH3C ICE 3 (all rights reserved, secondary creation); SNCF PIDS 0.2 (CC-BY-NC-4.0, beta: its SNCF_INFORMATION_DISPLAY script includes a file the pack does not contain, the other 6 presets load).",
+    "World_PIDS-Pack-200 and UKSigns v4.0 beta-1.0": "Superseded by World_PIDS-Pack-221 and UKSigns V4.0 beta-1.1, which are in the pack. Both pairs define the same JCM PIDS presets, and the first launch check (#27) logged 71 'Custom preset already added' errors for them (65 and 6). 221 contains every preset of 200; UKSigns beta-1.0 also ships a .git folder that beta-1.1 does not."
   }
 }
