@@ -201,6 +201,19 @@ public final class TransitShowcase {
                 new ArrivalsRequest(ids, 8, 8), (ArrivalsResponse resp) -> { lastArrivals = resp; haveData = true; }, ArrivalsResponse.class);
     }
 
+    /** Schedule-stability probe (-Pschedule): same request MTR's own client cache sends for JCM (10 per platform, no total cap). */
+    private static void pollSchedule() {
+        MinecraftServer s = server();
+        LongImmutableList ids = new LongImmutableList(PLATFORMS.stream().mapToLong(Platform::getId).toArray());
+        org.mtr.mod.Init.sendMessageC2S("arrivals", new org.mtr.mapping.holder.MinecraftServer(s), new org.mtr.mapping.holder.World(s.overworld()),
+                new ArrivalsRequest(ids, 10, -1), (ArrivalsResponse resp) -> {
+                    long now = resp.getCurrentTime();
+                    for (ArrivalResponse a : resp.getArrivals())
+                        log("SCHED now={} plat={} route={} idx={} arr={} dep={} dev={} rt={} term={} dest={}", now, a.getPlatformId(), a.getRouteId(), a.getDepartureIndex(),
+                                a.getArrival(), a.getDeparture(), a.getDeviation(), a.getRealtime(), a.getIsTerminating(), a.getDestination());
+                }, ArrivalsResponse.class);
+    }
+
     private static int rowsLogged;
     private static void logArrivals(String tag) {
         ArrivalsResponse r = lastArrivals;
@@ -366,6 +379,11 @@ public final class TransitShowcase {
         act("depot status", () -> logClient("after generate"));
         pause(40);
         act("instant deploy", () -> server().execute(() -> command("mtr instantDeploy depot " + DEPOT)));
+        if (Boolean.getBoolean("borderlink.transit.schedule")) {
+            for (int i = 0; i < 110; i++) { pause(100); act("sched " + i, () -> server().execute(TransitShowcase::pollSchedule)); }   // ~9 min at 5 s
+            act("quit", () -> mc().stop());
+            return;
+        }
         if (Boolean.getBoolean("borderlink.transit.boards")) { pause(600); boards(); pause(400); }
         if (Boolean.getBoolean("borderlink.transit.trains")) {   // do the trains actually move? two top-down shots of the same stretch, a while apart
             shotAt("trains_a", 60.5, -30.0, 10.5, 90f);
