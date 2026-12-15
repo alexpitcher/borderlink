@@ -1301,5 +1301,17 @@
   "borderlink.pass.stay.no_entry": "aucune entrée enregistrée",
   "borderlink.pass.stay.no_exit": "aucune sortie enregistrée",
   "borderlink.pass.stay.basis.journey": "Voyage",
-  "borderlink.pass.stay.basis.stay": "Séjour"
+  "borderlink.pass.stay.basis.stay": "Séjour",
+  "block.borderlink.lu_gate_entry": "Portillon style métro de Londres (entrée)",
+  "block.borderlink.lu_gate_exit": "Portillon style métro de Londres (sortie)",
+  "block.borderlink.lu_gate_bidirectional": "Portillon style métro de Londres (entrée et sortie)",
+  "block.borderlink.lu_gate_wide": "Portillon large accessible style métro de Londres",
+  "block.borderlink.nr_gate_entry": "Portillon style National Rail (entrée)",
+  "block.borderlink.nr_gate_exit": "Portillon style National Rail (sortie)",
+  "block.borderlink.nr_gate_wide": "Portillon large accessible style National Rail",
+  "block.borderlink.lu_card_validator": "Valideur carte et sans contact style métro de Londres",
+  "block.borderlink.nr_card_validator": "Valideur carte et sans contact style National Rail",
+  "block.borderlink.lu_ticket_machine": "Distributeur de billets style métro de Londres",
+  "block.borderlink.nr_ticket_machine": "Distributeur de billets style National Rail",
+  "itemGroup.borderlink.british_fares": "Contrôle des billets britannique (tarifs MTR)"
 }

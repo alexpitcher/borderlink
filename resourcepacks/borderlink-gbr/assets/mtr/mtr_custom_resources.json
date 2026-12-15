@@ -1,0 +1,1198 @@
+{
+  "vehicles": [
+    {
+      "id": "borderlink_gbr_800_cab_1",
+      "name": "United Kingdom \u2014 GBR Class 800 Intercity (Cab 1)",
+      "color": "12264E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "couplingPadding1": 0,
+      "couplingPadding2": 0,
+      "wikipediaArticle": "British_Rail_Class_802",
+      "tags": [
+        "family:gbr_class_800",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:intercity",
+        "doors:2",
+        "type:cab_1"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_common.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_window_1a.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_window_1b.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_head_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_end_2.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": false,
+      "hasGangway2": true,
+      "hasBarrier1": false,
+      "hasBarrier2": true,
+      "bveSoundBaseResource": "iet_electric",
+      "length": 25.0,
+      "bogie1Position": -8.5,
+      "bogie2Position": 8.5,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 800/802 AT300 bi-mode intercity express unit. Concept GBR national livery (Royal Navy, Satin White, Union-Flag end facets and PRM Crimson doors) on MTR's MIT Class 802 base."
+    },
+    {
+      "id": "borderlink_gbr_800_cab_2",
+      "name": "United Kingdom \u2014 GBR Class 800 Intercity (Cab 2)",
+      "color": "12264E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "couplingPadding1": 0,
+      "couplingPadding2": 0,
+      "wikipediaArticle": "British_Rail_Class_802",
+      "tags": [
+        "family:gbr_class_800",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:intercity",
+        "doors:2",
+        "type:cab_2"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_common.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_window_2a.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_window_2b.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_end_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_head_2.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": true,
+      "hasGangway2": false,
+      "hasBarrier1": true,
+      "hasBarrier2": false,
+      "bveSoundBaseResource": "iet_electric",
+      "length": 25.0,
+      "bogie1Position": -8.5,
+      "bogie2Position": 8.5,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 800/802 AT300 bi-mode intercity express unit. Concept GBR national livery (Royal Navy, Satin White, Union-Flag end facets and PRM Crimson doors) on MTR's MIT Class 802 base."
+    },
+    {
+      "id": "borderlink_gbr_800_trailer",
+      "name": "United Kingdom \u2014 GBR Class 800 Intercity (Trailer)",
+      "color": "12264E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "couplingPadding1": 0,
+      "couplingPadding2": 0,
+      "wikipediaArticle": "British_Rail_Class_802",
+      "tags": [
+        "family:gbr_class_800",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:intercity",
+        "doors:2",
+        "type:trailer"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_common.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_window_default.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_end_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_end_2.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": true,
+      "hasGangway2": true,
+      "hasBarrier1": true,
+      "hasBarrier2": true,
+      "bveSoundBaseResource": "iet_electric",
+      "length": 25.0,
+      "bogie1Position": -8.5,
+      "bogie2Position": 8.5,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 800/802 AT300 bi-mode intercity express unit. Concept GBR national livery (Royal Navy, Satin White, Union-Flag end facets and PRM Crimson doors) on MTR's MIT Class 802 base."
+    },
+    {
+      "id": "borderlink_gbr_800_first_trailer",
+      "name": "United Kingdom \u2014 GBR Class 800 Intercity (1st Class)",
+      "color": "C8122E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "couplingPadding1": 0,
+      "couplingPadding2": 0,
+      "wikipediaArticle": "British_Rail_Class_802",
+      "tags": [
+        "family:gbr_class_800",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:intercity",
+        "doors:2",
+        "type:trailer"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_common.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_window_default.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_end_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_end_2.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": true,
+      "hasGangway2": true,
+      "hasBarrier1": true,
+      "hasBarrier2": true,
+      "bveSoundBaseResource": "iet_electric",
+      "length": 25.0,
+      "bogie1Position": -8.5,
+      "bogie2Position": 8.5,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 800/802 AT300 bi-mode intercity express unit. Concept GBR national livery (Royal Navy, Satin White, Union-Flag end facets and PRM Crimson doors) on MTR's MIT Class 802 base."
+    },
+    {
+      "id": "borderlink_gbr_800_mini_cab_1",
+      "name": "United Kingdom \u2014 GBR Class 800 Mini (Cab 1)",
+      "color": "12264E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "couplingPadding1": 0,
+      "couplingPadding2": 0,
+      "wikipediaArticle": "British_Rail_Class_802",
+      "tags": [
+        "family:gbr_class_800_mini",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:intercity",
+        "doors:2",
+        "type:cab_1"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_common.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_window_1a.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_window_1b.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_head_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_end_2.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": false,
+      "hasGangway2": true,
+      "hasBarrier1": false,
+      "hasBarrier2": true,
+      "bveSoundBaseResource": "iet_electric",
+      "length": 19.0,
+      "bogie1Position": -5.5,
+      "bogie2Position": 5.5,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 800/802 AT300 bi-mode intercity express unit. Concept GBR national livery (Royal Navy, Satin White, Union-Flag end facets and PRM Crimson doors) on MTR's MIT Class 802 base."
+    },
+    {
+      "id": "borderlink_gbr_800_mini_cab_2",
+      "name": "United Kingdom \u2014 GBR Class 800 Mini (Cab 2)",
+      "color": "12264E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "couplingPadding1": 0,
+      "couplingPadding2": 0,
+      "wikipediaArticle": "British_Rail_Class_802",
+      "tags": [
+        "family:gbr_class_800_mini",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:intercity",
+        "doors:2",
+        "type:cab_2"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_common.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_window_2a.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_window_2b.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_end_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_head_2.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": true,
+      "hasGangway2": false,
+      "hasBarrier1": true,
+      "hasBarrier2": false,
+      "bveSoundBaseResource": "iet_electric",
+      "length": 19.0,
+      "bogie1Position": -5.5,
+      "bogie2Position": 5.5,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 800/802 AT300 bi-mode intercity express unit. Concept GBR national livery (Royal Navy, Satin White, Union-Flag end facets and PRM Crimson doors) on MTR's MIT Class 802 base."
+    },
+    {
+      "id": "borderlink_gbr_800_mini_trailer",
+      "name": "United Kingdom \u2014 GBR Class 800 Mini (Trailer)",
+      "color": "12264E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "couplingPadding1": 0,
+      "couplingPadding2": 0,
+      "wikipediaArticle": "British_Rail_Class_802",
+      "tags": [
+        "family:gbr_class_800_mini",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:intercity",
+        "doors:2",
+        "type:trailer"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_common.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_window_default.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_end_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_intercity.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_end_2.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": true,
+      "hasGangway2": true,
+      "hasBarrier1": true,
+      "hasBarrier2": true,
+      "bveSoundBaseResource": "iet_electric",
+      "length": 19.0,
+      "bogie1Position": -5.5,
+      "bogie2Position": 5.5,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 800/802 AT300 bi-mode intercity express unit. Concept GBR national livery (Royal Navy, Satin White, Union-Flag end facets and PRM Crimson doors) on MTR's MIT Class 802 base."
+    },
+    {
+      "id": "borderlink_gbr_800_mini_first_trailer",
+      "name": "United Kingdom \u2014 GBR Class 800 Mini (1st Class)",
+      "color": "C8122E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "couplingPadding1": 0,
+      "couplingPadding2": 0,
+      "wikipediaArticle": "British_Rail_Class_802",
+      "tags": [
+        "family:gbr_class_800_mini",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:intercity",
+        "doors:2",
+        "type:trailer"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_common.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_window_default.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_end_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_802.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_800_gbr_first.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_802_end_2.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_802_mini.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": true,
+      "hasGangway2": true,
+      "hasBarrier1": true,
+      "hasBarrier2": true,
+      "bveSoundBaseResource": "iet_electric",
+      "length": 19.0,
+      "bogie1Position": -5.5,
+      "bogie2Position": 5.5,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 800/802 AT300 bi-mode intercity express unit. Concept GBR national livery (Royal Navy, Satin White, Union-Flag end facets and PRM Crimson doors) on MTR's MIT Class 802 base."
+    },
+    {
+      "id": "borderlink_gbr_387_cab_1",
+      "name": "United Kingdom \u2014 GBR Class 387 Regional (Cab 1)",
+      "color": "12264E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "couplingPadding1": 1,
+      "couplingPadding2": 0,
+      "wikipediaArticle": "British_Rail_Class_377",
+      "tags": [
+        "family:gbr_class_387",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:regional",
+        "doors:2",
+        "type:cab_1"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_regional.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_common.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_regional.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_head_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_regional.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_end_2.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": false,
+      "hasGangway2": true,
+      "hasBarrier1": false,
+      "hasBarrier2": false,
+      "legacySpeedSoundBaseResource": "class_377",
+      "legacySpeedSoundCount": 51,
+      "legacyDoorSoundBaseResource": "class_377",
+      "legacyDoorCloseSoundTime": 1,
+      "length": 17.0,
+      "bogie1Position": -4.5,
+      "bogie2Position": 4.5,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 387 Electrostar dual-voltage regional and outer-suburban EMU. GBR national livery with RSSB yellow corridor gangway front and PRM Crimson doors on MTR's MIT Class 377/387 base."
+    },
+    {
+      "id": "borderlink_gbr_387_cab_2",
+      "name": "United Kingdom \u2014 GBR Class 387 Regional (Cab 2)",
+      "color": "12264E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "couplingPadding1": 0,
+      "couplingPadding2": 1,
+      "wikipediaArticle": "British_Rail_Class_377",
+      "tags": [
+        "family:gbr_class_387",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:regional",
+        "doors:2",
+        "type:cab_2"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_regional.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_common.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_regional.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_end_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_regional.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_head_2.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": true,
+      "hasGangway2": false,
+      "hasBarrier1": false,
+      "hasBarrier2": false,
+      "legacySpeedSoundBaseResource": "class_377",
+      "legacySpeedSoundCount": 51,
+      "legacyDoorSoundBaseResource": "class_377",
+      "legacyDoorCloseSoundTime": 1,
+      "length": 17.0,
+      "bogie1Position": -4.5,
+      "bogie2Position": 4.5,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 387 Electrostar dual-voltage regional and outer-suburban EMU. GBR national livery with RSSB yellow corridor gangway front and PRM Crimson doors on MTR's MIT Class 377/387 base."
+    },
+    {
+      "id": "borderlink_gbr_387_cab_3",
+      "name": "United Kingdom \u2014 GBR Class 387 Regional (Double Cab)",
+      "color": "12264E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "couplingPadding1": 1,
+      "couplingPadding2": 1,
+      "wikipediaArticle": "British_Rail_Class_377",
+      "tags": [
+        "family:gbr_class_387",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:regional",
+        "doors:2",
+        "type:cab_3"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_regional.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_common.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_regional.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_head_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_regional.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_head_2.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": false,
+      "hasGangway2": false,
+      "hasBarrier1": false,
+      "hasBarrier2": false,
+      "legacySpeedSoundBaseResource": "class_377",
+      "legacySpeedSoundCount": 51,
+      "legacyDoorSoundBaseResource": "class_377",
+      "legacyDoorCloseSoundTime": 1,
+      "length": 17.0,
+      "bogie1Position": -4.5,
+      "bogie2Position": 4.5,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 387 Electrostar dual-voltage regional and outer-suburban EMU. GBR national livery with RSSB yellow corridor gangway front and PRM Crimson doors on MTR's MIT Class 377/387 base."
+    },
+    {
+      "id": "borderlink_gbr_387_trailer",
+      "name": "United Kingdom \u2014 GBR Class 387 Regional (Trailer)",
+      "color": "12264E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "couplingPadding1": 0,
+      "couplingPadding2": 0,
+      "wikipediaArticle": "British_Rail_Class_377",
+      "tags": [
+        "family:gbr_class_387",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:regional",
+        "doors:2",
+        "type:trailer"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_regional.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_common.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_regional.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_end_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_regional.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_end_2.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": true,
+      "hasGangway2": true,
+      "hasBarrier1": false,
+      "hasBarrier2": false,
+      "legacySpeedSoundBaseResource": "class_377",
+      "legacySpeedSoundCount": 51,
+      "legacyDoorSoundBaseResource": "class_377",
+      "legacyDoorCloseSoundTime": 1,
+      "length": 17.0,
+      "bogie1Position": -4.5,
+      "bogie2Position": 4.5,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 387 Electrostar dual-voltage regional and outer-suburban EMU. GBR national livery with RSSB yellow corridor gangway front and PRM Crimson doors on MTR's MIT Class 377/387 base."
+    },
+    {
+      "id": "borderlink_gbr_387_accessible_trailer",
+      "name": "United Kingdom \u2014 GBR Class 387 Regional (Accessible)",
+      "color": "126CC4",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "couplingPadding1": 0,
+      "couplingPadding2": 0,
+      "wikipediaArticle": "British_Rail_Class_377",
+      "tags": [
+        "family:gbr_class_387",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:regional",
+        "doors:2",
+        "type:trailer"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_accessible.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_common.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_accessible.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_end_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        },
+        {
+          "modelResource": "mtr:models/vehicle/class_377.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_387_gbr_accessible.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_377_end_2.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_377.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": true,
+      "hasGangway2": true,
+      "hasBarrier1": false,
+      "hasBarrier2": false,
+      "legacySpeedSoundBaseResource": "class_377",
+      "legacySpeedSoundCount": 51,
+      "legacyDoorSoundBaseResource": "class_377",
+      "legacyDoorCloseSoundTime": 1,
+      "length": 17.0,
+      "bogie1Position": -4.5,
+      "bogie2Position": 4.5,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 387 Electrostar dual-voltage regional and outer-suburban EMU. GBR national livery with RSSB yellow corridor gangway front and PRM Crimson doors on MTR's MIT Class 377/387 base."
+    },
+    {
+      "id": "borderlink_gbr_730_cab_1",
+      "name": "United Kingdom \u2014 GBR Class 730 Commuter (Cab 1)",
+      "color": "C8122E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "bogie1Position": -6.5,
+      "bogie2Position": 6.5,
+      "couplingPadding1": 1,
+      "couplingPadding2": 0,
+      "wikipediaArticle": "British_Rail_Class_345",
+      "tags": [
+        "family:gbr_class_730",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:commuter",
+        "doors:3",
+        "type:cab_1"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_345.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_730_gbr_commuter.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_345_cab_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_345_cab_1.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": false,
+      "hasGangway2": true,
+      "hasBarrier1": false,
+      "hasBarrier2": false,
+      "legacyRiderOffset": 0,
+      "legacySpeedSoundBaseResource": "class_377",
+      "legacySpeedSoundCount": 51,
+      "legacyUseAccelerationSoundsWhenCoasting": false,
+      "legacyConstantPlaybackSpeed": false,
+      "legacyDoorSoundBaseResource": "class_345",
+      "legacyDoorCloseSoundTime": 0.5,
+      "length": 21.0,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 730/345 Aventra high-capacity commuter and suburban EMU. Concept GBR national livery with three wide PRM Crimson doorways per side on MTR's MIT Aventra base."
+    },
+    {
+      "id": "borderlink_gbr_730_cab_2",
+      "name": "United Kingdom \u2014 GBR Class 730 Commuter (Cab 2)",
+      "color": "C8122E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "bogie1Position": -6.5,
+      "bogie2Position": 6.5,
+      "couplingPadding1": 0,
+      "couplingPadding2": 1,
+      "wikipediaArticle": "British_Rail_Class_345",
+      "tags": [
+        "family:gbr_class_730",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:commuter",
+        "doors:3",
+        "type:cab_2"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_345.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_730_gbr_commuter.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_345_cab_2.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_345_cab_2.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": true,
+      "hasGangway2": false,
+      "hasBarrier1": false,
+      "hasBarrier2": false,
+      "legacyRiderOffset": 0,
+      "legacySpeedSoundBaseResource": "class_377",
+      "legacySpeedSoundCount": 51,
+      "legacyUseAccelerationSoundsWhenCoasting": false,
+      "legacyConstantPlaybackSpeed": false,
+      "legacyDoorSoundBaseResource": "class_345",
+      "legacyDoorCloseSoundTime": 0.5,
+      "length": 21.0,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 730/345 Aventra high-capacity commuter and suburban EMU. Concept GBR national livery with three wide PRM Crimson doorways per side on MTR's MIT Aventra base."
+    },
+    {
+      "id": "borderlink_gbr_730_cab_3",
+      "name": "United Kingdom \u2014 GBR Class 730 Commuter (Double Cab)",
+      "color": "C8122E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "bogie1Position": -6.5,
+      "bogie2Position": 6.5,
+      "couplingPadding1": 1,
+      "couplingPadding2": 1,
+      "wikipediaArticle": "British_Rail_Class_345",
+      "tags": [
+        "family:gbr_class_730",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:commuter",
+        "doors:3",
+        "type:cab_3"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_345.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_730_gbr_commuter.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_345_cab_3.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_345_cab_3.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": false,
+      "hasGangway2": false,
+      "hasBarrier1": false,
+      "hasBarrier2": false,
+      "legacyRiderOffset": 0,
+      "legacySpeedSoundBaseResource": "class_377",
+      "legacySpeedSoundCount": 51,
+      "legacyUseAccelerationSoundsWhenCoasting": false,
+      "legacyConstantPlaybackSpeed": false,
+      "legacyDoorSoundBaseResource": "class_345",
+      "legacyDoorCloseSoundTime": 0.5,
+      "length": 21.0,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 730/345 Aventra high-capacity commuter and suburban EMU. Concept GBR national livery with three wide PRM Crimson doorways per side on MTR's MIT Aventra base."
+    },
+    {
+      "id": "borderlink_gbr_730_trailer_1",
+      "name": "United Kingdom \u2014 GBR Class 730 Commuter (Trailer A)",
+      "color": "C8122E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "bogie1Position": -6.5,
+      "bogie2Position": 6.5,
+      "couplingPadding1": 0,
+      "couplingPadding2": 0,
+      "wikipediaArticle": "British_Rail_Class_345",
+      "tags": [
+        "family:gbr_class_730",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:commuter",
+        "doors:3",
+        "type:trailer"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_345.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_730_gbr_commuter.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_345_1_trailer.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_345_1_trailer.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": true,
+      "hasGangway2": true,
+      "hasBarrier1": false,
+      "hasBarrier2": false,
+      "legacyRiderOffset": 0,
+      "legacySpeedSoundBaseResource": "class_377",
+      "legacySpeedSoundCount": 51,
+      "legacyUseAccelerationSoundsWhenCoasting": false,
+      "legacyConstantPlaybackSpeed": false,
+      "legacyDoorSoundBaseResource": "class_345",
+      "legacyDoorCloseSoundTime": 0.5,
+      "length": 21.0,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 730/345 Aventra high-capacity commuter and suburban EMU. Concept GBR national livery with three wide PRM Crimson doorways per side on MTR's MIT Aventra base."
+    },
+    {
+      "id": "borderlink_gbr_730_trailer_2",
+      "name": "United Kingdom \u2014 GBR Class 730 Commuter (Trailer B)",
+      "color": "C8122E",
+      "transportMode": "TRAIN",
+      "width": 2,
+      "bogie1Position": -6.5,
+      "bogie2Position": 6.5,
+      "couplingPadding1": 0,
+      "couplingPadding2": 0,
+      "wikipediaArticle": "British_Rail_Class_345",
+      "tags": [
+        "family:gbr_class_730",
+        "iso_3166:GB",
+        "operator:GBR",
+        "service:commuter",
+        "doors:3",
+        "type:trailer"
+      ],
+      "models": [
+        {
+          "modelResource": "mtr:models/vehicle/class_345.bbmodel",
+          "textureResource": "mtr:borderlink_gbr/class_730_gbr_commuter.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/class_345_2_trailer.json",
+          "positionDefinitionsResource": "mtr:properties/definition/class_345_2_trailer.json"
+        }
+      ],
+      "bogie1Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "bogie2Models": [
+        {
+          "modelResource": "mtr:models/vehicle/bogie_1.bbmodel",
+          "textureResource": "mtr:textures/vehicle/bogie_1.png",
+          "modelPropertiesResource": "mtr:properties/vehicle/bogie_1.json",
+          "positionDefinitionsResource": "mtr:properties/definition/origin.json"
+        }
+      ],
+      "hasGangway1": true,
+      "hasGangway2": true,
+      "hasBarrier1": false,
+      "hasBarrier2": false,
+      "legacyRiderOffset": 0,
+      "legacySpeedSoundBaseResource": "class_377",
+      "legacySpeedSoundCount": 51,
+      "legacyUseAccelerationSoundsWhenCoasting": false,
+      "legacyConstantPlaybackSpeed": false,
+      "legacyDoorSoundBaseResource": "class_345",
+      "legacyDoorCloseSoundTime": 0.5,
+      "length": 21.0,
+      "description": "United Kingdom \u2014 Great British Railways (GBR) Class 730/345 Aventra high-capacity commuter and suburban EMU. Concept GBR national livery with three wide PRM Crimson doorways per side on MTR's MIT Aventra base."
+    }
+  ],
+  "signs": [],
+  "rails": [],
+  "objects": []
+}

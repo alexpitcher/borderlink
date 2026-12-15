@@ -61,6 +61,10 @@ minecraft {
                 property 'borderlink.console.frames', project.hasProperty('consoleFrames').toString()
                 args '--width', '1600', '--height', '900'
             }
+            if (project.hasProperty('gbr')) {
+                property 'borderlink.gbr', 'true'
+                args '--width', '1600', '--height', '900'
+            }
             // Dev-only screenshot harness (src/gametest/.../dev): ./gradlew runClient -Pscreenshots
             if (project.hasProperty('screenshots')) {
                 property 'borderlink.screenshots', 'true'
@@ -132,6 +136,11 @@ minecraft {
             // Dev-only resource-pack report (#90): ./gradlew runClient -Ppacks  -> run/packs_report.txt
             if (project.hasProperty('packs')) {
                 property 'borderlink.packs', 'true'
+            }
+            // Dev-only station announcement showcase (#83): ./gradlew runClient -Pannounce -> run/screenshots/announce_*.png
+            if (project.hasProperty('announce')) {
+                property 'borderlink.announce', 'true'
+                args '--width', '1280', '--height', '720'
             }
             if (project.hasProperty('showcase')) {
                 property 'borderlink.showcase', 'true'

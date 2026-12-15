@@ -61,5 +61,194 @@
         "stream": false
       }
     ]
+  },
+  "voice.en.departure_passport_control": {
+    "subtitle": "subtitles.borderlink_announce.voice.en.departure_passport_control",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/en/departure_passport_control",
+        "stream": true
+      }
+    ]
+  },
+  "voice.fr.departure_passport_control": {
+    "subtitle": "subtitles.borderlink_announce.voice.fr.departure_passport_control",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/fr/departure_passport_control",
+        "stream": true
+      }
+    ]
+  },
+  "voice.de.departure_passport_control": {
+    "subtitle": "subtitles.borderlink_announce.voice.de.departure_passport_control",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/de/departure_passport_control",
+        "stream": true
+      }
+    ]
+  },
+  "voice.en.arrival_passport_control": {
+    "subtitle": "subtitles.borderlink_announce.voice.en.arrival_passport_control",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/en/arrival_passport_control",
+        "stream": true
+      }
+    ]
+  },
+  "voice.fr.arrival_passport_control": {
+    "subtitle": "subtitles.borderlink_announce.voice.fr.arrival_passport_control",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/fr/arrival_passport_control",
+        "stream": true
+      }
+    ]
+  },
+  "voice.de.arrival_passport_control": {
+    "subtitle": "subtitles.borderlink_announce.voice.de.arrival_passport_control",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/de/arrival_passport_control",
+        "stream": true
+      }
+    ]
+  },
+  "voice.en.platform_safety": {
+    "subtitle": "subtitles.borderlink_announce.voice.en.platform_safety",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/en/platform_safety",
+        "stream": true
+      }
+    ]
+  },
+  "voice.fr.platform_safety": {
+    "subtitle": "subtitles.borderlink_announce.voice.fr.platform_safety",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/fr/platform_safety",
+        "stream": true
+      }
+    ]
+  },
+  "voice.de.platform_safety": {
+    "subtitle": "subtitles.borderlink_announce.voice.de.platform_safety",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/de/platform_safety",
+        "stream": true
+      }
+    ]
+  },
+  "voice.en.welcome": {
+    "subtitle": "subtitles.borderlink_announce.voice.en.welcome",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/en/welcome",
+        "stream": true
+      }
+    ]
+  },
+  "voice.fr.welcome": {
+    "subtitle": "subtitles.borderlink_announce.voice.fr.welcome",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/fr/welcome",
+        "stream": true
+      }
+    ]
+  },
+  "voice.de.welcome": {
+    "subtitle": "subtitles.borderlink_announce.voice.de.welcome",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/de/welcome",
+        "stream": true
+      }
+    ]
+  },
+  "voice.en.international_service": {
+    "subtitle": "subtitles.borderlink_announce.voice.en.international_service",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/en/international_service",
+        "stream": true
+      }
+    ]
+  },
+  "voice.fr.international_service": {
+    "subtitle": "subtitles.borderlink_announce.voice.fr.international_service",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/fr/international_service",
+        "stream": true
+      }
+    ]
+  },
+  "voice.de.international_service": {
+    "subtitle": "subtitles.borderlink_announce.voice.de.international_service",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/de/international_service",
+        "stream": true
+      }
+    ]
+  },
+  "voice.en.service_delayed": {
+    "subtitle": "subtitles.borderlink_announce.voice.en.service_delayed",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/en/service_delayed",
+        "stream": true
+      }
+    ]
+  },
+  "voice.fr.service_delayed": {
+    "subtitle": "subtitles.borderlink_announce.voice.fr.service_delayed",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/fr/service_delayed",
+        "stream": true
+      }
+    ]
+  },
+  "voice.de.service_delayed": {
+    "subtitle": "subtitles.borderlink_announce.voice.de.service_delayed",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/de/service_delayed",
+        "stream": true
+      }
+    ]
+  },
+  "voice.en.platform_changed": {
+    "subtitle": "subtitles.borderlink_announce.voice.en.platform_changed",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/en/platform_changed",
+        "stream": true
+      }
+    ]
+  },
+  "voice.fr.platform_changed": {
+    "subtitle": "subtitles.borderlink_announce.voice.fr.platform_changed",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/fr/platform_changed",
+        "stream": true
+      }
+    ]
+  },
+  "voice.de.platform_changed": {
+    "subtitle": "subtitles.borderlink_announce.voice.de.platform_changed",
+    "sounds": [
+      {
+        "name": "borderlink_announce:voice/de/platform_changed",
+        "stream": true
+      }
+    ]
   }
 }
