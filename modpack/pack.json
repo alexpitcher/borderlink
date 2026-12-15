@@ -1057,6 +1057,22 @@
       "plan": "candidate",
       "note": "[MTR3/4]Srt European Continental Trains (#79 Europe/Russia); licence CC-BY-NC-SA-4.0",
       "pack_format": 22
+    },
+    {
+      "slug": "mtr4china-high-speed-railway-trains-1",
+      "version_id": "cYLCsGR0",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] China High-speed Railway Trains (Pack 1) (#79 China high speed, Fuxing family: CR400AF/BF, CR450AF/BF, CR300AF/BF, CR200J); 80 vehicles; licence MIT (recoloured from Soodari's and dewon2301's Modrinth models, per its description)",
+      "pack_format": 22
+    },
+    {
+      "slug": "mtr4-china-high-speed-railway-trains-pack-2",
+      "version_id": "C5BHlboy",
+      "kind": "resourcepack",
+      "plan": "candidate",
+      "note": "[MTR4] China High-speed Railway Trains (Pack 2) (#79 China high speed, Hexie family: CRH1A/B/E, CRH2A/C/E/G, CRH3A/C, CRH5A/E, CRH380A/B/C/D); 44 vehicles; licence MIT (recoloured from Soodari's and dewon2301's Modrinth models, per its description)",
+      "pack_format": 15
     }
   ],
   "not_included": {

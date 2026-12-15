@@ -2472,5 +2472,41 @@
     "_requires": [],
     "_plan": "candidate",
     "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/pack.zip",
+    "hashes": {
+      "sha1": "f1c24324976627a4f90ba00b1e211df3253ad2ca",
+      "sha512": "164045a9585617e78fe018b5bbd60510a97131cf235062d1863a54adf915dc3ffff10c21f3cd9c1c3e7176d5169fe047157ea079ea11202bb387c7fa99d35449"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/eKfFn6Cc/versions/cYLCsGR0/pack.zip"
+    ],
+    "fileSize": 73214210,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/PackA.zip",
+    "hashes": {
+      "sha1": "2a18ee50d706d8b8cc98ce2ef48ea78ed63585dd",
+      "sha512": "2c08334518ccaddf9747a54b12ecc5a607743cc9fb393a0b61d4a109fc5d96112f82084adebba3924e5886afeaf6aaa77791208ce331056c8523844008778072"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/uSJY2aS0/versions/C5BHlboy/PackA.zip"
+    ],
+    "fileSize": 10434369,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "resourcepack"
   }
 ]
