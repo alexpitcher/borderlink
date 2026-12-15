@@ -259,7 +259,7 @@ The pack also carries BorderLink's own seven optional resource packs in `resourc
 | `borderlink-mtr-signs-<version>.zip` | Bilingual border and station signs in MTR's sign block ([guide](../docs/guides/mtr-border-signs.md)) | Icons from the owner-supplied AI sheet; rights not established (`assets-src/ai-icons/PROVENANCE.md`) |
 | `borderlink-totems-<version>.zip` | 14 national welcome and border totems for MTR's Decoration Object ([guide](../docs/guides/national-totems.md)) | |
 | `borderlink-railway-<version>.zip` | Overhead line masts, contact wire spans and platform sector markers for MTR's Decoration Object ([guide](../docs/guides/railway-equipment.md)) | |
-| `borderlink-fleet-<version>.zip` | Original Eurostar e320 (Class 374) for MTR 4: cab (both directions), pantograph and trailer cars ([guide](../docs/guides/fleet.md)) | Drawing: GB Trains, gbtrains.uk, CC BY 4.0 |
+| `borderlink-fleet-<version>.zip` | Original MTR 4 trains: Eurostar e320 (Class 374), West Midlands Railway Class 196, Transport for Wales Class 197 ([guide](../docs/guides/fleet.md)) | Drawings: GB Trains, gbtrains.uk, CC BY 4.0 |
 | `borderlink-station-ads-<version>.zip` | Six original station adverts for Tianjin Metro's PIDS ([guide](../docs/guides/station-advertising.md)) | Needs the Tianjin Metro addon |
 | `borderlink-pids-<version>.zip` | Live departure-board presets for JCM PIDS ([guide](../docs/guides/station-boards.md)) | Needs **scripting** on in JCM's config |
 | `borderlink-announcements-<version>.zip` | Seven national station chimes as sound events | Chimes only; no voice yet |

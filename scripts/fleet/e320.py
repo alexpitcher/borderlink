@@ -2,8 +2,7 @@
 """Eurostar e320 (Class 374) for MTR 4, built from a measured side drawing.
 
     python3 scripts/fleet/e320.py --preview   # build/fleet-preview/e320.png: the cars from several angles, for design review
-    python3 scripts/fleet/e320.py             # write the models into resourcepacks/borderlink-fleet
-    python3 scripts/fleet/e320.py --check     # regenerate in a temporary folder and compare with the committed pack
+    python3 scripts/fleet/build.py            # write every fleet model into resourcepacks/borderlink-fleet (and --check)
 
 Source: GB Trains' indicative side drawing of the Class 374 at 10 px per metre ("Drawing: GB Trains, gbtrains.uk, CC BY 4.0"),
 rasterised at 80 px per metre into assets-src/fleet/e320/374_side_x8.png. Its outline gives each car's side silhouette (nose,
@@ -11,7 +10,7 @@ roof, raised roof, skirts); its colours are the side livery, mapped onto the mod
 roof, windscreen, bogies, pantographs and doors are modelled here. Branding (the circled star and the lowercase italic
 wordmark) is added, since the drawing leaves it out.
 """
-import argparse, json, math, sys, tempfile
+import argparse, json, math, sys
 from pathlib import Path
 
 import numpy as np
@@ -84,31 +83,32 @@ def door_spans(img, c0, c1):
 
 
 class Car:
+    RAIL, BODY_BOTTOM, PX, HALF_W, NOSE_LEN, TIP = RAIL, BODY_BOTTOM, PX, HALF_W, NOSE_LEN, TIP
+    PROFILE, ROOF_FROM, TEX_W, TEX_H, PLAN_Y, FONT = PROFILE, ROOF_FROM, TEX_W, TEX_H, PLAN_Y, FONT
     def __init__(self, img, c0, c1, cab):
         self.img, self.c0, self.c1, self.cab = img, c0, c1, cab
         self.top, self.bottom = silhouette(img, c0, c1)
-        self.length = (c1 - c0) / PX
+        self.length = (c1 - c0) / self.PX
         self.doors = door_spans(img, c0, c1)
 
     # source column for a z (car centred on z = 0, the cab, if any, at -z)
     def col(self, z):
-        return (z + self.length / 2) * PX
+        return (z + self.length / 2) * self.PX
 
     def heights(self, z):
         i = int(np.clip(round(self.col(z)), 0, len(self.top) - 1))
-        return (RAIL - self.bottom[i]) / PX, (RAIL - self.top[i]) / PX
+        return (self.RAIL - self.bottom[i]) / self.PX, (self.RAIL - self.top[i]) / self.PX
 
     def half_width(self, z):
         if not self.cab:
-            return HALF_W
+            return self.HALF_W
         d = z + self.length / 2
-        t = min(max(d / NOSE_LEN, 0.0), 1.0)
-        return HALF_W * (0.30 + 0.70 * math.sqrt(1 - (1 - t) ** 2.2)) * self.tip(d)
+        t = min(max(d / self.NOSE_LEN, 0.0), 1.0)
+        return self.HALF_W * (0.30 + 0.70 * math.sqrt(1 - (1 - t) ** 2.2)) * self.tip(d)
 
-    @staticmethod
-    def tip(d):
+    def tip(self, d):
         """The last half metre of the nose rounds off towards its point (1 elsewhere)."""
-        return math.sqrt(max(0.0, min(1.0, d / TIP))) if d < TIP else 1.0
+        return math.sqrt(max(0.0, min(1.0, d / self.TIP))) if d < self.TIP else 1.0
 
     def section(self, z):
         yb, yt = self.heights(z)
@@ -117,18 +117,18 @@ class Car:
             k = self.tip(d)
             yc = yb + (yt - yb) * 0.42
             yb, yt = yc + (yb - yc) * k, yc + (yt - yc) * k
-        return tl.section_points(self.half_width(z), yb, yt, PROFILE)
+        return tl.section_points(self.half_width(z), yb, yt, self.PROFILE)
 
     def uv(self, z, i, x, y):
-        n = len(PROFILE)
+        n = len(self.PROFILE)
         k = i if i < n else 2 * n - 2 - i     # profile index on either side
         u = self.col(z) / (self.c1 - self.c0)
-        if k >= ROOF_FROM:
+        if k >= self.ROOF_FROM:
             xf = x / max(self.half_width(z), 1e-6)
-            return u, (PLAN_Y + (xf * 0.5 + 0.5) * (TEX_H - PLAN_Y - 1)) / TEX_H
+            return u, (self.PLAN_Y + (xf * 0.5 + 0.5) * (self.TEX_H - self.PLAN_Y - 1)) / self.TEX_H
         j = int(np.clip(round(self.col(z)), 0, len(self.top) - 1))
-        row = np.clip(RAIL - y * PX, self.top[j] + 5, self.bottom[j] - 2)
-        return u, row / TEX_H
+        row = np.clip(self.RAIL - y * self.PX, self.top[j] + 5, self.bottom[j] - 2)
+        return u, row / self.TEX_H
 
     def stations(self):
         L = self.length
@@ -136,55 +136,55 @@ class Car:
         z = -L / 2
         while z < L / 2:
             zs.append(z)
-            step = 0.1 if (self.cab and z < -L / 2 + NOSE_LEN + 0.5) else 0.4
+            step = 0.1 if (self.cab and z < -L / 2 + self.NOSE_LEN + 0.5) else 0.4
             z += step
         zs.append(L / 2)
         if self.cab:   # fine steps through the rounded tip
-            zs = [-L / 2 + TIP * (i / 12) ** 2 for i in range(1, 12)] + [z for z in zs if z >= -L / 2 + TIP]
+            zs = [-L / 2 + self.TIP * (i / 12) ** 2 for i in range(1, 12)] + [z for z in zs if z >= -L / 2 + self.TIP]
         return zs
 
     # ------------------------------------------------------------------------------------------ texture
 
     def texture(self, doorways=True):
         w = self.c1 - self.c0
-        side = Image.fromarray(self.img[:TEX_H, self.c0:self.c1].clip(0, 255).astype(np.uint8)).crop((0, 0, w, PLAN_Y))
-        atlas = Image.new("RGB", (w, TEX_H), (20, 53, 110))
+        side = Image.fromarray(self.img[:self.TEX_H, self.c0:self.c1].clip(0, 255).astype(np.uint8)).crop((0, 0, w, self.PLAN_Y))
+        atlas = Image.new("RGB", (w, self.TEX_H), (20, 53, 110))
         atlas.paste(side, (0, 0))
         d = ImageDraw.Draw(atlas)
         # behind each door leaf: the dark doorway (the leaf itself is a separate, moving part)
         for s, e in (self.doors if doorways else []):
-            d.rectangle((s + 3, 80, e - 3, BODY_BOTTOM - 58), fill=(44, 46, 52))
+            d.rectangle((s + 3, 80, e - 3, self.BODY_BOTTOM - 58), fill=(44, 46, 52))
         # plan band: the roof in the body's upper navy, a grey roof walkway, and the windscreen on the cab
         navy = tuple(int(v) for v in np.median(self.img[60:70, self.c0 + 900:self.c0 + 1000].reshape(-1, 3), axis=0))
-        d.rectangle((0, PLAN_Y, w, TEX_H), fill=navy)
-        mid = (PLAN_Y + TEX_H) // 2
-        d.rectangle((int((NOSE_LEN + 1.5) * PX) if self.cab else 0, mid - 10, w, mid + 10), fill=(46, 52, 64))   # roof walkway
+        d.rectangle((0, self.PLAN_Y, w, self.TEX_H), fill=navy)
+        mid = (self.PLAN_Y + self.TEX_H) // 2
+        d.rectangle((int((self.NOSE_LEN + 1.5) * self.PX) if self.cab else 0, mid - 10, w, mid + 10), fill=(46, 52, 64))   # roof walkway
         if self.cab:
             def px(m):
-                return int(m * PX)
+                return int(m * self.PX)
             # windscreen: a rounded wraparound on the nose top, its sides following the yellow stripe
-            ws = [(px(1.05), mid), (px(1.4), PLAN_Y + 22), (px(2.9), PLAN_Y + 12), (px(3.5), PLAN_Y + 18),
-                  (px(3.5), TEX_H - 18), (px(2.9), TEX_H - 12), (px(1.4), TEX_H - 22)]
+            ws = [(px(1.05), mid), (px(1.4), self.PLAN_Y + 22), (px(2.9), self.PLAN_Y + 12), (px(3.5), self.PLAN_Y + 18),
+                  (px(3.5), self.TEX_H - 18), (px(2.9), self.TEX_H - 12), (px(1.4), self.TEX_H - 22)]
             d.polygon(ws, fill=(18, 24, 34))
-            d.line([(px(1.6), PLAN_Y + 30), (px(3.2), PLAN_Y + 22)], fill=(70, 86, 108), width=6)
-        return atlas.resize((TEX_W, TEX_H), Image.LANCZOS)
+            d.line([(px(1.6), self.PLAN_Y + 30), (px(3.2), self.PLAN_Y + 22)], fill=(70, 86, 108), width=6)
+        return atlas.resize((self.TEX_W, self.TEX_H), Image.LANCZOS)
 
     BRAND = (9.35, 1.72, None, 0.54)   # decal: start (m from the nose tip), centre height (m above rail), length (from the text), height
 
     def brand_size(self):
         z0, yc, _, height = self.BRAND
-        h = int(height * PX)
-        f = ImageFont.truetype(str(FONT), int(h * 0.82))
+        h = int(height * self.PX)
+        f = ImageFont.truetype(str(self.FONT), int(h * 0.82), layout_engine=ImageFont.Layout.BASIC)   # raqm (Linux wheels) lays text out differently
         f.set_variation_by_name("SemiBold Italic")
         r = int(h * 0.38)
         w = 2 * r + 8 + 14 + int(f.getlength("eurostar")) + 10
-        return z0, yc, w / PX, height, f, r
+        return z0, yc, w / self.PX, height, f, r
 
     def brand_texture(self):
         """The circled star and the lowercase italic wordmark, white on the body navy (an opaque decal on each side)."""
         z0, yc, length, height, f, r = self.brand_size()
-        w, h = int(round(length * PX)), int(height * PX)
-        navy = tuple(int(v) for v in self.img[int(RAIL - yc * PX), self.c0 + int((z0 + length / 2) * PX)])
+        w, h = int(round(length * self.PX)), int(height * self.PX)
+        navy = tuple(int(v) for v in self.img[int(self.RAIL - yc * self.PX), self.c0 + int((z0 + length / 2) * self.PX)])
         atlas = Image.new("RGB", (w, h), navy)
         d = ImageDraw.Draw(atlas)
         x0, y0 = r + 8, h // 2
@@ -202,7 +202,7 @@ class Car:
         z0, yc, length, height, _, _ = self.brand_size()
         za, zb = z0 - self.length / 2, z0 + length - self.length / 2
         ya, yb = yc - height / 2 - tl.Y0, yc + height / 2 - tl.Y0
-        x = HALF_W + 0.014
+        x = self.HALF_W + 0.014
         # each side reads front to back from the nose
         m.quad("body", "brand", ((x, ya, zb), (0, 1)), ((x, ya, za), (1, 1)), ((x, yb, za), (1, 0)), ((x, yb, zb), (0, 0)))
         m.quad("body", "brand", ((-x, ya, za), (0, 1)), ((-x, ya, zb), (1, 1)), ((-x, yb, zb), (1, 0)), ((-x, yb, za), (0, 0)))
@@ -215,11 +215,13 @@ class Car:
         tl.loft(m, "body", "body", zs, self.section, self.uv,
                 cap_start=None if self.cab else ("dark", (0.5, 0.995)), cap_end=("dark", (0.5, 0.995)))
         self.add_doors(m)
+        for z_end, outward in ((self.length / 2, 1),) + (() if self.cab else ((-self.length / 2, -1),)):
+            tl.bellows(m, z_end, outward, GAP, 0.8, 1.25, 3.55)
         if self.cab:
             self.add_brand(m)
             z = zs[0]   # close the nose point
             ring = self.section(z)
-            cen = ((0.0, sum(p[1] for p in ring) / len(ring) - tl.Y0, z - 0.01), self.uv(z, len(PROFILE) - 1, 0.0, ring[len(PROFILE) - 1][1]))
+            cen = ((0.0, sum(p[1] for p in ring) / len(ring) - tl.Y0, z - 0.01), self.uv(z, len(self.PROFILE) - 1, 0.0, ring[len(self.PROFILE) - 1][1]))
             for i in range(len(ring)):
                 p, q = ring[i], ring[(i + 1) % len(ring)]
                 P = ((p[0], p[1] - tl.Y0, z), self.uv(z, i, *p)); Q = ((q[0], q[1] - tl.Y0, z), self.uv(z, (i + 1) % len(ring), *q))
@@ -237,11 +239,11 @@ class Car:
         for sign in (1, -1):
             for s, e in self.doors:
                 side = f"door{'+' if sign > 0 else '-'}{s}"   # one group per leaf; tl.door_groups names them for MTR
-                za, zb = s / PX - self.length / 2, e / PX - self.length / 2
-                ya, yb = (RAIL - (BODY_BOTTOM - 56)) / PX, (RAIL - 78) / PX
-                x = sign * (HALF_W * 1.0 + 0.012)
+                za, zb = s / self.PX - self.length / 2, e / self.PX - self.length / 2
+                ya, yb = (self.RAIL - (self.BODY_BOTTOM - 56)) / self.PX, (self.RAIL - 78) / self.PX
+                x = sign * (self.HALF_W * 1.0 + 0.012)
                 ua, ub = s / (self.c1 - self.c0), e / (self.c1 - self.c0)
-                va, vb = 78 / TEX_H, (BODY_BOTTOM - 56) / TEX_H
+                va, vb = 78 / self.TEX_H, (self.BODY_BOTTOM - 56) / self.TEX_H
                 P = lambda z, y: (x, y - tl.Y0, z)
                 if sign < 0:
                     m.quad(side, "leaf", (P(za, ya), (ua, vb)), (P(zb, ya), (ub, vb)), (P(zb, yb), (ub, va)), (P(za, yb), (ua, va)))
@@ -303,6 +305,7 @@ def gangway(ref):
 
 
 def generate(out):
+    """Write the e320's models and textures under `out`; return its MTR vehicle entries (scripts/fleet/build.py writes the pack)."""
     cars, _ = build()
     folder = out / "assets" / NS / "e320"
     folder.mkdir(parents=True, exist_ok=True)
@@ -310,6 +313,7 @@ def generate(out):
     for name, rgb in SHADES.items():
         Image.new("RGB", (16, 16), rgb).save(folder / f"{name}.png")
     cars["end"].brand_texture().save(folder / "brand.png")
+    tl.bellows_texture().save(folder / "bellows.png")
     for k, car in cars.items():
         car.texture().save(folder / f"{k}.png")
         car.texture(doorways=False).save(folder / f"{k}_leaf.png")
@@ -325,7 +329,7 @@ def generate(out):
     for model, (k, mesh, front, back) in models.items():
         car = cars[k]
         mesh, doors = tl.door_groups(mesh)
-        mats = {"body": f"{k}.png", "leaf": f"{k}_leaf.png", "underframe": "dark.png", "dark": "dark.png", "wheel": "wheel.png", "brand": "brand.png"}
+        mats = {"body": f"{k}.png", "leaf": f"{k}_leaf.png", "underframe": "dark.png", "dark": "dark.png", "wheel": "wheel.png", "brand": "brand.png", "bellows": "bellows.png"}
         used = {m for tris in mesh.groups.values() for m, _ in tris}
         tl.write_obj(mesh, folder / f"{model}.obj", folder / f"{model}.mtl", f"{model}.mtl", {m: f for m, f in mats.items() if m in used})
         write_json(folder / f"{model}_properties.json", tl.model_properties(mesh, doors, gangway(ref)))
@@ -339,37 +343,17 @@ def generate(out):
             "wikipediaArticle": "British_Rail_Class_374", "tags": [],
             "models": [{"modelResource": ref(f"{model}.obj"), "textureResource": ref(k), "modelPropertiesResource": ref(f"{model}_properties.json"),
                         "positionDefinitionsResource": ref(f"{model}_positions.json"), "flipTextureV": True}],
-            "bogie1Models": [], "bogie2Models": [], "hasGangway1": not front, "hasGangway2": not back, "hasBarrier1": False, "hasBarrier2": False,
+            "bogie1Models": [], "bogie2Models": [], "hasGangway1": False, "hasGangway2": False,   # bellows are modelled (tl.bellows)
+            "hasBarrier1": False, "hasBarrier2": False,
             "legacyRiderOffset": 0.1, "bveSoundBaseResource": "", "legacySpeedSoundBaseResource": SOUND, "legacySpeedSoundCount": 117,
             "legacyUseAccelerationSoundsWhenCoasting": False, "legacyConstantPlaybackSpeed": False,
             "legacyDoorSoundBaseResource": SOUND, "legacyDoorCloseSoundTime": 0.0})
-    write_json(out / "assets/mtr/mtr_custom_resources.json", {"vehicles": vehicles})
-    write_json(out / "pack.mcmeta", {"pack": {"pack_format": 15, "description": "BorderLink original fleet for MTR 4 (Eurostar e320)"}})
     return vehicles
 
 
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes((json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode())
-
-
-def check(out):
-    def listing(folder):
-        return {p.relative_to(folder) for p in folder.rglob("*") if p.is_file()}
-    with tempfile.TemporaryDirectory() as tmp:
-        exp = Path(tmp)
-        generate(exp)
-        changed = listing(exp) ^ listing(out)
-        for path in listing(exp) - changed:
-            if path.suffix == ".png":
-                with Image.open(exp / path) as a, Image.open(out / path) as b:
-                    if a.size != b.size or a.convert("RGBA").tobytes() != b.convert("RGBA").tobytes():
-                        changed.add(path)
-            elif (exp / path).read_bytes() != (out / path).read_bytes():
-                changed.add(path)
-        if changed:
-            raise SystemExit("fleet pack differs from source: " + ", ".join(map(str, sorted(changed))))
-    print(f"Verified the e320 in {out}")
 
 
 def preview():
@@ -394,7 +378,7 @@ def preview():
         (panto_mesh, "panto", (1.0, 0.45, 0.6), (0, 2.2, 0), 13.5),
     ]
     for mesh, k, direction, centre, radius in shots:
-        sheet.append(tl.render(mesh, {"body": tex[k], "leaf": leaf[k], "dark": dark, "wheel": wheel, "underframe": dark, "brand": brand}, direction,
+        sheet.append(tl.render(mesh, {"body": tex[k], "leaf": leaf[k], "dark": dark, "wheel": wheel, "underframe": dark, "brand": brand, "bellows": tl.bellows_texture()}, direction,
                                size=(1100, 460), centre=centre, radius=radius))
     S = Image.new("RGB", (1100, 460 * len(sheet)), (214, 222, 230))
     for i, im in enumerate(sheet):
@@ -402,7 +386,7 @@ def preview():
     S.save(out / "e320.png")
     z0, yc, length, height, _, _ = cars["end"].brand_size()
     zc = z0 + length / 2 - cars["end"].length / 2
-    close = [tl.render(end_mesh, {"body": tex["end"], "leaf": leaf["end"], "dark": dark, "wheel": wheel, "underframe": dark, "brand": brand}, dv,
+    close = [tl.render(end_mesh, {"body": tex["end"], "leaf": leaf["end"], "dark": dark, "wheel": wheel, "underframe": dark, "brand": brand, "bellows": tl.bellows_texture()}, dv,
                        size=(900, 300), centre=(0, yc, zc), radius=4.0) for dv in ((-1, 0.05, 0), (1, 0.05, 0))]
     C = Image.new("RGB", (900, 600)); C.paste(close[0], (0, 0)); C.paste(close[1], (0, 300)); C.save(out / "e320_branding.png")
     tex["end"].save(out / "e320_end_texture.png")
@@ -412,12 +396,8 @@ def preview():
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", action="store_true")
-    ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     if a.preview:
         preview()
-    elif a.check:
-        check(PACK)
     else:
-        for v in generate(PACK):
-            print(v["id"], v["length"], v["bogie1Position"], v["bogie2Position"])
+        ap.error("use --preview; scripts/fleet/build.py writes the pack")

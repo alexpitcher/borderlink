@@ -75,11 +75,11 @@ jobs:
           "$RUNNER_TEMP/railway/bin/pip" install --only-binary=:all: Pillow==11.3.0
           "$RUNNER_TEMP/railway/bin/python" scripts/railway_objects/build_pack.py --check
 
-      - name: Fleet pack (Eurostar e320) matches its generator
+      - name: Fleet pack (e320, Class 196 and 197) matches its generators
         run: |
           python3 -m venv "$RUNNER_TEMP/fleet"
           "$RUNNER_TEMP/fleet/bin/pip" install --only-binary=:all: Pillow==11.3.0 numpy==2.0.2
-          "$RUNNER_TEMP/fleet/bin/python" scripts/fleet/e320.py --check
+          "$RUNNER_TEMP/fleet/bin/python" scripts/fleet/build.py --check
 
       - name: Station adverts pack matches its generator
         run: |

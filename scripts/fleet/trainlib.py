@@ -80,6 +80,26 @@ def cylinder_x(mesh, group, mat, cx, cy, cz, r, half_len, sides=10, uv=(0.0, 0.0
                 mesh.tri(group, mat, (cen, mid), (q, (u1, v1)), (p, (u0, v0)))
 
 
+def bellows(mesh, z_end, outward, depth, half_width, y_bottom, y_top):
+    """Gangway bellows at a car end: a ribbed box `depth` long beyond z_end (outward +1 or -1), meeting the next car's bellows across
+    the coupling gap. Modelled rather than left to MTR's gangway connector, which OBJ trains cannot walk through anyway."""
+    za, zb = sorted((z_end - outward * 0.05, z_end + outward * depth))
+    box(mesh, "bellows", "bellows", -half_width, y_bottom, za, half_width, y_top, zb, (0.0, 0.0, 1.0, 1.0))
+
+
+def bellows_texture():
+    im = Image.new("RGB", (32, 32), (30, 31, 34))
+    px = im.load()
+    for x in range(32):
+        for y in range(32):
+            if (x // 4 + y // 4) % 2 == 0 and y % 4 == 0:
+                px[x, y] = (46, 47, 51)
+    for y in range(0, 32, 4):
+        for x in range(32):
+            px[x, y] = (52, 53, 57)
+    return im
+
+
 # ------------------------------------------------------------------------------------------------ body loft
 
 def loft(mesh, group, mat, zs, section, uvmap, cap_start=None, cap_end=None):
@@ -152,9 +172,10 @@ def write_obj(mesh, path_obj, path_mtl, mtl_name, textures):
     path_mtl.write_text("".join(f"newmtl {m}\nKa 1 1 1\nKd 1 1 1\nmap_Kd {png}\n\n" for m, png in sorted(textures.items())))
 
 
-def door_groups(mesh, prefix="door"):
+def door_groups(mesh, prefix="door", slide=None):
     """Rename each door leaf group (any group starting with `prefix`) by its side and number: door_L_<n> on +x, door_R_<n> on -x
-    (MTR's convention, doorXMultiplier +1 and -1). Returns {group: (centre z, length along z)}."""
+    (MTR's convention, doorXMultiplier +1 and -1). Returns {group: (signed slide direction or centre z, length along z)}.
+    `slide(group, centre z)` gives a leaf's direction (+1/-1); by default each leaf slides towards the nearer end of the car."""
     out, leaves = Mesh(), []
     for g, tris in mesh.groups.items():
         if not g.startswith(prefix):
@@ -162,10 +183,11 @@ def door_groups(mesh, prefix="door"):
             continue
         pts = [p for _, t in tris for p, _ in t]
         xs, zs = [p[0] for p in pts], [p[2] for p in pts]
-        leaves.append((sum(xs) > 0, (min(zs) + max(zs)) / 2, max(zs) - min(zs), tris))
+        zc = (min(zs) + max(zs)) / 2
+        leaves.append((sum(xs) > 0, zc if slide is None else slide(g, zc) * 1.0, max(zs) - min(zs), tris, zc))
     info = {}
     for left in (True, False):
-        for n, (_, zc, length, tris) in enumerate(sorted(l for l in leaves if l[0] == left), 1):
+        for n, (_, zc, length, tris, _z) in enumerate(sorted((l for l in leaves if l[0] == left), key=lambda l: l[4]), 1):
             name = f"door_{'L' if left else 'R'}_{n}"
             out.groups[name] = tris
             info[name] = (zc, length)
