@@ -527,10 +527,12 @@ public final class PassportScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(x + 8, y, 0);
         g.pose().scale(0.75f, 0.75f, 1);
-        g.drawString(font, label, 0, 0, INK_DIM, false);
-        g.drawString(font, PassUi.clip(font, value, (int) ((w - 16) / 0.75f)), 0, 9, INK, false);
+        // label and value on one row so eight fields (a stay adds "stay allowed until") clear the footer buttons
+        int label_w = 62;
+        g.drawString(font, PassUi.clip(font, label, label_w - 2), 0, 0, INK_DIM, false);
+        g.drawString(font, PassUi.clip(font, value, (int) ((w - 16) / 0.75f) - label_w), label_w, 0, INK, false);
         g.pose().popPose();
-        return y + 19;
+        return y + 12;
     }
 
     // ---- statistics
