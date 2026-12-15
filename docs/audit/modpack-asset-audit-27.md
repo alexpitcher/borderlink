@@ -83,6 +83,18 @@ first-run config rewrites and the Tianjin message below.
 | **BorderLink and its eight packs** | **0** | No line names a `borderlink:` namespace or a BorderLink pack |
 | TrafficCraft | 0 resource lines | Only first-run config rewrites |
 
+**Fixed since: tag and loot-table errors (data pack).** The four data-reload errors above came from third-party data, so a resource pack
+cannot touch them. `compat/AddonDataFixes` registers a hidden built-in *data* pack on top of the stack (it runs on a dedicated server
+too) with `addon_fixes/`: `fabric:needs_tool_level_1` (Metro Deco names a block that does not exist, which voided the tag) is replaced
+with an empty tag, `forge:traffic_lights` (Saro's Road Signs names blocks that are not all registered, which voided the tag, so no
+traffic light was tagged) is replaced with the same five entries made optional, and MTR's `train_cargo_loader` and
+`train_cargo_unloader` loot tables (they name items MTR never registers) are replaced with empty tables. Real-client check on the
+Core box (same flat world, committed pack plus this jar): the log has `Found new data pack borderlink_addon_data_fixes` and the
+"Data-reload errors" section is empty, against four entries before
+([`docs/evidence/addon-data-fixes/`](../evidence/addon-data-fixes/world-join-summary-with-fix.txt)). Not checked: that a traffic
+light is actually matched by the tag in play (the tag loads without error; nothing here reads it), and that no other mod's data
+sorts above this pack.
+
 **The #27 checklist.**
 
 | Item | Launch result |
