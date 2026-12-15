@@ -225,6 +225,7 @@ public final class PassengerApi {
     }
 
     static CompoundTag travelTag(Ctx c, int offset, int filter) {
+        if (filter == 3) return staysTag(c, offset);
         Clearance only = filter == 1 ? Clearance.ENTRY : filter == 2 ? Clearance.DEPARTURE : null;
         var page = c.data().ledger().stampsOf(c.viewer(), only, offset, TRAVEL_PAGE);
         CompoundTag t = new CompoundTag();
@@ -233,6 +234,25 @@ public final class PassengerApi {
         t.putInt("filter", filter);
         ListTag rows = new ListTag();
         for (BorderEvent e : page.rows()) rows.add(stampTag(c, e));
+        t.put("rows", rows);
+        return t;
+    }
+
+    /** The same record as stays: an entry and its exit side by side, or alone and labelled (#137). Holder-only, like the stamps. */
+    static CompoundTag staysTag(Ctx c, int offset) {
+        var page = c.data().ledger().staysOf(c.viewer(), offset, TRAVEL_PAGE);
+        CompoundTag t = new CompoundTag();
+        t.putInt("offset", page.offset());
+        t.putInt("total", page.total());
+        t.putInt("filter", 3);
+        ListTag rows = new ListTag();
+        for (var stay : page.rows()) {
+            CompoundTag r = new CompoundTag();
+            r.putString("basis", stay.basis().name());
+            if (stay.entry() != null) r.put("entry", stampTag(c, stay.entry()));
+            if (stay.exit() != null) r.put("exit", stampTag(c, stay.exit()));
+            rows.add(r);
+        }
         t.put("rows", rows);
         return t;
     }

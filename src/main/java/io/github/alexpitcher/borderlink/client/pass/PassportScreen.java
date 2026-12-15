@@ -415,15 +415,24 @@ public final class PassportScreen extends Screen {
         header(g, lx, Component.translatable("borderlink.pass.travel.title"));
         header(g, rx, Component.translatable("borderlink.pass.travel.stamps"));
         int filter = t.getInt("filter");
-        String[] names = {"all", "entries", "departures"};
-        for (int f = 0; f < 3; f++) {
-            int ff = f;
-            Component label = Component.translatable("borderlink.pass.filter." + names[f]);
-            int w = font.width(label) + 10, x = lx + 8 + (f == 0 ? 0 : f == 1 ? font.width(Component.translatable("borderlink.pass.filter.all")) + 14 : font.width(Component.translatable("borderlink.pass.filter.all")) + font.width(Component.translatable("borderlink.pass.filter.entries")) + 28);
+        String[] names = {"all", "entries", "departures", "stays"};
+        Component[] labels = new Component[names.length];
+        int chipsWidth = 2 * (names.length - 1);
+        for (int f = 0; f < names.length; f++) { labels[f] = Component.translatable("borderlink.pass.filter." + names[f]); chipsWidth += font.width(labels[f]) + 8; }
+        float fit = Math.min(1f, (PW - 12f) / chipsWidth);     // a longer language shrinks the chips rather than running off the page
+        float chipX = lx + 6;
+        for (int f = 0; f < names.length; f++) {
+            int ff = f, w = Math.round((font.width(labels[f]) + 8) * fit), x = Math.round(chipX);
             boolean sel = filter == f;
             PassUi.panel(g, x, PAGE_Y + 34, w, 12, sel ? cover() : 0xFFFBF6E7, sel ? PassUi.mix(cover(), 0xFF000000, 0.4f) : PAPER_EDGE);
-            g.drawString(font, label, x + 5, PAGE_Y + 36, sel ? PassUi.ink(cover()) : INK, false);
+            var pose = g.pose();
+            pose.pushPose();
+            pose.translate(x + 4 * fit, PAGE_Y + 36, 0);
+            pose.scale(fit, fit, 1);
+            g.drawString(font, labels[f], 0, 0, sel ? PassUi.ink(cover()) : INK, false);
+            pose.popPose();
             hot.add(new Hot(x, PAGE_Y + 34, w, 12, () -> requestTravel(0, ff), null, "filter:" + names[ff]));
+            chipX += w + 2;
         }
         ListTag rows = t.getList("rows", Tag.TAG_COMPOUND);
         if (rows.isEmpty()) {
@@ -434,6 +443,7 @@ public final class PassportScreen extends Screen {
         for (int i = 0; i < rows.size(); i++) {
             CompoundTag s = rows.getCompound(i);
             int px = i < 3 ? lx : rx, y = (i < 3 ? PAGE_Y + 50 : PAGE_Y + 34) + (i % 3) * 52;
+            if (filter == 3) { stay(g, s, px, y, mx, my, i); continue; }
             boolean over = mx >= px + 6 && mx < px + PW - 6 && my >= y && my < y + 50;
             StampArt.draw(g, font, s, px + 8, y, over);
             int tx = px + 8 + StampArt.W + 5, tw = PW - 8 - StampArt.W - 8 - 5;
@@ -447,6 +457,32 @@ public final class PassportScreen extends Screen {
         int page = off / 6 + 1, pages = Math.max(1, (total + 5) / 6);
         pager(g, mx, my, page, pages, () -> travelPage(-1), () -> travelPage(1));
         if (receipt != null) receipt(g, mx, my);
+    }
+
+    /** One stay: where, how it was paired, and the entry and exit clearances it is made of (a missing side says so; nothing is invented). Tap for a receipt. */
+    private void stay(GuiGraphics g, CompoundTag row, int px, int y, int mx, int my, int i) {
+        CompoundTag in = row.contains("entry") ? row.getCompound("entry") : null, out = row.contains("exit") ? row.getCompound("exit") : null;
+        boolean over = mx >= px + 6 && mx < px + PW - 6 && my >= y && my < y + 50;
+        String basis = row.getString("basis");
+        int accent = in != null ? in.getInt("authority_colour") : out.getInt("authority_colour");
+        PassUi.panel(g, px + 8, y, PW - 16, 50, over ? 0xFFFFFDF2 : 0xFFFBF6E7, PAPER_EDGE);
+        g.fill(px + 8, y + 1, px + 11, y + 49, 0xFF000000 | accent);
+        String where = in != null ? (in.getString("to_name").isEmpty() ? in.getString("authority_name") : in.getString("to_name")) : out.getString("from_name");
+        clipped(g, Component.literal(where), px + 15, y + 3, PW - 40 - (basis.equals("NONE") ? 0 : 40), INK);
+        if (!basis.equals("NONE")) {
+            Component chipText = Component.translatable("borderlink.pass.stay.basis." + basis.toLowerCase(java.util.Locale.ROOT));
+            chip(g, px + PW - 16 - font.width(chipText) - 8, y + 2, chipText, accent | 0xFF000000);
+        }
+        wrappedSmall(g, side("borderlink.pass.stay.in", "borderlink.pass.stay.no_entry", in), px + 15, y + 16, PW - 28, in == null ? INK_DIM : INK, 2);
+        wrappedSmall(g, side("borderlink.pass.stay.out", "borderlink.pass.stay.no_exit", out), px + 15, y + 31, PW - 28, out == null ? INK_DIM : INK, 2);
+        UUID id = (in != null ? in : out).getUUID("id");
+        hot.add(new Hot(px + 6, y, PW - 12, 50, () -> { CompoundTag a = args(); a.putUUID("event", id); PassClient.send("receipt", a); }, null, "stay:" + i));
+    }
+
+    private Component side(String label, String missing, CompoundTag e) {
+        if (e == null) return Component.translatable(label).append(" ").append(Component.translatable(missing));
+        Component when = e.getLong("at") < 0 ? Component.translatable("borderlink.pass.time_unknown") : Component.literal(PassUi.utcDate(e.getLong("at")));
+        return Component.translatable(label).append(" ").append(when).append(" · ").append(Component.literal(e.getString("checkpoint")));
     }
 
     private void wrappedSmall(GuiGraphics g, Component c, int x, int y, int w, int colour) { wrappedSmall(g, c, x, y, w, colour, 3); }

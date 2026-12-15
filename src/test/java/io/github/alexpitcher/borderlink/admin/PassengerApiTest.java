@@ -272,4 +272,31 @@ class PassengerApiTest {
         data.bms().setOps(gate.id(), io.github.alexpitcher.borderlink.core.border.BmsState.Ops.CLOSED, "op", NOW);
         assertFalse(LaneGuide.near(data, "minecraft:overworld", 0, 0, DE, FR, LaneGuide.DEFAULT_RADIUS, 6).get(0).open());
     }
+
+    private BorderEvent crossing(UUID who, Clearance c, String from, String to, String journey, long at) {
+        return new BorderEvent(UUID.randomUUID(), UUID.randomUUID(), journey, c, Outcome.CLEARED, "", who, "P", null, "", "", c == Clearance.ENTRY ? to : from,
+                "cp", "Checkpoint", null, from, to, at, false);
+    }
+
+    @Test void theStaysViewPairsRealClearancesLabelsTheRestAndNeverShowsAnotherPlayersRecord() {
+        PassportRecord p = apply(alice, FR, T);
+        var L = data.ledger();
+        L.add(crossing(alice, Clearance.ENTRY, "x:home", "x:fr", "", NOW), BorderLedger.Retention.UNLIMITED, NOW);
+        L.add(crossing(alice, Clearance.DEPARTURE, "x:fr", "x:home", "", NOW + 5), BorderLedger.Retention.UNLIMITED, NOW);
+        L.add(crossing(alice, Clearance.ENTRY, "x:home", "x:de", "", NOW + 6), BorderLedger.Retention.UNLIMITED, NOW);
+        L.add(crossing(mallory, Clearance.ENTRY, "x:home", "x:fr", "", NOW + 7), BorderLedger.Retention.UNLIMITED, NOW);
+        CompoundTag a = arg(p.id()); a.putInt("filter", 3); a.putInt("offset", 0);
+        var t = PassengerApi.book(ctx(alice, "P", T, ""), "travel", a).get(0).body().getCompound("travel");
+        assertEquals(3, t.getInt("filter"));
+        assertEquals(2, t.getInt("total"), "one paired stay and one entry with no exit; the other player's entry is not hers");
+        var rows = t.getList("rows", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        var newest = rows.getCompound(0);
+        assertEquals("NONE", newest.getString("basis"));
+        assertTrue(newest.contains("entry") && !newest.contains("exit"), "an entry without an exit says so, it is not completed");
+        var paired = rows.getCompound(1);
+        assertEquals("STAY", paired.getString("basis"));
+        assertTrue(paired.contains("entry") && paired.contains("exit"));
+        CompoundTag m = arg(apply(mallory, DE, T).id()); m.putInt("filter", 3);
+        assertEquals(1, PassengerApi.book(ctx(mallory, "M", T, ""), "travel", m).get(0).body().getCompound("travel").getInt("total"));
+    }
 }
