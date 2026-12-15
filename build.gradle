@@ -85,6 +85,7 @@ minecraft {
                 if (project.hasProperty('probe')) property 'borderlink.transit.probe', 'true'
                 if (project.hasProperty('full')) property 'borderlink.transit.full', 'true'
                 if (project.hasProperty('schedule')) property 'borderlink.transit.schedule', 'true'
+                if (project.hasProperty('regen')) property 'borderlink.transit.regen', 'true'
                 if (project.hasProperty('delay')) property 'borderlink.transit.delay', 'true'
                 args '--width', '1280', '--height', '720'
             }
