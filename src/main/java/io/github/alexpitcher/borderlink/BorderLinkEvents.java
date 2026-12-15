@@ -62,6 +62,7 @@ public final class BorderLinkEvents {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         var server = event.getServer();
         if (server.getTickCount() % 1200 != 0) return;   // once a minute; each reminder is claimed once ever, so this never repeats one
+        BorderLinkData.get(server).tickets().expire(server.overworld().getGameTime());   // unused tickets lapse (#176); no-op while there are none
         for (var sp : server.getPlayerList().getPlayers()) remind(sp);
     }
 
