@@ -1,0 +1,7 @@
+{
+ "parent": "jta:block/borderlink_double_bollard",
+ "textures": {
+  "1": "jta:block/black",
+  "color": "jta:block/red"
+ }
+}

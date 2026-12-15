@@ -97,7 +97,7 @@ def resolve():
         deps = [d for d in v["dependencies"] if d["dependency_type"] == "required"]
         project = get(f"https://api.modrinth.com/v2/project/{e['slug']}") if e["kind"] == "mod" and "env" not in e else None
         env, source = env_for(e, project)
-        out.append({"path": {"mod": "mods/", "resourcepack": "resourcepacks/", "shaderpack": "shaderpacks/"}[e["kind"]] + f["filename"],
+        out.append({"path": {"mod": "mods/", "resourcepack": "resourcepacks/", "shaderpack": "shaderpacks/", "bta-legacy": "borderlink/bta-legacy/"}[e["kind"]] + f["filename"],
                     "hashes": {"sha1": f["hashes"]["sha1"], "sha512": f["hashes"]["sha512"]},
                     "env": env, "downloads": [f["url"]], "fileSize": f["size"],
                     "_requires": [d["project_id"] for d in deps], "_plan": e["plan"], "_env_source": source})
@@ -125,7 +125,7 @@ def check(artifact=None):
             continue
         if name.startswith(("resourcepacks/", "shaderpacks/")) and env["server"] != "unsupported":
             errors.append(f"{name}: a resource or shader pack must be server=unsupported, is {env['server']!r}")
-        if e.get("slug") in must:
+        if e.get("slug") in must and e.get("kind") == "mod":
             seen.add(e["slug"])
             if env["server"] != "required":
                 errors.append(f"{name} ({e['slug']}): listed in server_required but env.server is {env['server']!r}")
