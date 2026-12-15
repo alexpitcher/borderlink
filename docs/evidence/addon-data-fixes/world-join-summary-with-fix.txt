@@ -1,0 +1,82 @@
+6302 WARN/ERROR lines (4 errors)
+
+  1676  other  (3 errors)
+          e.g. Mixin config mtrscripting.mixins.json does not specify "minVersion" property
+          e.g. Error loading class: xaero/map/gui/GuiMap (java.lang.ClassNotFoundException: xaero.map.gui.GuiMap)
+          e.g. @Mixin target xaero.map.gui.GuiMap was not found create.mixins.json:compat.xaeros.XaeroFullscreenMapAccessor
+          e.g. @Final field delegatesByName:Ljava/util/Map; in modernfix-modernfix.mixins.json:perf.forge_registry_alloc.ForgeRegistryMixin should be final
+          e.g. @Final field delegatesByValue:Ljava/util/Map; in modernfix-modernfix.mixins.json:perf.forge_registry_alloc.ForgeRegistryMixin should be final
+          e.g. Unrecognized user type: 
+  1397  TrafficCraft  (0 errors)
+          e.g. Registry minecraft:block: Object did not get ID it asked for. Name: trafficcraft:bitumen_ore Expected: 2965 Got: 3001
+          e.g. Registry minecraft:item: Object did not get ID it asked for. Name: trafficcraft:wrench Expected: 3400 Got: 3437
+   610  MTR France Addon  (0 errors)
+          e.g. Exception loading blockstate definition: 'mtrfranceaddon:blockstates/panneau_transilien.json' missing model for variant: 'mtrfranceaddon:panneau_transilien#category=6,fac
+          e.g. Registry minecraft:block: Object did not get ID it asked for. Name: mtrfranceaddon:idfm_ticket_machine Expected: 1423 Got: 1459
+          e.g. Registry minecraft:item: Object did not get ID it asked for. Name: mtrfranceaddon:idfm_metro_15 Expected: 1770 Got: 1807
+          e.g. Registry minecraft:entity_type: Object did not get ID it asked for. Name: mtrfranceaddon:sncf_sign Expected: 125 Got: 127
+   435  MTR sound files a pack lists but does not ship  (0 errors)
+          e.g. File mtr:sounds/london_underground_1972/cpoend.ogg does not exist, cannot add it to event mtr:london_underground_1972_cpoff
+          e.g. File mtr:sounds/mf67/door_open.ogg does not exist, cannot add it to event mtr:son_mf67_door_open
+          e.g. File mtr:sounds/mf67/door_close.ogg does not exist, cannot add it to event mtr:son_mf67_door_close
+          e.g. File mtr:sounds/mf67/acceleration/speed_0a.ogg does not exist, cannot add it to event mtr:son_mf67_acceleration_0a
+          e.g. File mtr:sounds/mf67/acceleration/speed_0b.ogg does not exist, cannot add it to event mtr:son_mf67_acceleration_0b
+          e.g. File mtr:sounds/mf67/acceleration/speed_0c.ogg does not exist, cannot add it to event mtr:son_mf67_acceleration_0c
+   409  British Transport Addon (jta)  (0 errors)
+          e.g. File jta:sounds/met_police_radio_in.ogg does not exist, cannot add it to event jta:met_police_radio_in
+          e.g. File jta:sounds/met_police_radio_incoming.ogg does not exist, cannot add it to event jta:met_police_radio_incoming
+          e.g. File jta:sounds/met_police_radio_out.ogg does not exist, cannot add it to event jta:met_police_radio_out
+          e.g. File jta:sounds/met_police_radio_interact.ogg does not exist, cannot add it to event jta:met_police_radio_interact
+          e.g. File jta:sounds/axon_body_3.ogg does not exist, cannot add it to event jta:axon_body_3
+          e.g. Texture jta:block/no_bikes with size 420x420 limits mip level from 4 to 2
+   325  MTR Renfe Addon  (0 errors)
+          e.g. Registry minecraft:block: Object did not get ID it asked for. Name: renfe:signal_5_orange Expected: 2803 Got: 2839
+          e.g. Registry minecraft:item: Object did not get ID it asked for. Name: renfe:signal_5_orange Expected: 3237 Got: 3274
+   300  Tianjin Metro  (1 errors)
+          e.g. D:\borderlink-lab\pmc2\mc\config\tjmetro.json
+          e.g. Registry minecraft:block: Object did not get ID it asked for. Name: tjmetro:station_color_ceiling_not_lit Expected: 2649 Got: 2685
+          e.g. Registry minecraft:item: Object did not get ID it asked for. Name: tjmetro:station_color_ceiling_not_lit Expected: 3091 Got: 3128
+          e.g. Registry minecraft:entity_type: Object did not get ID it asked for. Name: tjmetro:seat Expected: 157 Got: 159
+   281  first-run config files rewritten  (0 errors)
+          e.g. Configuration file D:\borderlink-lab\pmc2\mc\config\fml.toml is not correct. Correcting
+          e.g. Configuration file D:\borderlink-lab\pmc2\mc\config\betterpingdisplay-client.toml is not correct. Correcting
+          e.g. Incorrect key textColor was corrected from null to its default, #A0A0A0. 
+          e.g. Incorrect key textFormatString was corrected from null to its default, %dms. 
+          e.g. Incorrect key renderPingBars was corrected from null to its default, false. 
+          e.g. Incorrect key autoColorText was corrected from null to its default, true. 
+   280  MTR London Underground Addon  (0 errors)
+          e.g. File londonunderground:sounds/northernline/this_south_wimbledon_terminates_morden.ogg does not exist, cannot add it to event londonunderground:sw_mdn
+          e.g. File londonunderground:sounds/northernline/tootingbroadway_terminates.ogg does not exist, cannot add it to event londonunderground:tb_terminates
+          e.g. File londonunderground:sounds/northernline/sw_chx_highb.ogg does not exist, cannot add it to event londonunderground:sw_chx_highb
+          e.g. File londonunderground:sounds/northernline/arrival.ogg does not exist, cannot add it to event londonunderground:arrival
+          e.g. File londonunderground:sounds/northernline/next_southwimbledon.ogg does not exist, cannot add it to event londonunderground:next_southwimbledon
+          e.g. Registry minecraft:block: Object did not get ID it asked for. Name: londonunderground:block_roundel_2_big_even Expected: 1197 Got: 1233
+   259  MTR ids duplicated across resource packs  (0 errors)
+          e.g. MTR Vehicle resource contains duplicated id back_81-717-5!
+          e.g. MTR Vehicle resource contains duplicated id tgv_pse_carmillon_car1-forwards-panto5!
+          e.g. MTR Vehicle resource contains duplicated id tgv_pse_orange_car1-forwards-panto5!
+          e.g. MTR Vehicle resource contains duplicated id tgv_pse_silver_car1-forwards-panto5!
+          e.g. MTR Vehicle resource contains duplicated id tgv_postal_car1-forwards-panto5!
+          e.g. MTR Vehicle resource contains duplicated id tgv_postal_car3_forwards-nologo!
+   186  Saro's Road Signs  (0 errors)
+          e.g. Exception loading blockstate definition: 'saros_road_signs_mod:blockstates/custom_sign.json' missing model for variant: 'saros_road_signs_mod:custom_sign#facing=west'
+          e.g. Registry minecraft:block: Object did not get ID it asked for. Name: saros_road_signs_mod:pfosten Expected: 1333 Got: 1369
+          e.g. Registry minecraft:item: Object did not get ID it asked for. Name: saros_road_signs_mod:pfosten Expected: 1679 Got: 1716
+          e.g. Registry minecraft:sound_event: Object did not get ID it asked for. Name: saros_road_signs_mod:steichen Expected: 1484 Got: 1493
+   112  Metro Deco  (0 errors)
+          e.g. Registry minecraft:block: Object did not get ID it asked for. Name: metro_deco:green_girder Expected: 1651 Got: 1687
+          e.g. Registry minecraft:item: Object did not get ID it asked for. Name: metro_deco:green_girder Expected: 2021 Got: 2058
+    16  stray files inside MTR resource packs  (0 errors)
+          e.g. Invalid path in datapack: mtr:sounds/.DS_Store, ignoring
+          e.g. Invalid path in datapack: mtr:sounds/2009_stock/.DS_Store, ignoring
+          e.g. Invalid path in datapack: mtr:sounds/b07/.DS_Store, ignoring
+          e.g. Invalid path in datapack: mtr:sounds/metro_775/.DS_Store, ignoring
+          e.g. Invalid path in datapack: mtr:sounds/metro_775/brakevol copy.csv, ignoring
+          e.g. Invalid path in datapack: mtr:sounds/metro_775/powerfreq copy.csv, ignoring
+    10  stray files inside resource packs  (0 errors)
+          e.g. Ignored non-lowercase namespace: .DS_Store in D:\borderlink-lab\pmc2\mc\resourcepacks\MP_MTR4_1.0.0.zip
+     6  Forge library jars (launcher, harmless)  (0 errors)
+          e.g. Mod file D:\borderlink-lab\pmc2\main\libraries\net\minecraftforge\fmlcore\1.20.1-47.4.28\fmlcore-1.20.1-47.4.28.jar is missing mods.toml file
+          e.g. Assets URL 'union:/D:/borderlink-lab/pmc2/main/libraries/net/minecraft/client/1.20.1-20230612.114412/client-1.20.1-20230612.114412-srg.jar%23234!/assets/.mcassetsroot' us
+
+Data-reload errors (tags and loot tables; they appear only once a world is loaded):
