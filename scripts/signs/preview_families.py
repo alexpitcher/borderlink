@@ -21,6 +21,13 @@ def icon(name, px):
     im = Image.open(ICONS / f"{name}.png").convert("RGBA"); return im.resize((int(px), int(px)), Image.LANCZOS)
 
 
+def german_flag(sheet, x, y, w):
+    """black / red / gold horizontal tricolour, 3:5 proportions (the same colours scripts/totems/build_pack.py uses for flag('de'))"""
+    h = w * 0.6; d = ImageDraw.Draw(sheet)
+    for i, c in enumerate(((0, 0, 0), (221, 0, 0), (255, 206, 0))): d.rectangle([x, y + h * i / 3, x + w, y + h * (i + 1) / 3 - 1], fill=c)
+    d.rectangle([x, y, x + w, y + h], outline=(215, 222, 230), width=1)
+
+
 def put(sheet, im, x, y): sheet.alpha_composite(im, (int(x), int(y)))
 
 
@@ -74,6 +81,7 @@ def row(sheet, d, y, title, dims, note, draw, height_blocks):
 
 
 ROWS = []
+NAV2 = [(0x17, 0x3A, 0x63), (0x2B, 0x4C, 0x7A)]
 
 
 def k0(t): return t.startswith('Contr')
@@ -112,7 +120,7 @@ def build():
             text_fit(sheet, x + 3, top + 4, t, 13, 2 * 0.5 * B - 6, WHITE); text_fit(sheet, x + 3, top + 17, "Passport control" if k0(t) else "Departures", 9, 2 * 0.5 * B - 6, (190, 205, 225))
             x += 2 * 0.5 * B
     y = row(sheet, d, y, "3  Standard overhead", "Railway sign 6 slots (even or odd) = 3 blocks x 0.75 block frame; 7 slots = 3.5 blocks",
-            ["Native and in the pack today (448 entries):", "icon cell + two-language text that runs", "into the empty cells to its right"], standard, 1.2)
+            ["Native and in the pack today (560 entries):", "icon cell + two-language text that runs", "into the empty cells to its right"], standard, 1.2)
 
     def gantry(g):
         top = g - 2.9 * B
@@ -154,7 +162,8 @@ def build():
         for code, nm, ttl, sub in (("FR", "welcome_france", "Bienvenue en France", "Welcome to France"), ("GB", "welcome_uk", "Welcome to the UK", "Bienvenue au Royaume-Uni"), ("DE", "welcome_eu", "Willkommen in Deutschland", "Welcome to Germany")):
             top = g - 2.4 * B; w = 4 * B
             d.rounded_rectangle([x, top, x + w, top + 2 * B], radius=4, fill=NAT[code], outline=(215, 222, 230), width=2)
-            put(sheet, icon(nm, 0.9 * B), x + 12, top + 12)
+            if code == "DE": german_flag(sheet, x + 12, top + 12 + 0.15 * B, 0.9 * B)      # the national flag, not the EU icon
+            else: put(sheet, icon(nm, 0.9 * B), x + 12, top + 12)
             text_fit(sheet, x + 14 + 0.95 * B, top + 14, ttl, 20, w - 0.95 * B - 28, WHITE); text_fit(sheet, x + 14 + 0.95 * B, top + 42, sub, 14, w - 0.95 * B - 28, (190, 205, 225))
             d.line([x + 12, top + 1.1 * B, x + w - 12, top + 1.1 * B], fill=(200, 205, 212), width=1)
             ix = x + 14
@@ -178,6 +187,40 @@ def build():
             text_fit(sheet, x + k * 1.2 * B + 6, top + 1.3 * B, ("UK", "EU", "Other")[k], 22, 1.05 * B, (255, 182, 66)); text_fit(sheet, x + k * 1.2 * B + 6, top + 1.7 * B, "passports", 14, 1.05 * B, (215, 187, 130))
     y = row(sheet, d, y, "7  Multi-panel", "Stacked directory 3.6 x 2.85 blocks (three rows) and a three-up lane header 3.6 x 2.2 blocks",
             ["New: Decoration Objects (modular panels", "that can also be butted together)"], multi, 3.2)
+    def options(g):
+        x = x0
+        # a) double-sided suspended: front (French/English) and back (the reading from the other direction), same hangers
+        top = g - 2.9 * B; w = 3.4 * B
+        d.rectangle([x - 4, top - 60, x + w + 4, top - 54], fill=(150, 156, 166))
+        for hx in (x + 0.4 * B, x + w - 0.4 * B): d.rectangle([hx - 2, top - 56, hx + 2, top], fill=(120, 128, 140))
+        for k, (nm, t1, t2) in enumerate((("exit_right", "Sortie", "Exit"), ("exit_left", "Exit", "Sortie"))):
+            yy = top + k * 0.62 * B
+            d.rounded_rectangle([x, yy, x + w, yy + 0.58 * B], radius=3, fill=NAV2[k], outline=(220, 226, 232), width=1)
+            cell(d, sheet, x + 6, yy + 4, nm, size=0.5, bg=NAV2[k]); text_fit(sheet, x + 0.65 * B, yy + 4, t1, 15, w - 0.8 * B, WHITE); text_fit(sheet, x + 0.65 * B, yy + 22, t2, 10, w - 0.8 * B, (190, 205, 225))
+        label(d, x, top + 1.3 * B + 6, "double-sided: front / back", 11, (96, 104, 116))
+        x += w + 0.7 * B
+        # b) directional variants of one pictogram
+        for nm, cap in (("exit_left", "left"), ("exit_straight", "ahead"), ("exit_right", "right"), ("exit_down", "down")):
+            cell(d, sheet, x, g - 1.4 * B, nm, size=0.6); label(d, x + 2, g - 0.75 * B, cap, 11, (96, 104, 116)); x += 0.7 * B
+        x += 0.5 * B
+        # c) vertical sign with upright (stacked-letter) text next to the rotated reading
+        for k, rot in enumerate((True, False)):
+            top2 = g - 2.4 * B
+            d.rounded_rectangle([x, top2, x + 0.5 * B, top2 + 2 * B], radius=3, fill=NAVY)
+            put(sheet, icon("exit", 0.44 * B), x + 0.03 * B, top2 + 4)
+            if rot:
+                lab = Image.new("RGBA", (int(1.3 * B), int(0.5 * B)), (0, 0, 0, 0)); ImageDraw.Draw(lab).text((2, 8), "SORTIE", font=font(17), fill=WHITE); put(sheet, lab.rotate(90, expand=True), x + 0.02 * B, top2 + 0.6 * B)
+            else:
+                for j, ch in enumerate("SORTIE"): d.text((x + 0.17 * B, top2 + 0.62 * B + j * 0.22 * B), ch, font=font(15), fill=WHITE)
+            label(d, x - 4, top2 + 2 * B + 4, "rotated" if rot else "upright", 11, (96, 104, 116)); x += 0.9 * B
+        x += 0.4 * B
+        # d) modular: three 1 x 1 panels butted edge to edge, positioned alongside one another
+        top3 = g - 1.6 * B
+        for k, nm in enumerate(("passport_control", "international_departures", "platform_access")):
+            d.rectangle([x + k * B, top3, x + (k + 1) * B, top3 + B], fill=NAVY, outline=(215, 222, 230), width=1); put(sheet, icon(nm, 0.7 * B), x + k * B + 0.15 * B, top3 + 0.15 * B)
+        label(d, x, top3 + B + 4, "modular, butted (1 x 1)", 11, (96, 104, 116))
+    y = row(sheet, d, y, "8  Options on any family", "Requested additions: double-sided suspended, left / straight / right / down variants, upright text, modular butting",
+            ["Directional entries exist in the pack today", "(_left _right _straight _down). The rest are", "Decoration Object options"], options, 3.9)
     return sheet.crop((0, 0, W, y + 20))
 
 

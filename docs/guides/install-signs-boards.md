@@ -12,8 +12,9 @@ python3 scripts/packs/build_zips.py --check  # validates all packs, proves the b
 
 | Zip | What it adds |
 |---|---|
-| `borderlink-mtr-signs-0.1.0.zip` | 448 border / passport / platform sign entries for MTR's sign block |
+| `borderlink-mtr-signs-0.1.0.zip` | 560 border / passport / platform sign entries (incl. compact and square pictogram cells) for MTR's sign block |
 | `borderlink-pids-0.1.0.zip` | 36 JCM PIDS presets: departures, arrivals and "concourse" versions, 9 national themes each |
+| `borderlink-sign-objects-0.1.0.zip` | 592 static wayfinding signs (suspended 6/8/10, wall panels, vertical blades, modular rows/tiles, 8 countries), MTR decoration objects |
 | `borderlink-totems-0.1.0.zip` | 16 three-block entrance totems (welcome and border, 8 countries), MTR decoration objects |
 | `borderlink-announcements-0.1.0.zip` | 7 national chimes (no spoken announcements) |
 

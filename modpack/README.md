@@ -251,6 +251,7 @@ The pack carries BorderLink's nine own resource packs in `resourcepacks/`, all *
 | `borderlink-mtr-signs-<version>.zip` | Bilingual border and station signs in MTR's sign block ([guide](../docs/guides/mtr-border-signs.md)) | Icons from the owner-supplied AI sheet; rights not established (`assets-src/ai-icons/PROVENANCE.md`) |
 | `borderlink-totems-<version>.zip` | 14 national welcome and border totems for MTR's Decoration Object ([guide](../docs/guides/national-totems.md)) | |
 | `borderlink-railway-<version>.zip` | Overhead line masts, contact wire spans and platform sector markers for MTR's Decoration Object ([guide](../docs/guides/railway-equipment.md)) | |
+| `borderlink-sign-objects-<version>.zip` | 592 static wayfinding signs for MTR's Decoration Object: suspended 6/8/10, wall panels, vertical blades, modular rows and tiles, 8 national palettes ([guide](../docs/guides/sign-objects.md)) | |
 | `borderlink-station-ads-<version>.zip` | Six original station adverts for Tianjin Metro's PIDS ([guide](../docs/guides/station-advertising.md)) | Needs the Tianjin Metro addon |
 | `borderlink-pids-<version>.zip` | Live departure-board presets for JCM PIDS ([guide](../docs/guides/station-boards.md)) | Needs **scripting** on in JCM's config |
 | `borderlink-announcements-<version>.zip` | Seven national chimes, 21 spoken EN/FR/DE PA announcements & 6 JCM live PA presets ([guide](../docs/guides/station-announcements.md)) | Enabled alongside `CWP Extension - Announcements.zip`; JCM presets need **scripting** on |

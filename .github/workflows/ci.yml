@@ -66,6 +66,14 @@ jobs:
           "$RUNNER_TEMP/totems/bin/pip" install --only-binary=:all: Pillow==11.3.0
           "$RUNNER_TEMP/totems/bin/python" scripts/totems/build_pack.py --check
 
+      - name: Sign objects match their generator
+        run: |
+          sudo apt-get install -y libcairo2
+          python3 -m venv "$RUNNER_TEMP/signobjects"
+          "$RUNNER_TEMP/signobjects/bin/pip" install --only-binary=:all: Pillow==11.3.0 cairosvg==2.9.1
+          "$RUNNER_TEMP/signobjects/bin/python" scripts/signs/build_objects.py --check
+          "$RUNNER_TEMP/signobjects/bin/python" scripts/signs/test_objects.py
+
       - name: Railway construction templates match their generator
         run: python3 scripts/railway_templates/build.py --check
 
