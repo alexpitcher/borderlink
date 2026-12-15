@@ -15,9 +15,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKS = ("borderlink-announcements", "borderlink-bta-fixes", "borderlink-menu", "borderlink-mtr-signs", "borderlink-pids", "borderlink-railway", "borderlink-station-ads", "borderlink-totems")
+PACKS = ("borderlink-announcements", "borderlink-bta-fixes", "borderlink-gbr", "borderlink-menu", "borderlink-mtr-signs", "borderlink-pids", "borderlink-railway", "borderlink-station-ads", "borderlink-totems")
 # Enabled by the modpack's first-run options.txt; every other pack ships disabled.
-ENABLED_BY_DEFAULT = ("borderlink-bta-fixes", "borderlink-menu")
+ENABLED_BY_DEFAULT = ("borderlink-bta-fixes", "borderlink-gbr", "borderlink-menu")
 OUT = ROOT / "build" / "resourcepacks"
 JUNK = (".DS_Store", "Thumbs.db", "desktop.ini")
 
@@ -78,7 +78,14 @@ def validate(pack):
         refs.append(asset(pack, obj["textureResource"], "object texture"))
         if obj["name"] not in lang:
             errors.append(f"{pack}: object {obj['id']} has no en_us name {obj['name']}")
-    ids = [x["id"] for x in mtr.get("signs", []) + mtr.get("objects", [])]
+    for veh in mtr.get("vehicles", []):
+        if not veh.get("name") or not veh.get("description"):
+            errors.append(f"{pack}: vehicle {veh.get('id')} must define both name and description")
+        for m in veh.get("models", []):
+            tref = m.get("textureResource", "")
+            if "borderlink" in tref:
+                refs.append(asset(pack, tref, f"vehicle texture for {veh['id']}"))
+    ids = [x["id"] for x in mtr.get("vehicles", []) + mtr.get("signs", []) + mtr.get("objects", [])]
     if len(ids) != len(set(ids)):
         errors.append(f"{pack}: duplicate MTR resource ids")
     for name, data in parsed.items():
