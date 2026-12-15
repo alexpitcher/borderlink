@@ -24,6 +24,7 @@ public final class TicketBook {
     private final Map<UUID, Ticket> tickets = new LinkedHashMap<>();
     private final Map<UUID, JourneyEvent> attempts = new LinkedHashMap<>();
     private final int logLimit;
+    private Runnable onChange = () -> {};
 
     public TicketBook() {
         this(DEFAULT_LOG_LIMIT);
@@ -34,12 +35,32 @@ public final class TicketBook {
         this.logLimit = logLimit;
     }
 
+    /** Called after every change worth saving; the world data uses it to mark itself dirty. */
+    public void setChangeListener(Runnable r) {
+        onChange = r == null ? () -> {} : r;
+    }
+
+    /** Loads saved state, replacing what is there, without notifying (a load is not a change). */
+    public void restore(Collection<Ticket> savedTickets, Collection<JourneyEvent> savedLog) {
+        tickets.clear();
+        attempts.clear();
+        for (Ticket t : savedTickets) tickets.put(t.id(), t);
+        for (JourneyEvent e : savedLog) attempts.put(e.attempt(), e);
+        while (attempts.size() > logLimit) attempts.remove(attempts.keySet().iterator().next());
+    }
+
+    /** The journey log oldest first, as it should be saved. */
+    public List<JourneyEvent> logOldestFirst() {
+        return List.copyOf(attempts.values());
+    }
+
     /** Issues a ticket. The caller has already taken the payment; this only records what was bought. Issuing an existing id returns it unchanged. */
     public Ticket issue(UUID id, Holder holder, String network, long origin, long destination, int fare, long now, long validFor) {
         Ticket existing = tickets.get(id);
         if (existing != null) return existing;
         Ticket t = Ticket.issue(id, holder, network, origin, destination, fare, now, validFor);
         tickets.put(id, t);
+        onChange.run();
         return t;
     }
 
@@ -83,6 +104,7 @@ public final class TicketBook {
         Ticket t = tickets.get(ticket);
         if (t == null || t.state().consumed()) return false;
         tickets.put(ticket, t.with(Ticket.State.VOID));
+        onChange.run();
         return true;
     }
 
@@ -96,6 +118,7 @@ public final class TicketBook {
                 n++;
             }
         }
+        if (n > 0) onChange.run();
         return n;
     }
 
@@ -135,6 +158,7 @@ public final class TicketBook {
             UUID oldest = attempts.keySet().iterator().next();
             attempts.remove(oldest);
         }
+        onChange.run();
         return e;
     }
 }
