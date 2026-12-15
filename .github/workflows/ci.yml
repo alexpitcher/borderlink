@@ -82,7 +82,9 @@ jobs:
           "$RUNNER_TEMP/ads/bin/python" scripts/station_ads/build_pack.py --check
 
       - name: Announcement pack is valid
-        run: python3 scripts/announcements/build_pack.py --check
+        run: |
+          python3 scripts/announcements/build_pack.py --check
+          node scripts/announcements/test_pa.js
 
       - name: GameTest structure templates are reproducible
         run: |
