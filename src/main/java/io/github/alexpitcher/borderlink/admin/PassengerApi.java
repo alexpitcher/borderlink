@@ -408,7 +408,8 @@ public final class PassengerApi {
         var d = c.data();
         Country dest = d.definitions().country(destinationId).orElse(null);
         if (dest == null) return ack(false, "borderlink.pass.err.unknown_country", List.of());
-        PolicyEngine.Context ctx = new PolicyEngine.Context(d.definitions(), d.passports(), d.immigration(), c.nowTick(), c.nowMillis());
+        PolicyEngine.Context ctx = new PolicyEngine.Context(d.definitions(), d.passports(), d.immigration(), c.nowTick(), c.nowMillis(),
+                NetworkScope.recognisedAtDestination(d, dest.id(), c.dimension()));
         PolicyEngine engine = new PolicyEngine();
         CompoundTag t = new CompoundTag();
         t.putString("type", "eligibility");

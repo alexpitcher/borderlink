@@ -23,6 +23,7 @@ invisible to it). Nothing here replaces a launch; see "Still needs a launch".
 | MSD 4.0.5 | 0 | 0 | 3 | 0 |
 | MTR London Underground Addon 2.2.4 | 0 | 0 | 2 | 0 |
 | Building Wands 3.3.4 | 0 | 3 | 0 | 0 |
+| British Transport Addon 1.0.0-beta.3 (pinned by #157, after this table's date) | 6295 | 0 | 12 | 0 |
 | Metro Deco 1.2.2 | 0 | 0 | 0 | 1 |
 
 \* An upper bound: some blocks legitimately have no item.
@@ -61,3 +62,14 @@ finding. No loot table drops an undefined item. The London Underground Trains ja
 2. Whether MTR registers items for the cargo loader/unloader.
 3. The Tianjin first-run `tjmetro.json` `NoSuchFileException` on a second launch.
 4. Whether any finding affects an item players can obtain.
+
+## Addendum, 15 December: British Transport Addon (BTA)
+
+#157 pinned BTA 1.0.0-beta.3 after this report was written and supplied five missing *textures* with `borderlink-bta-fixes`. Its
+*model* gap, the reason it was removed on 13 December, is not repaired. Re-run on the pinned jar: 1585 blockstates, **232 fully
+resolve** (including `british_ticket_barrier_entrance/exit/fence`, the National Rail and Metrolink clocks, the ticket machines and
+the roundels) and **1353 reference a `jta:` model that is not in the jar** (6295 unresolved references in all, e.g.
+`adt_alarm`, `asda_fuel_sign_bottom`, the roadwork barriers, the NSE roof clocks in blue and steel). Those blocks, and their
+inventory items, render as missing-model cubes. Not checked here: the client log volume this causes, or whether any of the 1353 are
+reachable by players. The choice (keep BTA for its 232 working blocks, hide the broken items from JEI, or drop it again until
+upstream ships the models) is a product decision for the maintainers.

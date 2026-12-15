@@ -30,7 +30,13 @@ import java.util.Optional;
 public final class PolicyEngine {
 
     /** Everything an evaluation reads. {@code nowMillis} is the real UTC clock; 0 where there is none (legacy callers). */
-    public record Context(Definitions defs, PassportRegistry passports, ImmigrationRegistry immigration, long nowTick, long nowMillis) {}
+    public record Context(Definitions defs, PassportRegistry passports, ImmigrationRegistry immigration, long nowTick, long nowMillis,
+                          java.util.function.Predicate<String> recognisesIssuer) {
+        /** Every issuer is recognised (the checkpoint is not in a network that restricts which passports it takes). */
+        public Context(Definitions defs, PassportRegistry passports, ImmigrationRegistry immigration, long nowTick, long nowMillis) {
+            this(defs, passports, immigration, nowTick, nowMillis, id -> true);
+        }
+    }
 
     /** Legacy entry point: evaluates with every country on the policy its legacy entry rules stand for. */
     public Decision evaluate(Stage upTo, Presentation p, Definitions defs, PassportRegistry registry, long nowTick) {
@@ -127,7 +133,8 @@ public final class PolicyEngine {
         if (problem != null) {
             // Open borders: an unusable document does not stop anyone, but a revoked or blacklisted one is still refused (#65).
             if (!policy.documentRequired() && SecurityAlarm.classify(problem).isEmpty()) return new Preview(true, null, List.of(), new DecisionInfo(rev, "open_borders", null, 0), null);
-            return new Preview(false, problem, problem == DenialReason.ISSUER_UNKNOWN ? List.of(doc.countryId()) : List.of(), new DecisionInfo(rev, "", null, 0), null);
+            return new Preview(false, problem, problem == DenialReason.ISSUER_UNKNOWN ? List.of(doc.countryId())
+                    : problem == DenialReason.OTHER_NETWORK ? List.of(ctx.defs().country(doc.countryId()).map(Country::displayName).orElse(doc.countryId())) : List.of(), new DecisionInfo(rev, "", null, 0), null);
         }
         Country issuer = ctx.defs().country(doc.countryId()).orElseThrow();
         Entry e = entry(dest.get(), issuer, doc, policy, rev, ctx);
@@ -141,13 +148,14 @@ public final class PolicyEngine {
         if (doc.status() == PassportStatus.REPLACED) return DenialReason.DOCUMENT_REPLACED;
         if (doc.isExpiredAt(ctx.nowTick())) return DenialReason.DOCUMENT_EXPIRED;
         if (ctx.defs().country(doc.countryId()).isEmpty()) return DenialReason.ISSUER_UNKNOWN;
+        if (!ctx.recognisesIssuer().test(doc.countryId())) return DenialReason.OTHER_NETWORK;
         return null;
     }
 
     /**
      * The first problem with the presented document, as a denial (null = the document is valid, held by its holder and fits the lane).
      * Priority when several apply, most serious first: no document, unknown document, WRONG HOLDER, REVOKED by its issuer, BLACKLISTED by the checkpoint's
-     * authority, replaced, expired, unknown issuer, wrong lane. The three security reasons come before the ordinary ones, so an expired passport that is
+     * authority, replaced, expired, unknown issuer, issuer of another dimension's network, wrong lane. The three security reasons come before the ordinary ones, so an expired passport that is
      * also blacklisted is a security incident.
      */
     private static Decision documentProblem(Checkpoint checkpoint, Presentation p, Context ctx, Definitions defs, String authorityId) {
@@ -161,6 +169,7 @@ public final class PolicyEngine {
         if (doc.status() == PassportStatus.REPLACED) return Decision.deny(DenialReason.DOCUMENT_REPLACED);
         if (doc.isExpiredAt(ctx.nowTick())) return Decision.deny(DenialReason.DOCUMENT_EXPIRED);
         if (defs.country(doc.countryId()).isEmpty()) return Decision.deny(DenialReason.ISSUER_UNKNOWN, doc.countryId());
+        if (!ctx.recognisesIssuer().test(doc.countryId())) return Decision.deny(DenialReason.OTHER_NETWORK, defs.country(doc.countryId()).map(Country::displayName).orElse(doc.countryId()));
         // Lane category (e.g. "French/EU only"). Checked at the reader so a passenger is not admitted to the wrong lane.
         if (!checkpoint.admitsNationality(doc.countryId())) return Decision.deny(DenialReason.WRONG_LANE, checkpoint.displayName());
         return null;
