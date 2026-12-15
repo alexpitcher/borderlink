@@ -28,6 +28,7 @@ public final class Init {
         CreativeModeTabs.REGISTER.register(modBus);
         io.github.alexpitcher.borderlink.compat.mtr.british.BritishFareBlocks.register(modBus);
         BorderLinkSounds.REGISTER.register(modBus);
+        io.github.alexpitcher.borderlink.compat.bta.BtaCompletion.register(modBus);
         io.github.alexpitcher.borderlink.net.BorderLinkNet.register();
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, BorderLinkConfig.SPEC);
     }

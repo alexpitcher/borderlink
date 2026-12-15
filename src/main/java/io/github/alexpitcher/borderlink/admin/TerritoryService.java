@@ -85,17 +85,49 @@ public final class TerritoryService {
     // ------------------------------------------------------------------ countries
 
     public static Result addCountry(BorderLinkData data, PresetCatalog presets, Actor actor, String presetId, long nowMillisUtc) {
+        return addCountry(data, presets, actor, presetId, null, nowMillisUtc);
+    }
+
+    /**
+     * Add a preset country to the network of {@code dimension}. When the preset's country already exists but belongs to another
+     * dimension's network, this dimension gets its own independent copy under a derived id (#147); {@code null} means no dimension
+     * (every existing country counts, as before).
+     */
+    public static Result addCountry(BorderLinkData data, PresetCatalog presets, Actor actor, String presetId, String dimension, long nowMillisUtc) {
         if (!actor.authorized()) return Result.fail(Failure.UNAUTHORIZED, actor.name());
         CountryPreset preset = presets.get(presetId).orElse(null);
         if (preset == null) return Result.fail(Failure.UNKNOWN_PRESET, presetId);
         Country c = preset.country();
-        if (data.definitions().country(c.id()).isPresent()) return Result.fail(Failure.COUNTRY_EXISTS, c.id());
-        Result clash = uniqueness(data, c, c.id());
+        if (data.definitions().country(c.id()).isPresent()) {
+            if (dimension == null || NetworkScope.inDimension(data, dimension, c.id())) return Result.fail(Failure.COUNTRY_EXISTS, c.id());
+            String copyId = dimensionId(data, c.id(), dimension);
+            if (data.definitions().country(copyId).isPresent() && NetworkScope.inDimension(data, dimension, copyId)) return Result.fail(Failure.COUNTRY_EXISTS, copyId);
+            c = new Country(copyId, c.displayName(), c.demonym(), c.code(), c.passportValidityDays(), c.selfServiceIssuance(), c.entry(), c.colour(), c.languages(), c.flag());
+        }
+        Result clash = uniqueness(data, c, c.id(), dimension);
         if (!clash.ok()) return clash;
         data.setDefinitions(data.definitions().withCountry(c));
+        if (dimension != null && !dimension.isEmpty()) data.setCountryOrigin(c.id(), dimension);
         data.territory().equipment().touch();
         audit(data, actor, nowMillisUtc, "added country " + c.displayName() + " (" + c.id() + ") from preset", c.id());
         return Result.success();
+    }
+
+    /** Whether this dimension's network already has the preset country (the original, or the copy made for it). */
+    static boolean presetPresent(BorderLinkData data, String presetCountryId, String dimension) {
+        if (data.definitions().country(presetCountryId).isEmpty()) return false;
+        if (NetworkScope.inDimension(data, dimension, presetCountryId)) return true;
+        String copy = dimensionId(data, presetCountryId, dimension);
+        return data.definitions().country(copy).isPresent() && NetworkScope.inDimension(data, dimension, copy);
+    }
+
+    /** {@code borderlink:france} added again for {@code minecraft:the_nether} becomes {@code borderlink:france_the_nether} (numbered if that is taken by a country elsewhere). */
+    private static String dimensionId(BorderLinkData data, String baseId, String dimension) {
+        String path = dimension.contains(":") ? dimension.substring(dimension.indexOf(':') + 1) : dimension;
+        String slug = path.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+        String id = baseId + "_" + (slug.isEmpty() ? "dim" : slug);
+        for (int n = 2; data.definitions().country(id).isPresent() && !NetworkScope.inDimension(data, dimension, id); n++) id = baseId + "_" + slug + "_" + n;
+        return id;
     }
 
     /**
@@ -104,6 +136,11 @@ public final class TerritoryService {
      * Equipment already standing in the country notices the change and re-resolves its assignment, language and look.
      */
     public static Result saveCountry(BorderLinkData data, Actor actor, String existingId, Country draft, long nowMillisUtc) {
+        return saveCountry(data, actor, existingId, draft, null, nowMillisUtc);
+    }
+
+    /** As above for the network of {@code dimension}: names and codes only have to be unique among the countries that share it ({@code null}: among all). */
+    public static Result saveCountry(BorderLinkData data, Actor actor, String existingId, Country draft, String dimension, long nowMillisUtc) {
         boolean creating = existingId == null || existingId.isEmpty();
         if (creating ? !actor.authorized() : !actor.canAdminister(existingId)) return Result.fail(Failure.UNAUTHORIZED, actor.name());
         Country before = creating ? null : data.definitions().country(existingId).orElse(null);
@@ -116,19 +153,31 @@ public final class TerritoryService {
         } catch (IllegalArgumentException e) {
             return Result.fail(Failure.BAD_COUNTRY, e.getMessage());
         }
-        Result clash = uniqueness(data, c, id);
+        Result clash = uniqueness(data, c, id, dimension);
         if (!clash.ok()) return clash;
         if (c.equals(before)) return Result.success();
         data.setDefinitions(data.definitions().withCountry(c));
+        if (creating && dimension != null && !dimension.isEmpty()) data.setCountryOrigin(c.id(), dimension);
         data.territory().equipment().touch();
         audit(data, actor, nowMillisUtc, (creating ? "created country " : "changed country ") + c.displayName() + " (" + c.id() + ")", c.id());
         return Result.success();
     }
 
+    /** Operators only: accept (or stop accepting) passports of one dimension's countries at the checkpoints of the others (#147). */
+    public static Result setPassportsAcrossDimensions(BorderLinkData data, Actor actor, boolean enabled, long nowMillisUtc) {
+        if (!actor.authorized()) return Result.fail(Failure.UNAUTHORIZED, actor.name());
+        if (data.passportsAcrossDimensions() == enabled) return Result.success();
+        data.setPassportsAcrossDimensions(enabled);
+        data.territory().equipment().touch();
+        audit(data, actor, nowMillisUtc, enabled ? "now accepts passports across dimensions" : "no longer accepts passports across dimensions");
+        return Result.success();
+    }
+
     /** Names and codes identify countries to people (passport serials start with the code): no two may match. */
-    private static Result uniqueness(BorderLinkData data, Country c, String ownId) {
+    private static Result uniqueness(BorderLinkData data, Country c, String ownId, String dimension) {
         for (Country o : data.definitions().countries().values()) {
             if (o.id().equals(ownId)) continue;
+            if (dimension != null && !NetworkScope.inDimension(data, dimension, o.id())) continue;
             if (o.displayName().equalsIgnoreCase(c.displayName())) return Result.fail(Failure.NAME_TAKEN, o.displayName());
             if (o.code().equals(c.code())) return Result.fail(Failure.CODE_TAKEN, o.code());
         }
@@ -168,6 +217,7 @@ public final class TerritoryService {
         int regions = data.territory().map().removeCountry(countryId).size();
         data.territory().admins().removeCountry(countryId);
         data.immigration().removeCountry(countryId, nowMillisUtc);
+        data.clearCountryOrigin(countryId);
         data.territory().equipment().touch();
         data.setDirty();
         audit(data, actor, nowMillisUtc, "removed country " + c.displayName() + " (" + countryId + ") and " + regions + " region(s)", countryId);

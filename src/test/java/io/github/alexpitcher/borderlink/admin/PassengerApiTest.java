@@ -272,4 +272,91 @@ class PassengerApiTest {
         data.bms().setOps(gate.id(), io.github.alexpitcher.borderlink.core.border.BmsState.Ops.CLOSED, "op", NOW);
         assertFalse(LaneGuide.near(data, "minecraft:overworld", 0, 0, DE, FR, LaneGuide.DEFAULT_RADIUS, 6).get(0).open());
     }
+
+    // ---- #136: the gaps the issue names: opening hours, no eligible lane, and a change between the preview and the scan
+
+    private io.github.alexpitcher.borderlink.core.territory.Equipment laneToDe(int x) {
+        data.setDefinitions(data.definitions().withCheckpoint(new Checkpoint("x:cp", "Gare", FR, DE, DE, java.util.Set.of(FR), false)));
+        data.immigration().save(data.definitions().country(DE).orElseThrow(), ImmigrationPolicy.preset(Preset.PASSPORT_CONTROL, DE), NOW, "setup");
+        var gate = data.territory().equipment().register(null, io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes.GATE, "minecraft:overworld", x, 64, 0, UUID::randomUUID);
+        data.bms().setHandBound(gate.id(), "x:cp");
+        return gate;
+    }
+
+    private net.minecraft.nbt.CompoundTag preview(long dayTime) {
+        CompoundTag a = new CompoundTag(); a.putString("destination", DE);
+        var c = new PassengerApi.Ctx(data, alice, "P", NOW, T, FR, "minecraft:overworld", 0, 0, true, dayTime);
+        return PassengerApi.kiosk(c, "k_eligibility", a).get(0).body();
+    }
+
+    @Test void aLaneOutsideItsOpeningHoursIsListedClosedNotAsASuggestion() {
+        var gate = laneToDe(10);
+        apply(alice, FR, T);
+        data.bms().setSchedule(gate.id(), io.github.alexpitcher.borderlink.core.gate.GateSchedule.of("06:00", "18:00").orElseThrow());
+        var inHours = preview(0);   // game tick 0 is 06:00
+        assertTrue(inHours.contains("best"), "this journey is admitted, so lanes are shown");
+        assertTrue(inHours.getList("lanes", 10).getCompound(0).getBoolean("open"), "inside its hours it is listed open (configured, not live)");
+        var afterHours = preview(13_000);   // 19:00
+        assertEquals(1, afterHours.getList("lanes", 10).size(), "still listed, so the traveller can see why");
+        assertFalse(afterHours.getList("lanes", 10).getCompound(0).getBoolean("open"), "outside its opening hours it is never presented as open");
+    }
+
+    @Test void whenNoLaneCanTakeTheTravellerTheViewIsSafeAndEmptyNotAnError() {
+        apply(alice, FR, T);
+        data.immigration().save(data.definitions().country(DE).orElseThrow(), ImmigrationPolicy.preset(Preset.PASSPORT_CONTROL, DE), NOW, "setup");
+        var none = preview(0);   // no gate registered anywhere
+        assertTrue(none.contains("best"), "the document would be admitted");
+        assertFalse(none.getBoolean("lanes_withheld"), "lanes are not withheld: there simply are none");
+        assertEquals(0, none.getList("lanes", 10).size(), "an empty list, not a guess");
+        // a lane that exists but takes only another nationality is not a lane for this traveller either
+        data.setDefinitions(data.definitions().withCheckpoint(new Checkpoint("x:cp", "Gare", FR, DE, DE, java.util.Set.of(DE), false)));
+        var gate = data.territory().equipment().register(null, io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes.GATE, "minecraft:overworld", 10, 64, 0, UUID::randomUUID);
+        data.bms().setHandBound(gate.id(), "x:cp");
+        assertEquals(0, preview(0).getList("lanes", 10).size(), "a lane for another nationality is not offered");
+    }
+
+    @Test void aPreviewIsNotAPromiseAndTheNextOneSeesWhatChangedBeforeTheScan() {
+        var gate = laneToDe(10);
+        var passport = apply(alice, FR, T);
+        var before = preview(0);
+        assertTrue(before.contains("best"));
+        assertTrue(before.getList("lanes", 10).getCompound(0).getBoolean("open"));
+        assertFalse(before.toString().toLowerCase().contains("guarantee"), "nothing in the view promises admission");
+        // between the preview and the scan the operator closes the lane and the issuer revokes the passport
+        data.bms().setOps(gate.id(), io.github.alexpitcher.borderlink.core.border.BmsState.Ops.CLOSED, "op", NOW);
+        assertFalse(preview(0).getList("lanes", 10).getCompound(0).getBoolean("open"), "a fresh preview shows the lane closed");
+        data.passports().revoke(passport.id(), T, "lost");
+        var after = preview(0);
+        assertFalse(after.contains("best"), "a revoked passport is no longer admitted");
+        assertTrue(after.getBoolean("lanes_withheld"), "so no lane is suggested at all");
+        assertFalse(after.contains("lanes"));
+        assertEquals(1, after.getList("revoked", 8).size(), "and the view says why");
+    }
+
+    private BorderEvent crossing(UUID who, Clearance c, String from, String to, String journey, long at) {
+        return new BorderEvent(UUID.randomUUID(), UUID.randomUUID(), journey, c, Outcome.CLEARED, "", who, "P", null, "", "", c == Clearance.ENTRY ? to : from,
+                "cp", "Checkpoint", null, from, to, at, false);
+    }
+
+    @Test void theStaysViewPairsRealClearancesLabelsTheRestAndNeverShowsAnotherPlayersRecord() {
+        PassportRecord p = apply(alice, FR, T);
+        var L = data.ledger();
+        L.add(crossing(alice, Clearance.ENTRY, "x:home", "x:fr", "", NOW), BorderLedger.Retention.UNLIMITED, NOW);
+        L.add(crossing(alice, Clearance.DEPARTURE, "x:fr", "x:home", "", NOW + 5), BorderLedger.Retention.UNLIMITED, NOW);
+        L.add(crossing(alice, Clearance.ENTRY, "x:home", "x:de", "", NOW + 6), BorderLedger.Retention.UNLIMITED, NOW);
+        L.add(crossing(mallory, Clearance.ENTRY, "x:home", "x:fr", "", NOW + 7), BorderLedger.Retention.UNLIMITED, NOW);
+        CompoundTag a = arg(p.id()); a.putInt("filter", 3); a.putInt("offset", 0);
+        var t = PassengerApi.book(ctx(alice, "P", T, ""), "travel", a).get(0).body().getCompound("travel");
+        assertEquals(3, t.getInt("filter"));
+        assertEquals(2, t.getInt("total"), "one paired stay and one entry with no exit; the other player's entry is not hers");
+        var rows = t.getList("rows", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        var newest = rows.getCompound(0);
+        assertEquals("NONE", newest.getString("basis"));
+        assertTrue(newest.contains("entry") && !newest.contains("exit"), "an entry without an exit says so, it is not completed");
+        var paired = rows.getCompound(1);
+        assertEquals("STAY", paired.getString("basis"));
+        assertTrue(paired.contains("entry") && paired.contains("exit"));
+        CompoundTag m = arg(apply(mallory, DE, T).id()); m.putInt("filter", 3);
+        assertEquals(1, PassengerApi.book(ctx(mallory, "M", T, ""), "travel", m).get(0).body().getCompound("travel").getInt("total"));
+    }
 }

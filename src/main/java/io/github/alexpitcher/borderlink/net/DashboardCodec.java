@@ -77,6 +77,9 @@ public final class DashboardCodec {
         } else if (r instanceof Request.ClearGateChoice g) {
             b.writeByte(5);
             b.writeUUID(g.equipmentId());
+        } else if (r instanceof Request.SetPassportsAcrossDimensions p) {
+            b.writeByte(11);
+            b.writeBoolean(p.enabled());
         } else if (r instanceof Request.Close) {
             b.writeByte(6);
         } else {
@@ -111,6 +114,7 @@ public final class DashboardCodec {
                 return new Request.ConfigureBooth(id, gate, readBooth(b));
             }
             case 5: return new Request.ClearGateChoice(b.readUUID());
+            case 11: return new Request.SetPassportsAcrossDimensions(b.readBoolean());
             case 6: return new Request.Close();
             default: throw new IllegalArgumentException("unknown request kind " + kind);
         }
@@ -214,6 +218,7 @@ public final class DashboardCodec {
             b.writeLong(a.epochMillisUtc()); b.writeUtf(a.actor(), NAME);
             b.writeUtf(a.summary().length() > TEXT ? a.summary().substring(0, TEXT) : a.summary(), TEXT);
         }
+        b.writeBoolean(s.passportsAcrossDimensions());
     }
 
     public static DashboardSnapshot readSnapshot(FriendlyByteBuf b) {
@@ -245,7 +250,7 @@ public final class DashboardCodec {
         int na = count(b, DashboardSnapshot.MAX_AUDIT);
         List<AuditInfo> audit = new ArrayList<>(na);
         for (int i = 0; i < na; i++) audit.add(new AuditInfo(b.readLong(), b.readUtf(NAME), b.readUtf(TEXT)));
-        return new DashboardSnapshot(revision, dimension, px, pz, viewer, countries, presets, regions, equipment, truncated, players, audit);
+        return new DashboardSnapshot(revision, dimension, px, pz, viewer, countries, presets, regions, equipment, truncated, players, audit, b.readBoolean());
     }
 
     // ------------------------------------------------------------------ shared pieces

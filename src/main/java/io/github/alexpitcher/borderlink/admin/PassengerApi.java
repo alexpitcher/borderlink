@@ -225,6 +225,7 @@ public final class PassengerApi {
     }
 
     static CompoundTag travelTag(Ctx c, int offset, int filter) {
+        if (filter == 3) return staysTag(c, offset);
         Clearance only = filter == 1 ? Clearance.ENTRY : filter == 2 ? Clearance.DEPARTURE : null;
         var page = c.data().ledger().stampsOf(c.viewer(), only, offset, TRAVEL_PAGE);
         CompoundTag t = new CompoundTag();
@@ -233,6 +234,25 @@ public final class PassengerApi {
         t.putInt("filter", filter);
         ListTag rows = new ListTag();
         for (BorderEvent e : page.rows()) rows.add(stampTag(c, e));
+        t.put("rows", rows);
+        return t;
+    }
+
+    /** The same record as stays: an entry and its exit side by side, or alone and labelled (#137). Holder-only, like the stamps. */
+    static CompoundTag staysTag(Ctx c, int offset) {
+        var page = c.data().ledger().staysOf(c.viewer(), offset, TRAVEL_PAGE);
+        CompoundTag t = new CompoundTag();
+        t.putInt("offset", page.offset());
+        t.putInt("total", page.total());
+        t.putInt("filter", 3);
+        ListTag rows = new ListTag();
+        for (var stay : page.rows()) {
+            CompoundTag r = new CompoundTag();
+            r.putString("basis", stay.basis().name());
+            if (stay.entry() != null) r.put("entry", stampTag(c, stay.entry()));
+            if (stay.exit() != null) r.put("exit", stampTag(c, stay.exit()));
+            rows.add(r);
+        }
         t.put("rows", rows);
         return t;
     }
@@ -360,13 +380,16 @@ public final class PassengerApi {
         }
         t.put("offers", offers);
         t.put("prefs", prefsTag(c));
-        t.put("destinations", destinations(d));
+        t.put("destinations", destinations(d, c.dimension()));
         return new Out(Kind.VIEW, t);
     }
 
-    private static ListTag destinations(BorderLinkData d) {
+    private static ListTag destinations(BorderLinkData d, String dimension) {
         ListTag l = new ListTag();
-        d.definitions().countries().values().stream().sorted(Comparator.comparing(Country::displayName, String.CASE_INSENSITIVE_ORDER)).limit(MAX_DESTINATIONS).forEach(k -> {
+        d.definitions().countries().values().stream()
+                .filter(k -> dimension == null || dimension.isEmpty() || NetworkScope.inDimension(d, dimension, k.id()))
+                .sorted(Comparator.comparing(Country::displayName, String.CASE_INSENSITIVE_ORDER))
+                .limit(MAX_DESTINATIONS).forEach(k -> {
             CompoundTag e = countryTag(k, k.id());
             l.add(e);
         });
@@ -407,8 +430,11 @@ public final class PassengerApi {
     static Out eligibility(Ctx c, String destinationId, UUID chosen) {
         var d = c.data();
         Country dest = d.definitions().country(destinationId).orElse(null);
-        if (dest == null) return ack(false, "borderlink.pass.err.unknown_country", List.of());
-        PolicyEngine.Context ctx = new PolicyEngine.Context(d.definitions(), d.passports(), d.immigration(), c.nowTick(), c.nowMillis());
+        if (dest == null || (c.dimension() != null && !c.dimension().isEmpty() && !NetworkScope.inDimension(d, c.dimension(), dest.id()))) {
+            return ack(false, "borderlink.pass.err.unknown_country", List.of());
+        }
+        PolicyEngine.Context ctx = new PolicyEngine.Context(d.definitions(), d.passports(), d.immigration(), c.nowTick(), c.nowMillis(),
+                NetworkScope.recognisedAtDestination(d, dest.id(), c.dimension()));
         PolicyEngine engine = new PolicyEngine();
         CompoundTag t = new CompoundTag();
         t.putString("type", "eligibility");
@@ -523,7 +549,9 @@ public final class PassengerApi {
     static Out requirements(Ctx c, String countryId) {
         var d = c.data();
         Country k = d.definitions().country(countryId).orElse(null);
-        if (k == null) return ack(false, "borderlink.pass.err.unknown_country", List.of());
+        if (k == null || (c.dimension() != null && !c.dimension().isEmpty() && !NetworkScope.inDimension(d, c.dimension(), k.id()))) {
+            return ack(false, "borderlink.pass.err.unknown_country", List.of());
+        }
         CompoundTag t = new CompoundTag();
         t.putString("type", "requirements");
         t.put("country", countryTag(k, k.id()));

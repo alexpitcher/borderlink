@@ -222,6 +222,7 @@ public final class ImmigrationService {
         if (offer == null || !offer.enabled()) return Result.fail("not_offered", dest.displayName());
         String nat = pp.countryId();
         if (nat.equals(destinationId)) return Result.fail("own_national", dest.displayName());
+        if (!NetworkScope.recognisedAtDestination(data, destinationId, "").test(nat)) return Result.fail("not_eligible", dest.displayName());
         if (data.immigration().restrictions().activeFor(destinationId, applicant, nowMillis).isPresent()) return Result.fail("restricted", dest.displayName());
         // What does this nationality need? Resolve with nothing in hand: the answer says which kinds help.
         var needed = AccessResolver.resolve(new AccessResolver.Input(destinationId, policy, data.immigration().revision(destinationId), nat, applicant, List.of(),
@@ -254,7 +255,10 @@ public final class ImmigrationService {
         Country c = administered(data, actor, countryId).orElse(null);
         if (c == null) return Result.fail("denied");
         if (validityDays < 1 || validityDays > Offer.MAX_VALIDITY_DAYS) return Result.fail("bad_duration");
-        PassportRecord pp = data.passports().forHolder(holder).stream().filter(p -> p.status() == PassportStatus.ACTIVE && !p.isExpiredAt(nowTick) && !p.countryId().equals(countryId)).findFirst().orElse(null);
+        var accepts = NetworkScope.recognisedAtDestination(data, countryId, "");
+        PassportRecord pp = data.passports().forHolder(holder).stream()
+                .filter(p -> p.status() == PassportStatus.ACTIVE && !p.isExpiredAt(nowTick) && !p.countryId().equals(countryId) && accepts.test(p.countryId()))
+                .findFirst().orElse(null);
         if (pp == null) return Result.fail("no_foreign_passport");   // a resident needs a nationality of their own to be bound to
         for (Authorization a : data.immigration().authorizations().forHolder(holder)) {
             if (a.kind() == AuthKind.RESIDENCE && a.issuerCountryId().equals(countryId) && a.nationalityId().equals(pp.countryId()) && a.usableAt(nowMillis)) return Result.fail("already_holds", c.displayName());

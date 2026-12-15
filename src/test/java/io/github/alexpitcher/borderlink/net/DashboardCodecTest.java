@@ -41,7 +41,7 @@ class DashboardCodecTest {
                 new Request.SaveCountry("", sample("a:new")), new Request.SaveCountry("a:fr", sample("a:fr")),
                 new Request.AddAdmin("a:fr", id), new Request.RemoveAdmin("a:fr", id),
                 new Request.ConfigureGate(id, Direction.DEPARTURE, "a:uk", "a:uk", LaneMode.FOREIGNERS),
-                new Request.ClearGateChoice(id), new Request.Close());
+                new Request.ClearGateChoice(id), new Request.SetPassportsAcrossDimensions(true), new Request.SetPassportsAcrossDimensions(false), new Request.Close());
         for (Request r : all) {
             FriendlyByteBuf b = buf();
             DashboardCodec.writeRequest(b, r);
@@ -61,7 +61,7 @@ class DashboardCodecTest {
                 List.of(new Region("r1", "a:fr", "minecraft:overworld", new Rect(0, 0, 9, 9))),
                 List.of(new EquipmentInfo(UUID.randomUUID(), "borderlink:gate", "minecraft:overworld", 1, 2, 3, Status.CROSSING, "a:fr", "a:fr", "a:uk", "a:fr",
                         Clearance.ENTRY, new GateSetting(Direction.ARRIVAL, "a:uk", "", LaneMode.ALL), true)),
-                true, List.of(new PlayerInfo(admin, "Marie")), List.of(new AuditInfo(1_765_000_000_000L, "Admin", "claimed r1")));
+                true, List.of(new PlayerInfo(admin, "Marie")), List.of(new AuditInfo(1_765_000_000_000L, "Admin", "claimed r1")), true);
         FriendlyByteBuf b = buf();
         DashboardCodec.writeSnapshot(b, snap);
         assertEquals(snap, DashboardCodec.readSnapshot(b));
