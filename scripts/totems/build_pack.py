@@ -2,6 +2,7 @@
 """Generate the optional MTR Decoration Object pack with Pillow and the repository's Barlow typeface (PT Sans for Cyrillic)."""
 import argparse
 import json
+import re
 import tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -22,8 +23,12 @@ C = {
     "ie": ("ireland", "102C29", (108, 54), ("Fáilte", "go hÉirinn"), ("Border", "Control"), ("Welcome", "to Ireland")),
     "lu": ("luxembourg", "102A40", (100, 60), ("Wëllkomm", "zu Lëtzebuerg"), ("Grenz-", "kontroll"), ("Bienvenue au", "Luxembourg")),
     "ru": ("russia", "14244A", (96, 64), ("Добро", "пожаловать", "в Россию"), ("Пограничный", "контроль"), ("Welcome", "to Russia")),
+    # the historical Soviet Union (SUN, #106): a dark crimson panel with gold, like the MPS station boards
+    "su": ("soviet_union", "5A1519", (96, 48), ("Добро", "пожаловать", "в СССР"), ("Пограничный", "контроль СССР"), ("Welcome to", "the USSR")),
 }
-CYRILLIC = {"ru"}
+CYRILLIC = {"ru", "su"}
+ACCENT = {"su": (230, 184, 58, 255)}   # keyline, flag frame and rule; the other totems use off-white
+FLAG_JAVA = ROOT / "src/main/java/io/github/alexpitcher/borderlink/core/model/Flag.java"
 
 
 def rgb(h): return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
@@ -42,6 +47,7 @@ def flag(kind, w, h):
     elif kind == "ie": bands([(22, 155, 98), (255, 255, 255), (255, 136, 62)], True)
     elif kind == "lu": bands([(237, 41, 57), (255, 255, 255), (0, 161, 222)], False)
     elif kind == "ru": bands([(255, 255, 255), (0, 57, 166), (213, 43, 30)], False)
+    elif kind == "su": soviet_flag(f)
     elif kind == "gb":
         # 60 x 30 construction grid. The red saltire is offset, not centred on white.
         f = Image.new("RGBA", (600, 300), "#012169")
@@ -61,6 +67,24 @@ def flag(kind, w, h):
     return f
 
 
+def soviet_flag(f):
+    """The Soviet flag as the game draws it: the SUN preset's colours and Flag.java's 16x16 emblem mask and box, read from the source so there is one copy."""
+    src = FLAG_JAVA.read_text(encoding="utf-8")
+    mask = re.findall(r'"([.#]{16})"', src)
+    ex, ey, ew, eh = (float(re.search(rf"EMBLEM_{n} = ([0-9.]+)", src).group(1)) for n in "XYWH")
+    assert len(mask) == 16, "Flag.EMBLEM not found"
+    w, h = f.size
+    d = ImageDraw.Draw(f)
+    d.rectangle([0, 0, w, h], fill=(204, 0, 0, 255))
+    for y in range(h):
+        v = (y + 0.5) / h
+        if not 0 <= (v - ey) / eh < 1: continue
+        row = mask[int((v - ey) / eh * 16)]
+        for x in range(w):
+            u = (x + 0.5) / w
+            if 0 <= (u - ex) / ew < 1 and row[int((u - ex) / ew * 16)] == "#": f.putpixel((x, y), (255, 215, 0, 255))
+
+
 def centred(d, y, text, maximum, fill="white", face=FONT):
     """Draws `text` centred at the largest size up to `maximum` that fits, and returns that size."""
     for size in range(maximum, 15, -1):
@@ -75,11 +99,12 @@ def centred(d, y, text, maximum, fill="white", face=FONT):
 def totem(code, variant):
     _, col, dimensions, welcome, border, foot = C[code]
     im = Image.new("RGBA", (W, H), rgb(col)); d = ImageDraw.Draw(im)
-    d.rectangle([0, 0, W - 1, H - 1], outline=(245, 247, 250, 255), width=2)          # keyline frame
+    ink = ACCENT.get(code, (245, 247, 250, 255))
+    d.rectangle([0, 0, W - 1, H - 1], outline=ink, width=2)                             # keyline frame
     d.rectangle([0, H - 20, W, H], fill=(10, 12, 16, 255))                              # plinth band (lowest 20 px)
     fl = flag(code, *dimensions)
     x, y = (W - fl.width) // 2, 73 - fl.height // 2
-    d.rectangle((x - 2, y - 2, x + fl.width + 1, y + fl.height + 1), "#F5F7FA")
+    d.rectangle((x - 2, y - 2, x + fl.width + 1, y + fl.height + 1), ink)
     im.paste(fl, (x, y))
     lines = welcome if variant == "welcome" else border
     face = CYRILLIC_FONT if code in CYRILLIC else FONT
@@ -90,7 +115,7 @@ def totem(code, variant):
         first = centred(d, 147, lines[0], 25, face=face)
         second = 23 if variant == "border" else 21
         centred(d, 175, lines[1], second if first >= second else first, face=face)   # a shrunk first line pulls the second down with it
-    d.line((18, 206, 109, 206), "#CEDBE9", 2)
+    d.line((18, 206, 109, 206), ACCENT.get(code, "#CEDBE9"), 2)
     if variant == "border":
         d.rounded_rectangle((37, 232, 90, 303), 5, outline="white", width=4)
         d.ellipse((48, 244, 79, 275), outline="white", width=3)
