@@ -7,7 +7,7 @@ Families (see docs/guides/sign-objects.md and the catalogue in docs/evidence/sig
   blade    vertical 0.75 x 2.5 double-faced blade/pole sign with short text, rotated or upright
   row      modular directory row 4 x 1, full-bleed so rows stack with no gap and no doubled frame
   tile     modular pictogram tile 1 x 1, full-bleed, butts on every side
-Eight national palettes (FR GB DE AT BE IE LU RU). Text is static wayfinding only: passport eligibility, gate status and passenger information stay
+Nine national palettes (FR GB DE AT BE IE LU RU, and SU for the historical Soviet Union). Text is static wayfinding only: passport eligibility, gate status and passenger information stay
 dynamic in the existing BorderLink / MTR systems. Pictograms: assets-src/symbols (CC0); text: Barlow SemiBold (PT Sans Bold for Cyrillic), both in assets-src/fonts.
 Usage: build_objects.py [out_dir] [--check]"""
 import argparse, io, json, tempfile
@@ -25,8 +25,9 @@ FLIP_V = True      # OBJ v is up, image y is down (same as the totem pack)
 # country: (colour, accent, language of line 1, language of line 2 or None)
 C = {"fr": ("14263C", (239, 65, 53), "fr", "en"), "gb": ("131313", (255, 182, 66), "en", "fr"), "de": ("19334F", (255, 206, 0), "de", "en"),
      "at": ("202A36", (237, 41, 57), "at", "en"), "be": ("192638", (253, 218, 36), "be", "fr"), "ie": ("102C29", (255, 136, 62), "ie", None),
-     "lu": ("102A40", (0, 161, 222), "lu", "de"), "ru": ("14244A", (213, 43, 30), "ru", "en")}
-NAMES = {"fr": "France", "gb": "United Kingdom", "de": "Germany", "at": "Austria", "be": "Belgium", "ie": "Ireland", "lu": "Luxembourg", "ru": "Russia"}
+     "lu": ("102A40", (0, 161, 222), "lu", "de"), "ru": ("14244A", (213, 43, 30), "ru", "en"),
+     "su": ("5A1519", (230, 184, 58), "ru", "en")}   # the historical Soviet Union (SUN, #106): Russian first, dark crimson with gold, like the MPS boards and totems
+NAMES = {"fr": "France", "gb": "United Kingdom", "de": "Germany", "at": "Austria", "be": "Belgium", "ie": "Ireland", "lu": "Luxembourg", "ru": "Russia", "su": "Soviet Union"}
 # Words per language variant. be = Dutch (first line) with French as the second line; lu = French with German; ie = English only (Irish needs a native review, not shipped).
 T = {
     "passports": {"en": "Passport control", "fr": "Contrôle des passeports", "de": "Passkontrolle", "at": "Passkontrolle", "be": "Paspoortcontrole", "ie": "Passport control", "lu": "Contrôle des passeports", "ru": "Паспортный контроль"},
@@ -54,7 +55,8 @@ WELCOME = {   # (welcome line(s), border line(s), second-language line)  as in t
     "fr": (("Bienvenue", "en France"), ("Contrôle", "aux frontières"), "Welcome to France"), "gb": (("Welcome", "to the UK"), ("UK Border", "Control"), "Bienvenue au Royaume-Uni"),
     "de": (("Willkommen", "in Deutschland"), ("Grenz-", "kontrolle"), "Welcome to Germany"), "at": (("Willkommen", "in Österreich"), ("Grenz-", "kontrolle"), "Welcome to Austria"),
     "be": (("Welkom", "Bienvenue"), ("Grens-", "controle"), "Willkommen in Belgien"), "ie": (("Fáilte", "go hÉirinn"), ("Border", "Control"), "Welcome to Ireland"),
-    "lu": (("Wëllkomm", "zu Lëtzebuerg"), ("Grenz-", "kontroll"), "Bienvenue au Luxembourg"), "ru": (("Добро", "пожаловать в Россию"), ("Пограничный", "контроль"), "Welcome to Russia")}
+    "lu": (("Wëllkomm", "zu Lëtzebuerg"), ("Grenz-", "kontroll"), "Bienvenue au Luxembourg"), "ru": (("Добро", "пожаловать в Россию"), ("Пограничный", "контроль"), "Welcome to Russia"),
+    "su": (("Добро", "пожаловать в СССР"), ("Пограничный", "контроль СССР"), "Welcome to the USSR")}
 FLAGS = {"fr": ((0, 85, 164), (255, 255, 255), (239, 65, 53), True), "de": ((0, 0, 0), (221, 0, 0), (255, 206, 0), False), "at": ((237, 41, 57), (255, 255, 255), (237, 41, 57), False),
          "be": ((0, 0, 0), (253, 218, 36), (239, 51, 64), True), "ie": ((22, 155, 98), (255, 255, 255), (255, 136, 62), True), "lu": ((237, 41, 57), (255, 255, 255), (0, 161, 222), False),
          "ru": ((255, 255, 255), (0, 57, 166), (213, 43, 30), False)}
@@ -182,11 +184,11 @@ def gantry_texture(code, width, word, d_dir):
 _totem = []
 def flag_img(code, w, h):
     f = Image.new("RGB", (w, h)); d = ImageDraw.Draw(f)
-    if code == "gb":     # the Union flag is drawn by the totem generator
+    if code in ("gb", "su"):     # the Union flag and the Soviet flag (its emblem is read from Flag.java) are drawn by the totem generator
         if not _totem:
             from importlib import util
             sp = util.spec_from_file_location("totem_build", ROOT / "scripts/totems/build_pack.py"); m = util.module_from_spec(sp); sp.loader.exec_module(m); _totem.append(m)
-        return _totem[0].flag("gb", w, h).convert("RGB")
+        return _totem[0].flag(code, w, h).convert("RGB")
     c1, c2, c3, vert = FLAGS[code]
     for i, c in enumerate((c1, c2, c3)):
         d.rectangle([w * i // 3, 0, w * (i + 1) // 3, h] if vert else [0, h * i // 3, w, h * (i + 1) // 3], fill=c)

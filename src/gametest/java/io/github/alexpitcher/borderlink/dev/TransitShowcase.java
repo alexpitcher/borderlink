@@ -270,7 +270,18 @@ public final class TransitShowcase {
         l.add(new Board("jsblock:pids_projector", 1, 12, -22, "borderlink_arrivals_fra", "p_platform_arrivals_fra"));
         return l;
     }
-    private static final List<Board> BOARDS = Boolean.getBoolean("borderlink.transit.full") ? fullBoards() : Boolean.getBoolean("borderlink.transit.probe") ? List.of(
+    /** #106: the Soviet (MPS) boards beside the modern Russian (RZD) ones, on the same live services. {@code -Ptransit -Pjcm -Pfull -Psun}. */
+    private static List<Board> sunBoards() {
+        List<Board> l = new ArrayList<>();
+        l.add(new Board("jsblock:pids_1a", 1, 0, 6, "borderlink_arrivals_sun", "c_paris_arrivals_sun"));
+        l.add(new Board("jsblock:pids_1a", 1, 0, 12, "borderlink_board_sun", "c_paris_departures_sun"));
+        l.add(new Board("jsblock:pids_1a", 1, 0, 18, "borderlink_board_rus", "c_paris_departures_rus"));
+        l.add(new Board("jsblock:pids_projector", 1, 12, -6, "borderlink_board_sun", "p_platform_departures_sun"));
+        l.add(new Board("jsblock:pids_projector", 1, 12, -14, "borderlink_concourse_sun", "p_concourse_departures_sun"));
+        l.add(new Board("jsblock:pids_projector", 1, 12, -22, "borderlink_board_rus", "p_platform_departures_rus"));
+        return l;
+    }
+    private static final List<Board> BOARDS = Boolean.getBoolean("borderlink.transit.sun") ? sunBoards() : Boolean.getBoolean("borderlink.transit.full") ? fullBoards() : Boolean.getBoolean("borderlink.transit.probe") ? List.of(
             new Board("jsblock:pids_1a", 1, 0, "borderlink_debug", "probe_pids_1a"),
             new Board("jsblock:pids_projector", 1, 10, "borderlink_debug", "probe_projector"),
             new Board("jsblock:rv_pids_sil_1", 1, 20, "borderlink_debug", "probe_rv_sil_1"),
@@ -360,7 +371,7 @@ public final class TransitShowcase {
         pause(300);
         act("place and configure boards", () -> server().execute(() -> { for (Board b : BOARDS) placeBoard(b); }));
         pause(200);
-        if (Boolean.getBoolean("borderlink.transit.full")) { pause(1200); fullShots(); return; }
+        if (Boolean.getBoolean("borderlink.transit.full") || Boolean.getBoolean("borderlink.transit.sun")) { pause(1200); fullShots(); return; }
         for (Board b : BOARDS) {
             if (Boolean.getBoolean("borderlink.transit.quick") && !(b.tag().equals("paris_arrivals_projector") || b.tag().equals("paris_departures_projector") || b.tag().startsWith("probe_"))) continue;
             net.minecraft.core.BlockPos p = boardPos(b);

@@ -1,7 +1,7 @@
 # Station boards (optional JCM PIDS presets)
 
-`resourcepacks/borderlink-pids` adds 36 PIDS presets (nine departure boards, nine matching **arrivals** boards, and the same eighteen again as **concourse** presets, see below) to **JCM 2.3.0** (MTR 4.0.5, Forge 1.20.1) that show MTR arrivals and departures:
-`borderlink_board_fra`, `_gbr`, `_deu` (approved themes), `_aut`, `_bel`, `_irl`, `_lux`, `_rus` (proposed, awaiting review; Russia is Russian first, then English) and `_neutral`
+`resourcepacks/borderlink-pids` adds 40 PIDS presets (ten departure boards, ten matching **arrivals** boards, and the same twenty again as **concourse** presets, see below) to **JCM 2.3.0** (MTR 4.0.5, Forge 1.20.1) that show MTR arrivals and departures:
+`borderlink_board_fra`, `_gbr`, `_deu` (approved themes), `_aut`, `_bel`, `_irl`, `_lux`, `_rus` (proposed, awaiting review; Russia is Russian first, then English), `_sun` (the historical Soviet Union, below) and `_neutral`
 (unknown country, high contrast). One shared renderer (`scripts/board.js`) chooses its layout from the block's own size:
 wide concourse board (>= 2.5:1 and tall enough for five rows), portrait (taller than wide), otherwise a platform board.
 No BorderLink dependency, no new block, no Java, no external API; JCM's and MTR's own presets stay available.
@@ -82,4 +82,21 @@ The LCD and RV boards at Paris Nord, bound to its platform, showed the live depa
 
 ![platform board, final layout](../evidence/russia/rzd_live_platform_board.png) ![train at the platform](../evidence/russia/rzd_live_train.png)
 
-Not done: a Soviet/MPS-era board. It needs dated period references (owner scope in #106) and is still open.
+## Soviet Union boards: МПС СССР split-flap layout (#106)
+
+`borderlink_board_sun`, `borderlink_arrivals_sun` and the matching `borderlink_concourse_*_sun` presets use their own layout in `board.js` (`layout: "mps"`), separate from the modern Russian RZD boards, which are unchanged. The period is the late Soviet station of the Ministry of Railways (МПС СССР), about the 1970s to 1991. Sources and what each one shows: [docs/research/soviet-mps-boards-106.md](../research/soviet-mps-boards-106.md).
+
+- **Concourse board:** a charcoal housing with a recessed flap window in every cell and the seam between the two flaps, painted ivory Cyrillic, a crimson header with a gold rule and a framed «МПС СССР» badge, and a clock in its own flap window. Columns: № ПОЕЗДА, СТАНЦИЯ НАЗНАЧЕНИЯ, ОТПРАВЛ. (ПРИБЫТИЕ on the arrivals board), ПУТЬ, ПРИМЕЧАНИЕ, each with the English word beneath.
+- **Platform board:** the same cells and header, with a backlit opal-glass «ПУТЬ» lantern at the left when every train shown uses one track.
+- **Only data MTR supplies:** the remarks cell reads ПОСАДКА, ОПОЗД. +N МИН, ПО РАСПИСАНИЮ and so on only when MTR's live data establishes it; a schedule-only train has an empty remarks cell, never a guess. There is no train category and no invented origin: the arrivals board shows СТАНЦИЯ ОТПРАВЛЕНИЯ only when every visible row has a provable origin (as on the other arrivals boards), otherwise СТАНЦИЯ НАЗНАЧЕНИЯ.
+- **Display technology is documented, not assumed:** the references show electromechanical split-flap boards in large halls and backlit track lanterns; the layout draws those and no LED, which would be anachronistic here. Whether any given station used the Pragotron or an in-house make is not claimed.
+- Portrait blocks keep the shared layout in the Soviet colours.
+
+![SUN boards drawn from the real script at real block sizes](../evidence/soviet-union/sun_boards_simulated.png)
+
+**Checked in a real client (16 December 2026, Core jump box, Minecraft 1.20.1, Forge 47.4.28, MTR 4.0.5, JCM 2.3.0, Mesa llvmpipe, 720p):** `./gradlew runClient -Ptransit -Pjcm -Pfull -Psun` (dev-only; the `-Psun` mode of `TransitShowcase`) places the SUN boards beside a RUS one on the existing three-station test railway and reads MTR's live arrivals. All three SUN presets loaded and drew with no script error in the log. The projector shows the concourse preset with live rows (Berlin Central, London Central), scheduled times, track 1, and the remarks cell lit for a boarding train and empty where MTR gave nothing. Cyrillic is drawn with Minecraft's own glyphs (JCM's `fontMC`); at 720p and 3 m the small English line and the narrow remarks column are hard to read, as with the other boards (a concourse board is read close).
+
+![live SUN boards beside RUS](../evidence/soviet-union/sun_boards_live.png)
+
+Not checked: a person choosing the presets in JCM's own GUI (the harness fills the block's data in code); the platform layout on a real platform block of another size; native-speaker review of the Russian wording; delays on a late service (the test railway ran on time).
+
