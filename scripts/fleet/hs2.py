@@ -24,6 +24,7 @@ import trainlib as tl
 
 ROOT = Path(__file__).resolve().parents[2]
 FONT = ROOT / "assets-src/fonts/Barlow-SemiBold.ttf"
+NOSE_TEXTURE = ROOT / "assets-src/fleet/hs2/hs2_nose.png"
 NS = "borderlink_fleet"
 KEY = "hs2"
 NAME = "HS2 Class 895"
@@ -65,9 +66,9 @@ def pchip(xs, ys):
 
 # The final Hitachi-Alstom design (the picture on the Class 895 page): a short, bulbous nose. d = metres back from the tip, heights
 # above the skirt, widths as a fraction of the half body width. Fitted by overlaying perspective renders on the picture.
-NOSE_TOP = pchip([0.0, 0.5, 1.5, 3.0, 5.0, 7.4], [1.05, 1.35, 1.85, 2.45, 3.00, 3.40])                    # the canopy's top edge
+NOSE_TOP = pchip([0.0, 1.0, 2.5, 4.5, 6.5, 7.4], [0.80, 1.86, 2.32, 2.99, 3.57, 3.60])                    # the canopy's top edge
 GLASS_LOW = pchip([0.9, 2.5, 4.5, 6.5, 7.2], [0.95, 1.35, 1.80, 2.25, 2.45])                              # the side glass's lower edge
-NOSE_WIDTH = pchip([0.0, 0.5, 1.5, 3.0, 5.0], [0.70, 0.80, 0.92, 0.98, 1.0])                              # half width / HALF_W
+NOSE_WIDTH = pchip([0.0, 1.2, 3.0, 5.5], [0.92, 0.955, 0.995, 1.0])                              # half width / HALF_W
 
 
 class Car:
@@ -138,32 +139,8 @@ class Car:
                 d.rounded_rectangle((Z(a + 0.35), Y(2.5), Z(b - 0.35), Y(1.75)), 14, fill=(52, 60, 72))   # leaf window
                 d.rectangle((Z(b - 0.2), Y(1.3), Z(b - 0.12), Y(1.18)), fill=(240, 244, 240))               # push button
         if self.cab:
-            self.paint_nose(d, Y, Z, W)
+            im.paste(Image.open(NOSE_TEXTURE).convert("RGB"), (0, 0))   # the nose, baked from the reference render
         return im
-
-    def paint_nose(self, d, Y, Z, W):
-        """The cab's canopy (dark glass wrapping over the nose), side windows, LED headlights and the HS2 wordmark."""
-        # one canopy: dark glass over the top of the nose (the plan band) wrapping down each side; its lower edge follows the
-        # measured curve from the headlight at the tip up to the door pillar, edged in blue (after the renders)
-        ds = [0.9 + 0.1 * k for k in range(0, 64)]
-        edge = [(Z(dd), Y(SKIRT + GLASS_LOW(dd))) for dd in ds]
-        top = [(Z(7.2), Y(3.9)), (Z(0.9), Y(3.9))]
-        side = edge + top
-        d.polygon(side, fill=GLASS)
-        d.line(edge, fill=BLUE, width=9)
-        d.line([(Z(7.2), Y(SKIRT + GLASS_LOW(7.2))), (Z(7.2), Y(3.9))], fill=BLUE, width=9)
-        d.polygon([(Z(3.4), Y(2.5)), (Z(4.9), Y(3.4)), (Z(5.7), Y(3.4)), (Z(4.2), Y(2.4))], fill=(255, 255, 255, 30))
-        py0, py1 = SIDE_ROWS + 4, SIDE_ROWS + PLAN_ROWS - 4
-        d.polygon([(Z(0.9), py0 + 22), (Z(0.9), py1 - 22), (Z(7.2), py1), (Z(7.2), py0)], fill=GLASS)
-        d.polygon([(Z(0.9), py0 + 22), (Z(0.9), py1 - 22), (Z(7.2), py1), (Z(7.2), py0)], outline=BLUE, width=8)
-        d.polygon([(Z(1.4), py0 + 52), (Z(3.4), py0 + 20), (Z(4.2), py0 + 20), (Z(2.2), py0 + 52)], fill=(255, 255, 255, 34))
-        d.line((Z(1.1), SIDE_ROWS + PLAN_ROWS // 2, Z(7.0), SIDE_ROWS + PLAN_ROWS // 2), fill=(10, 12, 16), width=4)          # the glass's centre seam
-        wedge = [(Z(0.9), Y(SKIRT + 0.78)), (Z(3.2), Y(SKIRT + 1.2)), (Z(3.2), Y(SKIRT + 1.05)), (Z(1.1), Y(SKIRT + 0.64))]
-        d.polygon(wedge, fill=(250, 252, 255))                                                                                # LED headlight wedge
-        d.polygon(wedge, outline=(70, 80, 110), width=3)
-        # the navy belly rises under the nose: a wedge from the body's navy line up to the chin under the white cone
-        d.polygon([(0, Y(1.12)), (Z(1.0), Y(1.08)), (Z(3.0), Y(1.02)), (Z(NOSE_LEN + 1.0), Y(1.05)), (Z(NOSE_LEN + 1.0), SIDE_ROWS), (0, SIDE_ROWS)], fill=NAVY)
-        d.rectangle((0, Y(0.9), Z(1.4), SIDE_ROWS), fill=(14, 16, 24))                                                     # chin
 
     @staticmethod
     def mark_texture():

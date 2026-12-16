@@ -1,6 +1,6 @@
 # BorderLink fleet: original MTR 4 trains
 
-`resourcepacks/borderlink-fleet/` adds original train models for MTR 4.0.5 where the modpack's community packs have nothing (#79, #80): the **Eurostar e320 (British Rail Class 374)**, the **West Midlands Railway Class 196** the **Transport for Wales Class 197** (CAF Civity diesel units) and the **Nottingham Express Transit Citadis 302** tram. It needs MTR only: no BorderLink jar, no other pack.
+`resourcepacks/borderlink-fleet/` adds original train models for MTR 4.0.5 where the modpack's community packs have nothing (#79, #80): the **Eurostar e320 (British Rail Class 374)**, the **West Midlands Railway Class 196** the **Transport for Wales Class 197** (CAF Civity diesel units) the **Nottingham Express Transit Citadis 302** tram and the **HS2 Class 895** (Hitachi-Alstom). It needs MTR only: no BorderLink jar, no other pack.
 
 ## Eurostar e320
 
@@ -39,6 +39,10 @@ The real tram has five modules, so add five cars: **Forwards, Intermediate, Cent
 
 Doors are single-leaf plug doors that move out and then slide toward the nearer end of the car (the cab car's door slides toward the cab), using MTR's `PLUG_FAST` animation. MTR's legacy Class 802 sounds play for running and doors.
 
+## HS2 Class 895
+
+HS2's trains are not built yet, so this is an original model of the Hitachi-Alstom design from its official render. Add seven cars: **Forwards, Pantograph, Intermediate, Intermediate, Intermediate, Pantograph, Backwards** (the car count and lengths are estimates; the real set is about 200 m and 360 km/h). Cab cars are 29 m, the others 27.7 m, 2.8 m wide. Each car has two plug doors per side with the same slide as the other trains.
+
 ## How it is made
 
 `python3 scripts/fleet/build.py` builds the whole pack from source; `--check` (run in CI) regenerates it in a temporary folder and compares the result, pixel for pixel, with the committed pack. Design previews: `python3 scripts/fleet/e320.py --preview` and `python3 scripts/fleet/civity.py --preview --cls 196` (or `197`), written to `build/fleet-preview/`.
@@ -48,6 +52,7 @@ Doors are single-leaf plug doors that move out and then slide toward the nearer 
 - **Branding:** the circled star and the lowercase "eurostar" wordmark, drawn in Playfair Display SemiBold Italic (OFL; Eurostar's own typeface is proprietary). Eurostar's livery and marks are its trademarks, used at the owner's direction to depict the real train.
 - **Class 196 and 197:** GB Trains' Class 196 and 197 side drawings (**Drawing: GB Trains, gbtrains.uk, CC BY 4.0**, `assets-src/fleet/civity/`). Their SVGs are structured, so car extents, each doorway and its two leaves, and every wheel are read from the SVG itself; the livery comes from the 80 px per metre raster. The cab front was checked against photographs of 196005 and 197006 on Wikimedia Commons, used as reference only. The wordmarks ("West Midlands Railway"; "Trafnidiaeth Cymru / Transport for Wales") are set in Barlow, not copied from operator artwork.
 - **Tram (`tram.py`):** GB Trains' Citadis 302 drawing (`assets-src/fleet/tram/`), read like the Civity SVGs; the raked nose (with separate head-on and side textures), interiors painted into the glazing, roof fairings, pantograph, trim and decals are modelled, checked against a Wikimedia Commons photo of NET 229 (reference only).
+- **HS2 (`hs2.py`):** no drawing exists, so the nose profile and camera were fitted automatically to the silhouette of Hitachi Rail's render (`assets-src/fleet/hs2/`, **Render: Hitachi Rail, CC BY 3.0**), and the nose texture is projected from that render. Body, glazing with lit interiors, doors, bogies and pantographs are modelled; see `PROVENANCE.md`.
 - **Gangway bellows** are modelled on each car end, sized to meet the next car's across the coupling gap. MTR's own gangway connectors are switched off (`hasGangway` false): in testing they stretched from the leading cab across the track when the train ran in reverse, and OBJ trains cannot define the floors players walk through on anyway.
 - Shared geometry, OBJ export, bellows and the preview renderer are in `scripts/fleet/trainlib.py`; each train's generator returns its MTR vehicles and `build.py` writes them into one `mtr_custom_resources.json`.
 
