@@ -289,6 +289,42 @@
       "blacklist": []
     },
     {
+      "id": "borderlink_board_sun",
+      "name": "BorderLink Soviet Union (MPS split-flap, late 1970s-1991)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/sun.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_arrivals_sun",
+      "name": "BorderLink Arrivals Soviet Union (MPS split-flap, late 1970s-1991)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/sun_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_sun",
+      "name": "BorderLink Concourse Soviet Union (MPS split-flap, late 1970s-1991)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/sun_conc.js"
+      ],
+      "blacklist": []
+    },
+    {
+      "id": "borderlink_concourse_arrivals_sun",
+      "name": "BorderLink Concourse Arrivals Soviet Union (MPS split-flap, late 1970s-1991)",
+      "builtin": false,
+      "scriptFiles": [
+        "borderlink_pids:scripts/themes/sun_conc_arr.js"
+      ],
+      "blacklist": []
+    },
+    {
       "id": "borderlink_board_neutral",
       "name": "BorderLink Neutral high-contrast (unknown country)",
       "builtin": false,

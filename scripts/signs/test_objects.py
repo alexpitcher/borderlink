@@ -12,7 +12,7 @@ import build_objects as B
 pack = B.PACK
 res = json.loads((pack / "assets/mtr/mtr_custom_resources.json").read_text(encoding="utf-8"))["objects"]
 lang = json.loads((pack / "assets/mtr/lang/en_us.json").read_text(encoding="utf-8"))
-ids = [o["id"] for o in res]; assert len(ids) == len(set(ids)) == 592, len(ids)
+ids = [o["id"] for o in res]; assert len(ids) == len(set(ids)) == 666, len(ids)
 names = [lang[o["name"]] for o in res]; assert len(set(names)) == len(names), "duplicate display names"
 assert all(n.split(" · ")[0] in {c.upper() for c in B.C} for n in names), "every name starts with its country code"
 models = {}

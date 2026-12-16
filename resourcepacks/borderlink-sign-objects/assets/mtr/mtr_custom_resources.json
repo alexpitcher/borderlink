@@ -4735,6 +4735,598 @@
       "modelResource": "borderlink_sign_objects:models/tile.obj",
       "flipTextureV": true,
       "textureResource": "borderlink_sign_objects:textures/tile/ru_tile_border.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry06_passports_ahead",
+      "name": "object.borderlink_sign_objects.su_gantry06_passports_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry06.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry06_passports_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry06_passports_left",
+      "name": "object.borderlink_sign_objects.su_gantry06_passports_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry06.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry06_passports_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry06_passports_right",
+      "name": "object.borderlink_sign_objects.su_gantry06_passports_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry06.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry06_passports_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry06_departures_ahead",
+      "name": "object.borderlink_sign_objects.su_gantry06_departures_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry06.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry06_departures_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry06_departures_left",
+      "name": "object.borderlink_sign_objects.su_gantry06_departures_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry06.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry06_departures_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry06_departures_right",
+      "name": "object.borderlink_sign_objects.su_gantry06_departures_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry06.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry06_departures_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry06_arrivals_ahead",
+      "name": "object.borderlink_sign_objects.su_gantry06_arrivals_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry06.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry06_arrivals_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry06_arrivals_left",
+      "name": "object.borderlink_sign_objects.su_gantry06_arrivals_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry06.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry06_arrivals_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry06_arrivals_right",
+      "name": "object.borderlink_sign_objects.su_gantry06_arrivals_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry06.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry06_arrivals_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry06_exit_ahead",
+      "name": "object.borderlink_sign_objects.su_gantry06_exit_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry06.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry06_exit_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry06_exit_left",
+      "name": "object.borderlink_sign_objects.su_gantry06_exit_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry06.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry06_exit_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry06_exit_right",
+      "name": "object.borderlink_sign_objects.su_gantry06_exit_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry06.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry06_exit_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry08_passports_ahead",
+      "name": "object.borderlink_sign_objects.su_gantry08_passports_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry08.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry08_passports_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry08_passports_left",
+      "name": "object.borderlink_sign_objects.su_gantry08_passports_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry08.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry08_passports_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry08_passports_right",
+      "name": "object.borderlink_sign_objects.su_gantry08_passports_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry08.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry08_passports_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry08_departures_ahead",
+      "name": "object.borderlink_sign_objects.su_gantry08_departures_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry08.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry08_departures_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry08_departures_left",
+      "name": "object.borderlink_sign_objects.su_gantry08_departures_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry08.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry08_departures_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry08_departures_right",
+      "name": "object.borderlink_sign_objects.su_gantry08_departures_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry08.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry08_departures_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry08_arrivals_ahead",
+      "name": "object.borderlink_sign_objects.su_gantry08_arrivals_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry08.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry08_arrivals_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry08_arrivals_left",
+      "name": "object.borderlink_sign_objects.su_gantry08_arrivals_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry08.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry08_arrivals_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry08_arrivals_right",
+      "name": "object.borderlink_sign_objects.su_gantry08_arrivals_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry08.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry08_arrivals_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry08_exit_ahead",
+      "name": "object.borderlink_sign_objects.su_gantry08_exit_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry08.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry08_exit_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry08_exit_left",
+      "name": "object.borderlink_sign_objects.su_gantry08_exit_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry08.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry08_exit_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry08_exit_right",
+      "name": "object.borderlink_sign_objects.su_gantry08_exit_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry08.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry08_exit_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry10_passports_ahead",
+      "name": "object.borderlink_sign_objects.su_gantry10_passports_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry10.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry10_passports_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry10_passports_left",
+      "name": "object.borderlink_sign_objects.su_gantry10_passports_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry10.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry10_passports_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry10_passports_right",
+      "name": "object.borderlink_sign_objects.su_gantry10_passports_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry10.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry10_passports_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry10_departures_ahead",
+      "name": "object.borderlink_sign_objects.su_gantry10_departures_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry10.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry10_departures_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry10_departures_left",
+      "name": "object.borderlink_sign_objects.su_gantry10_departures_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry10.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry10_departures_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry10_departures_right",
+      "name": "object.borderlink_sign_objects.su_gantry10_departures_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry10.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry10_departures_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry10_arrivals_ahead",
+      "name": "object.borderlink_sign_objects.su_gantry10_arrivals_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry10.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry10_arrivals_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry10_arrivals_left",
+      "name": "object.borderlink_sign_objects.su_gantry10_arrivals_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry10.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry10_arrivals_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry10_arrivals_right",
+      "name": "object.borderlink_sign_objects.su_gantry10_arrivals_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry10.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry10_arrivals_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry10_exit_ahead",
+      "name": "object.borderlink_sign_objects.su_gantry10_exit_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry10.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry10_exit_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry10_exit_left",
+      "name": "object.borderlink_sign_objects.su_gantry10_exit_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry10.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry10_exit_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_gantry10_exit_right",
+      "name": "object.borderlink_sign_objects.su_gantry10_exit_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/gantry10.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/gantry/su_gantry10_exit_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_wall2x1_welcome",
+      "name": "object.borderlink_sign_objects.su_wall2x1_welcome",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/wall2x1.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/wall/su_wall2x1_welcome.png"
+    },
+    {
+      "id": "borderlink_sign_su_wall2x1_border",
+      "name": "object.borderlink_sign_objects.su_wall2x1_border",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/wall2x1.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/wall/su_wall2x1_border.png"
+    },
+    {
+      "id": "borderlink_sign_su_wall4x2_welcome",
+      "name": "object.borderlink_sign_objects.su_wall4x2_welcome",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/wall4x2.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/wall/su_wall4x2_welcome.png"
+    },
+    {
+      "id": "borderlink_sign_su_wall4x2_border",
+      "name": "object.borderlink_sign_objects.su_wall4x2_border",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/wall4x2.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/wall/su_wall4x2_border.png"
+    },
+    {
+      "id": "borderlink_sign_su_wall6x3_welcome",
+      "name": "object.borderlink_sign_objects.su_wall6x3_welcome",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/wall6x3.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/wall/su_wall6x3_welcome.png"
+    },
+    {
+      "id": "borderlink_sign_su_wall6x3_border",
+      "name": "object.borderlink_sign_objects.su_wall6x3_border",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/wall6x3.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/wall/su_wall6x3_border.png"
+    },
+    {
+      "id": "borderlink_sign_su_blade_exit_rotated",
+      "name": "object.borderlink_sign_objects.su_blade_exit_rotated",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/blade.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/blade/su_blade_exit_rotated.png"
+    },
+    {
+      "id": "borderlink_sign_su_blade_exit_upright",
+      "name": "object.borderlink_sign_objects.su_blade_exit_upright",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/blade.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/blade/su_blade_exit_upright.png"
+    },
+    {
+      "id": "borderlink_sign_su_blade_platforms_rotated",
+      "name": "object.borderlink_sign_objects.su_blade_platforms_rotated",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/blade.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/blade/su_blade_platforms_rotated.png"
+    },
+    {
+      "id": "borderlink_sign_su_blade_platforms_upright",
+      "name": "object.borderlink_sign_objects.su_blade_platforms_upright",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/blade.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/blade/su_blade_platforms_upright.png"
+    },
+    {
+      "id": "borderlink_sign_su_blade_tickets_rotated",
+      "name": "object.borderlink_sign_objects.su_blade_tickets_rotated",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/blade.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/blade/su_blade_tickets_rotated.png"
+    },
+    {
+      "id": "borderlink_sign_su_blade_tickets_upright",
+      "name": "object.borderlink_sign_objects.su_blade_tickets_upright",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/blade.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/blade/su_blade_tickets_upright.png"
+    },
+    {
+      "id": "borderlink_sign_su_blade_info_rotated",
+      "name": "object.borderlink_sign_objects.su_blade_info_rotated",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/blade.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/blade/su_blade_info_rotated.png"
+    },
+    {
+      "id": "borderlink_sign_su_blade_info_upright",
+      "name": "object.borderlink_sign_objects.su_blade_info_upright",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/blade.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/blade/su_blade_info_upright.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_passports_left",
+      "name": "object.borderlink_sign_objects.su_row_passports_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_passports_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_passports_right",
+      "name": "object.borderlink_sign_objects.su_row_passports_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_passports_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_passports_ahead",
+      "name": "object.borderlink_sign_objects.su_row_passports_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_passports_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_passports_down",
+      "name": "object.borderlink_sign_objects.su_row_passports_down",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_passports_down.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_departures_left",
+      "name": "object.borderlink_sign_objects.su_row_departures_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_departures_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_departures_right",
+      "name": "object.borderlink_sign_objects.su_row_departures_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_departures_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_departures_ahead",
+      "name": "object.borderlink_sign_objects.su_row_departures_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_departures_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_departures_down",
+      "name": "object.borderlink_sign_objects.su_row_departures_down",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_departures_down.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_arrivals_left",
+      "name": "object.borderlink_sign_objects.su_row_arrivals_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_arrivals_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_arrivals_right",
+      "name": "object.borderlink_sign_objects.su_row_arrivals_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_arrivals_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_arrivals_ahead",
+      "name": "object.borderlink_sign_objects.su_row_arrivals_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_arrivals_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_arrivals_down",
+      "name": "object.borderlink_sign_objects.su_row_arrivals_down",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_arrivals_down.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_exit_left",
+      "name": "object.borderlink_sign_objects.su_row_exit_left",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_exit_left.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_exit_right",
+      "name": "object.borderlink_sign_objects.su_row_exit_right",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_exit_right.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_exit_ahead",
+      "name": "object.borderlink_sign_objects.su_row_exit_ahead",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_exit_ahead.png"
+    },
+    {
+      "id": "borderlink_sign_su_row_exit_down",
+      "name": "object.borderlink_sign_objects.su_row_exit_down",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/row.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/row/su_row_exit_down.png"
+    },
+    {
+      "id": "borderlink_sign_su_tile_passports",
+      "name": "object.borderlink_sign_objects.su_tile_passports",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/tile.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/tile/su_tile_passports.png"
+    },
+    {
+      "id": "borderlink_sign_su_tile_departures",
+      "name": "object.borderlink_sign_objects.su_tile_departures",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/tile.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/tile/su_tile_departures.png"
+    },
+    {
+      "id": "borderlink_sign_su_tile_arrivals",
+      "name": "object.borderlink_sign_objects.su_tile_arrivals",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/tile.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/tile/su_tile_arrivals.png"
+    },
+    {
+      "id": "borderlink_sign_su_tile_exit",
+      "name": "object.borderlink_sign_objects.su_tile_exit",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/tile.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/tile/su_tile_exit.png"
+    },
+    {
+      "id": "borderlink_sign_su_tile_platforms",
+      "name": "object.borderlink_sign_objects.su_tile_platforms",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/tile.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/tile/su_tile_platforms.png"
+    },
+    {
+      "id": "borderlink_sign_su_tile_tickets",
+      "name": "object.borderlink_sign_objects.su_tile_tickets",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/tile.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/tile/su_tile_tickets.png"
+    },
+    {
+      "id": "borderlink_sign_su_tile_info",
+      "name": "object.borderlink_sign_objects.su_tile_info",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/tile.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/tile/su_tile_info.png"
+    },
+    {
+      "id": "borderlink_sign_su_tile_border",
+      "name": "object.borderlink_sign_objects.su_tile_border",
+      "color": "5A1519",
+      "modelResource": "borderlink_sign_objects:models/tile.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_sign_objects:textures/tile/su_tile_border.png"
     }
   ]
 }

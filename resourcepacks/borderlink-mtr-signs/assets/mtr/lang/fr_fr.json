@@ -222,5 +222,17 @@
   "sign.borderlink.russian_border_fr": "Frontière russe|Russian border",
   "sign.borderlink.russian_border_uk": "Russian border|Frontière russe",
   "sign.borderlink.russian_border_de": "Russische Grenze|Russian border",
-  "sign.borderlink.russian_border_ru": "Граница России|Russian border"
+  "sign.borderlink.russian_border_ru": "Граница России|Russian border",
+  "sign.borderlink.soviet_passports_fr": "Passeports soviétiques|Soviet passports",
+  "sign.borderlink.soviet_passports_uk": "Soviet passports|Passeports soviétiques",
+  "sign.borderlink.soviet_passports_de": "Sowjetische Pässe|Soviet passports",
+  "sign.borderlink.soviet_passports_ru": "Паспорта СССР|Soviet passports",
+  "sign.borderlink.welcome_ussr_fr": "Bienvenue en URSS|Welcome to the USSR",
+  "sign.borderlink.welcome_ussr_uk": "Welcome to the USSR|Bienvenue en URSS",
+  "sign.borderlink.welcome_ussr_de": "Willkommen in der UdSSR|Welcome to the USSR",
+  "sign.borderlink.welcome_ussr_ru": "Добро пожаловать в СССР|Welcome to the USSR",
+  "sign.borderlink.soviet_border_fr": "Frontière soviétique|Soviet border",
+  "sign.borderlink.soviet_border_uk": "Soviet border|Frontière soviétique",
+  "sign.borderlink.soviet_border_de": "Sowjetische Grenze|Soviet border",
+  "sign.borderlink.soviet_border_ru": "Граница СССР|Soviet border"
 }
