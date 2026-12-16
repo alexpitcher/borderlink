@@ -63,6 +63,7 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | Syrup Library 0.7.3, required by Syrup Essentials (#148) | `syrup_library-0.7.3+1.20.1-forge.jar` | dependency | 0.8 MB |
 | Syrup Essentials 0.7.2, beta (#148): homes, warps, TPA and `/back` for builders (see "Warps, homes and teleporting") | `syrup_essentials-0.7.2.jar` | candidate | 0.2 MB |
 | Fusion 1.3.17 (#208): connected textures for resource packs; client only; all rights reserved, pinned from Modrinth like the other mods | `fusion-1.3.17-forge-mc1.20.1.jar` | client-qol | 1.2 MB |
+| Paladin's Furniture 1.5.0 (#209): modern furniture; its bathroom pieces (toilet, sink, bathtub, shower head and handle, mirrors, towels, toilet paper) are the station-washroom fixtures; no needs or hygiene mechanic; LGPL-3.0 code, Polyform Shield assets; both sides required (it adds blocks) | `paladin-furniture-mod-1.5.0-forge-mc1.20.1.jar` | candidate | 6.3 MB |
 
 ### Mods only on CurseForge (installed by `install-extras.sh`)
 The `.mrpack` format only allows downloads from a few hosts, and some of these are all-rights-reserved, so they are fetched from CurseForge's CDN to your own machine
@@ -225,7 +226,7 @@ is in `overrides/mods/` (not the index), so it goes to a server as an override.
 
 | Server side | Count | Mods |
 |---|---|---|
-| `required` | 22 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands, MapSyncer for Xaero's World Map, British Transport Addon, Syrup Library, Syrup Essentials |
+| `required` | 23 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, Paladin's Furniture, DragonLib, Cloth Config, TrafficCraft, Building Wands, MapSyncer for Xaero's World Map, British Transport Addon, Syrup Library, Syrup Essentials |
 | `optional` | 6 | spark, ModernFix, FerriteCore, Chunky, JEI, MezzConfig |
 | `unsupported` | 16 | Embeddium, Oculus, Fusion, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains, and the nine client QoL files (Jade, Controlling, Searchables, Mouse Tweaks, BetterF3, Just Zoom, Konkrete, Screenshot to Clipboard, Better Ping Display) |
 | resource packs | 81 | all `unsupported` |

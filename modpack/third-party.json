@@ -1450,6 +1450,24 @@
     "_env_source": "pack.json"
   },
   {
+    "path": "mods/paladin-furniture-mod-1.5.0-forge-mc1.20.1.jar",
+    "hashes": {
+      "sha1": "dd0a7003a40c390c793de08f05b0e99a0c3f2a6e",
+      "sha512": "3364ea28da88da4c3cb891bd0317f8e2e121f5cdc5361e9801ebe582eaec6b7a2fc6cdf98d41600d87ce3031cadc1ce66817169d987879f2f1b046dab1d786bf"
+    },
+    "env": {
+      "client": "required",
+      "server": "required"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/SISz7Qd3/versions/v8Wncly5/paladin-furniture-mod-1.5.0-forge-mc1.20.1.jar"
+    ],
+    "fileSize": 6261408,
+    "_requires": [],
+    "_plan": "candidate",
+    "_env_source": "modrinth"
+  },
+  {
     "path": "resourcepacks/Fusion Connected Glass v1.0.1 for Minecraft 1.20-1.21.8.zip",
     "hashes": {
       "sha1": "48210e165b4df035509c2cdaba654afdb0ad27b3",
