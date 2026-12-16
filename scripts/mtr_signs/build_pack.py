@@ -110,6 +110,19 @@ ICON_CELLS = {
 }
 
 
+ALPHA_FLOOR = 80   # below this an icon pixel is sheet background noise, not artwork (#207)
+
+
+def clean_alpha(im):
+    """Makes every faint pixel fully transparent with the icon's own off-white as its (invisible) colour.
+    The sheet's background left thousands of near-transparent white/dark pixels around each icon; a renderer that does not blend such alpha (shader
+    packs: Complementary draws any alpha above 1/255) shows them as speckled halos, and mipmaps smear their colour into the edges (#207)."""
+    import numpy as np
+    a = np.asarray(im.convert("RGBA")).copy()
+    a[a[..., 3] < ALPHA_FLOOR] = (245, 247, 250, 0)
+    return Image.fromarray(a)
+
+
 def sheet_icon(name, size=S, fit=116):
     """One icon from the AI sheet: background removed (alpha from the distance to the sheet's navy, colour un-mixed), fitted into size x size."""
     import numpy as np
@@ -120,7 +133,7 @@ def sheet_icon(name, size=S, fit=116):
     rgb[alpha < 0.05] = 255
     im = Image.fromarray(np.dstack([rgb, alpha * 255]).astype("uint8"), "RGBA")
     k = fit / max(im.size); im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
-    out, _ = canvas(); out.alpha_composite(im, ((size - im.width) // 2, (size - im.height) // 2)); return out
+    out, _ = canvas(); out.alpha_composite(im, ((size - im.width) // 2, (size - im.height) // 2)); return clean_alpha(out)
 
 
 def two_sheet_flags(a, b):
@@ -237,10 +250,11 @@ def main(out):
         for suffix, arrow in variants:
             fname = f"{sid}{suffix}.png"
             if fname in existing_tex:
-                open(os.path.join(tex, fname), "wb").write(existing_tex[fname])
+                import io
+                clean_alpha(Image.open(io.BytesIO(existing_tex[fname]))).save(os.path.join(tex, fname), optimize=True)
             else:
                 icon = BASES[base]() if arrow is None else with_arrow(BASES[base](), arrow)
-                icon.save(os.path.join(tex, fname))
+                clean_alpha(icon).save(os.path.join(tex, fname), optimize=True)
             icons += 1
             # size families (docs/guides/sign-objects.md): pictogram-only cells with no text, so a board can hold 2-7 of them side by side.
             #   _square: one full 0.5-block cell; _compact: MTR's small flag, the pictogram drawn at 75 % (0.375 block) in the same cell.
