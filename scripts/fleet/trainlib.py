@@ -260,7 +260,7 @@ POSITIONS = {"positionDefinitions": [{"name": "origin", "positions": [{"x": 0.0,
 
 # ------------------------------------------------------------------------------------------------ preview
 
-def render(mesh, textures, direction, size=(1200, 500), centre=(0, 1.8, 0), radius=14.0, bg=(214, 222, 230), up=(0, 1, 0)):
+def render(mesh, textures, direction, size=(1200, 500), centre=(0, 1.8, 0), radius=14.0, bg=(214, 222, 230), up=(0, 1, 0), ambient=0.55):
     """Orthographic z-buffered render, textured, with simple directional shading. `textures` maps material -> PIL image."""
     W, H = size
     d = np.array(direction, float); d /= np.linalg.norm(d)
@@ -281,7 +281,7 @@ def render(mesh, textures, direction, size=(1200, 500), centre=(0, 1.8, 0), radi
             if ln == 0 or np.dot(n, d) <= 0:   # back-facing
                 continue
             n /= ln
-            shade = 0.55 + 0.45 * max(0.0, float(np.dot(n, light)))
+            shade = ambient + (1 - ambient) * max(0.0, float(np.dot(n, light)))
             sx = W / 2 + (P @ right) * scale
             sy = H / 2 - (P @ upv) * scale
             depth = P @ d
@@ -312,4 +312,65 @@ def render(mesh, textures, direction, size=(1200, 500), centre=(0, 1.8, 0), radi
             reg = img[y0:y1 + 1, x0:x1 + 1]
             reg[vis] = col[vis] * shade
             sub[vis] = z[vis]
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def render_persp(mesh, textures, eye, target, fov_deg=35.0, size=(1280, 960), bg=(200, 210, 222), ambient=0.7, up=(0, 1, 0)):
+    """Perspective, z-buffered, textured preview (for matching a model to a photograph or render). `eye` and `target` are in
+    model coordinates (y already has Y0 applied, like the meshes)."""
+    W, H = size
+    eye, target = np.array(eye, float), np.array(target, float)
+    fwd = target - eye; fwd /= np.linalg.norm(fwd)
+    right = np.cross(fwd, np.array(up, float)); right /= np.linalg.norm(right)
+    upv = np.cross(right, fwd)
+    f = (W / 2) / math.tan(math.radians(fov_deg) / 2)
+    img = np.zeros((H, W, 3), float); img[:] = bg
+    zbuf = np.full((H, W), np.inf)
+    light = np.array([0.35, 0.85, 0.4]); light /= np.linalg.norm(light)
+    tex = {m: np.asarray(im.convert("RGB"), float) for m, im in textures.items()}
+    for g, tris in mesh.groups.items():
+        for m, t in tris:
+            P = np.array([p for p, _ in t], float)
+            Q = P - eye
+            n = np.cross(P[1] - P[0], P[2] - P[0])
+            ln = np.linalg.norm(n)
+            if ln == 0 or np.dot(n, Q[0]) >= 0:
+                continue
+            n /= ln
+            zc = Q @ fwd
+            if (zc < 0.2).any():
+                continue
+            sx = W / 2 + f * (Q @ right) / zc
+            sy = H / 2 - f * (Q @ upv) / zc
+            shade = ambient + (1 - ambient) * max(0.0, float(np.dot(n, light)))
+            x0, x1 = int(max(0, np.floor(sx.min()))), int(min(W - 1, np.ceil(sx.max())))
+            y0, y1 = int(max(0, np.floor(sy.min()))), int(min(H - 1, np.ceil(sy.max())))
+            if x0 > x1 or y0 > y1:
+                continue
+            xs, ys = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+            den = (sy[1] - sy[2]) * (sx[0] - sx[2]) + (sx[2] - sx[1]) * (sy[0] - sy[2])
+            if abs(den) < 1e-12:
+                continue
+            l0 = ((sy[1] - sy[2]) * (xs - sx[2]) + (sx[2] - sx[1]) * (ys - sy[2])) / den
+            l1 = ((sy[2] - sy[0]) * (xs - sx[2]) + (sx[0] - sx[2]) * (ys - sy[2])) / den
+            l2 = 1 - l0 - l1
+            inside = (l0 >= -1e-6) & (l1 >= -1e-6) & (l2 >= -1e-6)
+            if not inside.any():
+                continue
+            w = 1.0 / zc
+            iw = l0 * w[0] + l1 * w[1] + l2 * w[2]
+            depth = 1.0 / iw
+            sub = zbuf[y0:y1 + 1, x0:x1 + 1]
+            vis = inside & (depth < sub)
+            if not vis.any():
+                continue
+            UV = np.array([uv for _, uv in t], float)
+            u = (l0 * w[0] * UV[0, 0] + l1 * w[1] * UV[1, 0] + l2 * w[2] * UV[2, 0]) * depth
+            v = (l0 * w[0] * UV[0, 1] + l1 * w[1] * UV[1, 1] + l2 * w[2] * UV[2, 1]) * depth
+            T = tex[m]
+            th, tw = T.shape[:2]
+            col = T[np.clip((v * th).astype(int), 0, th - 1), np.clip((u * tw).astype(int), 0, tw - 1)]
+            reg = img[y0:y1 + 1, x0:x1 + 1]
+            reg[vis] = col[vis] * shade
+            sub[vis] = depth[vis]
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))

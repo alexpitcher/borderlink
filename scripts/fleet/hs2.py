@@ -32,7 +32,7 @@ HALF_W = 1.4             # 2.8 m wide
 H_TOP = 3.85             # roof height above the rail
 SKIRT = 0.45             # underside of the body above the rail
 GAP = 0.3                # half the 0.6 m between cars: the bellows
-NOSE_LEN = 9.0           # the end car's long nose
+NOSE_LEN = 7.4           # the end car's nose
 WHITE, NAVY, BLUE, ROOF = (236, 238, 240), (22, 30, 56), (24, 62, 164), (206, 210, 215)
 GLASS = (22, 28, 40)
 SIDE_ROWS, PLAN_ROWS = int(H_TOP * PX), PX
@@ -40,7 +40,34 @@ TEX_H = SIDE_ROWS + PLAN_ROWS
 PROFILE = [(0.95, 0.0), (0.985, 0.05), (1.0, 0.16), (1.0, 0.62), (0.985, 0.74), (0.94, 0.83), (0.82, 0.90), (0.62, 0.955), (0.34, 0.988), (0.0, 1.0)]
 ROOF_FROM = 6
 LENGTHS = {"cab": 29.0, "mid": 27.7, "panto": 27.7}
-DOORS = {"cab": (11.6, 24.2), "mid": (4.8, 22.9), "panto": (4.8, 22.9)}   # door centres, metres along the car from its start
+DOORS = {"cab": (10.0, 24.2), "mid": (4.8, 22.9), "panto": (4.8, 22.9)}   # door centres, metres along the car from its start
+
+
+def pchip(xs, ys):
+    """A monotone cubic through (xs, ys): smooth nose curves from a few measured points (Fritsch-Carlson)."""
+    xs, ys = list(xs), list(ys)
+    n = len(xs)
+    h = [xs[i + 1] - xs[i] for i in range(n - 1)]
+    dl = [(ys[i + 1] - ys[i]) / h[i] for i in range(n - 1)]
+    m = [dl[0]] + [0.0 if dl[i - 1] * dl[i] <= 0 else 2 * dl[i - 1] * dl[i] / (dl[i - 1] + dl[i]) for i in range(1, n - 1)] + [dl[-1]]
+
+    def f(x):
+        if x <= xs[0]:
+            return ys[0]
+        if x >= xs[-1]:
+            return ys[-1]
+        i = max(k for k in range(n - 1) if xs[k] <= x)
+        t = (x - xs[i]) / h[i]
+        return (ys[i] * (2 * t ** 3 - 3 * t ** 2 + 1) + h[i] * m[i] * (t ** 3 - 2 * t ** 2 + t)
+                + ys[i + 1] * (-2 * t ** 3 + 3 * t ** 2) + h[i] * m[i + 1] * (t ** 3 - t ** 2))
+    return f
+
+
+# The final Hitachi-Alstom design (the picture on the Class 895 page): a short, bulbous nose. d = metres back from the tip, heights
+# above the skirt, widths as a fraction of the half body width. Fitted by overlaying perspective renders on the picture.
+NOSE_TOP = pchip([0.0, 0.5, 1.5, 3.0, 5.0, 7.4], [1.05, 1.35, 1.85, 2.45, 3.00, 3.40])                    # the canopy's top edge
+GLASS_LOW = pchip([0.9, 2.5, 4.5, 6.5, 7.2], [0.95, 1.35, 1.80, 2.25, 2.45])                              # the side glass's lower edge
+NOSE_WIDTH = pchip([0.0, 0.5, 1.5, 3.0, 5.0], [0.70, 0.80, 0.92, 0.98, 1.0])                              # half width / HALF_W
 
 
 class Car:
@@ -52,18 +79,16 @@ class Car:
 
     def heights(self, z):
         d = z + self.length / 2
-        if self.cab and d < NOSE_LEN:   # the roof rises convexly from the tip to full height; the chin lifts at the tip
-            t = max(d, 0.0) / NOSE_LEN
-            return SKIRT + 0.42 * (1 - t) ** 2, H_TOP - 2.0 * (1 - t) ** 1.7
+        if self.cab and d < NOSE_LEN:   # a long low beak: the roof falls from full height to 0.6 m above the skirt at the tip
+            return SKIRT + 0.05 * (1 - d / NOSE_LEN) ** 3, SKIRT + NOSE_TOP(d)
         return SKIRT, H_TOP
 
     def half_width(self, z):
         if not self.cab:
             return HALF_W
         d = z + self.length / 2
-        t = min(max(d / NOSE_LEN, 0.0), 1.0)
-        w = HALF_W * (0.30 + 0.70 * math.sqrt(1 - (1 - t) ** 2.3))
-        return w * (math.sqrt(d / 1.0) if d < 1.0 else 1.0)
+        w = HALF_W * NOSE_WIDTH(d)
+        return w * (math.sqrt(d / 0.7) if d < 0.7 else 1.0)    # a rounded tip
 
     def section(self, z):
         yb, yt = self.heights(z)
@@ -118,21 +143,27 @@ class Car:
 
     def paint_nose(self, d, Y, Z, W):
         """The cab's canopy (dark glass wrapping over the nose), side windows, LED headlights and the HS2 wordmark."""
-        # one canopy: dark glass over the top of the nose (the plan band) wrapping down each side, its lower edge rising from the
-        # headlight at the tip to the door pillar, edged in blue (after the renders)
-        side = [(Z(0.9), Y(1.28)), (Z(8.7), Y(2.08)), (Z(8.7), Y(3.4)), (Z(0.9), Y(3.1))]
+        # one canopy: dark glass over the top of the nose (the plan band) wrapping down each side; its lower edge follows the
+        # measured curve from the headlight at the tip up to the door pillar, edged in blue (after the renders)
+        ds = [0.9 + 0.1 * k for k in range(0, 64)]
+        edge = [(Z(dd), Y(SKIRT + GLASS_LOW(dd))) for dd in ds]
+        top = [(Z(7.2), Y(3.9)), (Z(0.9), Y(3.9))]
+        side = edge + top
         d.polygon(side, fill=GLASS)
-        d.line(side[:2], fill=BLUE, width=8)
-        d.line([(Z(8.7), Y(2.08)), (Z(8.7), Y(3.4))], fill=BLUE, width=8)
-        d.polygon([(Z(3.4), Y(2.4)), (Z(5.0), Y(3.3)), (Z(5.8), Y(3.3)), (Z(4.2), Y(2.3))], fill=(255, 255, 255, 30))
-        px0, py0, py1 = SIDE_ROWS, SIDE_ROWS + 4, SIDE_ROWS + PLAN_ROWS - 4
-        d.polygon([(Z(0.7), py0 + 34), (Z(0.7), py1 - 34), (Z(8.7), py1), (Z(8.7), py0)], fill=GLASS)
-        d.polygon([(Z(0.7), py0 + 34), (Z(0.7), py1 - 34), (Z(8.7), py1), (Z(8.7), py0)], outline=BLUE, width=7)
-        d.polygon([(Z(1.4), py0 + 46), (Z(3.4), py0 + 16), (Z(4.2), py0 + 16), (Z(2.2), py0 + 46)], fill=(255, 255, 255, 34))
-        d.line((Z(1.0), SIDE_ROWS + PLAN_ROWS // 2, Z(8.5), SIDE_ROWS + PLAN_ROWS // 2), fill=(10, 12, 16), width=4)         # the glass's centre seam
-        d.polygon([(Z(0.75), Y(1.36)), (Z(3.2), Y(1.74)), (Z(3.3), Y(1.62)), (Z(0.8), Y(1.24))], fill=(250, 252, 255))           # LED headlight wedge
-        d.polygon([(Z(0.75), Y(1.36)), (Z(3.2), Y(1.74)), (Z(3.3), Y(1.62)), (Z(0.8), Y(1.24))], outline=(70, 80, 110), width=3)
-        d.rectangle((0, Y(0.95), Z(1.2), SIDE_ROWS), fill=(14, 16, 24))                                                    # chin
+        d.line(edge, fill=BLUE, width=9)
+        d.line([(Z(7.2), Y(SKIRT + GLASS_LOW(7.2))), (Z(7.2), Y(3.9))], fill=BLUE, width=9)
+        d.polygon([(Z(3.4), Y(2.5)), (Z(4.9), Y(3.4)), (Z(5.7), Y(3.4)), (Z(4.2), Y(2.4))], fill=(255, 255, 255, 30))
+        py0, py1 = SIDE_ROWS + 4, SIDE_ROWS + PLAN_ROWS - 4
+        d.polygon([(Z(0.9), py0 + 22), (Z(0.9), py1 - 22), (Z(7.2), py1), (Z(7.2), py0)], fill=GLASS)
+        d.polygon([(Z(0.9), py0 + 22), (Z(0.9), py1 - 22), (Z(7.2), py1), (Z(7.2), py0)], outline=BLUE, width=8)
+        d.polygon([(Z(1.4), py0 + 52), (Z(3.4), py0 + 20), (Z(4.2), py0 + 20), (Z(2.2), py0 + 52)], fill=(255, 255, 255, 34))
+        d.line((Z(1.1), SIDE_ROWS + PLAN_ROWS // 2, Z(7.0), SIDE_ROWS + PLAN_ROWS // 2), fill=(10, 12, 16), width=4)          # the glass's centre seam
+        wedge = [(Z(0.9), Y(SKIRT + 0.78)), (Z(3.2), Y(SKIRT + 1.2)), (Z(3.2), Y(SKIRT + 1.05)), (Z(1.1), Y(SKIRT + 0.64))]
+        d.polygon(wedge, fill=(250, 252, 255))                                                                                # LED headlight wedge
+        d.polygon(wedge, outline=(70, 80, 110), width=3)
+        # the navy belly rises under the nose: a wedge from the body's navy line up to the chin under the white cone
+        d.polygon([(0, Y(1.12)), (Z(1.0), Y(1.08)), (Z(3.0), Y(1.02)), (Z(NOSE_LEN + 1.0), Y(1.05)), (Z(NOSE_LEN + 1.0), SIDE_ROWS), (0, SIDE_ROWS)], fill=NAVY)
+        d.rectangle((0, Y(0.9), Z(1.4), SIDE_ROWS), fill=(14, 16, 24))                                                     # chin
 
     @staticmethod
     def mark_texture():
