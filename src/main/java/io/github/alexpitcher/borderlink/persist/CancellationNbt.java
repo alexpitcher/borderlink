@@ -30,6 +30,7 @@ public final class CancellationNbt {
             t.putString("by_name", c.byName());
             t.putLong("cancelled_at", c.cancelledAt());
             t.putLong("orphaned_at", c.orphanedAt());
+            if (!c.reason().isEmpty()) t.putString("reason", c.reason());
             list.add(t);
         }
         root.put("records", list);
@@ -46,7 +47,7 @@ public final class CancellationNbt {
                     CompoundTag t = list.getCompound(i);
                     if (!t.contains("platform") || !t.contains("route") || !t.contains("scheduled")) throw new IllegalArgumentException("missing identity");
                     out.add(new Cancellation(new ServiceKey(t.getLong("platform"), t.getLong("route"), t.getLong("scheduled")), t.getString("destination"),
-                            t.getUUID("by"), t.getString("by_name"), t.getLong("cancelled_at"), t.getLong("orphaned_at")));
+                            t.getUUID("by"), t.getString("by_name"), t.getLong("cancelled_at"), t.getLong("orphaned_at"), t.getString("reason")));
                 } catch (RuntimeException e) {
                     problems.add("service cancellation #" + i + ": " + e);
                 }

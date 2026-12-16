@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  */
 public final class BorderLinkNet {
 
-    private static final String PROTOCOL = "12";
+    private static final String PROTOCOL = "13";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Init.MOD_ID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -70,6 +70,10 @@ public final class BorderLinkNet {
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(16, ConsoleSetup.class, ConsoleSetup::write, ConsoleSetup::read, BorderLinkNet::onConsoleSetup,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(17, TimetableRequestMessage.class, TimetableRequestMessage::write, TimetableRequestMessage::read, BorderLinkNet::onTimetableRequest,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(18, TimetableMessage.class, TimetableMessage::write, TimetableMessage::read, BorderLinkNet::onTimetable,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public record ConsoleAction(int mount, String action, java.util.UUID target) {
@@ -186,6 +190,25 @@ public final class BorderLinkNet {
 
     public static void send(ServerPlayer player, ImmMessage message) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+    }
+
+    public static void send(ServerPlayer player, TimetableMessage message) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+    }
+
+    private static void onTimetable(TimetableMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> io.github.alexpitcher.borderlink.client.timetable.TimetableClient.receive(m)));
+        ctx.get().setPacketHandled(true);
+    }
+
+    private static void onTimetableRequest(TimetableRequestMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ServerPlayer sender = ctx.get().getSender();
+        ctx.get().enqueueWork(() -> {
+            if (sender == null) return;
+            if (m.op().equals("open")) io.github.alexpitcher.borderlink.admin.TimetableSessions.open(sender, m.args());
+            else io.github.alexpitcher.borderlink.admin.TimetableSessions.handle(sender, m.op(), m.args());
+        });
+        ctx.get().setPacketHandled(true);
     }
 
     private static void onImm(ImmMessage m, Supplier<NetworkEvent.Context> ctx) {

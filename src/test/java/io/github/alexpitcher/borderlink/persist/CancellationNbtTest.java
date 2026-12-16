@@ -15,7 +15,7 @@ class CancellationNbtTest {
     @Test void roundTripKeepsEverythingIncludingOrphans() {
         CancellationBook a = new CancellationBook();
         UUID op = UUID.randomUUID();
-        a.restore(java.util.List.of(new Cancellation(new ServiceKey(1, 2, 3_000_000_000L), "Lyon", op, "Ada", 5, 0),
+        a.restore(java.util.List.of(new Cancellation(new ServiceKey(1, 2, 3_000_000_000L), "Lyon", op, "Ada", 5, 0, "signal failure"),
                 new Cancellation(new ServiceKey(4, 5, 6_000_000_000L), "Nice", op, "Ada", 7, 9)));
         CancellationBook b = new CancellationBook();
         assertTrue(CancellationNbt.read(CancellationNbt.write(a), b).isEmpty());

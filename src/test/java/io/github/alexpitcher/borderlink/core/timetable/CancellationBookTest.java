@@ -82,8 +82,10 @@ class CancellationBookTest {
 
     // ---- regeneration
 
+    /** A response that does show the route (another service of it) but not the cancelled one; each pass is {@code step} later. */
     private void miss(ServiceKey k, int times, long now, long coveredUntil) {
-        for (int i = 0; i < times; i++) book.reconcile(P, List.of(), coveredUntil, now);
+        ServiceKey sibling = new ServiceKey(k.platformId(), k.routeId(), k.scheduledMs() + 20 * MIN);
+        for (int i = 0; i < times; i++) book.reconcile(k.platformId(), List.of(sibling), coveredUntil, now + i * CancellationBook.MIN_MISS_SPAN_MS / 2);
     }
 
     @Test void aServiceThatIsStillListedIsKept() {
@@ -98,7 +100,7 @@ class CancellationBookTest {
         cancel(k, NOW);
         miss(k, CancellationBook.MISSES_TO_ORPHAN - 1, NOW, Long.MAX_VALUE);
         assertTrue(book.isDisplayedCancelled(k, NOW), "one or two odd responses must not drop it");
-        book.reconcile(P, List.of(), Long.MAX_VALUE, NOW);
+        miss(k, CancellationBook.MISSES_TO_ORPHAN, NOW, Long.MAX_VALUE);
         assertFalse(book.isDisplayedCancelled(k, NOW), "gone: no longer shown on displays");
         assertTrue(book.get(k).orphaned());
         assertEquals(1, book.size(), "kept (greyed) for the dashboard");
@@ -121,7 +123,9 @@ class CancellationBookTest {
         assertTrue(book.reconcile(P, List.of(k), Long.MAX_VALUE, NOW + MIN), "the service is back");
         assertTrue(book.isDisplayedCancelled(k, NOW + MIN));
         miss(k, CancellationBook.MISSES_TO_ORPHAN, NOW + 2 * MIN, Long.MAX_VALUE);
-        assertTrue(book.expire(NOW + 2 * MIN + CancellationBook.ORPHAN_GRACE_MS));
+        long orphanedAt = book.get(k).orphanedAt();
+        assertTrue(orphanedAt > 0);
+        assertTrue(book.expire(orphanedAt + CancellationBook.ORPHAN_GRACE_MS));
         assertEquals(0, book.size());
     }
 
@@ -129,7 +133,7 @@ class CancellationBookTest {
         ServiceKey far = key(P, NOW + 200 * MIN), near = key(P, NOW + MIN);
         cancel(far, NOW);
         cancel(near, NOW);
-        for (int i = 0; i < 10; i++) book.reconcile(P, List.of(), NOW + 60 * MIN, NOW);   // response only covers the next hour
+        miss(far, 10, NOW, NOW + 60 * MIN);   // response only covers the next hour
         assertTrue(book.isDisplayedCancelled(far, NOW), "MTR's window did not reach it, so it cannot disprove it");
         assertTrue(book.isDisplayedCancelled(near, NOW), "it may already have left MTR's window");
     }
@@ -137,7 +141,7 @@ class CancellationBookTest {
     @Test void reconcileOnlyTouchesTheGivenPlatform() {
         ServiceKey other = key(P + 5, NOW + 30 * MIN);
         cancel(other, NOW);
-        for (int i = 0; i < 10; i++) book.reconcile(P, List.of(), Long.MAX_VALUE, NOW);
+        miss(key(P, NOW + 30 * MIN), 10, NOW, Long.MAX_VALUE);
         assertTrue(book.isDisplayedCancelled(other, NOW));
     }
 
@@ -150,6 +154,34 @@ class CancellationBookTest {
         assertEquals(1, book.size());
         cancel(key(P, NOW + 20 * MIN), NOW);
         assertEquals(1, changes[0]);
+    }
+
+    @Test void anEmptyOrRouteLessResponseNeverOrphansAnything() {
+        ServiceKey k = key(P, NOW + 60 * MIN);
+        cancel(k, NOW);
+        for (int i = 0; i < 50; i++) book.reconcile(P, List.of(), Long.MAX_VALUE, NOW + i * MIN);                                  // depot regenerating: no rows at all
+        for (int i = 0; i < 50; i++) book.reconcile(P, List.of(new ServiceKey(P, R + 9, k.scheduledMs())), Long.MAX_VALUE, NOW + i * MIN);   // other route only
+        assertTrue(book.isDisplayedCancelled(k, NOW));
+        assertFalse(book.get(k).orphaned());
+    }
+
+    @Test void manyQuickMissesWithinTheMinimumSpanDoNotOrphan() {
+        ServiceKey k = key(P, NOW + 60 * MIN);
+        cancel(k, NOW);
+        ServiceKey sibling = new ServiceKey(P, R, k.scheduledMs() + 20 * MIN);
+        for (int i = 0; i < 100; i++) book.reconcile(P, List.of(sibling), Long.MAX_VALUE, NOW + i * 1_000L);   // 100 passes in under two minutes
+        assertFalse(book.get(k).orphaned());
+        book.reconcile(P, List.of(sibling), Long.MAX_VALUE, NOW + CancellationBook.MIN_MISS_SPAN_MS + 1);
+        assertTrue(book.get(k).orphaned());
+    }
+
+    @Test void reasonIsKeptTrimmedAndBounded() {
+        ServiceKey k = key(P, NOW + 10 * MIN);
+        book.cancel(k, "Lyon", op, "Ada", NOW, "  signal failure  ");
+        assertEquals("signal failure", book.get(k).reason());
+        ServiceKey k2 = key(P, NOW + 20 * MIN);
+        book.cancel(k2, "Nice", op, "Ada", NOW, "x".repeat(500));
+        assertEquals(Cancellation.MAX_REASON, book.get(k2).reason().length());
     }
 
     @Test void thisIsInformationOnlyAndSaysSo() {
