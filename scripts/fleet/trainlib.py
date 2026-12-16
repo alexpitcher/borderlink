@@ -80,6 +80,41 @@ def cylinder_x(mesh, group, mat, cx, cy, cz, r, half_len, sides=10, uv=(0.0, 0.0
                 mesh.tri(group, mat, (cen, mid), (q, (u1, v1)), (p, (u0, v0)))
 
 
+def beam(mesh, group, mat, a, b, half, uv=(0.0, 0.0, 1.0, 1.0)):
+    """A square-section beam of half-thickness `half` from point a to point b (rail-top based y): pantograph arms and the like."""
+    a, b = np.array(a, float), np.array(b, float)
+    d = b - a
+    d /= np.linalg.norm(d)
+    ref = np.array([1.0, 0.0, 0.0]) if abs(d[0]) < 0.9 else np.array([0.0, 1.0, 0.0])
+    u = np.cross(d, ref); u /= np.linalg.norm(u)
+    v = np.cross(d, u)
+    corners = [u * half + v * half, -u * half + v * half, -u * half - v * half, u * half - v * half]
+    P = lambda q: (float(q[0]), float(q[1]) - Y0, float(q[2]))
+    u0, v0, u1, v1 = uv
+    t = [(u0, v1), (u1, v1), (u1, v0), (u0, v0)]
+    for i in range(4):
+        c, n = corners[i], corners[(i + 1) % 4]
+        mesh.quad(group, mat, (P(a + c), t[0]), (P(a + n), t[1]), (P(b + n), t[2]), (P(b + c), t[3]))
+    for end, sign in ((a, -1), (b, 1)):
+        q = [P(end + c) for c in corners]
+        if sign > 0:
+            mesh.quad(group, mat, *zip(q, t))
+        else:
+            mesh.quad(group, mat, *zip(q[::-1], t))
+
+
+def cylinder_y(mesh, group, mat, cx, y0, y1, cz, r, sides=10, uv=(0.0, 0.0, 1.0, 1.0)):
+    """An upright cylinder (an insulator, a lamp post)."""
+    u0, v0, u1, v1 = uv
+    ring = [(cx + r * math.cos(2 * math.pi * i / sides), cz + r * math.sin(2 * math.pi * i / sides)) for i in range(sides)]
+    for i in range(sides):
+        (xa, za), (xb, zb) = ring[i], ring[(i + 1) % sides]
+        mesh.quad(group, mat, ((xa, y0 - Y0, za), (u0, v1)), ((xa, y1 - Y0, za), (u0, v0)), ((xb, y1 - Y0, zb), (u1, v0)), ((xb, y0 - Y0, zb), (u1, v1)))
+    for i in range(sides):
+        (xa, za), (xb, zb) = ring[i], ring[(i + 1) % sides]
+        mesh.tri(group, mat, ((cx, y1 - Y0, cz), (u0, v0)), ((xb, y1 - Y0, zb), (u1, v0)), ((xa, y1 - Y0, za), (u1, v1)))
+
+
 def bellows(mesh, z_end, outward, depth, half_width, y_bottom, y_top):
     """Gangway bellows at a car end: a ribbed box `depth` long beyond z_end (outward +1 or -1), meeting the next car's bellows across
     the coupling gap. Modelled rather than left to MTR's gangway connector, which OBJ trains cannot walk through anyway."""

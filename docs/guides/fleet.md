@@ -1,6 +1,6 @@
 # BorderLink fleet: original MTR 4 trains
 
-`resourcepacks/borderlink-fleet/` adds original train models for MTR 4.0.5 where the modpack's community packs have nothing (#79, #80): the **Eurostar e320 (British Rail Class 374)**, the **West Midlands Railway Class 196** and the **Transport for Wales Class 197** (CAF Civity diesel units). It needs MTR only: no BorderLink jar, no other pack.
+`resourcepacks/borderlink-fleet/` adds original train models for MTR 4.0.5 where the modpack's community packs have nothing (#79, #80): the **Eurostar e320 (British Rail Class 374)**, the **West Midlands Railway Class 196** the **Transport for Wales Class 197** (CAF Civity diesel units) and the **Nottingham Express Transit Citadis 302** tram. It needs MTR only: no BorderLink jar, no other pack.
 
 ## Eurostar e320
 
@@ -21,6 +21,17 @@
 
 The real units run as 2, 3 or 4 cars: Forwards, any number of Intermediates, Backwards. Doors are bi-parting: two leaves per doorway, each sliding 0.79 m apart. The cab has a protruding gangway frame and door (black on the 196, red on the 197), two windscreens with destination displays, headlight clusters, a coupler, step boards under every door and air-conditioning pods on the roof.
 
+## Nottingham Citadis 302 tram
+
+| Vehicle id | In MTR's car list | Length |
+|---|---|---|
+| `borderlink_net_citadis_cab` | Nottingham Express Transit Citadis 302 (Forwards) | 6.95 m |
+| `borderlink_net_citadis_intermediate` | ... (Intermediate) | 5.74 m |
+| `borderlink_net_citadis_centre` | ... (Centre, pantograph) | 4.25 m |
+| `borderlink_net_citadis_cab_back` | ... (Backwards) | 6.95 m |
+
+The real tram has five modules, so add five cars: **Forwards, Intermediate, Centre, Intermediate, Backwards**. MTR has no true articulation: each module is its own car, the cab and centre modules ride on their own bogies and the intermediates hang between neighbours. Very tight curves may show small gaps at the joints. The cab has a single-leaf door; the intermediates have bi-parting doors. Side textures are 200 px per metre and the glazing shows a lit interior.
+
 ## Use
 
 1. Enable `borderlink-fleet` in **Options → Resource Packs** (the modpack carries it).
@@ -36,6 +47,7 @@ Doors are single-leaf plug doors that move out and then slide toward the nearer 
 - **Modelled in the script:** the nose's plan taper and rounded tip, roof, wraparound windscreen, bogies, pantograph, door leaves and the branding decal.
 - **Branding:** the circled star and the lowercase "eurostar" wordmark, drawn in Playfair Display SemiBold Italic (OFL; Eurostar's own typeface is proprietary). Eurostar's livery and marks are its trademarks, used at the owner's direction to depict the real train.
 - **Class 196 and 197:** GB Trains' Class 196 and 197 side drawings (**Drawing: GB Trains, gbtrains.uk, CC BY 4.0**, `assets-src/fleet/civity/`). Their SVGs are structured, so car extents, each doorway and its two leaves, and every wheel are read from the SVG itself; the livery comes from the 80 px per metre raster. The cab front was checked against photographs of 196005 and 197006 on Wikimedia Commons, used as reference only. The wordmarks ("West Midlands Railway"; "Trafnidiaeth Cymru / Transport for Wales") are set in Barlow, not copied from operator artwork.
+- **Tram (`tram.py`):** GB Trains' Citadis 302 drawing (`assets-src/fleet/tram/`), read like the Civity SVGs; the raked nose (with separate head-on and side textures), interiors painted into the glazing, roof fairings, pantograph, trim and decals are modelled, checked against a Wikimedia Commons photo of NET 229 (reference only).
 - **Gangway bellows** are modelled on each car end, sized to meet the next car's across the coupling gap. MTR's own gangway connectors are switched off (`hasGangway` false): in testing they stretched from the leading cab across the track when the train ran in reverse, and OBJ trains cannot define the floors players walk through on anyway.
 - Shared geometry, OBJ export, bellows and the preview renderer are in `scripts/fleet/trainlib.py`; each train's generator returns its MTR vehicles and `build.py` writes them into one `mtr_custom_resources.json`.
 

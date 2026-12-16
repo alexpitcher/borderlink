@@ -15,10 +15,11 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import civity
 import e320
+import tram
 
 ROOT = Path(__file__).resolve().parents[2]
 PACK = ROOT / "resourcepacks/borderlink-fleet"
-DESCRIPTION = "BorderLink original fleet for MTR 4: Eurostar e320, Class 196 and Class 197"
+DESCRIPTION = "BorderLink original fleet for MTR 4: Eurostar e320, Class 196, Class 197 and the Nottingham Citadis tram"
 
 
 def write_json(path, data):
@@ -27,7 +28,7 @@ def write_json(path, data):
 
 
 def generate(out):
-    vehicles = e320.generate(out) + civity.generate(out, "196") + civity.generate(out, "197")
+    vehicles = e320.generate(out) + civity.generate(out, "196") + civity.generate(out, "197") + tram.generate(out)
     write_json(out / "assets/mtr/mtr_custom_resources.json", {"vehicles": vehicles})
     write_json(out / "pack.mcmeta", {"pack": {"pack_format": 15, "description": DESCRIPTION}})
     return vehicles

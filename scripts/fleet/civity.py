@@ -36,10 +36,11 @@ CLASSES = {
 class Drawing:
     """The structure of a GB Trains SVG: cars (raster columns, mirrored or not), door leaves and wheels, all in raster pixels."""
 
-    def __init__(self, cls):
-        s = (SRC / f"{cls}.svg").read_text()
+    def __init__(self, cls, src=SRC, y_body=50.47):
+        """`y_body`: SVG y of the body's underside (below it, the underframe); None takes each car's lowest body outline."""
+        s = (src / f"{cls}.svg").read_text()
         self.vb = [float(v) for v in re.search(r'viewBox="([^"]+)"', s).group(1).split()]
-        self.img = np.asarray(Image.open(SRC / f"{cls}_side_x8.png").convert("RGB")).astype(int)
+        self.img = np.asarray(Image.open(src / f"{cls}_side_x8.png").convert("RGB")).astype(int)
         self.rail = int(round((60.0 - self.vb[1]) * U))
         self.cars = []
         for m in re.finditer(r'<g transform="translate\(([\d.]+) 0\)( scale\(-1 1\))?">\s*<g id="(tg-[^"]+)">', s):
@@ -55,9 +56,11 @@ class Drawing:
                 d = re.search(rf'<clipPath id="{did}"[^>]*>\s*<path d="([^"]+)"', s).group(1)
                 dx = [float(a) for a, _ in re.findall(r'(-?[\d.]+),(-?[\d.]+)', d)]
                 dy = [float(b) for _, b in re.findall(r'(-?[\d.]+),(-?[\d.]+)', d)]
-                doors.append((min(dx), max(dx), min(dy), max(dy)))
+                g = s.find(f'<g clip-path="url(#{did})">')
+                slides = [float(v) for v in re.findall(r'class="leaf" style="--slide:([-\d.]+)px"', s[g:s.find("<clipPath", g + 10)])]
+                doors.append((min(dx), max(dx), min(dy), max(dy), slides))
             wheels = sorted(float(x) for x in re.findall(r'<use class="tx" href="#[^"]+" x="([\d.]+)"', block))
-            self.cars.append({"tx": tx, "mirrored": mirrored, "x0": min(bx), "x1": max(bx), "y_top": min(by), "y_body": 50.47,
+            self.cars.append({"tx": tx, "mirrored": mirrored, "x0": min(bx), "x1": max(bx), "y_top": min(by), "y_body": max(by) if y_body is None else y_body,
                               "y_bottom": max(by), "doors": doors, "wheels": wheels})
 
     def row(self, y):
@@ -87,7 +90,7 @@ class CivityCar(e320.Car):
         self.length = (c1 - c0) / self.PX
         self.top, self.bottom = self.silhouette()
         # doors as (start, end) raster columns relative to c0, and the leaves' split
-        self.doors = sorted((int(round((car["tx"] + x0) * U)) - c0, int(round((car["tx"] + x1) * U)) - c0) for x0, x1, _, _ in car["doors"])
+        self.doors = sorted((int(round((car["tx"] + x0) * U)) - c0, int(round((car["tx"] + x1) * U)) - c0) for x0, x1, _, _, _ in car["doors"])
         self.door_rows = (int(round(drawing.row(car["doors"][0][2]))), int(round(drawing.row(car["doors"][0][3]))))
 
     def silhouette(self):
