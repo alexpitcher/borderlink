@@ -94,3 +94,9 @@ The LCD and RV boards at Paris Nord, bound to its platform, showed the live depa
 
 ![SUN boards drawn from the real script at real block sizes](../evidence/soviet-union/sun_boards_simulated.png)
 
+**Checked in a real client (16 December 2026, Core jump box, Minecraft 1.20.1, Forge 47.4.28, MTR 4.0.5, JCM 2.3.0, Mesa llvmpipe, 720p):** `./gradlew runClient -Ptransit -Pjcm -Pfull -Psun` (dev-only; the `-Psun` mode of `TransitShowcase`) places the SUN boards beside a RUS one on the existing three-station test railway and reads MTR's live arrivals. All three SUN presets loaded and drew with no script error in the log. The projector shows the concourse preset with live rows (Berlin Central, London Central), scheduled times, track 1, and the remarks cell lit for a boarding train and empty where MTR gave nothing. Cyrillic is drawn with Minecraft's own glyphs (JCM's `fontMC`); at 720p and 3 m the small English line and the narrow remarks column are hard to read, as with the other boards (a concourse board is read close).
+
+![live SUN boards beside RUS](../evidence/soviet-union/sun_boards_live.png)
+
+Not checked: a person choosing the presets in JCM's own GUI (the harness fills the block's data in code); the platform layout on a real platform block of another size; native-speaker review of the Russian wording; delays on a late service (the test railway ran on time).
+
