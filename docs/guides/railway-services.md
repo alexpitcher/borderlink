@@ -11,7 +11,8 @@ Cancelling an entry changes what BorderLink-aware passenger information shows (S
 - Columns: **scheduled** time (fixed), **expected** time (live, only when MTR has live data; amber when more than a minute late), route, destination, station, platform, status.
 - Search (any text), and station / route / platform filters. Filters are applied on the server.
 - Status: scheduled, awaiting live data, on time, delayed, early, at platform, cancelled.
-- Cancel (with an optional reason, 80 characters) and Reinstate act on the selected row only. There is no bulk cancellation.
+- Cancel (with an optional reason, 80 characters) and Reinstate act on the selected row only. There is no bulk cancellation. Cancel first asks in a dialogue that repeats the service, the reason and that the MTR train is not stopped; Esc means Keep.
+- On a narrow window the button is at the left of the dashboard's bottom bar; on a wide one it is in the right-hand column.
 - Recent changes: the last 12 timetable entries of the audit log visible to you (country admins see their own countries; global admins see all).
 - The list refreshes every 5 s and after any change.
 
@@ -28,6 +29,10 @@ The book of cancellations is server state, saved with the world (`service_cancel
 3. being judged missing from MTR's timetable **and** that judgement surviving every guard below, then a further 10-minute grace in which a returning service revives it.
 
 Guards before a record may even be considered missing: the answer must list another service of the same platform *and* route; the slot must be more than 2 minutes ahead; it must lie inside what the answer covers (a full 40-row page that ends earlier proves nothing); it must be missing in 3 separate answers at least 5 minutes apart. An empty answer, a timeout, an unloaded chunk or a regenerating depot therefore change nothing. Expiry uses MTR's own clock (offset learned from each answer) and does nothing until one answer has been seen after a restart.
+
+## Service identity
+
+A service is (platform, route, scheduled time = arrival - deviation). The scheduled time is not perfectly constant: replayed probes moved it by 3 ms, but a real client run moved a service by about 5 s when MTR switched it from schedule-only to live data. Identity therefore tolerates 20 s (`ServiceKey.TOLERANCE_MS`), the nearest row of the same route at the same platform wins, and while the service is listed its record follows it to the new time. A neighbouring service of the same route is never that close.
 
 ## Technical notes
 

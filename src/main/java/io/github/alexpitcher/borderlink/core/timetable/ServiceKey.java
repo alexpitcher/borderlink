@@ -8,8 +8,13 @@ package io.github.alexpitcher.borderlink.core.timetable;
  */
 public record ServiceKey(long platformId, long routeId, long scheduledMs) {
 
-    /** Measured scheduled-time jitter is 1 ms; 5 s is generous without confusing neighbouring services of a busy line. */
-    public static final long TOLERANCE_MS = 5_000;
+    /**
+     * How far the scheduled time of one service may move between two reads. Replayed probes moved by 3 ms; a real client run moved a service by
+     * about 5 s when MTR switched it from schedule-only to live data, so 5 s was too tight and 20 s is used. Neighbouring services of the same
+     * route at the same platform are never that close (a train needs far longer than that to leave and the next to arrive), and where two are
+     * within reach the nearest one is chosen (see {@code CancellationBook}).
+     */
+    public static final long TOLERANCE_MS = 20_000;
 
     public boolean sameService(ServiceKey o) {
         return platformId == o.platformId && routeId == o.routeId && Math.abs(scheduledMs - o.scheduledMs) <= TOLERANCE_MS;

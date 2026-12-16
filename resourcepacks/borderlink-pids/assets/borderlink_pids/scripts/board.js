@@ -85,7 +85,8 @@ BL.hhmm = function (ms) { var d = new Date(ms); return BL.pad2(d.getHours()) + "
 // scheduled time) and shows its scheduled time only; the expected time is shown separately (the status cell alternates with it).
 // Rows are ordered by scheduled time and keep their slot until they depart. A row that merely vanishes is NEVER called cancelled or departed
 // unless the departure can be established (see BL.departureEstablished). "Cancelled" is rendered only for an entry that explicitly carries
-// cancelled === true, which no data source in this pack sets today (operator action: a later Level 2).
+// cancelled === true. The BorderLink mod (optional) sets that: it publishes the operators' cancellations (passenger information only, never the
+// physical train) under the JCM global-register key "borderlink.cancelled" (see BL.cancelList). Without the mod the key is absent and nothing changes.
 BL.expOf = function (e) {            // expected departure, or on an arrivals board the expected arrival (MTR adds the deviation to both)
     return BL.isArr() ? (e.arrival > 0 ? e.arrival : e.departure) : (e.departure > 0 ? e.departure : e.arrival);
 };
@@ -130,7 +131,7 @@ BL.track = function (led, entries, now) {
         var e = entries[i], sched = BL.schedOf(e), k = BL.keys(e);
         r = BL.find(led, k, sched);
         if (!r) { r = { id: led.n++, plat: k.plat, route: k.route, idx: k.idx, sched: sched, first: now, late: false, early: false, wasRt: false, gone: 0, departed: false }; led.recs.push(r); }
-        r.e = e; r.last = now; r.gone = 0; r.departed = false; seen[r.id] = true;
+        r.e = e; r.last = now; r.gone = 0; r.departed = false; seen[r.id] = true; r.cxTime = BL.cxTime(e);
         if (e.realtime) r.wasRt = true;
         var dev = isFinite(e.deviation) ? e.deviation : 0;
         if (e.realtime && isFinite(e.deviation)) {
@@ -141,7 +142,9 @@ BL.track = function (led, entries, now) {
     var alive = entries.length > 0, keep = [];
     for (i = 0; i < led.recs.length; i++) {
         r = led.recs[i];
-        if (!seen[r.id] && !r.gone) { r.gone = now; r.departed = BL.departureEstablished(r, now, alive); }
+        if (!seen[r.id] && !r.gone && r.hold) {                      // MTR dropped the row but the operator's cancellation still stands: keep drawing it from the ledger
+            r.e = BL.asCancelled(r.e); r.last = now;
+        } else if (!seen[r.id] && !r.gone) { r.gone = now; r.departed = BL.departureEstablished(r, now, alive); }
         if (r.gone && (!r.departed || BL.holdMs() <= 0 || now - r.gone > BL.holdMs())) continue;   // not shown any more
         keep.push(r);
     }
@@ -163,7 +166,7 @@ BL.classify = function (rec, now) {
     var dev = isFinite(e.deviation) ? e.deviation : 0, late = 0;
     var arr = e.arrival > 0 ? e.arrival : exp;
     if (rec.gone) kind = "departed";
-    else if (e.cancelled === true) kind = "cancelled";            // explicit confirmation only; nothing in this pack ever sets it
+    else if (e.cancelled === true) kind = "cancelled";            // explicit confirmation only: set from the register (BL.collect), never inferred
     else if (!rt) kind = (sched - now <= BL.AWAIT_MS) ? "awaiting" : "sched";
     else if (!isFinite(e.deviation)) kind = "unknown";
     else if (rec.late) { kind = "delayed"; late = Math.max(1, Math.round(dev / 60000)); }
@@ -181,18 +184,83 @@ BL.statusColour = function (kind) {
     return kind === "on_time" || kind === "at" || kind === "boarding" ? c.on_time : kind === "delayed" || kind === "cancelled" ? c.delayed : kind === "early" || kind === "approaching" || kind === "departing" ? c.early : c.sched;
 };
 
+// ---------------------------------------------------------------- cancellations (Level 2, optional)
+// The mod publishes the whole current set as JSON text: [{pl, rt, s, until, d, n, u, c, p, t}] = platform id and route id (strings: they are 64-bit),
+// scheduled time (arrival - deviation, MTR's clock), the time its hold ends, destination, route name, route number, route colour, platform name,
+// terminating. Anything unreadable is ignored: the board then shows exactly what MTR says.
+BL.REG_KEY = "borderlink.cancelled";
+BL.CX_TOL_MS = 20000;                // the server's own identity tolerance (ServiceKey.TOLERANCE_MS); the nearest service of the route wins
+BL.readRegister = function () {      // the only place that touches the register (replaced by the tests)
+    try { return Packages.com.lx862.mtrscripting.mod.impl.mtr.util.ante.ANTEGlobalRegisterJS.get(BL.REG_KEY); } catch (e) { return null; }
+};
+BL.cxRaw = null; BL.cxParsed = [];
+BL.cancelList = function (now) {
+    var raw = null;
+    try { raw = BL.readRegister(); } catch (e0) { raw = null; }
+    if (raw === null || raw === undefined) { BL.cxRaw = null; BL.cxParsed = []; return []; }
+    raw = String(raw);
+    if (raw !== BL.cxRaw) {
+        BL.cxRaw = raw; BL.cxParsed = [];
+        try {
+            var a = JSON.parse(raw);
+            for (var i = 0; i < a.length; i++) {
+                var o = a[i], pl = Number(o.pl), rt = Number(o.rt), sc = Number(o.s), un = Number(o.until);
+                if (isFinite(pl) && isFinite(rt) && isFinite(sc) && isFinite(un)) BL.cxParsed.push({ pl: pl, rt: rt, s: sc, until: un, d: String(o.d || ""), n: String(o.n || ""), u: String(o.u || ""),
+                    c: Number(o.c) || 0, p: String(o.p || ""), t: o.t === true });
+            }
+        } catch (e) { BL.cxParsed = []; }
+    }
+    var out = [];
+    for (var j = 0; j < BL.cxParsed.length; j++) if (BL.cxParsed[j].until > now) out.push(BL.cxParsed[j]);   // each entry ends by itself, whatever the connection does
+    return out;
+};
+BL.cxTime = function (e) { return (e.arrival > 0 ? e.arrival : e.departure) - (isFinite(e.deviation) ? e.deviation : 0); };
+BL.cxMatch = function (cx, e) {      // the cancellation whose scheduled time is nearest to this entry's, same platform and route, within tolerance
+    if (e.platformId === undefined || e.routeId === undefined) return -1;
+    var t = BL.cxTime(e), best = -1, bd = BL.CX_TOL_MS + 1;
+    for (var i = 0; i < cx.length; i++) {
+        if (cx[i].pl !== Number(e.platformId) || cx[i].rt !== Number(e.routeId)) continue;
+        var d = Math.abs(cx[i].s - t);
+        if (d <= BL.CX_TOL_MS && d < bd) { best = i; bd = d; }
+    }
+    return best;
+};
+BL.asCancelled = function (e) {
+    var o = {}; for (var k in e) if (Object.prototype.hasOwnProperty.call(e, k)) o[k] = e[k];
+    o.cancelled = true; return o;
+};
+BL.ghost = function (c) {            // a cancelled service MTR does not list (it drops a row at its departure), drawn from what the operator's record kept
+    return { platformId: c.pl, routeId: c.rt, departureIndex: undefined, origin: null, arrived: false, destination: c.d, arrival: c.s, departure: c.s, deviation: 0,
+             realtime: false, terminating: c.t, departed: false, routeName: c.n, routeNumber: c.u, routeColor: c.c, platformName: c.p, cancelled: true };
+};
+
 // Entries the board may show: departures boards leave out terminating trains (they do not depart); invalid times are dropped.
 BL.collect = function (list, now, state) {
-    var out = [];
-    for (var i = 0; i < list.length; i++) {
-        var a = list[i];
-        if (a.departed) continue;
+    var out = [], led = BL.ledgerOf(state), cx = BL.cancelList(now), used = {}, plats = {}, i, j;
+    for (i = 0; i < led.recs.length; i++) led.recs[i].hold = null;
+    for (i = 0; i < list.length; i++) {
+        var a = list[i], m = cx.length ? BL.cxMatch(cx, a) : -1;
+        if (m >= 0) { used[m] = true; a = BL.asCancelled(a); }
+        if (a.departed && m < 0) continue;
         if (a.terminating && !BL.isArr()) continue;
         var exp = BL.expOf(a);
         if (!isFinite(exp) || exp <= 0) continue;
+        plats[String(Number(a.platformId))] = true;
         out.push(a);
     }
-    return BL.track(BL.ledgerOf(state), out, now);
+    for (j = 0; j < cx.length; j++) {
+        if (used[j]) continue;
+        var c = cx[j], tracked = null;
+        for (i = 0; i < led.recs.length; i++) {
+            var r = led.recs[i];
+            if (r.plat === String(c.pl) && r.route === String(c.rt) && r.cxTime !== undefined && Math.abs(r.cxTime - c.s) <= BL.CX_TOL_MS) { tracked = r; break; }
+            if (r.plat === String(c.pl)) plats[r.plat] = true;
+        }
+        if (tracked) { tracked.hold = c; if (tracked.gone) { tracked.gone = 0; tracked.departed = false; } continue; }           // seen before: the ledger keeps drawing it
+        if (!plats[String(c.pl)] || (c.t && !BL.isArr())) continue;   // not this board's platform (a board only ever shows platforms it has seen)
+        out.push(BL.ghost(c));
+    }
+    return BL.track(led, out, now);
 };
 BL.page = function (rows, perPage, now) {
     var pages = Math.max(1, Math.ceil(rows.length / perPage));
@@ -322,6 +390,7 @@ BL.drawWide = function (ctx, pids, rows, now, stack) {
 BL.countdown = function (c) {
     if (c.kind === "delayed") return "+" + c.late + " min";
     if (c.kind === "departed") return BL.words("departed");
+    if (c.kind === "cancelled") return BL.words("cancelled");
     if (c.kind === "at" || c.kind === "boarding" || c.kind === "departing") return BL.statusText(c, c.sched);
     return c.minutes > 0 ? c.minutes + " " + BL.STR.min[BL_THEME.langs[0]] : BL.words("due");
 };
@@ -333,7 +402,9 @@ BL.drawPortrait = function (ctx, pids, rows, now) {
     BL.text(ctx, BL.hhmm(now), W - pad, H * 0.02, W * 0.3, H * 0.05, T.text, "r", true);
     BL.rect(ctx, pad, H * 0.085, W - pad * 2, Math.max(0.4, H * 0.004), T.accent);
     if (rows.length === 0) { BL.text(ctx, BL.emptyText(true), pad, H * 0.2, W - pad * 2, H * 0.05, T.muted, "l"); return; }
-    var n = rows[0];
+    var ni = 0;                                   // the featured "next" service is the first one that is still running; a cancelled one is listed below it
+    while (ni < rows.length - 1 && rows[ni].c.kind === "cancelled") ni++;
+    var n = rows[ni], rest = rows.slice(0, ni).concat(rows.slice(ni + 1));
     BL.text(ctx, BL.words(BL.isArr() ? "next_arr" : "next"), pad, H * 0.10, W - pad * 2, H * 0.04, T.muted, "l");
     BL.text(ctx, BL.destText(n.a), pad, H * 0.145, W - pad * 2, H * 0.085, T.text, "l", true);
     if (BL.isArr() && n.a.origin) BL.text(ctx, BL.withSuffix("from", " " + n.a.origin), pad, H * 0.485, W - pad * 2, H * 0.04, T.muted, "l");
@@ -344,7 +415,7 @@ BL.drawPortrait = function (ctx, pids, rows, now) {
     BL.rect(ctx, pad, H * 0.55, W - pad * 2, Math.max(0.4, H * 0.003), T.muted);
     BL.text(ctx, BL.words("then"), pad, H * 0.565, W * 0.5, H * 0.035, T.muted, "l");
     for (var i = 1; i < Math.min(3, rows.length); i++) {
-        var r = rows[i], y = H * (0.61 + (i - 1) * 0.12);
+        var r = rest[i - 1], y = H * (0.61 + (i - 1) * 0.12);
         BL.text(ctx, BL.hhmm(r.c.sched), pad, y, W * 0.3, H * 0.05, T.text, "l", true);
         BL.text(ctx, BL.destText(r.a), pad + W * 0.32, y, W * 0.46, H * 0.05, T.text, "l");
         BL.chip(ctx, r.a.platformName, W - pad, y, W * 0.12, H * 0.05, T.accent);
@@ -396,6 +467,7 @@ BL.rzdDisc = function (ctx, cx, cy, r, fg, bg) {                // a stepped dis
     BL.rect(ctx, cx - r * 0.13, cy - r * 0.22, r * 0.26, r * 0.86, bg);
 };
 BL.rzdDelay = function (r) {
+    if (r.c.kind === "cancelled") return BL.words("cancelled");   // Отменён | Cancelled, in the delay column
     if (r.c.kind === "delayed") return String(r.c.late);
     if (r.c.kind === "on_time" || r.c.kind === "early") return "0";
     return "";                                                    // no real-time data: say nothing rather than guess
@@ -439,7 +511,7 @@ BL.drawRzdWide = function (ctx, pids, rows, now) {
         BL.text(ctx, BL.destText(row.a), x.dest, ty, W * 0.37, txtH, Z.ink, "l", true);
         BL.text(ctx, BL.hhmm(row.c.sched), x.time, ty, W * 0.13, txtH, Z.ink, "l", true);
         BL.text(ctx, row.a.platformName, x.track, ty, W * 0.08, txtH, Z.ink, "l", true);
-        BL.text(ctx, BL.rzdDelay(row), x.delay, ty, W * 0.1, txtH, row.c.kind === "delayed" ? Z.band : Z.ink, "r", true);
+        BL.text(ctx, BL.rzdDelay(row), x.delay, ty, W * 0.1, txtH, row.c.kind === "delayed" || row.c.kind === "cancelled" ? Z.band : Z.ink, "r", true);
     }
     if (pg.pages > 1) BL.text(ctx, (pg.page + 1) + "/" + pg.pages, W - pad, H - rowH * 0.45, W * 0.06, rowH * 0.4, Z.ink, "r");
 };

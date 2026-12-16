@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  */
 public final class BorderLinkNet {
 
-    private static final String PROTOCOL = "13";
+    private static final String PROTOCOL = "14";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Init.MOD_ID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -73,6 +73,8 @@ public final class BorderLinkNet {
         CHANNEL.registerMessage(17, TimetableRequestMessage.class, TimetableRequestMessage::write, TimetableRequestMessage::read, BorderLinkNet::onTimetableRequest,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(18, TimetableMessage.class, TimetableMessage::write, TimetableMessage::read, BorderLinkNet::onTimetable,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(19, CancelSyncMessage.class, CancelSyncMessage::write, CancelSyncMessage::read, BorderLinkNet::onCancelSync,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
@@ -194,6 +196,15 @@ public final class BorderLinkNet {
 
     public static void send(ServerPlayer player, TimetableMessage message) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+    }
+
+    public static void send(ServerPlayer player, CancelSyncMessage message) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+    }
+
+    private static void onCancelSync(CancelSyncMessage m, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> io.github.alexpitcher.borderlink.client.timetable.CancelBridge.receive(m)));
+        ctx.get().setPacketHandled(true);
     }
 
     private static void onTimetable(TimetableMessage m, Supplier<NetworkEvent.Context> ctx) {

@@ -83,3 +83,16 @@ The LCD and RV boards at Paris Nord, bound to its platform, showed the live depa
 ![platform board, final layout](../evidence/russia/rzd_live_platform_board.png) ![train at the platform](../evidence/russia/rzd_live_train.png)
 
 Not done: a Soviet/MPS-era board. It needs dated period references (owner scope in #106) and is still open.
+
+## Cancelled services (Level 2, needs the BorderLink mod; the pack works without it)
+
+Administrators can mark one service's **passenger information** as cancelled in the Country Administration dashboard (*Railway services*, see `railway-services.md`). This never stops the MTR train; it only changes what these boards say.
+
+How it reaches the boards: the server keeps the cancellations and sends the complete set to every client whenever it changes (and to each player who joins). The client mod writes it as JSON text into JCM's global register under `borderlink.cancelled`; `board.js` reads that key (inside `try/catch`) in `BL.collect`. Boards cannot call BorderLink classes (JCM's script sandbox), so the register is the only shared surface.
+
+- A listed service that matches (platform, route, scheduled time within 20 s, nearest wins) is drawn **Cancelled** in the theme's languages (Fr "Supprimé", De "Fällt aus", Ru "Отменён", En "Cancelled"). Its scheduled time does not move; it has no expected time. Arrivals and departures boards use the same key (`arrival - deviation`), so both show it.
+- MTR drops a row at its expected departure. A cancelled row is then kept by the ledger (or, on a board that loaded afterwards, drawn from the display data stored with the cancellation: destination, route, colour, platform) until the configured hold ends (`timetable.cancelled_hold_minutes`, default 15 after the scheduled time). It is never called *Departed*.
+- Each entry carries its own end time, so a lost connection can neither extend nor shorten the hold; an unreadable or missing register leaves exactly the Level 1 behaviour. Leaving the world clears it.
+- Reinstating removes the entry: the row returns to its live status (delayed / on time / ...) computed from MTR's data, or disappears if MTR already dropped it. No phantom row.
+- A board only draws a stored cancelled service when it already shows that platform (it has seen it listed); a terminating service is not drawn on a departures board.
+- Small and portrait layouts show the localised word instead of a countdown (never "Due"); the portrait board features the first service that is still running and lists a cancelled one below it.

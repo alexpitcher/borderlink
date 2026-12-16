@@ -1322,7 +1322,7 @@
   "borderlink.dash.timetable": "Railway services",
   "borderlink.dash.timetable.tip": "Scheduled and expected train times; cancel or reinstate passenger information.",
   "borderlink.timetable.title": "Railway services",
-  "borderlink.timetable.info_only": "Passenger information only: this does not stop the MTR train",
+  "borderlink.timetable.info_only": "Passenger information only: cancelling here does NOT stop or change the MTR train.",
   "borderlink.timetable.search": "Search",
   "borderlink.timetable.station": "Station",
   "borderlink.timetable.route": "Route",
@@ -1365,5 +1365,9 @@
   "borderlink.timetable.err.too_far": "You moved too far from the block.",
   "borderlink.timetable.err.block_gone": "The dashboard block is gone.",
   "borderlink.timetable.err.busy": "Still reading the timetable; try again.",
-  "borderlink.timetable.err.timeout": "The timetable did not answer. Nothing was changed."
+  "borderlink.timetable.err.timeout": "The timetable did not answer. Nothing was changed.",
+  "borderlink.timetable.confirm.title": "Cancel passenger information?",
+  "borderlink.timetable.confirm.body": "%s\nReason: %s\nPassenger displays will show this service as cancelled. The MTR train is NOT stopped and still runs.",
+  "borderlink.timetable.confirm.yes": "Cancel information",
+  "borderlink.timetable.confirm.no": "Keep"
 }

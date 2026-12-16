@@ -29,13 +29,15 @@ final class TimetableScreen extends Screen {
     private TimetableView view;
     private EditBox search, station, route, platform, reason;
     private Button cancelBtn, reinstateBtn;
-    private String selected = "";
+    private long selPl, selRt, selSched;
+    private boolean hasSel;
     private int scroll;
     private int listTop, listBottom, listLeft, listRight;
     private Component message = Component.empty();
     private boolean messageOk = true;
     private int sinceRefresh, filterDelay = -1;
-    private boolean closing;
+    private boolean closing, inDialogue;
+    private String keptReason;
 
     TimetableScreen(Screen parent, TimetableView view) {
         super(Component.translatable("borderlink.timetable.title"));
@@ -45,9 +47,10 @@ final class TimetableScreen extends Screen {
 
     @Override
     protected void init() {
+        if (reason != null) keptReason = reason.getValue();   // the dialogue re-opens this screen: keep what was typed
         int w = width - MARGIN * 2;
         int fw = (w - 3 * 4) / 4;
-        int y = 22;
+        int y = 38;
         search = box(MARGIN, y, fw, "borderlink.timetable.search", search);
         station = box(MARGIN + (fw + 4), y, fw, "borderlink.timetable.station", station);
         route = box(MARGIN + (fw + 4) * 2, y, fw, "borderlink.timetable.route", route);
@@ -55,18 +58,19 @@ final class TimetableScreen extends Screen {
         listLeft = MARGIN;
         listRight = width - MARGIN;
         listTop = y + 24 + HEAD_H;
-        int changesH = Math.min(52, Math.max(30, height / 6));
-        int barY = height - 26;
-        listBottom = barY - changesH - 6;
-        reason = new EditBox(font, MARGIN, barY, Math.max(80, w / 3), 18, Component.translatable("borderlink.timetable.reason"));
+        int changesH = Math.min(46, Math.max(24, height / 7));
+        int buttonsY = height - 22, reasonY = buttonsY - 22;
+        listBottom = reasonY - changesH - 26;
+        reason = new EditBox(font, MARGIN, reasonY, w, 18, Component.translatable("borderlink.timetable.reason"));
         reason.setMaxLength(80);
         reason.setHint(Component.translatable("borderlink.timetable.reason"));
+        if (keptReason != null) reason.setValue(keptReason);
         addRenderableWidget(reason);
-        int bx = MARGIN + reason.getWidth() + 4;
-        cancelBtn = addRenderableWidget(Button.builder(Component.translatable("borderlink.timetable.cancel"), b -> act("cancel")).bounds(bx, barY, 118, 18).build());
-        reinstateBtn = addRenderableWidget(Button.builder(Component.translatable("borderlink.timetable.reinstate"), b -> act("reinstate")).bounds(bx + 122, barY, 80, 18).build());
-        addRenderableWidget(Button.builder(Component.translatable("borderlink.timetable.refresh"), b -> requestView()).bounds(width - MARGIN - 130, barY, 62, 18).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose()).bounds(width - MARGIN - 64, barY, 64, 18).build());
+        int bw = (w - 3 * 4) / 4;
+        cancelBtn = addRenderableWidget(Button.builder(Component.translatable("borderlink.timetable.cancel"), b -> act("cancel")).bounds(MARGIN, buttonsY, bw, 18).build());
+        reinstateBtn = addRenderableWidget(Button.builder(Component.translatable("borderlink.timetable.reinstate"), b -> act("reinstate")).bounds(MARGIN + (bw + 4), buttonsY, bw, 18).build());
+        addRenderableWidget(Button.builder(Component.translatable("borderlink.timetable.refresh"), b -> requestView()).bounds(MARGIN + (bw + 4) * 2, buttonsY, bw, 18).build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose()).bounds(MARGIN + (bw + 4) * 3, buttonsY, bw, 18).build());
         updateButtons();
     }
 
@@ -91,10 +95,19 @@ final class TimetableScreen extends Screen {
 
     private void requestView() { sinceRefresh = 0; TimetableClient.send("view", filterArgs()); }
 
+    /** The scheduled time MTR reports for a service wobbles by a millisecond between reads, so a row is "the selected one" by the server's own rule: same platform and route, within the key tolerance. */
     private TimetableView.Row selectedRow() {
-        for (var r : view.rows()) if (r.key().equals(selected)) return r;
+        if (!hasSel) return null;
+        for (var r : view.rows()) if (r.platformId() == selPl && r.routeId() == selRt && Math.abs(r.scheduled() - selSched) <= io.github.alexpitcher.borderlink.core.timetable.ServiceKey.TOLERANCE_MS) return r;
         return null;
     }
+
+    private void select(TimetableView.Row r) { selPl = r.platformId(); selRt = r.routeId(); selSched = r.scheduled(); hasSel = true; updateButtons(); }
+
+    /** For the dev showcase. */
+    void select(long platformId, long routeId, long scheduled) { selPl = platformId; selRt = routeId; selSched = scheduled; hasSel = true; updateButtons(); }
+
+    private static String first(String multi) { int i = multi.indexOf('|'); return i < 0 ? multi : multi.substring(0, i); }   // MTR names carry every language, "A|B"
 
     private void act(String op) {
         var r = selectedRow();
@@ -104,11 +117,32 @@ final class TimetableScreen extends Screen {
         t.putLong("rt", r.routeId());
         t.putLong("sched", r.scheduled());
         if (op.equals("cancel")) t.putString("reason", reason.getValue());
+        if (op.equals("cancel")) {   // a dialogue first: this changes what passengers are told
+            String what = (r.route().isEmpty() ? "" : first(r.route()) + " ") + "→ " + first(r.destination()) + "  " + time(r.scheduled()) + (r.platform().isEmpty() ? "" : "  (" + r.platform() + ")");
+            String why = reason.getValue();
+            inDialogue = true;   // replacing this screen with the dialogue must not end the server session
+            it.unimi.dsi.fastutil.booleans.BooleanConsumer answer = yes -> {
+                inDialogue = false;
+                minecraft.setScreen(this);
+                if (yes) { sinceRefresh = 0; TimetableClient.send("cancel", t); }
+            };
+            minecraft.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(answer::accept, Component.translatable("borderlink.timetable.confirm.title"),
+                    Component.translatable("borderlink.timetable.confirm.body", what, why.isEmpty() ? "—" : why),
+                    Component.translatable("borderlink.timetable.confirm.yes"), Component.translatable("borderlink.timetable.confirm.no")) {
+                @Override public void onClose() { answer.accept(false); }   // Esc means Keep, and returns here
+            });
+            return;
+        }
         sinceRefresh = 0;
         TimetableClient.send(op, t);
     }
 
-    void onView(TimetableView v) { view = v; updateButtons(); }
+    void onView(TimetableView v) {
+        view = v;
+        var r = selectedRow();
+        if (r != null) selSched = r.scheduled();   // follow the wobble so a long-open screen keeps its selection
+        updateButtons();
+    }
 
     void say(Component text, boolean ok) { message = text; messageOk = ok; }
 
@@ -138,12 +172,13 @@ final class TimetableScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float partial) {
         renderBackground(g);
-        g.drawString(font, title, MARGIN, 8, Palette.TEXT, false);
-        Component banner = Component.translatable("borderlink.timetable.info_only");
-        g.drawString(font, banner, width - MARGIN - font.width(banner), 8, Palette.WARN, false);
+        g.drawString(font, title, MARGIN, 5, Palette.TEXT, false);
+        var warn = font.split(Component.translatable("borderlink.timetable.info_only"), width - MARGIN * 2);
+        for (int i = 0; i < Math.min(2, warn.size()); i++) g.drawString(font, warn.get(i), MARGIN, 16 + i * 10, Palette.WARN, false);
         if (!view.mtr()) g.drawCenteredString(font, Component.translatable("borderlink.timetable.no_mtr"), width / 2, (listTop + listBottom) / 2, Palette.TEXT_DIM);
 
-        int cTime = listLeft + 4, cExp = cTime + 58, cRoute = cExp + 58, cDest = cRoute + 62, cStation = cDest + (listRight - listLeft) / 4, cPlat = cStation + (listRight - listLeft) / 5, cStatus = cPlat + 36;
+        int tw = Math.max(font.width("00:00:00"), font.width(Component.translatable("borderlink.timetable.col.expected"))) + 6, rest = listRight - listLeft - 8 - tw * 2;
+        int cTime = listLeft + 4, cExp = cTime + tw, cRoute = cExp + tw, cDest = cRoute + rest * 15 / 100, cStation = cDest + rest * 25 / 100, cPlat = cStation + rest * 20 / 100, cStatus = cPlat + Math.max(font.width("Pl."), rest * 7 / 100);
         int hy = listTop - HEAD_H;
         g.fill(listLeft, hy, listRight, listTop, Palette.PANEL_EDGE);
         g.drawString(font, Component.translatable("borderlink.timetable.col.scheduled"), cTime, hy + 2, Palette.TEXT_DIM, false);
@@ -162,28 +197,29 @@ final class TimetableScreen extends Screen {
             var r = view.rows().get(scroll + i);
             int y = listTop + i * ROW_H;
             boolean hover = mx >= listLeft && mx < listRight && my >= y && my < y + ROW_H;
-            if (r.key().equals(selected)) g.fill(listLeft, y, listRight, y + ROW_H, Palette.ROW_SELECTED);
+            if (selectedRow() == r) g.fill(listLeft, y, listRight, y + ROW_H, Palette.ROW_SELECTED);
             else if (hover) g.fill(listLeft, y, listRight, y + ROW_H, Palette.ROW_HOVER);
             int col = r.cancelled() || r.orphan() ? Palette.BAD : Palette.TEXT;
             g.fill(listLeft, y + 1, listLeft + 2, y + ROW_H - 1, Palette.opaque(r.colour()));
             g.drawString(font, time(r.scheduled()), cTime, y + 1, col, false);
             g.drawString(font, r.live() ? time(r.expected()) : "—", cExp, y + 1, r.deviation() > 60_000 ? Palette.WARN : col, false);
-            g.drawString(font, font.plainSubstrByWidth(r.route(), 58), cRoute, y + 1, col, false);
-            g.drawString(font, font.plainSubstrByWidth(r.destination(), cStation - cDest - 4), cDest, y + 1, col, false);
-            g.drawString(font, font.plainSubstrByWidth(r.station(), cPlat - cStation - 4), cStation, y + 1, Palette.TEXT_DIM, false);
-            g.drawString(font, font.plainSubstrByWidth(r.platform(), 32), cPlat, y + 1, Palette.TEXT_DIM, false);
-            g.drawString(font, Component.translatable("borderlink.timetable.status." + r.status().toLowerCase()), cStatus, y + 1, col, false);
+            g.drawString(font, font.plainSubstrByWidth(first(r.route()), cDest - cRoute - 4), cRoute, y + 1, col, false);
+            g.drawString(font, font.plainSubstrByWidth(first(r.destination()), cStation - cDest - 4), cDest, y + 1, col, false);
+            g.drawString(font, font.plainSubstrByWidth(first(r.station()), cPlat - cStation - 4), cStation, y + 1, Palette.TEXT_DIM, false);
+            g.drawString(font, font.plainSubstrByWidth(r.platform(), cStatus - cPlat - 2), cPlat, y + 1, Palette.TEXT_DIM, false);
+            g.drawString(font, font.plainSubstrByWidth(Component.translatable("borderlink.timetable.status." + r.status().toLowerCase()).getString(), listRight - cStatus - 2), cStatus, y + 1, col, false);
         }
         g.disableScissor();
         if (view.rows().isEmpty() && view.mtr()) g.drawCenteredString(font, Component.translatable("borderlink.timetable.none"), width / 2, listTop + 8, Palette.TEXT_DIM);
-        if (view.truncated()) g.drawString(font, Component.translatable("borderlink.timetable.truncated"), listLeft + 4, listBottom + 1, Palette.WARN, false);
+
 
         var sel = selectedRow();
         Component hint = sel == null ? Component.translatable("borderlink.timetable.hold", Long.toString(view.holdMinutes()))
                 : sel.cancelled() || sel.orphan() ? Component.translatable("borderlink.timetable.selected_cancelled", sel.cancelledBy(), sel.reason().isEmpty() ? "—" : sel.reason())
                 : sel.manage() ? Component.translatable("borderlink.timetable.hold", Long.toString(view.holdMinutes())) : Component.translatable("borderlink.timetable.not_yours");
         g.drawString(font, hint, listLeft, listBottom + 12, Palette.TEXT_DIM, false);
-        if (!message.getString().isEmpty()) g.drawString(font, message, listRight - font.width(message), listBottom + 12, messageOk ? Palette.OK : Palette.BAD, false);
+        if (!message.getString().isEmpty()) g.drawString(font, font.plainSubstrByWidth(message.getString(), listRight - listLeft), listLeft, listBottom + 2, messageOk ? Palette.OK : Palette.BAD, false);
+        else if (view.truncated()) g.drawString(font, Component.translatable("borderlink.timetable.truncated"), listLeft, listBottom + 2, Palette.WARN, false);
 
         int cy = listBottom + 24;
         g.drawString(font, Component.translatable("borderlink.timetable.recent"), listLeft, cy, Palette.TEXT, false);
@@ -201,7 +237,7 @@ final class TimetableScreen extends Screen {
         if (super.mouseClicked(mx, my, button)) return true;
         if (button == 0 && mx >= listLeft && mx < listRight && my >= listTop && my < listBottom) {
             int i = scroll + (int) ((my - listTop) / ROW_H);
-            if (i >= 0 && i < view.rows().size()) { selected = view.rows().get(i).key(); updateButtons(); return true; }
+            if (i >= 0 && i < view.rows().size()) { select(view.rows().get(i)); return true; }
         }
         return false;
     }
@@ -221,6 +257,7 @@ final class TimetableScreen extends Screen {
 
     @Override
     public void removed() {
+        if (inDialogue) return;
         if (!closing) { closing = true; TimetableClient.send("close", new CompoundTag()); }
         TimetableClient.finished(this);
     }

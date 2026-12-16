@@ -430,6 +430,134 @@ public final class TransitShowcase {
         }
     }
 
+
+    // ---- Level 2 stage 3: the whole cancellation process on a real MTR service (-Pcancelflow -Pjcm; dev world only). Drives the REAL screens: the
+    // dashboard button, the Railway Services screen, its filters, the confirmation dialogue and Reinstate; then photographs the passenger displays.
+    private static Object getF(Object o, String f) { try { var fl = o.getClass().getDeclaredField(f); fl.setAccessible(true); return fl.get(o); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } }
+    private static Object call(Object o, String m) { try { var me = o.getClass().getDeclaredMethod(m); me.setAccessible(true); return me.invoke(o); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } }
+    private static void setSel(Object screen, long[] t) { try { var m = screen.getClass().getDeclaredMethod("select", long.class, long.class, long.class); m.setAccessible(true); m.invoke(screen, t[0], t[1], t[2]); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } }
+    private static boolean press(String key) {
+        var screen = mc().screen;
+        if (screen == null) return false;
+        String want = net.minecraft.network.chat.Component.translatable(key).getString();
+        for (var c : screen.children()) if (c instanceof net.minecraft.client.gui.components.Button b && b.active && b.getMessage().getString().equals(want)) { b.onPress(); return true; }
+        return false;
+    }
+    private static void shot(String name) { act("shot " + name, () -> net.minecraft.client.Screenshot.grab(mc().gameDirectory, name + ".png", mc().getMainRenderTarget(), c -> log("{}", c.getString()))); pause(30); }
+    private static boolean onTimetableScreen() { return mc().screen != null && mc().screen.getClass().getSimpleName().equals("TimetableScreen"); }
+    private static final long[][] TARGET = new long[2][3];   // platform, route, scheduled (source clock) of the two services played with
+    private static long shiftOf() { return (long) call(getF(mc().screen, "view"), "shift"); }
+    private static net.minecraft.core.BlockPos adminPos() { return new net.minecraft.core.BlockPos(STOPS.get(1).platMin() + 4, Y, Z + 5); }
+    private static Board cx(String block, int dz, String preset, String tag) { return new Board(block, 1, 12, dz, preset, tag); }
+
+    private static void openTimetable() {
+        act("open the dashboard from its block", () -> server().execute(() -> {
+            var p = player(); p.connection.teleport(adminPos().getX() + 0.5, -59.0, adminPos().getZ() + 2.5, 180f, 25f);
+            io.github.alexpitcher.borderlink.admin.DashboardSessions.open(p, adminPos());
+        }));
+        until("the dashboard is open", 400, () -> mc().screen != null && mc().screen.getClass().getSimpleName().equals("DashboardScreen"));
+        pause(40);
+        until("press Railway services", 100, () -> press("borderlink.dash.timetable"));
+        until("the Railway Services screen is open", 600, TransitShowcase::onTimetableScreen);
+        pause(60);
+    }
+
+    private static void closeTimetable() {
+        act("close the screens", () -> { mc().setScreen(null); });
+        pause(20);
+    }
+
+    private static void cancelFlow() {
+        act("no tutorial toasts, GUI scale 2", () -> { mc().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); mc().options.guiScale().set(2); mc().resizeDisplay(); });
+        act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
+        pause(300);
+        List<Board> bs = List.of(cx("jsblock:pids_projector", -6, "borderlink_board_fra", "fra_dep"), cx("jsblock:pids_projector", -14, "borderlink_arrivals_fra", "fra_arr"),
+                cx("jsblock:pids_projector", -22, "borderlink_board_deu", "deu_dep"), cx("jsblock:pids_projector", -30, "borderlink_board_rus", "rus_dep"),
+                cx("jsblock:pids_projector", -38, "borderlink_board_gbr", "gbr_dep"), cx("jsblock:pids_projector", -46, "borderlink_arrivals_deu", "deu_arr"));
+        act("boards and the dashboard block", () -> server().execute(() -> {
+            for (Board b : bs) placeBoard(b);
+            server().overworld().setBlockAndUpdate(adminPos(), io.github.alexpitcher.borderlink.Blocks.COUNTRY_ADMIN.get().defaultBlockState());
+        }));
+        pause(1400);   // MTR needs a while before the first services are listed
+        // BEFORE: boards as MTR shows them
+        // The boards page (8 s a page, 3 rows a page, up to 4 pages): every board is photographed once per page, so the soonest rows are always among the shots.
+        java.util.function.BiConsumer<String, List<String>> shotsOf = (tag, only) -> {
+            for (Board b : bs) {
+                if (!only.isEmpty() && !only.contains(b.tag())) continue;
+                net.minecraft.core.BlockPos p = boardPos(b);
+                act("camera " + b.tag(), () -> server().execute(() -> player().connection.teleport(p.getX() + 0.5, -59.0, p.getZ() + 2.6, 180f, 24f)));
+                pause(100);
+                for (int pg = 0; pg < 4; pg++) { shot("cx_" + tag + "_" + b.tag() + "_p" + pg); pause(130); }
+            }
+        };
+        java.util.function.Consumer<String> boardShots = (tag) -> shotsOf.accept(tag, tag.startsWith("1") || tag.startsWith("3") ? List.of() : List.of("fra_dep", "fra_arr"));
+        boardShots.accept("0_before");
+        openTimetable();
+        until("two services at Paris more than 75 s away", 3000, () -> {
+            if (!onTimetableScreen()) return false;
+            var rows = (List<?>) call(getF(mc().screen, "view"), "rows"); long shift = shiftOf(), wall = System.currentTimeMillis(); int n = 0;
+            for (Object r : rows) {
+                if (!String.valueOf(call(r, "station")).contains("Paris") || (boolean) call(r, "cancelled")) continue;
+                long sched = (long) call(r, "scheduled");
+                if (sched + shift > wall + 75_000 && n < 2) { TARGET[n][0] = (long) call(r, "platformId"); TARGET[n][1] = (long) call(r, "routeId"); TARGET[n][2] = sched; n++; }
+            }
+            return n == 2;
+        });
+        act("log targets", () -> log("CANCELFLOW targets {} {}", java.util.Arrays.toString(TARGET[0]), java.util.Arrays.toString(TARGET[1])));
+        shot("cx_ui_1_list");
+        act("filter: station Paris, route text", () -> { ((net.minecraft.client.gui.components.EditBox) getF(mc().screen, "station")).setValue("Paris"); });
+        pause(100);
+        shot("cx_ui_2_filter");
+        act("select service 1 and give a reason", () -> { setSel(mc().screen, TARGET[0]); ((net.minecraft.client.gui.components.EditBox) getF(mc().screen, "reason")).setValue("Signal failure"); });
+        pause(30);
+        act("press Cancel passenger info", () -> { if (!press("borderlink.timetable.cancel")) { fails++; log("FAIL: cancel button not pressable"); } });
+        pause(40);
+        shot("cx_ui_3_dialogue");
+        act("confirm", () -> { if (!press("borderlink.timetable.confirm.yes")) { fails++; log("FAIL: confirm button missing"); } });
+        pause(160);
+        act("select service 2 and cancel it", () -> { setSel(mc().screen, TARGET[1]); press("borderlink.timetable.cancel"); });
+        pause(30);
+        act("confirm 2", () -> press("borderlink.timetable.confirm.yes"));
+        pause(160);
+        shot("cx_ui_4_cancelled_and_recent");
+        closeTimetable();
+        act("register as the client holds it", () -> log("CANCELFLOW register after cancelling both: {}", io.github.alexpitcher.borderlink.client.timetable.CancelBridge.lastPublished()));
+        pause(120);
+        boardShots.accept("1_both_cancelled");
+        // reinstate service 2 only
+        openTimetable();
+        act("select service 2, reinstate", () -> { setSel(mc().screen, TARGET[1]); if (!press("borderlink.timetable.reinstate")) { fails++; log("FAIL: reinstate not pressable"); } });
+        pause(160);
+        shot("cx_ui_5_reinstated_2");
+        closeTimetable();
+        pause(120);
+        boardShots.accept("2_second_reinstated");
+        // wait until MTR has dropped service 1 at its departure while it is still inside the hold
+        until("service 1 has left", 60000, () -> {
+            var p = player();
+            long wall = System.currentTimeMillis();
+            var r = lastArrivals;
+            if (tick % 40 == 0) server().execute(TransitShowcase::pollArrivals);
+            if (r == null) return false;
+            long off = r.getCurrentTime() - wall;
+            return TARGET[0][2] - off < wall - 20_000;
+        });
+        act("is MTR still listing service 1?", () -> { var r = lastArrivals; boolean listed = false; if (r != null) for (ArrivalResponse a : r.getArrivals()) if (a.getPlatformId() == TARGET[0][0] && a.getRouteId() == TARGET[0][1] && Math.abs((a.getArrival() - a.getDeviation()) - TARGET[0][2]) < 5000) listed = true; log("CANCELFLOW MTR still lists cancelled service 1: {}", listed); });
+        pause(60);
+        act("register now", () -> log("CANCELFLOW register after service 1 left: {}", io.github.alexpitcher.borderlink.client.timetable.CancelBridge.lastPublished()));
+        boardShots.accept("3_after_departure");
+        openTimetable();
+        shot("cx_ui_6_after_departure");
+        act("reinstate service 1 after MTR dropped it", () -> { setSel(mc().screen, TARGET[0]); if (!press("borderlink.timetable.reinstate")) { fails++; log("FAIL: reinstate (ghost) not pressable"); } });
+        pause(160);
+        shot("cx_ui_7_all_changes");
+        closeTimetable();
+        pause(120);
+        boardShots.accept("4_all_reinstated");
+        act("summary", () -> log("CANCELFLOW finished; fails={}", fails));
+        act("quit", () -> mc().stop());
+    }
+
     private static void phase() {
         act("daylight, fly", () -> server().execute(() -> {
             server().overworld().setDayTime(6000);
@@ -471,6 +599,7 @@ public final class TransitShowcase {
             act("quit", () -> mc().stop());
             return;
         }
+        if (Boolean.getBoolean("borderlink.transit.cancelflow")) { pause(200); cancelFlow(); return; }
         if (Boolean.getBoolean("borderlink.transit.spike")) { pause(300); spike(); return; }
         if (Boolean.getBoolean("borderlink.transit.boards")) { pause(600); boards(); pause(400); }
         if (Boolean.getBoolean("borderlink.transit.trains")) {   // do the trains actually move? two top-down shots of the same stretch, a while apart

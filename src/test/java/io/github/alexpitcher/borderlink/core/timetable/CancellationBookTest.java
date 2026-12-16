@@ -29,7 +29,7 @@ class CancellationBookTest {
         ServiceKey k = key(P, NOW + 10 * MIN);
         cancel(k, NOW);
         assertTrue(book.isDisplayedCancelled(key(P, k.scheduledMs() + 4_000), NOW));
-        assertFalse(book.isDisplayedCancelled(key(P, k.scheduledMs() + 6_000), NOW), "a neighbouring service is not the same one");
+        assertFalse(book.isDisplayedCancelled(key(P, k.scheduledMs() + 25_000), NOW), "a neighbouring service is not the same one");
         assertFalse(book.isDisplayedCancelled(key(P + 1, k.scheduledMs()), NOW));
         assertFalse(book.isDisplayedCancelled(new ServiceKey(P, R + 1, k.scheduledMs()), NOW));
     }
@@ -91,8 +91,29 @@ class CancellationBookTest {
     @Test void aServiceThatIsStillListedIsKept() {
         ServiceKey k = key(P, NOW + 30 * MIN);
         cancel(k, NOW);
-        for (int i = 0; i < 10; i++) assertFalse(book.reconcile(P, List.of(key(P, k.scheduledMs() + 1_000)), Long.MAX_VALUE, NOW));
+        for (int i = 0; i < 10; i++) book.reconcile(P, List.of(key(P, k.scheduledMs() + 1_000)), Long.MAX_VALUE, NOW);
         assertTrue(book.isDisplayedCancelled(k, NOW));
+        assertFalse(book.get(k).orphaned());
+    }
+
+    @Test void theRecordFollowsAServiceWhoseScheduledTimeMoves() {
+        ServiceKey k = key(P, NOW + 30 * MIN);
+        cancel(k, NOW);
+        long moved = k.scheduledMs();
+        for (int i = 0; i < 6; i++) {   // schedule-only to live data moved a real service by about 5 s; several such steps must not lose it
+            moved += 5_000;
+            book.reconcile(P, List.of(key(P, moved)), Long.MAX_VALUE, NOW);
+            assertTrue(book.isDisplayedCancelled(key(P, moved), NOW), "still cancelled after moving to " + moved);
+        }
+        assertEquals(1, book.size());
+        assertEquals(moved, book.all().get(0).key().scheduledMs(), "the record re-anchored to where the service now is");
+    }
+
+    @Test void theNearestRowOfTheRouteOwnsTheCancellation() {
+        ServiceKey k = key(P, NOW + 30 * MIN);
+        cancel(k, NOW);
+        assertTrue(book.isDisplayedCancelled(key(P, k.scheduledMs() + 12_000), NOW));
+        assertFalse(book.isDisplayedCancelled(key(P, k.scheduledMs() + 21_000), NOW), "beyond tolerance it is another service");
     }
 
     @Test void aMissingServiceIsOrphanedOnlyAfterRepeatedPasses() {

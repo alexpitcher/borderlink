@@ -170,5 +170,9 @@
   "borderlink.timetable.err.too_far": "Вы отошли слишком далеко от блока.",
   "borderlink.timetable.err.block_gone": "Блок панели исчез.",
   "borderlink.timetable.err.busy": "Расписание ещё читается; повторите.",
-  "borderlink.timetable.err.timeout": "Расписание не ответило. Ничего не изменено."
+  "borderlink.timetable.err.timeout": "Расписание не ответило. Ничего не изменено.",
+  "borderlink.timetable.confirm.title": "Отменить информацию для пассажиров?",
+  "borderlink.timetable.confirm.body": "%s\nПричина: %s\nТабло покажут рейс как отменённый. Поезд MTR НЕ останавливается и продолжает ехать.",
+  "borderlink.timetable.confirm.yes": "Отменить",
+  "borderlink.timetable.confirm.no": "Оставить"
 }
