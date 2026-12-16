@@ -1330,5 +1330,14 @@
   "borderlink.dash.form.passport.emblem.soviet": "Emblem: Sowjetisch",
   "borderlink.dash.form.passport.emblem.harp": "Emblem: Harfe",
   "borderlink.dash.form.passport.bio.on": "e-Pass-Symbol: Ein",
-  "borderlink.dash.form.passport.bio.off": "e-Pass-Symbol: Aus"
+  "borderlink.dash.form.passport.bio.off": "e-Pass-Symbol: Aus",
+  "borderlink.builder.preview.inspect": "Rechtsklick zum Prüfen von %s",
+  "borderlink.inspect.gate_id": "Geräte-ID: %s",
+  "borderlink.inspect.gate_id_schedule": "Geräte-ID: %1$s · Öffnungszeiten: %2$s (Spielzeit)",
+  "borderlink.inspect.kiosk_header": "Passautomat bei %s",
+  "borderlink.inspect.kiosk_auto": "Stellt Reisepässe für %s aus (Gebietskarte).",
+  "borderlink.inspect.kiosk_manual": "Stellt Reisepässe für %s aus (manuell gebunden).",
+  "borderlink.inspect.public.gate_open": "%1$s → %2$s: Geöffnet",
+  "borderlink.inspect.public.kiosk": "Passautomat: %s",
+  "borderlink.inspect.public.out_of_service": "Außer Betrieb."
 }
