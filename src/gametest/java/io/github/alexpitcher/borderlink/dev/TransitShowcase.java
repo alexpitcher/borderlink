@@ -450,6 +450,7 @@ public final class TransitShowcase {
     private static net.minecraft.core.BlockPos adminPos() { return new net.minecraft.core.BlockPos(STOPS.get(1).platMin() + 4, Y, Z + 5); }
     private static Board cx(String block, int dz, String preset, String tag) { return new Board(block, 1, 12, dz, preset, tag); }
 
+    private static boolean dashShot;
     private static void openTimetable() {
         act("open the dashboard from its block", () -> server().execute(() -> {
             var p = player(); p.connection.teleport(adminPos().getX() + 0.5, -59.0, adminPos().getZ() + 2.5, 180f, 25f);
@@ -457,6 +458,7 @@ public final class TransitShowcase {
         }));
         until("the dashboard is open", 400, () -> mc().screen != null && mc().screen.getClass().getSimpleName().equals("DashboardScreen"));
         pause(40);
+        if (!dashShot) { dashShot = true; shot("cx_ui_0_dashboard"); }
         until("press Railway services", 100, () -> press("borderlink.dash.timetable"));
         until("the Railway Services screen is open", 600, TransitShowcase::onTimetableScreen);
         pause(60);
