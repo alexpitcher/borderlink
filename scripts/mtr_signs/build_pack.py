@@ -115,9 +115,26 @@ def sheet_icon(name, size=S, fit=116):
     import numpy as np
     src = Image.open(SHEET).convert("RGB"); bg = np.array(src.getpixel((5, 5)), dtype=float)
     l, t, r, b = ICON_CELLS[name]; a = np.asarray(src.crop((l - 8, t - 8, r + 9, b + 9)), dtype=float)
-    diff = a - bg; alpha = np.clip(np.abs(diff).max(2) / 120.0, 0, 1)
-    rgb = np.clip(bg + diff / np.maximum(alpha, 0.05)[..., None], 0, 255)
-    rgb[alpha < 0.05] = 255
+    diff = a - bg; raw = np.clip(np.abs(diff).max(2) / 120.0, 0, 1)
+    # The sheet is a noisy AI image: its navy is mottled around the strokes, so the raw distance to it leaked into the alpha as speckle (about
+    # half of every texture's pixels ended up partly transparent, with ~250 distinct alpha values). A pixel is the icon only if it differs
+    # clearly from the background (strong; the darkest flag blue still does), and the soft edge is kept only within two pixels of such a pixel,
+    # so the mottling away from the strokes becomes fully transparent instead of a halo (#207).
+    from PIL import ImageFilter
+    strong = raw > 0.28
+    # a one or two pixel hole inside a stroke is a pinhole in the AI image, not part of the icon: close it
+    m = Image.fromarray((strong * 255).astype("uint8")); strong = np.asarray(m.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))) > 0
+    near_icon = np.asarray(Image.fromarray((strong * 255).astype("uint8")).filter(ImageFilter.MaxFilter(5)), dtype=float) > 0
+    t = np.clip((raw - 0.08) / 0.20, 0, 1)
+    alpha = np.where(strong, 1.0, np.where(near_icon, t * t * (3 - 2 * t), 0.0))
+    unmixed = np.clip(bg + diff / np.maximum(raw, 0.05)[..., None], 0, 255)
+    # Edge pixels take the colour of the icon pixels next to them (a blur weighted by the strong mask), never the noisy un-mixed colour, so no
+    # off-colour fringe is left to bloom under shaders.
+    def blur(x):
+        return np.asarray(Image.fromarray((np.clip(x, 0, 1) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(2)), dtype=float) / 255
+    w = blur(strong.astype(float))
+    near = np.stack([blur(unmixed[..., c] / 255 * strong) for c in range(3)], axis=2) / np.maximum(w, 1e-3)[..., None] * 255
+    rgb = np.where(strong[..., None], unmixed, np.where((w > 0.02)[..., None], np.clip(near, 0, 255), 255))
     im = Image.fromarray(np.dstack([rgb, alpha * 255]).astype("uint8"), "RGBA")
     k = fit / max(im.size); im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
     out, _ = canvas(); out.alpha_composite(im, ((size - im.width) // 2, (size - im.height) // 2)); return out
@@ -218,13 +235,13 @@ COMPACT_BILINGUAL = (
 )
 
 
-def main(out):
+def main(out, regenerate=False):
     import shutil
     existing_tex = {}
     old_tex = os.path.join(out, "assets", "borderlink_signs", "textures", "sign")
     if os.path.isdir(old_tex):
         for fn in os.listdir(old_tex):
-            if fn.endswith(".png"):
+            if fn.endswith(".png") and not regenerate:
                 existing_tex[fn] = open(os.path.join(old_tex, fn), "rb").read()
     root = os.path.join(out, "assets", "mtr"); tex = os.path.join(out, "assets", "borderlink_signs", "textures", "sign")
     for d in (os.path.join(out, "assets"),):
@@ -271,4 +288,6 @@ def main(out):
 
 if __name__ == "__main__":
     default_out = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "resourcepacks", "borderlink-mtr-signs")
-    main(sys.argv[1] if len(sys.argv) > 1 else default_out)
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    # Textures already in the pack are kept as they are (they may have been edited by hand); --regenerate-icons redraws every one from the sources.
+    main(args[0] if args else default_out, regenerate="--regenerate-icons" in sys.argv)
