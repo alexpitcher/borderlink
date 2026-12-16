@@ -1432,6 +1432,64 @@
     "_env_source": "modrinth"
   },
   {
+    "path": "mods/fusion-1.3.17-forge-mc1.20.1.jar",
+    "hashes": {
+      "sha1": "b39e99583d30acf9fabf72b74915c052094ff3ad",
+      "sha512": "1d64b335986aed75d67717551fe1f7c3cb1943c27160259368168a01c0fef220666d6678306ec54d2f4747f1009fcdde204dba833cd9e6d7b4369e1ed59cfccd"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/p19vrgc2/versions/s9BwVK9u/fusion-1.3.17-forge-mc1.20.1.jar"
+    ],
+    "fileSize": 1158543,
+    "_requires": [],
+    "_plan": "client-qol",
+    "_env_source": "pack.json"
+  },
+  {
+    "path": "resourcepacks/Fusion Connected Glass v1.0.1 for Minecraft 1.20-1.21.8.zip",
+    "hashes": {
+      "sha1": "48210e165b4df035509c2cdaba654afdb0ad27b3",
+      "sha512": "52eb4da683dffa4cf25d26b79e420d5488509128567ca6ec447859ae9e6bd855ad0cc722b45731f151b0a919283514d2f449e655e273ac86e9ab937e048e889b"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/xuN3KzPl/versions/oYKivjVk/Fusion%20Connected%20Glass%20v1.0.1%20for%20Minecraft%201.20-1.21.8.zip"
+    ],
+    "fileSize": 191578,
+    "_requires": [
+      "p19vrgc2"
+    ],
+    "_plan": "client-qol",
+    "_env_source": "resourcepack"
+  },
+  {
+    "path": "resourcepacks/Fusion Connected Blocks v1.1.0 for Minecraft 1.20-26.2.zip",
+    "hashes": {
+      "sha1": "e5dda814f0e371e18d97cdd222cbebd7a7278c5e",
+      "sha512": "874bfa2868c7f8be99ad0239f74f4b6df2bb94be175adde3e4c605833828995c20bf90b1b7bea07f4951534f33917cb8d014fdcf6ee8087f6d6fed95500f102b"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/2w5wDdfQ/versions/qiGWgBad/Fusion%20Connected%20Blocks%20v1.1.0%20for%20Minecraft%201.20-26.2.zip"
+    ],
+    "fileSize": 271587,
+    "_requires": [
+      "p19vrgc2"
+    ],
+    "_plan": "client-qol",
+    "_env_source": "resourcepack"
+  },
+  {
     "path": "borderlink/bta-legacy/BTA-forge-1.0.0-alpha.7-h3+1.20.1.jar",
     "hashes": {
       "sha1": "99b5d94442bd35520c72005bae55515daff4c198",
@@ -2019,8 +2077,8 @@
     ],
     "fileSize": 104250010,
     "_requires": [
-      "XKPAmI6u",
-      "8pXSjgW8"
+      "8pXSjgW8",
+      "XKPAmI6u"
     ],
     "_plan": "candidate",
     "_env_source": "resourcepack"
