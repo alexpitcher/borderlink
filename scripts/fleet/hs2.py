@@ -23,6 +23,7 @@ import tram
 import trainlib as tl
 
 ROOT = Path(__file__).resolve().parents[2]
+NOSE_TEXTURE = ROOT / "assets-src/fleet/hs2/hs2_nose.png"
 FONT = ROOT / "assets-src/fonts/Barlow-SemiBold.ttf"
 NS = "borderlink_fleet"
 KEY = "hs2"
@@ -139,6 +140,8 @@ class Car:
                 d.rectangle((Z(b - 0.2), Y(1.3), Z(b - 0.12), Y(1.18)), fill=(240, 244, 240))               # push button
         if self.cab:
             self.paint_nose(d, Y, Z, W)
+            if NOSE_TEXTURE.exists():
+                im.paste(Image.open(NOSE_TEXTURE).convert("RGB"), (0, 0))   # the livery traced over the reference, projected onto the nose
         return im
 
     def paint_nose(self, d, Y, Z, W):
