@@ -127,6 +127,22 @@
       "modelResource": "borderlink_totems:models/totem.obj",
       "flipTextureV": true,
       "textureResource": "borderlink_totems:textures/totem/ru_border.png"
+    },
+    {
+      "id": "borderlink_totem_su_welcome",
+      "name": "object.borderlink_totems.su_welcome",
+      "color": "5A1519",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_totems:textures/totem/su_welcome.png"
+    },
+    {
+      "id": "borderlink_totem_su_border",
+      "name": "object.borderlink_totems.su_border",
+      "color": "5A1519",
+      "modelResource": "borderlink_totems:models/totem.obj",
+      "flipTextureV": true,
+      "textureResource": "borderlink_totems:textures/totem/su_border.png"
     }
   ]
 }

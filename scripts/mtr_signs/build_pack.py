@@ -27,6 +27,13 @@ def _star(d, cx, cy, r, fill):
     d.polygon(pts, fill=fill)
 
 
+def soviet_flag(im):
+    """The historical Soviet flag (SUN, #106) as the game draws it; the totem generator reads the emblem mask from Flag.java so there is one copy."""
+    from importlib import util
+    sp = util.spec_from_file_location("totem_build", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "totems", "build_pack.py"))
+    m = util.module_from_spec(sp); sp.loader.exec_module(m); m.soviet_flag(im)
+
+
 def make_flag(kind, w, h):
     """A flag of w x h pixels with a clean 2 px off-white frame; every shape is clipped to the flag's own rectangle."""
     W, H = w * SS, h * SS
@@ -52,6 +59,8 @@ def make_flag(kind, w, h):
     elif kind == "ru":
         for i, c in enumerate([(255, 255, 255, 255), (0, 57, 166, 255), (213, 43, 30, 255)]):
             d.rectangle([0, H * i // 3, W, H * (i + 1) // 3], fill=c)
+    elif kind == "su":
+        soviet_flag(im)
     mask = Image.new("L", (W, H), 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, W - 1, H - 1], radius=3 * SS, fill=255)
     out = Image.new("RGBA", (W + 4 * SS, H + 4 * SS), (0, 0, 0, 0)); od = ImageDraw.Draw(out)
     od.rounded_rectangle([0, 0, W + 4 * SS - 1, H + 4 * SS - 1], radius=5 * SS, fill=(245, 247, 250, 255))
@@ -136,6 +145,17 @@ def ru_flag():
     im, _ = canvas(); f = make_flag("ru", 104, 70); im.alpha_composite(f, ((S - f.width) // 2, (S - f.height) // 2)); return im
 
 
+def su_flag():
+    im, _ = canvas(); f = make_flag("su", 104, 52); im.alpha_composite(f, ((S - f.width) // 2, (S - f.height) // 2)); return im
+
+
+def su_passport():
+    """The sheet's plain passport with the Soviet flag tab at its foot (as ru_passport)."""
+    im = sheet_icon("passport")
+    ImageDraw.Draw(im).rectangle([34, 84, 94, 116], fill=(0, 0, 0, 0))
+    f = make_flag("su", 50, 26); im.alpha_composite(f, ((S - f.width) // 2, 86)); return im
+
+
 def ru_passport():
     """The sheet's plain passport with a drawn Russian flag tab at its foot, like the sheet's national passports."""
     im = sheet_icon("passport")
@@ -151,7 +171,7 @@ BASES = {
     "p_uk": lambda: sheet_icon("passport_uk"), "p_fr": lambda: sheet_icon("passport_fr"), "p_eu": lambda: sheet_icon("passport_eu"),
     "p_de": lambda: sheet_icon("passport_de"), "p_at": lambda: sheet_icon("passport_at"), "p_be": lambda: sheet_icon("passport_be"),
     "p_ie": lambda: sheet_icon("passport_ie"), "p_lu": lambda: sheet_icon("passport_lu"),
-    "ru": ru_flag, "p_ru": ru_passport,
+    "ru": ru_flag, "p_ru": ru_passport, "su": su_flag, "p_su": su_passport,
 }
 DIRS = {"straight": "arrow_up", "left": "arrow_left", "right": "arrow_right", "down": "arrow_down"}   # sheet arrows
 
@@ -190,6 +210,9 @@ SIGNS = [
     ("russian_passports", "p_ru", "Passeports russes", "Russian passports", "Russische Pässe", False),
     ("welcome_russia", "ru", "Bienvenue en Russie", "Welcome to Russia", "Willkommen in Russland", False),
     ("russian_border", "ru", "Frontière russe", "Russian border", "Russische Grenze", False),
+    ("soviet_passports", "p_su", "Passeports soviétiques", "Soviet passports", "Sowjetische Pässe", False),
+    ("welcome_ussr", "su", "Bienvenue en URSS", "Welcome to the USSR", "Willkommen in der UdSSR", False),
+    ("soviet_border", "su", "Frontière soviétique", "Soviet border", "Sowjetische Grenze", False),
 ]
 # Russian text for every sign, for the Russian-first order (_ru: Russian, then English). Unreviewed by a native speaker.
 RU = {
@@ -205,6 +228,7 @@ RU = {
     "welcome_french_border": "Добро пожаловать на границу Франции", "french_border": "Граница Франции",
     "welcome_eu": "Добро пожаловать в Европейский союз", "have_passport_ready": "Приготовьте паспорт", "safe_journey": "Счастливого пути",
     "russian_passports": "Паспорта России", "welcome_russia": "Добро пожаловать в Россию", "russian_border": "Граница России",
+    "soviet_passports": "Паспорта СССР", "welcome_ussr": "Добро пожаловать в СССР", "soviet_border": "Граница СССР",
 }
 # territory orders: French territory French first, UK territory English first (French second), German territory German first
 ORDERS = {"fr": lambda fr, en, de: f"{fr}|{en}", "uk": lambda fr, en, de: f"{en}|{fr}", "de": lambda fr, en, de: f"{de}|{en}",

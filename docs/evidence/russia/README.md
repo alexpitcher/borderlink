@@ -24,7 +24,4 @@ Its flag uses a new `canton` flag pattern: a plain field with the emblem in the 
 
 ![flag raster: full size and at 48×24](sun_flag_raster.png)
 
-Still open in #106:
-- an era-specific Soviet passport cover (#135);
-- Soviet totems and signs;
-- an MPS-era station board.
+Delivered since: the era-specific Soviet passport cover (#135, #210); the MPS-era station boards, Soviet totems and signs (#106, see `docs/guides/station-boards.md`, `docs/guides/national-totems.md` and `docs/guides/sign-objects.md`).
