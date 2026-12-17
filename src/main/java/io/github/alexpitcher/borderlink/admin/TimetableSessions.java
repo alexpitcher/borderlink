@@ -40,7 +40,7 @@ public final class TimetableSessions {
         TimetableFilter filter = TimetableFilter.ANY;
         long windowStart;
         int inWindow;
-        long pendingSince = -1;   // game tick the read in flight was asked for, or -1
+        final ReadGate gate = new ReadGate();   // which read may still act: a late answer is dropped
         Session(ResourceKey<Level> d, BlockPos p, long now) { dimension = d; pos = p; windowStart = now; }
     }
 
@@ -48,7 +48,7 @@ public final class TimetableSessions {
 
     private TimetableSessions() {}
 
-    public static void close(UUID player) { SESSIONS.remove(player); }
+    public static void close(UUID player) { var s = SESSIONS.remove(player); if (s != null) s.gate.invalidate(); }
 
     public static void clear() { SESSIONS.clear(); }
 
@@ -72,10 +72,9 @@ public final class TimetableSessions {
         long tick = level.getGameTime();
         if (tick - s.windowStart >= 20) { s.windowStart = tick; s.inWindow = 0; }
         if (++s.inWindow > MAX_PER_SECOND) { send(player, TimetableMessage.Kind.ACK, TimetableApi.ack(false, "borderlink.timetable.err.too_fast")); return; }
-        if (!Authorization.actor(player).any()) { end(player, "borderlink.timetable.err.unauthorized"); return; }
-        if (!level.dimension().equals(s.dimension) || player.distanceToSqr(Vec3.atCenterOf(s.pos)) > MAX_DISTANCE * MAX_DISTANCE) { end(player, "borderlink.timetable.err.too_far"); return; }
-        if (!level.isLoaded(s.pos) || !level.getBlockState(s.pos).is(Blocks.COUNTRY_ADMIN.get())) { end(player, "borderlink.timetable.err.block_gone"); return; }
-        if (s.pendingSince >= 0) { send(player, TimetableMessage.Kind.ACK, TimetableApi.ack(false, "borderlink.timetable.err.busy")); return; }
+        String bad = stillValid(player, s);
+        if (bad != null) { end(player, bad); return; }
+        if (s.gate.busy()) { send(player, TimetableMessage.Kind.ACK, TimetableApi.ack(false, "borderlink.timetable.err.busy")); return; }
         switch (op) {
             case "view" -> { s.filter = filterOf(args); refresh(player, s, TimetableMessage.Kind.VIEW, null); }
             case "cancel", "reinstate" -> refresh(player, s, TimetableMessage.Kind.VIEW, args.copy().merge(opMarker(op)));
@@ -83,20 +82,35 @@ public final class TimetableSessions {
         }
     }
 
+    /** The checks every request, and every read's answer before it may change anything, must pass; null when all hold, else the reason key. */
+    private static String stillValid(ServerPlayer player, Session s) {
+        ServerLevel level = player.serverLevel();
+        return check(Authorization.actor(player).any(), level.dimension().equals(s.dimension), player.distanceToSqr(Vec3.atCenterOf(s.pos)),
+                level.isLoaded(s.pos) && level.getBlockState(s.pos).is(Blocks.COUNTRY_ADMIN.get()));
+    }
+
+    /** The pure rule behind {@link #stillValid}. */
+    static String check(boolean authorized, boolean sameDimension, double distanceSq, boolean blockPresent) {
+        if (!authorized) return "borderlink.timetable.err.unauthorized";
+        if (!sameDimension || distanceSq > MAX_DISTANCE * MAX_DISTANCE) return "borderlink.timetable.err.too_far";
+        if (!blockPresent) return "borderlink.timetable.err.block_gone";
+        return null;
+    }
+
     /** Takes a fresh read, applies the change (if any) against it, and answers with the new view. */
     private static void refresh(ServerPlayer player, Session s, TimetableMessage.Kind kind, CompoundTag change) {
         ServerLevel level = player.serverLevel();
         MinecraftServer server = player.getServer();
         UUID id = player.getUUID();
-        s.pendingSince = level.getGameTime();
+        final long token = s.gate.begin(level.getGameTime());
         TimetableService.fetchAround(level, s.pos.getX(), s.pos.getZ(), read -> server.execute(() -> {
             Session now = SESSIONS.get(id);
             ServerPlayer p = server.getPlayerList().getPlayer(id);
-            if (now != s || p == null) return;   // closed, replaced or gone while the read was out
-            s.pendingSince = -1;
-            if (!Authorization.actor(p).any()) { end(p, "borderlink.timetable.err.unauthorized"); return; }
+            if (now != s || p == null || !s.gate.accept(token)) return;   // closed, replaced, timed out or gone while the read was out: a late answer changes nothing
+            String bad = stillValid(p, s);   // the player may have moved, left the dimension or lost the dashboard block while the read was out
+            if (bad != null) { end(p, bad); return; }
             BorderLinkData data = BorderLinkData.get(server);
-            var ctx = new TimetableApi.Ctx(data, Authorization.actor(p), read.nowMs(), read.rows(), TimetableService.available());
+            var ctx = new TimetableApi.Ctx(data, Authorization.actor(p), read.nowMs(), read.rows(), TimetableService.available(), read.platformIds());
             if (change != null) {
                 CompoundTag ack = change.getBoolean("__cancel") ? TimetableApi.cancel(ctx, change) : TimetableApi.reinstate(ctx, change);
                 if (ack.getBoolean("ok")) BorderLinkData.flush(server);
@@ -115,9 +129,8 @@ public final class TimetableSessions {
         for (var e : SESSIONS.entrySet()) {
             Session s = e.getValue();
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
-            if (p == null || s.pendingSince < 0) continue;
-            if (p.serverLevel().getGameTime() - s.pendingSince >= TIMEOUT_TICKS) {
-                s.pendingSince = -1;
+            if (p == null) continue;
+            if (s.gate.timeOut(p.serverLevel().getGameTime(), TIMEOUT_TICKS)) {   // also invalidates the callback of the read that timed out
                 send(p, TimetableMessage.Kind.ACK, TimetableApi.ack(false, "borderlink.timetable.err.timeout"));
             }
         }

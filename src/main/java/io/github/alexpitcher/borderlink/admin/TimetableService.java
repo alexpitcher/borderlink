@@ -61,16 +61,24 @@ public final class TimetableService {
     }
 
     /** The rows around a player's position; {@code done} is called on the server thread, or never if the source never answers. */
-    public record Read(List<ServiceRow> rows, long nowMs) {}
+    public record Read(List<ServiceRow> rows, long nowMs, Set<Long> platformIds) {}
+
+    /** Every platform this read covers (those the source named plus any a row names): the scope for cancelled entries MTR no longer lists. */
+    static Set<Long> platformsOf(TimetableSource.Fetched f) {
+        Set<Long> ids = new HashSet<>();
+        for (var p : f.platforms()) ids.add(p.id());
+        for (var r : f.rows()) ids.add(r.platformId());
+        return ids;
+    }
 
     public static void fetchAround(ServerLevel level, int x, int z, Consumer<Read> done) {
         var src = TimetableSources.get();
-        if (src.isEmpty()) { done.accept(new Read(List.of(), System.currentTimeMillis())); return; }
+        if (src.isEmpty()) { done.accept(new Read(List.of(), System.currentTimeMillis(), Set.of())); return; }
         BorderLinkData data = BorderLinkData.get(level.getServer());
         String dimension = EquipmentSync.dimensionOf(level);
         src.get().fetchAround(level, x, z, RADIUS, PER_PLATFORM, f -> {
             learn(f.currentTime());
-            done.accept(new Read(rowsOf(data, dimension, f), f.currentTime()));
+            done.accept(new Read(rowsOf(data, dimension, f), f.currentTime(), platformsOf(f)));
         });
     }
 

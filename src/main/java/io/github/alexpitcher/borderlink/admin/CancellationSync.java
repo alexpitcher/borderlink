@@ -18,7 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class CancellationSync {
 
-    public static final int MAX = 256;
+    public static final int MAX = io.github.alexpitcher.borderlink.core.timetable.CancellationBook.MAX_RECORDS;
 
     private static int lastHash = Integer.MIN_VALUE;
 

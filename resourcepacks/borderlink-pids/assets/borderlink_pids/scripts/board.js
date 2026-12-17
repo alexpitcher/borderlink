@@ -194,6 +194,21 @@ BL.readRegister = function () {      // the only place that touches the register
     try { return Packages.com.lx862.mtrscripting.mod.impl.mtr.util.ante.ANTEGlobalRegisterJS.get(BL.REG_KEY); } catch (e) { return null; }
 };
 BL.cxRaw = null; BL.cxParsed = [];
+BL.idStr = function (v) { var t = (typeof v === "string") ? v : null; return (t !== null && /^-?\d+$/.test(t)) ? t : null; };   // canonical decimal id string or null
+BL.lossy = function (id) { return String(Number(id)); };       // what a Number-converted id looks like (only for the documented fallback)
+// MTR ids are 64-bit. Rhino hands a Java long to a script as a double (digits above 2^53 are lost), so the exact id is read from the arrival's own
+// JSON (org.mtr.* is open to PIDS scripts). Anything unreadable gives null and the match then degrades to the lossy comparison, never to a false exact one.
+BL.exactIds = function (w) {
+    try {
+        var j = String(Packages.org.mtr.core.tool.Utilities.getJsonObjectFromData(w.arrivalResponse));
+        var p = /"platformId":(-?\d+)/.exec(j), r = /"routeId":(-?\d+)/.exec(j);
+        if (p && r) return { p: p[1], r: r[1] };
+    } catch (e) { }
+    return null;
+};
+BL.idsOf = function (e) { return (e && typeof e.ids === "function") ? e.ids() : null; };   // memoised per entry; only asked for while something is cancelled
+BL.samePlat = function (c, e) { var x = BL.idsOf(e); return x ? x.p === c.pl : (e.platformId !== undefined && BL.lossy(c.pl) === String(e.platformId)); };
+BL.sameRoute = function (c, e) { var x = BL.idsOf(e); return x ? x.r === c.rt : (e.routeId !== undefined && BL.lossy(c.rt) === String(e.routeId)); };
 BL.cancelList = function (now) {
     var raw = null;
     try { raw = BL.readRegister(); } catch (e0) { raw = null; }
@@ -204,8 +219,8 @@ BL.cancelList = function (now) {
         try {
             var a = JSON.parse(raw);
             for (var i = 0; i < a.length; i++) {
-                var o = a[i], pl = Number(o.pl), rt = Number(o.rt), sc = Number(o.s), un = Number(o.until);
-                if (isFinite(pl) && isFinite(rt) && isFinite(sc) && isFinite(un)) BL.cxParsed.push({ pl: pl, rt: rt, s: sc, until: un, d: String(o.d || ""), n: String(o.n || ""), u: String(o.u || ""),
+                var o = a[i], pl = BL.idStr(o.pl), rt = BL.idStr(o.rt), sc = Number(o.s), un = Number(o.until);   // 64-bit ids stay exact decimal strings, never Numbers
+                if (pl !== null && rt !== null && isFinite(sc) && isFinite(un)) BL.cxParsed.push({ pl: pl, rt: rt, s: sc, until: un, d: String(o.d || ""), n: String(o.n || ""), u: String(o.u || ""),
                     c: Number(o.c) || 0, p: String(o.p || ""), t: o.t === true });
             }
         } catch (e) { BL.cxParsed = []; }
@@ -219,7 +234,7 @@ BL.cxMatch = function (cx, e) {      // the cancellation whose scheduled time is
     if (e.platformId === undefined || e.routeId === undefined) return -1;
     var t = BL.cxTime(e), best = -1, bd = BL.CX_TOL_MS + 1;
     for (var i = 0; i < cx.length; i++) {
-        if (cx[i].pl !== Number(e.platformId) || cx[i].rt !== Number(e.routeId)) continue;
+        if (!BL.samePlat(cx[i], e) || !BL.sameRoute(cx[i], e)) continue;
         var d = Math.abs(cx[i].s - t);
         if (d <= BL.CX_TOL_MS && d < bd) { best = i; bd = d; }
     }
@@ -230,7 +245,7 @@ BL.asCancelled = function (e) {
     o.cancelled = true; return o;
 };
 BL.ghost = function (c) {            // a cancelled service MTR does not list (it drops a row at its departure), drawn from what the operator's record kept
-    return { platformId: c.pl, routeId: c.rt, departureIndex: undefined, origin: null, arrived: false, destination: c.d, arrival: c.s, departure: c.s, deviation: 0,
+    return { platformId: c.pl, routeId: c.rt, ids: function () { return { p: c.pl, r: c.rt }; }, departureIndex: undefined, origin: null, arrived: false, destination: c.d, arrival: c.s, departure: c.s, deviation: 0,
              realtime: false, terminating: c.t, departed: false, routeName: c.n, routeNumber: c.u, routeColor: c.c, platformName: c.p, cancelled: true };
 };
 
@@ -245,7 +260,8 @@ BL.collect = function (list, now, state) {
         if (a.terminating && !BL.isArr()) continue;
         var exp = BL.expOf(a);
         if (!isFinite(exp) || exp <= 0) continue;
-        plats[String(Number(a.platformId))] = true;
+        var ax = cx.length ? BL.idsOf(a) : null;
+        plats[ax ? ax.p : BL.lossy(a.platformId)] = true;     // exact where readable, else the lossy form (matched by BL.lossy below)
         out.push(a);
     }
     for (j = 0; j < cx.length; j++) {
@@ -253,11 +269,11 @@ BL.collect = function (list, now, state) {
         var c = cx[j], tracked = null;
         for (i = 0; i < led.recs.length; i++) {
             var r = led.recs[i];
-            if (r.plat === String(c.pl) && r.route === String(c.rt) && r.cxTime !== undefined && Math.abs(r.cxTime - c.s) <= BL.CX_TOL_MS) { tracked = r; break; }
-            if (r.plat === String(c.pl)) plats[r.plat] = true;
+            if (BL.samePlat(c, r.e) && BL.sameRoute(c, r.e) && r.cxTime !== undefined && Math.abs(r.cxTime - c.s) <= BL.CX_TOL_MS) { tracked = r; break; }
+            if (BL.samePlat(c, r.e)) plats[BL.idsOf(r.e) ? BL.idsOf(r.e).p : BL.lossy(r.e.platformId)] = true;
         }
         if (tracked) { tracked.hold = c; if (tracked.gone) { tracked.gone = 0; tracked.departed = false; } continue; }           // seen before: the ledger keeps drawing it
-        if (!plats[String(c.pl)] || (c.t && !BL.isArr())) continue;   // not this board's platform (a board only ever shows platforms it has seen)
+        if (!(plats[c.pl] || plats[BL.lossy(c.pl)]) || (c.t && !BL.isArr())) continue;   // not this board's platform (a board only ever shows platforms it has seen)
         out.push(BL.ghost(c));
     }
     return BL.track(led, out, now);
@@ -293,7 +309,9 @@ BL.fromWrapper = function (w) {
     } catch (e) { origin = null; }
     var ids = {};
     try { ids.platformId = Number(w.platformId()); ids.routeId = Number(w.routeId()); ids.departureIndex = Number(w.departureIndex()); } catch (e2) { ids = {}; }
+    var memo;
     return { platformId: ids.platformId, routeId: ids.routeId, departureIndex: ids.departureIndex,
+             ids: function () { if (memo === undefined) memo = BL.exactIds(w); return memo; },
              origin: origin, arrived: (typeof w.arrived === "function") ? !!w.arrived() : undefined,
              destination: String(w.destination()), arrival: Number(w.arrivalTime()), departure: Number(w.departureTime()),
              deviation: Number(w.deviation()), realtime: !!w.realtime(), terminating: !!w.terminating(), departed: !!w.departed(),

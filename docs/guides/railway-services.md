@@ -34,6 +34,10 @@ Guards before a record may even be considered missing: the answer must list anot
 
 A service is (platform, route, scheduled time = arrival - deviation). The scheduled time is not perfectly constant: replayed probes moved it by 3 ms, but a real client run moved a service by about 5 s when MTR switched it from schedule-only to live data. Identity therefore tolerates 20 s (`ServiceKey.TOLERANCE_MS`), the nearest row of the same route at the same platform wins, and while the service is listed its record follows it to the new time. A neighbouring service of the same route is never that close.
 
+## Late answers and other dimensions
+
+Every read of the timetable has its own token. An answer is used only while its token is the pending one: a read that returns after the timeout, after the screen was closed or after a newer request began is dropped and changes nothing. Before an answer may cancel or reinstate, the player's authorisation, dimension, distance and dashboard block are checked again. Cancelled entries that MTR no longer lists are shown, and can be reinstated, only for platforms the current read covers, so another dimension's cancellations never appear here.
+
 ## Technical notes
 
 - Server-only MTR access: `compat/mtr/MtrTimetable` (read-only; `get_data` then `arrivals`, 40 per platform). Without MTR the screen opens with a note and cancellations are still listed/reinstated.

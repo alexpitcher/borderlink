@@ -34,8 +34,17 @@ public final class TimetableApi {
 
     private TimetableApi() {}
 
-    /** @param rows the server's fresh read of MTR's timetable for the platforms in view */
-    public record Ctx(BorderLinkData data, TerritoryService.Actor actor, long nowMs, List<ServiceRow> rows, boolean mtrAvailable) {}
+    /**
+     * @param rows the server's fresh read of MTR's timetable for the platforms in view
+     * @param platformIds the platforms that read covers, all of the player's current dimension: a cancelled entry is only shown or changed through
+     *                    this screen if its platform is one of them (another dimension's, or one outside the read, is out of scope)
+     */
+    public record Ctx(BorderLinkData data, TerritoryService.Actor actor, long nowMs, List<ServiceRow> rows, boolean mtrAvailable, Set<Long> platformIds) {
+        public Ctx(BorderLinkData data, TerritoryService.Actor actor, long nowMs, List<ServiceRow> rows, boolean mtrAvailable) {
+            this(data, actor, nowMs, rows, mtrAvailable, rows.stream().map(r -> r.key().platformId()).collect(java.util.stream.Collectors.toSet()));
+        }
+        boolean covers(long platformId) { return platformIds.contains(platformId); }
+    }
 
     public static boolean mayManage(TerritoryService.Actor actor, String country) {
         if (actor.authorized()) return true;
@@ -61,7 +70,7 @@ public final class TimetableApi {
                 long d = Math.abs(rk.scheduledMs() - cx.key().scheduledMs());
                 if (d < bestD) { best = i; bestD = d; }
             }
-            if (best >= 0) owner[best] = cx; else ghosts.add(cx);   // MTR no longer lists it (departed, or gone after a regeneration): kept visible for the hold
+            if (best >= 0) owner[best] = cx; else if (c.covers(cx.key().platformId())) ghosts.add(cx);   // other dimensions' and out-of-read platforms are out of scope   // MTR no longer lists it (departed, or gone after a regeneration): kept visible for the hold
         }
         for (int i = 0; i < c.rows().size(); i++) {
             ServiceRow r = c.rows().get(i);
@@ -148,7 +157,7 @@ public final class TimetableApi {
         ServiceKey k = keyOf(args);
         CancellationBook book = c.data().cancellations();
         Cancellation cx = book.get(k);
-        if (cx == null) return ack(false, "borderlink.timetable.err.not_cancelled");
+        if (cx == null || !c.covers(cx.key().platformId())) return ack(false, "borderlink.timetable.err.not_cancelled");
         ServiceRow row = find(c, cx.key());
         String country = row != null ? row.country() : countryOfPlatform(c, cx.key().platformId());
         if (!mayManage(c.actor(), country)) return ack(false, "borderlink.timetable.err.unauthorized");

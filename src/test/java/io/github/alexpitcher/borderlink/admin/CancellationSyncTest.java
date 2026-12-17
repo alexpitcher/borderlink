@@ -46,9 +46,23 @@ class CancellationSyncTest {
         assertNotEquals(CancellationSync.body(java.util.List.of(book.all().get(0)), HOLD).hashCode(), CancellationSync.body(book.all(), HOLD).hashCode());
     }
 
-    @Test void theSetIsBounded() {
-        for (int i = 0; i < CancellationBook.MAX_RECORDS; i++) cancel(i, NOW + 10 * MIN + i * 10_000L);
-        assertEquals(CancellationSync.MAX, CancellationSync.body(book.all(), HOLD).getList("c", 10).size());
+    @Test void everyAcceptedCancellationReachesTheDisplays_includingTheLastOneTheBookWillTake() {
+        assertEquals(CancellationBook.MAX_RECORDS, CancellationSync.MAX, "the transport can carry whatever the book accepts");
+        ServiceKey last = null;
+        for (int i = 0; i < CancellationBook.MAX_RECORDS; i++) last = cancel(1000 + i, NOW + 10 * MIN + i * 10_000L);
+        assertEquals(CancellationBook.Result.FULL, book.cancel(new ServiceKey(5, 9, NOW + 99 * MIN), "X", UUID.randomUUID(), "Ada", NOW, "", Cancellation.Info.NONE), "the book is at capacity");
+        var sent = CancellationSync.body(book.all(), HOLD).getList("c", 10);
+        assertEquals(CancellationBook.MAX_RECORDS, sent.size(), "none silently dropped");
+        boolean found = false;
+        for (int i = 0; i < sent.size(); i++) found |= sent.getCompound(i).getLong("pl") == last.platformId() && sent.getCompound(i).getLong("s") == last.scheduledMs();
+        assertTrue(found, "the last acceptable cancellation is in the set the displays receive");
+    }
+
+    @Test void theFullSetFitsInOnePacketWithRoomToSpare() {
+        for (int i = 0; i < CancellationBook.MAX_RECORDS; i++) cancel(Long.MAX_VALUE - i, NOW + 10 * MIN + i * 10_000L);
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        new io.github.alexpitcher.borderlink.net.CancelSyncMessage(CancellationSync.body(book.all(), HOLD)).write(buf);
+        assertTrue(buf.readableBytes() < 1_000_000, "bytes: " + buf.readableBytes() + " (the NBT read limit is 2 MiB)");
     }
 
     @Test void displayInfoSurvivesSaveAndLoad() {

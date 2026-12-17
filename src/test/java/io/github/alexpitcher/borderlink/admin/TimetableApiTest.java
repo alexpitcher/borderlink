@@ -32,6 +32,9 @@ class TimetableApiTest {
 
     private TimetableApi.Ctx ctx(TerritoryService.Actor a, long now, ServiceRow... rows) { return new TimetableApi.Ctx(data, a, now, List.of(rows), true); }
 
+    /** A read that covers exactly these platforms (what the source named), whether or not they have services listed. */
+    private TimetableApi.Ctx ctxIn(TerritoryService.Actor a, long now, Set<Long> platforms, ServiceRow... rows) { return new TimetableApi.Ctx(data, a, now, List.of(rows), true, platforms); }
+
     @Test void countryAdminCancelsAtAPlatformInTheirCountryAndItIsAuditedAndReasoned() {
         ServiceRow r = row(1, NOW + 20 * MIN, "fr", "Paris", "RER B", "Lille", false, 0);
         var ack = TimetableApi.cancel(ctx(admin("fr"), NOW, r), args(r, "signal failure"));
@@ -80,7 +83,7 @@ class TimetableApiTest {
         ServiceRow r = row(1, NOW + 5 * MIN, "fr", "Paris", "RER B", "Lille", false, 0);
         TimetableApi.cancel(ctx(admin("fr"), NOW, r), args(r, ""));
         long later = NOW + 10 * MIN;   // after the departure: MTR no longer lists it
-        var services = TimetableApi.view(ctx(admin("fr"), later), TimetableFilter.ANY).getList("services", 10);
+        var services = TimetableApi.view(ctxIn(admin("fr"), later, Set.of(1L)), TimetableFilter.ANY).getList("services", 10);
         assertEquals(1, services.size());
         assertEquals("CANCELLED", services.getCompound(0).getString("status"));
     }
@@ -100,7 +103,7 @@ class TimetableApiTest {
     @Test void aGhostRowKeepsWhatTheBoardNeedsToNameIt() {
         ServiceRow r = row(1, NOW + 5 * MIN, "fr", "Paris", "RER B", "Lille", false, 0);
         TimetableApi.cancel(ctx(admin("fr"), NOW, r), args(r, ""));
-        var g = TimetableApi.view(ctx(admin("fr"), NOW + 10 * MIN), TimetableFilter.ANY).getList("services", 10).getCompound(0);
+        var g = TimetableApi.view(ctxIn(admin("fr"), NOW + 10 * MIN, Set.of(1L)), TimetableFilter.ANY).getList("services", 10).getCompound(0);
         assertEquals("RER B", g.getString("route"));
         assertEquals("P1", g.getString("plat"));
         assertEquals(0x2288ff, g.getInt("col"));
@@ -141,5 +144,30 @@ class TimetableApiTest {
         var body = TimetableApi.view(ctx(operator(), NOW, rows), TimetableFilter.ANY);
         assertEquals(TimetableApi.MAX_ROWS, body.getList("services", 10).size());
         assertTrue(body.getBoolean("truncated"));
+    }
+
+    @Test void aCancellationOnAPlatformOutsideThisReadIsNotShownAsAGhost() {   // e.g. another dimension's platform: the read covers only platform 1
+        ServiceRow here = row(1, NOW + 5 * MIN, "fr", "Paris", "RER B", "Lille", false, 0);
+        ServiceRow elsewhere = row(99, NOW + 6 * MIN, "fr", "Nether hub", "N1", "Portal", false, 0);
+        TimetableApi.cancel(ctxIn(operator(), NOW, Set.of(1L), here), args(here, ""));
+        TimetableApi.cancel(ctxIn(operator(), NOW, Set.of(99L), elsewhere), args(elsewhere, ""));   // cancelled while looking at the other dimension
+        long later = NOW + 10 * MIN;   // both rows have departed: only ghosts remain
+        var overworld = TimetableApi.view(ctxIn(operator(), later, Set.of(1L)), TimetableFilter.ANY).getList("services", 10);
+        assertEquals(1, overworld.size());
+        assertEquals(1L, overworld.getCompound(0).getLong("pl"));
+        var nether = TimetableApi.view(ctxIn(operator(), later, Set.of(99L)), TimetableFilter.ANY).getList("services", 10);
+        assertEquals(1, nether.size());
+        assertEquals(99L, nether.getCompound(0).getLong("pl"));
+    }
+
+    @Test void aDepartedCancelledServiceOfAnotherDimensionCannotBeReinstatedFromThisOne() {
+        ServiceRow elsewhere = row(99, NOW + 6 * MIN, "fr", "Nether hub", "N1", "Portal", false, 0);
+        TimetableApi.cancel(ctxIn(operator(), NOW, Set.of(99L), elsewhere), args(elsewhere, ""));
+        long later = NOW + 10 * MIN;
+        var ack = TimetableApi.reinstate(ctxIn(operator(), later, Set.of(1L)), args(elsewhere, ""));
+        assertFalse(ack.getBoolean("ok"));
+        assertEquals("borderlink.timetable.err.not_cancelled", ack.getString("key"));
+        assertTrue(data.cancellations().isDisplayedCancelled(elsewhere.key(), later), "left untouched");
+        assertTrue(TimetableApi.reinstate(ctxIn(operator(), later, Set.of(99L)), args(elsewhere, "")).getBoolean("ok"), "from its own dimension it works");
     }
 }

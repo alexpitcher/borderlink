@@ -13,7 +13,7 @@ function sandbox(calls) {
     o.color = c => (o._.colour = c, o); for (const n of ["stretchXY", "fontMC", "bold"]) o[n] = () => o;
     o.rightAlign = () => (o._.align = "r", o); o.centerAlign = () => (o._.align = "c", o);
     o.draw = () => { calls.push({ kind, ...o._ }); }; return o; } });
-  const ctx = { Packages: { com: { lx862: { mtrscripting: { mod: { impl: { mtr: { util: { ante: { ANTEGlobalRegisterJS: { get: () => REGMOCK.v } } } } } } } } } },
+  const ctx = { Packages: { org: { mtr: { core: { tool: { Utilities: { getJsonObjectFromData: (x) => { if (x.throws) throw new Error('no'); return x.json; } } } } } }, com: { lx862: { mtrscripting: { mod: { impl: { mtr: { util: { ante: { ANTEGlobalRegisterJS: { get: () => REGMOCK.v } } } } } } } } } },
     Text: mk("text"), Rect: mk("rect"), TextUtil: { cycleString: s => String(s).split("|")[0] }, Resources: { id: s => s }, Date,
     include: id => vm.runInContext(fs.readFileSync(path.join(PACK, id.replace("borderlink_pids:", "")), "utf8"), ctx), console };
   return vm.createContext(ctx);
@@ -294,6 +294,39 @@ for (const p of cj) for (const f of p.scriptFiles) assert(fs.existsSync(path.joi
   // ids are 64-bit: they travel as strings and compare as MTR's own numbers
   put(cx({ pl: "123456789012345678", rt: "987654321098765432" }));
   assert.strictEqual(B.collect([live(0, { platformId: 123456789012345678, routeId: 987654321098765432 })], T0, led())[0].c.kind, "cancelled");
+
+  // exact 64-bit identity: two ids that differ in the last digits collapse to the same double, so only exact strings may tell them apart
+  {
+    const P1 = "4354543726323262346", P2 = "4354543726323262347", R1 = "-6023826463852366762", R2 = "-6023826463852366763";
+    assert.strictEqual(Number(P1), Number(P2), "premise: these ids are the same double"); assert.strictEqual(Number(R1), Number(R2));
+    const withIds = (p, r) => live(0, { platformId: Number(p), routeId: Number(r), ids: () => ({ p, r }) });   // numeric fields are what Rhino hands over (lossy)
+    // the record's destination is "Ghost" so an unmatched record drawn as a ghost row cannot be mistaken for the live "Lyon" row
+    const liveRow = (rows) => rows.find(r => r.a.destination === "Lyon");
+    put(cx({ pl: P1, rt: R1, d: "Ghost" }));
+    assert.strictEqual(liveRow(B.collect([withIds(P1, R1)], T0, led())).c.kind, "cancelled", "the exact id matches");
+    assert.notStrictEqual(liveRow(B.collect([withIds(P2, R1)], T0, led())).c.kind, "cancelled", "a neighbouring platform id is another platform");
+    assert.notStrictEqual(liveRow(B.collect([withIds(P1, R2)], T0, led())).c.kind, "cancelled", "a neighbouring route id is another route");
+    // a cancellation of the neighbour-platform service only marks that one, even when both are listed
+    put(cx({ pl: P2, rt: R1, d: "Ghost" }));
+    const both = B.collect([withIds(P1, R1), withIds(P2, R1)], T0, led()).filter(r => r.a.destination === "Lyon");
+    assert.strictEqual(both.filter(r => r.c.kind === "cancelled").length, 1, "exactly one of the two neighbours is cancelled");
+    // the register only carries ids as exact strings: a Number id is not an id
+    reg.v = JSON.stringify([{ pl: 4354543726323262346, rt: 7, s: S, until: S + HOLD, d: "Lyon", n: "", u: "", c: 0, p: "1", t: false }]);
+    assert.notStrictEqual(B.collect([live(0)], T0, led())[0].c.kind, "cancelled", "numeric ids are refused rather than rounded");
+    // a ghost (MTR dropped the row) is only drawn for a board that has seen that exact platform
+    put(cx({ pl: P1, rt: R1 }));
+    const seenOther = B.collect([withIds(P2, R2)].map(e => Object.assign(e, { arrival: S + 30 * MIN, departure: S + 30 * MIN })), S + 5000, led());
+    assert(!seenOther.some(r => r.c.kind === "cancelled"), "the neighbouring platform's board does not draw it");
+    const seenSame = B.collect([withIds(P1, R2)].map(e => Object.assign(e, { arrival: S + 30 * MIN, departure: S + 30 * MIN })), S + 5000, led());
+    assert(seenSame.some(r => r.c.kind === "cancelled"), "a board that has seen the exact platform does");
+    // reading the exact ids from the arrival's own JSON (the lossy long never reaches the script as digits)
+    const json = '{"platformId":' + P1 + ',"routeId":' + R1 + ',"x":1}';
+    assert.strictEqual(JSON.stringify(B.exactIds({ arrivalResponse: { json } })), JSON.stringify({ p: P1, r: R1 }));
+    assert.strictEqual(B.exactIds({ arrivalResponse: { throws: true } }), null, "unreadable: null, the lossy comparison is the documented fallback");
+    assert.strictEqual(B.exactIds({ arrivalResponse: { json: "{}" } }), null);
+    const fw = B.fromWrapper(Object.assign(w({ dest: "X", arr: NOW, dep: NOW, dev: 0, rt: true, pl: "1" }), { arrivalResponse: { json } }));
+    assert.strictEqual(JSON.stringify(fw.ids()), JSON.stringify({ p: P1, r: R1 })); assert.strictEqual(fw.ids(), fw.ids(), "memoised");
+  }
 
   // arrivals boards and departures boards agree on the same service (the key is arrival - deviation on both)
   const A = load("fra_arr.js"); A.readRegister = () => reg.v; put(cx({ s: S }));
