@@ -126,6 +126,9 @@ assert.strictEqual(BL.collect([mk(NOW + 5 * MIN, 0, true), mk(NOW + MIN, 0, true
   const held = T.collect([mk(NOW + 30000, 10000, true)], NOW, { bl: T.newLedger() })[0].c;
   assert.strictEqual(held.kind, "approaching"); assert.strictEqual(T.countdown(held), "30 s", "a signal hold 20 s -> 30 s: the countdown follows MTR's new prediction, below the delay threshold");
   assert.strictEqual(T.countdown(T.collect([mk(NOW + 3 * MIN, 0, false)], NOW, { bl: T.newLedger() })[0].c), "3 min", "schedule-only rows never count seconds");
+  assert.strictEqual(T.statusText(held, 1), "Approche 30 s|Approaching 30 s", "wide boards: the word with the seconds, in each language");
+  assert.strictEqual(T.statusText(held, 1, true), "30 s");
+  T.readConfigRaw = () => '{"secs":false}'; T.collect([], NOW, {}); assert.strictEqual(T.statusText(held, 1), "Approche|Approaching", "off: unchanged");
   T.readConfigRaw = () => null;
 
   // a train held at a signal: 20 s away -> 30 s away -> recovers; the row never moves, the scheduled time never changes

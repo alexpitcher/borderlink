@@ -403,9 +403,16 @@ BL.timeCell = function (ctx, r, x, y, rowH, colW, anchor, bold) {
 BL.hms = function (ms) { var d = new Date(ms); return BL.hhmm(ms) + ":" + BL.pad2(d.getSeconds()); };
 BL.expText = function (c) { return Math.abs(c.expected - c.sched) < 120000 ? BL.hms(c.expected) : BL.hhmm(c.expected); };   // a small delay stays visible: the minute alone would not change
 BL.lateAmount = function (c) { return c.lateSec < 60 ? c.lateSec + " " + BL.STR.sec[BL_THEME.langs[0]] : c.late + " " + BL.STR.min[BL_THEME.langs[0]]; };
+BL.withSecs = function (key, n) {      // "Approche 20 s|Approaching 20 s": each language with its own unit
+    var langs = BL_THEME.langs, parts = [];
+    for (var i = 0; i < langs.length; i++) parts.push(BL.STR[key][langs[i]] || BL.STR[key].en);
+    for (i = 0; i < langs.length; i++) parts[i] += " " + n + " " + (BL.STR.sec[langs[i]] || BL.STR.sec.en);
+    return parts.join("|");
+};
 BL.statusText = function (c, now, short) {
     if (c.expected && BL.phase(now || Date.now()) === 1) return BL.withSuffix("exp_s", " " + BL.expText(c));
     if (c.kind === "delayed") return short ? "+" + BL.lateAmount(c) : BL.withSuffix("delayed", " +" + BL.lateAmount(c));
+    if (BL.SECS_COUNTDOWN && c.kind === "approaching" && c.secsLeft > 0 && c.secsLeft < 60) return short ? c.secsLeft + " " + BL.STR.sec[BL_THEME.langs[0]] : BL.withSecs("approaching", c.secsLeft);
     if (c.kind === "awaiting") return BL.words(short ? "awaiting_s" : "awaiting");
     if (c.kind === "at") return BL.words("at_plat");
     if (c.kind === "unknown" || c.kind === "sched" || c.kind === "on_time" || c.kind === "early" || c.kind === "approaching" ||
