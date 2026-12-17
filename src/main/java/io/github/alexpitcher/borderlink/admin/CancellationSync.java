@@ -44,7 +44,17 @@ public final class CancellationSync {
         }
         CompoundTag root = new CompoundTag();
         root.put("c", list);
+        root.put("cfg", displayConfig());
         return root;
+    }
+
+    /** The display settings every board follows (server configuration, so all clients agree): delay threshold, seconds countdown, staleness. */
+    static CompoundTag displayConfig() {
+        CompoundTag t = new CompoundTag();
+        t.putInt("delay_s", BorderLinkConfig.delayThresholdSeconds());
+        t.putBoolean("secs", BorderLinkConfig.secondsCountdown());
+        t.putInt("stale_s", BorderLinkConfig.staleAfterSeconds());
+        return t;
     }
 
     private static CompoundTag current(MinecraftServer server) {

@@ -13,7 +13,7 @@ function sandbox(calls) {
     o.color = c => (o._.colour = c, o); for (const n of ["stretchXY", "fontMC", "bold"]) o[n] = () => o;
     o.rightAlign = () => (o._.align = "r", o); o.centerAlign = () => (o._.align = "c", o);
     o.draw = () => { calls.push({ kind, ...o._ }); }; return o; } });
-  const ctx = { Packages: { org: { mtr: { core: { tool: { Utilities: { getJsonObjectFromData: (x) => { if (x.throws) throw new Error('no'); return x.json; } } } } } }, com: { lx862: { mtrscripting: { mod: { impl: { mtr: { util: { ante: { ANTEGlobalRegisterJS: { get: () => REGMOCK.v } } } } } } } } } },
+  const ctx = { Packages: { org: { mtr: { core: { tool: { Utilities: { getJsonObjectFromData: (x) => { if (x.throws) throw new Error('no'); return x.json; } } } } } }, com: { lx862: { mtrscripting: { mod: { impl: { mtr: { util: { ante: { ANTEGlobalRegisterJS: { get: (k) => k === "borderlink.config" ? null : REGMOCK.v } } } } } } } } } },
     Text: mk("text"), Rect: mk("rect"), TextUtil: { cycleString: s => String(s).split("|")[0] }, Resources: { id: s => s }, Date,
     include: id => vm.runInContext(fs.readFileSync(path.join(PACK, id.replace("borderlink_pids:", "")), "utf8"), ctx), console };
   return vm.createContext(ctx);
@@ -62,14 +62,14 @@ const BL = vm.runInContext("BL", c0);
 const mk = (dep, dev, rt, term, extra) => Object.assign({ arrival: dep, departure: dep, deviation: dev, realtime: rt, terminating: !!term, departed: false, platformId: "1", routeId: "7", departureIndex: 0, platformName: "1", routeName: "R", destination: "X" }, extra || {});
 const cls = (e, now) => { const r = BL.collect([e], now, { bl: BL.newLedger() }); return r.length ? r[0].c : null; };
 assert.strictEqual(cls(mk(NOW + 5 * MIN, 0, true), NOW).kind, "on_time");
-assert.strictEqual(cls(mk(NOW + 5 * MIN, 59 * 1000, true), NOW).kind, "on_time", "within 60 s is on time");
-assert.strictEqual(cls(mk(NOW + 5 * MIN, 61 * 1000, true), NOW).kind, "delayed");
+assert.strictEqual(cls(mk(NOW + 5 * MIN, 14 * 1000, true), NOW).kind, "on_time", "within the 15 s default threshold is on time");
+assert.strictEqual(cls(mk(NOW + 5 * MIN, 16 * 1000, true), NOW).kind, "delayed", "past the default 15 s threshold is delayed");
 assert.strictEqual(cls(mk(NOW + 5 * MIN, -90 * 1000, true), NOW).kind, "early");
 assert.strictEqual(cls(mk(NOW + 5 * MIN, 60000, false), NOW).kind, "sched", "schedule-only never says on time");
 assert.strictEqual(cls(mk(NOW + 90 * 1000, 0, false), NOW).kind, "awaiting", "schedule-only and due soon: awaiting live data");
 const d = cls(mk(NOW + 8 * MIN, 3 * MIN, true), NOW);
 assert.strictEqual(d.late, 3); assert.strictEqual(d.sched, NOW + 5 * MIN, "scheduled = expected - deviation"); assert.strictEqual(d.expected, NOW + 8 * MIN);
-assert.strictEqual(d.minutes, 5, "countdown is towards the SCHEDULED time");
+assert.strictEqual(d.minutes, 8, "the countdown follows MTR's live prediction (the scheduled time stays fixed in d.sched)");
 assert.strictEqual(cls(mk(NOW - 2 * MIN, 0, true), NOW).minutes, 0, "no negative countdown");
 assert.strictEqual(BL.collect([mk(NOW + MIN, 0, true, true)], NOW, {}).length, 0, "terminating trains are not departures");
 assert.strictEqual(cls(mk(NOW + MIN, NaN, true), NOW).kind, "unknown", "missing deviation must not report on time");
@@ -88,11 +88,89 @@ assert.strictEqual(BL.collect([mk(NOW + 5 * MIN, 0, true), mk(NOW + MIN, 0, true
   const r0 = step(NOW, 0), r1 = step(NOW + 3000, 2 * MIN), r2 = step(NOW + 6000, 2 * MIN + 30000);
   assert.strictEqual(r0.c.sched, S); assert.strictEqual(r1.c.sched, S); assert.strictEqual(r2.c.sched, S, "scheduled time never moves while the expected time does");
   assert.strictEqual(r1.c.kind, "delayed"); assert.strictEqual(r1.c.expected, S + 2 * MIN);
-  assert(r1.c.minutes === r0.c.minutes, "countdown does not jump when a delay is confirmed");
-  // hysteresis: a delay that flickers 44..61 s does not toggle the status every poll
-  const h = { bl: BL.newLedger() }, kinds = [61, 50, 46, 44, 50, 61, 46].map((s, i) => BL.collect([mk(S + s * 1000, s * 1000, true)], NOW + i * 3000, h)[0].c.kind);
-  assert.deepStrictEqual(kinds, ["delayed", "delayed", "delayed", "on_time", "on_time", "delayed", "delayed"].map((k, i) => i === 3 ? "on_time" : k), "hysteresis: enter at 60 s, leave below 45 s");
+  assert(r1.c.minutes === r0.c.minutes + 2, "the countdown follows the live prediction while the row stays in its slot");
+  // hysteresis: a delay that flickers around the threshold does not toggle the status every poll
+  const h = { bl: BL.newLedger() }, kinds = [16, 13, 11.5, 10, 13, 16, 12].map((s, i) => BL.collect([mk(S + s * 1000, s * 1000, true)], NOW + i * 3000, h)[0].c.kind);
+  assert.deepStrictEqual(kinds, ["delayed", "delayed", "delayed", "on_time", "on_time", "delayed", "delayed"].map((k, i) => i === 3 ? "on_time" : k), "hysteresis: enter at 15 s, leave below 11.25 s");
 }
+// ---- timing settings, seconds countdown, delayed wording, stable rows, freshness (all work with no BorderLink: defaults apply)
+{
+  const load = (theme) => { const cc = sandbox([]); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", theme), "utf8"), cc); return vm.runInContext("BL", cc); };
+  const T = load("fra.js"), S = NOW + 10 * MIN, row = (t, dev, rt, extra) => T.collect([mk(S + dev, dev, rt !== false, false, extra)], t, { bl: T.newLedger() })[0];
+  // defaults without any register: 15 s, no seconds countdown, stale after 10 s
+  assert.strictEqual(T.DELAY_MS, 15000); assert.strictEqual(T.SECS_COUNTDOWN, false);
+  // the server's settings arrive as JSON in the register and are re-read when they change
+  let cfg = '{"delay_s":30,"secs":true,"stale_s":0}'; T.readConfigRaw = () => cfg;
+  assert.strictEqual(row(NOW, 20000).c.kind, "on_time", "20 s is within a configured 30 s threshold");
+  assert.strictEqual(T.DELAY_MS, 30000); assert.strictEqual(T.SECS_COUNTDOWN, true); assert.strictEqual(T.STALE_MS, 0);
+  assert.strictEqual(row(NOW, 31000).c.kind, "delayed");
+  cfg = "{not json"; row(NOW, 0); assert.strictEqual(T.DELAY_MS, 15000, "unreadable settings fall back to the defaults");
+  cfg = '{"delay_s":0,"secs":"yes"}'; row(NOW, 0); assert.strictEqual(T.DELAY_MS, 15000, "out-of-range / wrong-typed values are ignored");
+  cfg = null; row(NOW, 0); assert.strictEqual(T.DELAY_MS, 15000);
+
+  // wording: Delayed + amount, alternating with the expected time (seconds shown while the delay is under 2 minutes)
+  const dl = row(NOW, 20000).c;
+  assert.strictEqual(dl.kind, "delayed"); assert.strictEqual(dl.lateSec, 20); assert.strictEqual(dl.sched, S, "scheduled time unchanged");
+  assert.strictEqual(T.statusText(dl, 1), "Retard +20 s|Delayed +20 s"); assert.strictEqual(T.statusText(dl, 1, true), "+20 s");
+  const ph1 = T.ALT_MS;   // phase 1: the expected time, with seconds because the minute alone would not change
+  assert.strictEqual(T.statusText(dl, ph1), "Estimé " + T.hms(S + 20000) + "|Exp " + T.hms(S + 20000));
+  const dl3 = row(NOW, 3 * MIN).c; assert.strictEqual(T.statusText(dl3, 1, true), "+3 min"); assert.strictEqual(T.statusText(dl3, ph1), "Estimé " + T.hhmm(S + 3 * MIN) + "|Exp " + T.hhmm(S + 3 * MIN));
+
+  // optional seconds countdown for the last minute, following the live prediction
+  T.readConfigRaw = () => '{"secs":true}';
+  const near = (dev) => T.countdown(T.collect([mk(NOW + 20000 + dev, dev, true)], NOW, { bl: T.newLedger() })[0].c);
+  assert.strictEqual(near(0), "20 s", "20 s away");
+  T.readConfigRaw = () => '{"secs":false}';
+  assert.strictEqual(near(0), "1 min", "off by default: whole minutes, as before");
+  T.readConfigRaw = () => '{"secs":true}';
+  const held = T.collect([mk(NOW + 30000, 10000, true)], NOW, { bl: T.newLedger() })[0].c;
+  assert.strictEqual(held.kind, "approaching"); assert.strictEqual(T.countdown(held), "30 s", "a signal hold 20 s -> 30 s: the countdown follows MTR's new prediction, below the delay threshold");
+  assert.strictEqual(T.countdown(T.collect([mk(NOW + 3 * MIN, 0, false)], NOW, { bl: T.newLedger() })[0].c), "3 min", "schedule-only rows never count seconds");
+  T.readConfigRaw = () => null;
+
+  // a train held at a signal: 20 s away -> 30 s away -> recovers; the row never moves, the scheduled time never changes
+  {
+    const led = { bl: T.newLedger() }, SCH = NOW + 20000, step = (t, dev) => T.collect([mk(SCH + dev, dev, true), mk(SCH + 4 * MIN, 0, true, false, { departureIndex: 9 })], t, led);
+    const a = step(NOW, 0), b = step(NOW + 3000, 12000), c = step(NOW + 6000, 40000), d2 = step(NOW + 9000, 40000), e2 = step(NOW + 12000, 5000);
+    for (const r of [a, b, c, d2, e2]) { assert.strictEqual(r[0].c.sched, SCH, "scheduled time fixed"); assert.strictEqual(r[0].rec.id, a[0].rec.id, "same row throughout"); assert.strictEqual(r.length, 2); }
+    assert.deepStrictEqual([a, b, c, d2, e2].map(r => r[0].c.kind), ["approaching", "approaching", "delayed", "delayed", "approaching"]);
+    assert.strictEqual(c[0].c.expected, SCH + 40000); assert.strictEqual(e2[0].c.expected, 0, "recovered: no expected time shown");
+  }
+
+  // rows do not move or duplicate when MTR's prediction changes; a scheduled-time shift within tolerance stays one row
+  {
+    const led = { bl: T.newLedger() }, mkAt = (sched) => mk(sched, 0, true, false, { departureIndex: 2 });
+    const r0 = T.collect([mkAt(S)], NOW, led), r1 = T.collect([mkAt(S + 8000)], NOW + 3000, led);
+    assert.strictEqual(r1.length, 1, "an 8 s shift (schedule-only to live) is the same row, not a duplicate"); assert.strictEqual(r1[0].rec.id, r0[0].rec.id);
+    assert.strictEqual(r1[0].c.sched, S, "the original scheduled time is kept");
+  }
+  // two separate services are never merged: close neighbours shrink the tolerance to half their gap
+  {
+    const led = { bl: T.newLedger() }, one = mk(S, 0, true, false, { departureIndex: 1 }), two = mk(S + 12000, 0, true, false, { departureIndex: 1 });
+    const r = T.collect([one, two], NOW, led); assert.strictEqual(r.length, 2, "12 s apart on one route/platform: two services");
+    const r2 = T.collect([two, one], NOW + 3000, led); assert.strictEqual(r2.length, 2); assert.deepStrictEqual(r2.map(x => x.rec.id).sort(), r.map(x => x.rec.id).sort(), "identities stay with their own service");
+    assert.strictEqual(T.tolFor(S, [S, S + 12000]), 6000); assert.strictEqual(T.tolFor(S, [S, S + 10 * MIN]), 20000); assert.strictEqual(T.tolFor(S, [S]), 20000);
+    // a record cannot be claimed by two entries in one frame
+    const led2 = { bl: T.newLedger() }; T.collect([one], NOW, led2);
+    const both = T.collect([mk(S + 3000, 0, true, false, { departureIndex: 1 }), mk(S + 9000, 0, true, false, { departureIndex: 1 })], NOW + 3000, led2);
+    assert.strictEqual(both.length, 2, "an entry that finds its record already taken becomes its own row");
+  }
+  // freshness: a changing MTR offset means answers keep arriving; a frozen one for STALE_MS means they do not
+  {
+    const F = load("fra.js"); let off = 1000; F.readOffset = () => off; F.readConfigRaw = () => '{"stale_s":10}';
+    const led = { bl: F.newLedger() }, st = (t) => F.collect([mk(S, 0, true)], t, led)[0].c.kind;
+    assert.strictEqual(st(NOW), "on_time"); off = 1003; assert.strictEqual(st(NOW + 5000), "on_time"); off = 1001; assert.strictEqual(st(NOW + 9000), "on_time");
+    assert.strictEqual(st(NOW + 19000), "on_time", "9.99 s unchanged is not yet stale"); assert.strictEqual(st(NOW + 19100), "sched", "10 s without an answer: no longer claims live status (not 'delayed', not 'cancelled')");
+    off = 1007; assert.strictEqual(st(NOW + 20000), "on_time", "an answer arrived: live again, nothing was lost");
+    F.readOffset = () => NaN; assert.strictEqual(F.stale(NOW + 99000), false, "an unreadable offset is never reported as stale");
+    F.readConfigRaw = () => '{"stale_s":0}'; off = 5; F.collect([mk(S, 0, true)], NOW + 100000, led); assert.strictEqual(F.stale(NOW + 999000), false, "0 turns it off");
+    // a stale feed never invents a departure or a cancellation
+    F.readOffset = () => 7; F.readConfigRaw = () => '{"stale_s":10}'; const l3 = { bl: F.newLedger() };
+    F.collect([mk(NOW + 60000, 0, true)], NOW, l3); F.collect([mk(NOW + 60000, 0, true)], NOW + 5000, l3);
+    const rows = F.collect([], NOW + 61000, l3); assert(!rows.some(r => r.c.kind === "departed" || r.c.kind === "cancelled"));
+  }
+}
+
 { // identity survives a shifted schedule within tolerance and different order of the feed
   const led = { bl: BL.newLedger() }, a = mk(NOW + 5 * MIN, 0, true, false, { departureIndex: 0 }), b = mk(NOW + 9 * MIN, 0, true, false, { departureIndex: 1 });
   const o1 = BL.collect([a, b], NOW, led).map(r => r.rec.id), o2 = BL.collect([b, a], NOW + 3000, led).map(r => r.rec.id);

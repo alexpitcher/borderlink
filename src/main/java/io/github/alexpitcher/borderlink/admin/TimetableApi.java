@@ -51,6 +51,15 @@ public final class TimetableApi {
         return !country.isEmpty() && actor.canAdminister(country);
     }
 
+    /** Per row, the identity tolerance that keeps it from being confused with a neighbouring service of its route (see {@link ServiceKey#toleranceFor}). */
+    private static long[] tolerances(Ctx c) {
+        List<ServiceKey> keys = new ArrayList<>(c.rows().size());
+        for (ServiceRow r : c.rows()) keys.add(r.key());
+        long[] t = new long[keys.size()];
+        for (int i = 0; i < t.length; i++) t[i] = ServiceKey.toleranceFor(keys.get(i), keys);
+        return t;
+    }
+
     private static ServiceKey keyOf(CompoundTag a) { return new ServiceKey(a.getLong("pl"), a.getLong("rt"), a.getLong("sched")); }
 
     /** The list the screen shows: MTR's services (filtered), merged with the cancelled records, soonest first, and the recent timetable changes this admin may see. */
@@ -60,13 +69,14 @@ public final class TimetableApi {
         List<CompoundTag> out = new ArrayList<>();
         // each record belongs to the nearest listed row of its platform and route (the scheduled time can move a few seconds when MTR goes live)
         Cancellation[] owner = new Cancellation[c.rows().size()];
+        long[] tol = tolerances(c);
         List<Cancellation> ghosts = new ArrayList<>();
         for (Cancellation cx : book.all()) {
             int best = -1;
             long bestD = Long.MAX_VALUE;
             for (int i = 0; i < c.rows().size(); i++) {
                 ServiceKey rk = c.rows().get(i).key();
-                if (!rk.sameService(cx.key())) continue;
+                if (!rk.sameService(cx.key(), tol[i])) continue;   // never a different service close by
                 long d = Math.abs(rk.scheduledMs() - cx.key().scheduledMs());
                 if (d < bestD) { best = i; bestD = d; }
             }
@@ -175,7 +185,11 @@ public final class TimetableApi {
 
     private static ServiceRow find(Ctx c, ServiceKey k) {
         ServiceRow best = null;
-        for (ServiceRow r : c.rows()) if (r.key().sameService(k) && (best == null || Math.abs(r.scheduledMs() - k.scheduledMs()) < Math.abs(best.scheduledMs() - k.scheduledMs()))) best = r;
+        long[] tol = tolerances(c);
+        for (int i = 0; i < tol.length; i++) {
+            ServiceRow r = c.rows().get(i);
+            if (r.key().sameService(k, tol[i]) && (best == null || Math.abs(r.scheduledMs() - k.scheduledMs()) < Math.abs(best.scheduledMs() - k.scheduledMs()))) best = r;
+        }
         return best;
     }
 

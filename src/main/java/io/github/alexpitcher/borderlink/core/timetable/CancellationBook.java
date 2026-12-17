@@ -130,7 +130,7 @@ public final class CancellationBook {
             ServiceKey k = c.key();
             if (k.platformId() != platformId) continue;
             ServiceKey near = null;
-            for (ServiceKey l : listed) if (l.sameService(k) && (near == null || Math.abs(l.scheduledMs() - k.scheduledMs()) < Math.abs(near.scheduledMs() - k.scheduledMs()))) near = l;
+            for (ServiceKey l : listed) if (l.sameService(k, ServiceKey.toleranceFor(l, listed)) && (near == null || Math.abs(l.scheduledMs() - k.scheduledMs()) < Math.abs(near.scheduledMs() - k.scheduledMs()))) near = l;
             if (near != null) {
                 misses.remove(k);
                 Cancellation updated = c;
