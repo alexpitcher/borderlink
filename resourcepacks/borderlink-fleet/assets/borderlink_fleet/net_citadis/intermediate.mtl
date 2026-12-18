@@ -1,0 +1,55 @@
+newmtl bellows
+Ka 1 1 1
+Kd 1 1 1
+map_Kd bellows.png
+
+newmtl body
+Ka 1 1 1
+Kd 1 1 1
+map_Kd intermediate_body.png
+
+newmtl button
+Ka 1 1 1
+Kd 1 1 1
+map_Kd button.png
+
+newmtl chrome
+Ka 1 1 1
+Kd 1 1 1
+map_Kd chrome.png
+
+newmtl dark
+Ka 1 1 1
+Kd 1 1 1
+map_Kd dark.png
+
+newmtl fan
+Ka 1 1 1
+Kd 1 1 1
+map_Kd fan.png
+
+newmtl grille
+Ka 1 1 1
+Kd 1 1 1
+map_Kd grille.png
+
+newmtl leaf
+Ka 1 1 1
+Kd 1 1 1
+map_Kd intermediate_leaf.png
+
+newmtl roofbox
+Ka 1 1 1
+Kd 1 1 1
+map_Kd roofbox.png
+
+newmtl rubber
+Ka 1 1 1
+Kd 1 1 1
+map_Kd rubber.png
+
+newmtl underframe
+Ka 1 1 1
+Kd 1 1 1
+map_Kd underframe.png
+

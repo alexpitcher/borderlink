@@ -1,0 +1,35 @@
+newmtl bellows
+Ka 1 1 1
+Kd 1 1 1
+map_Kd bellows.png
+
+newmtl body
+Ka 1 1 1
+Kd 1 1 1
+map_Kd cab_body.png
+
+newmtl dark
+Ka 1 1 1
+Kd 1 1 1
+map_Kd dark.png
+
+newmtl leaf
+Ka 1 1 1
+Kd 1 1 1
+map_Kd cab_leaf.png
+
+newmtl mark
+Ka 1 1 1
+Kd 1 1 1
+map_Kd mark.png
+
+newmtl underframe
+Ka 1 1 1
+Kd 1 1 1
+map_Kd underframe.png
+
+newmtl wheel
+Ka 1 1 1
+Kd 1 1 1
+map_Kd wheel.png
+

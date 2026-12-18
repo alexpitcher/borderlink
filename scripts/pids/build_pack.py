@@ -17,12 +17,13 @@ THEMES = [
     ("IRL", "Ireland (LCD, proposed)", False, 0x102C29, 0xFFFFFF, 0x90E0AE, 0xBBCFE5, ["en"], False),
     ("LUX", "Luxembourg (LCD, proposed)", False, 0x102A40, 0xFFFFFF, 0x146F9B, 0xBBCFE5, ["fr", "de", "en"], False),
     ("RUS", "Russia (RZD layout, proposed)", False, 0x2B4859, 0xFFFFFF, 0xE8352B, 0xC9D6E0, ["ru", "en"], False),
+    ("SUN", "Soviet Union (MPS split-flap, late 1970s-1991)", True, 0x151719, 0xF3ECD8, 0xD9A938, 0xCFC6AE, ["ru", "en"], False),
     ("NEUTRAL", "Neutral high-contrast (unknown country)", True, 0x0B0F14, 0xFFFFFF, 0x7BCFFC, 0xB8CBDC, ["en"], False),
 ]
 
 
 # Theme codes drawn with a national layout in board.js instead of the shared one (the portrait board stays shared).
-LAYOUT_LINE = {"RUS": ' layout: "rzd",'}
+LAYOUT_LINE = {"RUS": ' layout: "rzd",', "SUN": ' layout: "mps",'}
 
 
 def lighten(c, k=0.07):

@@ -27,6 +27,13 @@ def _star(d, cx, cy, r, fill):
     d.polygon(pts, fill=fill)
 
 
+def soviet_flag(im):
+    """The historical Soviet flag (SUN, #106) as the game draws it; the totem generator reads the emblem mask from Flag.java so there is one copy."""
+    from importlib import util
+    sp = util.spec_from_file_location("totem_build", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "totems", "build_pack.py"))
+    m = util.module_from_spec(sp); sp.loader.exec_module(m); m.soviet_flag(im)
+
+
 def make_flag(kind, w, h):
     """A flag of w x h pixels with a clean 2 px off-white frame; every shape is clipped to the flag's own rectangle."""
     W, H = w * SS, h * SS
@@ -52,6 +59,8 @@ def make_flag(kind, w, h):
     elif kind == "ru":
         for i, c in enumerate([(255, 255, 255, 255), (0, 57, 166, 255), (213, 43, 30, 255)]):
             d.rectangle([0, H * i // 3, W, H * (i + 1) // 3], fill=c)
+    elif kind == "su":
+        soviet_flag(im)
     mask = Image.new("L", (W, H), 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, W - 1, H - 1], radius=3 * SS, fill=255)
     out = Image.new("RGBA", (W + 4 * SS, H + 4 * SS), (0, 0, 0, 0)); od = ImageDraw.Draw(out)
     od.rounded_rectangle([0, 0, W + 4 * SS - 1, H + 4 * SS - 1], radius=5 * SS, fill=(245, 247, 250, 255))
@@ -115,9 +124,26 @@ def sheet_icon(name, size=S, fit=116):
     import numpy as np
     src = Image.open(SHEET).convert("RGB"); bg = np.array(src.getpixel((5, 5)), dtype=float)
     l, t, r, b = ICON_CELLS[name]; a = np.asarray(src.crop((l - 8, t - 8, r + 9, b + 9)), dtype=float)
-    diff = a - bg; alpha = np.clip(np.abs(diff).max(2) / 120.0, 0, 1)
-    rgb = np.clip(bg + diff / np.maximum(alpha, 0.05)[..., None], 0, 255)
-    rgb[alpha < 0.05] = 255
+    diff = a - bg; raw = np.clip(np.abs(diff).max(2) / 120.0, 0, 1)
+    # The sheet is a noisy AI image: its navy is mottled around the strokes, so the raw distance to it leaked into the alpha as speckle (about
+    # half of every texture's pixels ended up partly transparent, with ~250 distinct alpha values). A pixel is the icon only if it differs
+    # clearly from the background (strong; the darkest flag blue still does), and the soft edge is kept only within two pixels of such a pixel,
+    # so the mottling away from the strokes becomes fully transparent instead of a halo (#207).
+    from PIL import ImageFilter
+    strong = raw > 0.28
+    # a one or two pixel hole inside a stroke is a pinhole in the AI image, not part of the icon: close it
+    m = Image.fromarray((strong * 255).astype("uint8")); strong = np.asarray(m.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))) > 0
+    near_icon = np.asarray(Image.fromarray((strong * 255).astype("uint8")).filter(ImageFilter.MaxFilter(5)), dtype=float) > 0
+    t = np.clip((raw - 0.08) / 0.20, 0, 1)
+    alpha = np.where(strong, 1.0, np.where(near_icon, t * t * (3 - 2 * t), 0.0))
+    unmixed = np.clip(bg + diff / np.maximum(raw, 0.05)[..., None], 0, 255)
+    # Edge pixels take the colour of the icon pixels next to them (a blur weighted by the strong mask), never the noisy un-mixed colour, so no
+    # off-colour fringe is left to bloom under shaders.
+    def blur(x):
+        return np.asarray(Image.fromarray((np.clip(x, 0, 1) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(2)), dtype=float) / 255
+    w = blur(strong.astype(float))
+    near = np.stack([blur(unmixed[..., c] / 255 * strong) for c in range(3)], axis=2) / np.maximum(w, 1e-3)[..., None] * 255
+    rgb = np.where(strong[..., None], unmixed, np.where((w > 0.02)[..., None], np.clip(near, 0, 255), 255))
     im = Image.fromarray(np.dstack([rgb, alpha * 255]).astype("uint8"), "RGBA")
     k = fit / max(im.size); im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
     out, _ = canvas(); out.alpha_composite(im, ((size - im.width) // 2, (size - im.height) // 2)); return out
@@ -136,6 +162,17 @@ def ru_flag():
     im, _ = canvas(); f = make_flag("ru", 104, 70); im.alpha_composite(f, ((S - f.width) // 2, (S - f.height) // 2)); return im
 
 
+def su_flag():
+    im, _ = canvas(); f = make_flag("su", 104, 52); im.alpha_composite(f, ((S - f.width) // 2, (S - f.height) // 2)); return im
+
+
+def su_passport():
+    """The sheet's plain passport with the Soviet flag tab at its foot (as ru_passport)."""
+    im = sheet_icon("passport")
+    ImageDraw.Draw(im).rectangle([34, 84, 94, 116], fill=(0, 0, 0, 0))
+    f = make_flag("su", 50, 26); im.alpha_composite(f, ((S - f.width) // 2, 86)); return im
+
+
 def ru_passport():
     """The sheet's plain passport with a drawn Russian flag tab at its foot, like the sheet's national passports."""
     im = sheet_icon("passport")
@@ -151,7 +188,7 @@ BASES = {
     "p_uk": lambda: sheet_icon("passport_uk"), "p_fr": lambda: sheet_icon("passport_fr"), "p_eu": lambda: sheet_icon("passport_eu"),
     "p_de": lambda: sheet_icon("passport_de"), "p_at": lambda: sheet_icon("passport_at"), "p_be": lambda: sheet_icon("passport_be"),
     "p_ie": lambda: sheet_icon("passport_ie"), "p_lu": lambda: sheet_icon("passport_lu"),
-    "ru": ru_flag, "p_ru": ru_passport,
+    "ru": ru_flag, "p_ru": ru_passport, "su": su_flag, "p_su": su_passport,
 }
 DIRS = {"straight": "arrow_up", "left": "arrow_left", "right": "arrow_right", "down": "arrow_down"}   # sheet arrows
 
@@ -190,6 +227,9 @@ SIGNS = [
     ("russian_passports", "p_ru", "Passeports russes", "Russian passports", "Russische Pässe", False),
     ("welcome_russia", "ru", "Bienvenue en Russie", "Welcome to Russia", "Willkommen in Russland", False),
     ("russian_border", "ru", "Frontière russe", "Russian border", "Russische Grenze", False),
+    ("soviet_passports", "p_su", "Passeports soviétiques", "Soviet passports", "Sowjetische Pässe", False),
+    ("welcome_ussr", "su", "Bienvenue en URSS", "Welcome to the USSR", "Willkommen in der UdSSR", False),
+    ("soviet_border", "su", "Frontière soviétique", "Soviet border", "Sowjetische Grenze", False),
 ]
 # Russian text for every sign, for the Russian-first order (_ru: Russian, then English). Unreviewed by a native speaker.
 RU = {
@@ -205,25 +245,44 @@ RU = {
     "welcome_french_border": "Добро пожаловать на границу Франции", "french_border": "Граница Франции",
     "welcome_eu": "Добро пожаловать в Европейский союз", "have_passport_ready": "Приготовьте паспорт", "safe_journey": "Счастливого пути",
     "russian_passports": "Паспорта России", "welcome_russia": "Добро пожаловать в Россию", "russian_border": "Граница России",
+    "soviet_passports": "Паспорта СССР", "welcome_ussr": "Добро пожаловать в СССР", "soviet_border": "Граница СССР",
 }
 # territory orders: French territory French first, UK territory English first (French second), German territory German first
 ORDERS = {"fr": lambda fr, en, de: f"{fr}|{en}", "uk": lambda fr, en, de: f"{en}|{fr}", "de": lambda fr, en, de: f"{de}|{en}",
           "ru": None}   # Russian-first: RU[sign id], then English
 BG = "173A63"   # navy, the overhead lane sign's panel colour
+COMPACT_BILINGUAL = (
+    "passport_control", "border_control", "departure_passport_control", "arrival_passport_control",
+    "international_departures", "international_arrivals", "exit", "platform_access",
+    "uk_passports", "french_passports", "eu_passports", "german_passports",
+    "other_passports", "all_passports",
+)
 
 
-def main(out):
+def main(out, regenerate=False):
+    import shutil
+    existing_tex = {}
+    old_tex = os.path.join(out, "assets", "borderlink_signs", "textures", "sign")
+    if os.path.isdir(old_tex):
+        for fn in os.listdir(old_tex):
+            if fn.endswith(".png") and not regenerate:
+                existing_tex[fn] = open(os.path.join(old_tex, fn), "rb").read()
     root = os.path.join(out, "assets", "mtr"); tex = os.path.join(out, "assets", "borderlink_signs", "textures", "sign")
     for d in (os.path.join(out, "assets"),):
         if os.path.isdir(d):
-            import shutil; shutil.rmtree(d)
+            shutil.rmtree(d)
     os.makedirs(os.path.join(root, "lang"), exist_ok=True); os.makedirs(tex, exist_ok=True)
     signs, lang, icons = [], {}, 0
     for sid, base, fr, en, de, directional in SIGNS:
         variants = [("", None)] + ([(f"_{n}", a) for n, a in DIRS.items()] if directional else [])
         for suffix, arrow in variants:
-            icon = BASES[base]() if arrow is None else with_arrow(BASES[base](), arrow)
-            icon.save(os.path.join(tex, f"{sid}{suffix}.png")); icons += 1
+            fname = f"{sid}{suffix}.png"
+            if fname in existing_tex:
+                open(os.path.join(tex, fname), "wb").write(existing_tex[fname])
+            else:
+                icon = BASES[base]() if arrow is None else with_arrow(BASES[base](), arrow)
+                icon.save(os.path.join(tex, fname))
+            icons += 1
             # size families (docs/guides/sign-objects.md): pictogram-only cells with no text, so a board can hold 2-7 of them side by side.
             #   _square: one full 0.5-block cell; _compact: MTR's small flag, the pictogram drawn at 75 % (0.375 block) in the same cell.
             for fam, small in (("square", False), ("compact", True)):
@@ -235,6 +294,13 @@ def main(out):
                     signs.append({"id": f"borderlink_{sid}{suffix}_{order}" + ("_flipped" if flipped else ""),
                                   "textureResource": f"borderlink_signs:textures/sign/{sid}{suffix}.png", "customText": key,
                                   "small": False, "flipTexture": False, "flipCustomText": flipped, "backgroundColor": BG})
+    for sid in COMPACT_BILINGUAL:
+        for order in ORDERS:
+            key = f"sign.borderlink.{sid}_{order}"
+            for flipped in (False, True):
+                signs.append({"id": f"borderlink_compact_{sid}_{order}" + ("_flipped" if flipped else ""),
+                              "textureResource": f"borderlink_signs:textures/sign/{sid}.png", "customText": key,
+                              "small": True, "flipTexture": False, "flipCustomText": flipped, "backgroundColor": BG})
     json.dump({"signs": signs}, open(os.path.join(root, "mtr_custom_resources.json"), "w"), indent=2, ensure_ascii=False)
     for code in ("en_us", "fr_fr", "de_de", "ru_ru"):
         json.dump(lang, open(os.path.join(root, "lang", code + ".json"), "w"), indent=2, ensure_ascii=False)
@@ -245,4 +311,7 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    default_out = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "resourcepacks", "borderlink-mtr-signs")
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    # Textures already in the pack are kept as they are (they may have been edited by hand); --regenerate-icons redraws every one from the sources.
+    main(args[0] if args else default_out, regenerate="--regenerate-icons" in sys.argv)

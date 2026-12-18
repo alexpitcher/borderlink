@@ -6,6 +6,15 @@
   "colour": "#2B5FB4",
   "languages": ["fr", "en"],
   "flag": { "pattern": "vertical", "colours": ["#0055A4", "#FFFFFF", "#EF4135"] },
-  "passport": { "validity_days": 30, "self_service": true },
+  "passport": {
+    "validity_days": 30,
+    "self_service": true,
+    "cover_colour": "#681828",
+    "header": "UNION EUROPÉENNE",
+    "title": "RÉPUBLIQUE FRANÇAISE",
+    "word": "PASSEPORT",
+    "emblem": "crest",
+    "biometric": true
+  },
   "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
 }

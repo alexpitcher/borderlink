@@ -87,7 +87,10 @@ public final class PassportScreen extends Screen {
 
     private CompoundTag args() { CompoundTag t = new CompoundTag(); t.putUUID("passport", passportId()); return t; }
 
-    private int cover() { return PassUi.argb(country().getInt("colour")); }
+    private int cover() {
+        CompoundTag c = country();
+        return PassUi.argb(c.contains("cover_colour") ? c.getInt("cover_colour") : c.getInt("colour"));
+    }
 
     // ------------------------------------------------------------------ language: the document is printed in its issuer's language, the player's own language beside it
 
@@ -262,7 +265,9 @@ public final class PassportScreen extends Screen {
         int cover = cover();
         FlagRenderer.draw(g, flag(), px + 8, PAGE_Y + 8, 22, 14);
         g.drawString(font, PassUi.clip(font, title, PW - 44), px + 36, PAGE_Y + 8, INK, false);
-        g.drawString(font, PassUi.clip(font, Component.literal(country().getString("name")), PW - 44), px + 36, PAGE_Y + 17, cover == 0 ? INK_DIM : PassUi.mix(cover, 0xFF000000, 0.3f), false);
+        String subtitle = country().contains("issuer_title") && !country().getString("issuer_title").isEmpty()
+                ? country().getString("issuer_title") : country().getString("name");
+        g.drawString(font, PassUi.clip(font, Component.literal(subtitle), PW - 44), px + 36, PAGE_Y + 17, cover == 0 ? INK_DIM : PassUi.mix(cover, 0xFF000000, 0.3f), false);
         g.fill(px + 8, PAGE_Y + 28, px + PW - 8, PAGE_Y + 29, cover);
     }
 

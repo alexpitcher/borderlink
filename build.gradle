@@ -88,6 +88,7 @@ minecraft {
                 if (project.hasProperty('trains')) property 'borderlink.transit.trains', 'true'
                 if (project.hasProperty('probe')) property 'borderlink.transit.probe', 'true'
                 if (project.hasProperty('full')) property 'borderlink.transit.full', 'true'
+                if (project.hasProperty('sun')) property 'borderlink.transit.sun', 'true'
                 if (project.hasProperty('schedule')) property 'borderlink.transit.schedule', 'true'
                 if (project.hasProperty('regen')) property 'borderlink.transit.regen', 'true'
                 if (project.hasProperty('spike')) property 'borderlink.transit.spike', 'true'
@@ -137,6 +138,11 @@ minecraft {
             // Dev-only booklet Stays view (#137): ./gradlew runClient -Pstays  -> run/screenshots/stays_*.png
             if (project.hasProperty('stays')) {
                 property 'borderlink.stays', 'true'
+                args '--width', '1280', '--height', '720'
+            }
+            // Dev-only national passport cover & booklet showcase (#135): ./gradlew runClient -Ppassports -> run/screenshots/passports_*.png
+            if (project.hasProperty('passports')) {
+                property 'borderlink.passports', 'true'
                 args '--width', '1280', '--height', '720'
             }
             // Dev-only resource-pack report (#90): ./gradlew runClient -Ppacks  -> run/packs_report.txt
@@ -209,6 +215,21 @@ if (!worldEditJar.exists()) {
     tmp.renameTo(worldEditJar)
 }
 
+def tianjinJar = layout.buildDirectory.file("mtr-lib/tianjin-${tianjin_version}.jar").get().asFile
+def filtersJar = layout.buildDirectory.file("mtr-lib/filters-${filters_version}.jar").get().asFile
+if (project.hasProperty('tianjin')) {
+    [[tianjinJar, tianjin_url, tianjin_sha1, 'Tianjin Metro'], [filtersJar, filters_url, filters_sha1, 'Filters API']].each { jar, url, expected, label ->
+        if (jar.exists()) return
+        println "Fetching ${label} (${url})"
+        jar.parentFile.mkdirs()
+        def tmp = new File(jar.parentFile, jar.name + ".part")
+        new URL(url).withInputStream { i -> tmp.withOutputStream { o -> o << i } }
+        def sha1 = java.security.MessageDigest.getInstance('SHA-1').digest(tmp.bytes).encodeHex().toString()
+        if (sha1 != expected) { tmp.delete(); throw new GradleException("${label} jar has SHA-1 ${sha1}, expected ${expected}: refusing to use it") }
+        tmp.renameTo(jar)
+    }
+}
+
 def jcmJar = layout.buildDirectory.file("mtr-lib/jcm-${jcm_version}.jar").get().asFile
 if (project.hasProperty('jcm') && !jcmJar.exists()) {
     println "Fetching Joban Client Mod ${jcm_version} (${jcm_url})"
@@ -231,6 +252,10 @@ dependencies {
     compileOnly fg.deobf("local:mtr:${mtr_version}")
     runtimeOnly fg.deobf("local:mtr:${mtr_version}")
     gametestRuntimeOnly fg.deobf("local:worldedit-mod:${worldedit_version}")
+    if (project.hasProperty('tianjin')) {
+        gametestRuntimeOnly fg.deobf("local:tianjin:${tianjin_version}")
+        gametestRuntimeOnly fg.deobf("local:filters:${filters_version}")
+    }
     if (project.hasProperty('jcm')) runtimeOnly fg.deobf("local:jcm:${jcm_version}")
 
     // The pure-Java part of MTR (org.mtr.core) lets the reader be tested against the real data classes without a game.

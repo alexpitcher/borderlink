@@ -629,6 +629,40 @@
       "note": "British Transport Addon (#79): British ticket barriers, roundels, clocks, ticket machines, signs; code MIT, textures all rights reserved, Modrinth modpack use permitted"
     },
     {
+      "slug": "fusion-connected-textures",
+      "version": "1.3.17-forge-mc1.20.1",
+      "kind": "mod",
+      "plan": "client-qol",
+      "note": "Fusion: connected textures for resource packs (#208); all-rights-reserved, pinned from Modrinth like the other mods",
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      }
+    },
+    {
+      "slug": "paladins-furniture",
+      "version": "1.20-v1.5.0-minecraftforge",
+      "kind": "mod",
+      "plan": "candidate",
+      "note": "Paladin's Furniture 1.5.0 (#209): modern furniture with decorative bathroom fixtures (toilet, sink, bathtub, shower, mirror, towels); no needs mechanic; LGPL-3.0 code, Polyform Shield assets"
+    },
+    {
+      "slug": "fusion-connected-glass",
+      "version": "1.0.1-mc1.20-26.4",
+      "kind": "resourcepack",
+      "plan": "client-qol",
+      "note": "Fusion Connected Glass: clear, stained and tinted glass and panes join across neighbours (#208); needs Fusion",
+      "pack_format": 15
+    },
+    {
+      "slug": "fusion-connected-blocks",
+      "version": "1.1.0-mc1.20-26.4",
+      "kind": "resourcepack",
+      "plan": "client-qol",
+      "note": "Fusion Connected Blocks: connected textures for many vanilla station-building materials (#208); needs Fusion",
+      "pack_format": 15
+    },
+    {
       "slug": "bta",
       "version_id": "dZR4rCo6",
       "kind": "bta-legacy",

@@ -42,19 +42,28 @@ public final class ItemPassport extends Item {
         }
     }
 
-    /** Cosmetic only (cover colour, national code, flag) so a held passport looks like its country without asking the server. */
-    public static final String KEY_COVER = "Cover", KEY_CODE = "Code", KEY_PATTERN = "Pattern", KEY_FLAG = "Flag", KEY_LANG = "Lang";
+    /** Cosmetic only (cover colour, national code, flag, cover titles/emblem) so a held passport looks like its country without asking the server. */
+    public static final String KEY_COVER = "Cover", KEY_CODE = "Code", KEY_PATTERN = "Pattern", KEY_FLAG = "Flag", KEY_LANG = "Lang",
+            KEY_HEADER = "CoverHeader", KEY_TITLE = "CoverTitle", KEY_WORD = "CoverWord", KEY_EMBLEM = "CoverEmblem", KEY_BIOMETRIC = "Biometric";
 
     /** The item for a record of {@code country} (null if the country has since been removed: the item is then plain). */
     public static ItemStack create(io.github.alexpitcher.borderlink.core.model.PassportRecord r, io.github.alexpitcher.borderlink.core.model.Country country) {
         ItemStack stack = create(r.id(), country == null ? r.countryId() : country.displayName(), r.serial(), r.holderName());
         if (country != null) {
             CompoundTag tag = stack.getOrCreateTag();
-            tag.putInt(KEY_COVER, country.colour());
+            var pd = country.passportDesign();
+            tag.putInt(KEY_COVER, country.effectivePassportCover());
             tag.putString(KEY_CODE, country.code());
             tag.putString(KEY_PATTERN, country.flag().pattern().name());
             tag.putIntArray(KEY_FLAG, country.flag().colours().stream().mapToInt(Integer::intValue).toArray());
             tag.putString(KEY_LANG, country.languages().isEmpty() ? "en" : country.languages().get(0));
+            if (!pd.headerLine().isEmpty()) tag.putString(KEY_HEADER, pd.headerLine());
+            if (!pd.titleLine().isEmpty()) tag.putString(KEY_TITLE, pd.titleLine());
+            if (!pd.documentWord().isEmpty()) tag.putString(KEY_WORD, pd.documentWord());
+            if (pd.emblem() != io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem.FLAG) {
+                tag.putString(KEY_EMBLEM, pd.emblem().name());
+            }
+            if (pd.biometricSymbol()) tag.putBoolean(KEY_BIOMETRIC, true);
         }
         return stack;
     }
@@ -68,7 +77,8 @@ public final class ItemPassport extends Item {
         CompoundTag from = real.getTag();
         if (from == null) return copy;
         CompoundTag tag = copy.getOrCreateTag();
-        for (String key : new String[]{KEY_COUNTRY, KEY_COVER, KEY_CODE, KEY_PATTERN, KEY_FLAG, KEY_LANG}) {
+        for (String key : new String[]{KEY_COUNTRY, KEY_COVER, KEY_CODE, KEY_PATTERN, KEY_FLAG, KEY_LANG,
+                KEY_HEADER, KEY_TITLE, KEY_WORD, KEY_EMBLEM, KEY_BIOMETRIC}) {
             if (from.contains(key)) tag.put(key, from.get(key).copy());
         }
         return copy;

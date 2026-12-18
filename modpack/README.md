@@ -62,6 +62,8 @@ import takes a while and the instance needs ~2.5 GB of disk.
 | British Transport Addon (#79): British ticket barriers, roundels, clocks, ticket machines, signs; code MIT, textures all rights reserved, Modrinth modpack use permitted | `BTA-forge-1.0.0-beta.3+1.20.1.jar` | candidate | 57.2 MB |
 | Syrup Library 0.7.3, required by Syrup Essentials (#148) | `syrup_library-0.7.3+1.20.1-forge.jar` | dependency | 0.8 MB |
 | Syrup Essentials 0.7.2, beta (#148): homes, warps, TPA and `/back` for builders (see "Warps, homes and teleporting") | `syrup_essentials-0.7.2.jar` | candidate | 0.2 MB |
+| Fusion 1.3.17 (#208): connected textures for resource packs; client only; all rights reserved, pinned from Modrinth like the other mods | `fusion-1.3.17-forge-mc1.20.1.jar` | client-qol | 1.2 MB |
+| Paladin's Furniture 1.5.0 (#209): modern furniture; its bathroom pieces (toilet, sink, bathtub, shower head and handle, mirrors, towels, toilet paper) are the station-washroom fixtures; no needs or hygiene mechanic; LGPL-3.0 code, Polyform Shield assets; both sides required (it adds blocks) | `paladin-furniture-mod-1.5.0-forge-mc1.20.1.jar` | candidate | 6.3 MB |
 
 ### Mods only on CurseForge (installed by `install-extras.sh`)
 The `.mrpack` format only allows downloads from a few hosts, and some of these are all-rights-reserved, so they are fetched from CurseForge's CDN to your own machine
@@ -95,9 +97,11 @@ Left out: ShulkerBoxTooltip, AppleSkin and Better Advancements (low value for a 
 **Not tested (needs a person with a client):** launching the client with these mods, Jade on BorderLink/MTR/Create blocks, keybind conflicts (Just Zoom default key vs the pack), F3, zoom, screenshot-to-clipboard,
 Embeddium/Oculus with shaders on and off (#59), joining the existing server without the mods installed server-side, macOS and Windows. Remove them by deleting those nine jars from `mods/`; nothing in a world depends on them.
 
-### Resource packs (79; all enabled by the shipped `options.txt`)
+### Resource packs (81; all enabled by the shipped `options.txt`)
 | Note | File | Plan status |
 |---|---|---|
+| Fusion Connected Glass 1.0.1 (#208): clear, stained and tinted glass and panes join across neighbours; needs Fusion; all rights reserved | `Fusion Connected Glass v1.0.1 for Minecraft 1.20-1.21.8.zip` | client-qol |
+| Fusion Connected Blocks 1.1.0 (#208): connected textures for many vanilla building materials; needs Fusion; all rights reserved | `Fusion Connected Blocks v1.1.0 for Minecraft 1.20-26.2.zip` | client-qol |
 | intercity | `IET Pack v1.0.zip` | candidate |
 | international high-speed | `BR_Class_373_TGV_TMST_MTR4.zip` | candidate |
 | regional/intercity | `Class 180 MTR4.zip` | candidate |
@@ -222,10 +226,10 @@ is in `overrides/mods/` (not the index), so it goes to a server as an override.
 
 | Server side | Count | Mods |
 |---|---|---|
-| `required` | 22 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, DragonLib, Cloth Config, TrafficCraft, Building Wands, MapSyncer for Xaero's World Map, British Transport Addon, Syrup Library, Syrup Essentials |
+| `required` | 23 | MTR, Create, Station Decoration, JCM, Create: Pattern Schematics, WorldEdit, MTR London Underground Addon, MTR France Addon, Ultra Metro Decorations, Tianjin Metro, MTR Renfe Addon, Russian Metro Addon, Metro Deco, Saro's Road Signs, Paladin's Furniture, DragonLib, Cloth Config, TrafficCraft, Building Wands, MapSyncer for Xaero's World Map, British Transport Addon, Syrup Library, Syrup Essentials |
 | `optional` | 6 | spark, ModernFix, FerriteCore, Chunky, JEI, MezzConfig |
-| `unsupported` | 15 | Embeddium, Oculus, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains, and the nine client QoL files (Jade, Controlling, Searchables, Mouse Tweaks, BetterF3, Just Zoom, Konkrete, Screenshot to Clipboard, Better Ping Display) |
-| resource packs | 79 | all `unsupported` |
+| `unsupported` | 16 | Embeddium, Oculus, Fusion, Xaero's World Map, Xaero's Minimap, Filters API, MTR London Underground Trains, and the nine client QoL files (Jade, Controlling, Searchables, Mouse Tweaks, BetterF3, Just Zoom, Konkrete, Screenshot to Clipboard, Better Ping Display) |
+| resource packs | 81 | all `unsupported` |
 
 Several values are **not** Modrinth's, each set in `pack.json` with its reason: WorldEdit (Modrinth: unknown both sides; set required), Cloth Config (Modrinth: server optional; Building Wands' `mods.toml`
 declares it mandatory on both sides, so required), and the two Xaero mods (Modrinth: server optional; client-only here, so unsupported). Filters API stays `unsupported` on purpose: Tianjin Metro's `mods.toml`
@@ -242,7 +246,7 @@ server-required, or, given a built `.mrpack`, its index differs from `third-part
 because Modrinth says so. An installer may treat `optional` as "include" or "skip"; that choice is the server builder's.
 
 ### BorderLink's own packs (included, on by default)
-The pack carries BorderLink's nine own resource packs in `resourcepacks/`, all **enabled** above the MTR packs: the first-run `options.txt` enables them on a new instance, and on an existing one the mod adds each pack to the selected list once, at the next launch (`config/borderlink-packs.json` records which were offered). A pack you switch off in
+The pack carries BorderLink's ten own resource packs in `resourcepacks/`, all **enabled** above the MTR packs: the first-run `options.txt` enables them on a new instance, and on an existing one the mod adds each pack to the selected list once, at the next launch (`config/borderlink-packs.json` records which were offered). A pack you switch off in
 **Options → Resource Packs** stays off; nothing breaks if they are off. A newer version of a pack replaces the older file in your selection.
 
 | File | What it adds | Notes |
@@ -251,7 +255,8 @@ The pack carries BorderLink's nine own resource packs in `resourcepacks/`, all *
 | `borderlink-mtr-signs-<version>.zip` | Bilingual border and station signs in MTR's sign block ([guide](../docs/guides/mtr-border-signs.md)) | Icons from the owner-supplied AI sheet; rights not established (`assets-src/ai-icons/PROVENANCE.md`) |
 | `borderlink-totems-<version>.zip` | 14 national welcome and border totems for MTR's Decoration Object ([guide](../docs/guides/national-totems.md)) | |
 | `borderlink-railway-<version>.zip` | Overhead line masts, contact wire spans and platform sector markers for MTR's Decoration Object ([guide](../docs/guides/railway-equipment.md)) | |
-| `borderlink-sign-objects-<version>.zip` | 592 static wayfinding signs for MTR's Decoration Object: suspended 6/8/10, wall panels, vertical blades, modular rows and tiles, 8 national palettes ([guide](../docs/guides/sign-objects.md)) | |
+| `borderlink-fleet-<version>.zip` | Original MTR 4 trains: Eurostar e320 (Class 374), West Midlands Railway Class 196, Transport for Wales Class 197, Nottingham Citadis 302 tram, HS2 Class 895 ([guide](../docs/guides/fleet.md)) | Drawings: GB Trains, gbtrains.uk, CC BY 4.0 |
+| `borderlink-sign-objects-<version>.zip` | 666 static wayfinding signs for MTR's Decoration Object: suspended 6/8/10, wall panels, vertical blades, modular rows and tiles, 9 national palettes ([guide](../docs/guides/sign-objects.md)) | |
 | `borderlink-station-ads-<version>.zip` | Six original station adverts for Tianjin Metro's PIDS ([guide](../docs/guides/station-advertising.md)) | Needs the Tianjin Metro addon |
 | `borderlink-pids-<version>.zip` | Live departure-board presets for JCM PIDS ([guide](../docs/guides/station-boards.md)) | Needs **scripting** on in JCM's config |
 | `borderlink-announcements-<version>.zip` | Seven national chimes, 21 spoken EN/FR/DE PA announcements & 6 JCM live PA presets ([guide](../docs/guides/station-announcements.md)) | Enabled alongside `CWP Extension - Announcements.zip`; JCM presets need **scripting** on |

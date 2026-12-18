@@ -1,0 +1,50 @@
+newmtl bellows
+Ka 1 1 1
+Kd 1 1 1
+map_Kd bellows.png
+
+newmtl body
+Ka 1 1 1
+Kd 1 1 1
+map_Kd panto_body.png
+
+newmtl carbon
+Ka 1 1 1
+Kd 1 1 1
+map_Kd carbon.png
+
+newmtl dark
+Ka 1 1 1
+Kd 1 1 1
+map_Kd dark.png
+
+newmtl insulator
+Ka 1 1 1
+Kd 1 1 1
+map_Kd insulator.png
+
+newmtl leaf
+Ka 1 1 1
+Kd 1 1 1
+map_Kd panto_leaf.png
+
+newmtl panto
+Ka 1 1 1
+Kd 1 1 1
+map_Kd panto.png
+
+newmtl roofbox
+Ka 1 1 1
+Kd 1 1 1
+map_Kd roofbox.png
+
+newmtl underframe
+Ka 1 1 1
+Kd 1 1 1
+map_Kd underframe.png
+
+newmtl wheel
+Ka 1 1 1
+Kd 1 1 1
+map_Kd wheel.png
+
