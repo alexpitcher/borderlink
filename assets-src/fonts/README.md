@@ -14,7 +14,7 @@
 
 - Source: https://raw.githubusercontent.com/google/fonts/main/ofl/ptsans/PT_Sans-Web-Bold.ttf (fetched 2026-12-14), unmodified, renamed only.
 - SHA-256: `3128bd5ecf01816e59a23d54c57a7a6b14615b07db53ff277c77376010265b05` (OFL text: `2758cf7a872827f39661cf8cc24188113c030447aefb5ca7145993650076ca8c`).
-- Used only at build time, to draw the Russian lettering of the Russia national totems (`scripts/totems/build_pack.py`); Barlow has no Cyrillic glyphs. Designed by ParaType for Russian public use. The font file itself is not shipped in any pack.
+- Used only at build time, to draw the Russian lettering of the Russia national totems (`scripts/totems/build_pack.py`); Barlow has no Cyrillic glyphs. Designed by ParaType for Russian public use. Since Stage 4b the PIDS pack (`resourcepacks/borderlink-pids/assets/borderlink_pids/fonts/ptsans-bold.ttf`, with `OFL-PTSans.txt` beside it) also ships it unmodified, for the Russian text of the large boards; Barlow SemiBold ships there the same way (`barlow-semibold.ttf`, `OFL-Barlow.txt`).
 
 ## Eurostar wordmark: Playfair Display Italic
 

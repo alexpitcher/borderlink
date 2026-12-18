@@ -162,9 +162,16 @@ public final class CancellationBook {
      *                     asked for (nothing was cut off), otherwise the scheduled time of the last row returned
      * @return whether anything changed
      */
-    public boolean reconcile(long platformId, Collection<ServiceKey> listed, long coveredUntil, long now) {
+    public boolean reconcile(long platformId, Collection<ServiceKey> listed, long coveredUntil, long now) { return reconcile(platformId, listed, coveredUntil, now, false); }
+
+    /**
+     * @param confirmed true (a regenerated timetable that has settled): the record is removed outright. Used right after MTR reported that a depot finished regenerating and the answer was taken after it settled: a service
+     *                  missing from an answer that shows its route is gone at once, without the usual repeated absences (every other guard stays)
+     */
+    public boolean reconcile(long platformId, Collection<ServiceKey> listed, long coveredUntil, long now, boolean confirmed) {
         boolean changed = false;
         List<ServiceKey> listedList = new ArrayList<>(listed);
+        List<Cancellation> gone = new ArrayList<>();
         int[] own = ServiceKey.assign(recordKeys(), listedList);   // one-to-one: a listed service is followed by at most one record
         for (int i = 0; i < records.size(); i++) {
             Cancellation c = records.get(i);
@@ -185,9 +192,11 @@ public final class CancellationBook {
             boolean routeShown = false;
             for (ServiceKey l : listed) if (l.platformId() == k.platformId() && l.routeId() == k.routeId()) { routeShown = true; break; }
             if (!judgeable || !routeShown || c.orphaned()) continue;
+            if (confirmed) { gone.add(c); misses.remove(k); changed = true; continue; }
             Miss m = misses.merge(k, new Miss(1, now), (old, ignored) -> new Miss(old.count() + 1, old.first()));
             if (m.count() >= MISSES_TO_ORPHAN && now - m.first() >= MIN_MISS_SPAN_MS) { records.set(i, c.withOrphanedAt(now)); misses.remove(k); changed = true; }
         }
+        records.removeAll(gone);   // confirmed obsolete: removed outright, not greyed
         if (changed) onChange.run();
         return changed;
     }

@@ -88,6 +88,24 @@ class CancellationBookTest {
         for (int i = 0; i < times; i++) book.reconcile(k.platformId(), List.of(sibling), coveredUntil, now + i * CancellationBook.MIN_MISS_SPAN_MS / 2);
     }
 
+    @Test void afterAConfirmedRegenerationAMissingServiceIsRemovedAtOnceButAKeptOneStays() {
+        ServiceKey gone = key(P, NOW + 30 * MIN), kept = key(P, NOW + 50 * MIN);
+        cancel(gone, NOW); cancel(kept, NOW);
+        ServiceKey sibling = new ServiceKey(P, gone.routeId(), NOW + 70 * MIN);
+        assertFalse(book.reconcile(P, List.of(sibling, kept), Long.MAX_VALUE, NOW, false) && book.size() < 2, "an unconfirmed single pass never drops a record");
+        assertTrue(book.reconcile(P, List.of(sibling, new ServiceKey(P, kept.routeId(), kept.scheduledMs() + 4_000)), Long.MAX_VALUE, NOW, true));
+        assertEquals(1, book.size(), "the obsolete record is removed outright");
+        assertNotNull(book.get(kept), "the cancellation of the service that still exists stays (and follows its new time)");
+    }
+
+    @Test void aConfirmedPassNeverJudgesAnAnswerThatDoesNotShowTheRoute() {
+        ServiceKey k = key(P, NOW + 30 * MIN);
+        cancel(k, NOW);
+        assertFalse(book.reconcile(P, List.of(), Long.MAX_VALUE, NOW, true));
+        assertFalse(book.reconcile(P, List.of(new ServiceKey(P, k.routeId() + 1, k.scheduledMs())), Long.MAX_VALUE, NOW, true));
+        assertEquals(1, book.size());
+    }
+
     @Test void aServiceThatIsStillListedIsKept() {
         ServiceKey k = key(P, NOW + 30 * MIN);
         cancel(k, NOW);

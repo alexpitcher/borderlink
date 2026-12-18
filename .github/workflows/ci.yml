@@ -47,6 +47,7 @@ jobs:
       - name: Station board script tests
         run: |
           node scripts/pids/test_board.js
+          node scripts/pids/test_large.js
           python3 scripts/pids/build_pack.py
           git diff --exit-code -- resourcepacks/borderlink-pids
 
