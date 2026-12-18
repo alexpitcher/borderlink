@@ -147,6 +147,26 @@ assert.strictEqual(BL.collect([mk(NOW + 5 * MIN, 0, true), mk(NOW + MIN, 0, true
     assert.strictEqual(r1.length, 1, "an 8 s shift (schedule-only to live) is the same row, not a duplicate"); assert.strictEqual(r1[0].rec.id, r0[0].rec.id);
     assert.strictEqual(r1[0].c.sched, S, "the original scheduled time is kept");
   }
+  // two services 12 s apart carry independent cancellations; one cancellation never marks two rows; a departed one is not adopted by its neighbour
+  {
+    const cxOf = (list) => JSON.stringify(list.map(t => ({ pl: "1", rt: "7", s: t, until: NOW + 40 * MIN, d: "X", n: "R", u: "", c: 0, p: "1", t: false })));
+    const run = (cxTimes, entries, led) => { REGMOCK.v = cxOf(cxTimes); const realNow = Date.now; Date.now = () => NOW; try { return T.collect(entries, NOW, led || { bl: T.newLedger() }); } finally { Date.now = realNow; REGMOCK.v = null; } };
+    const A = mk(S, 0, false, false, { departureIndex: 1 }), B = mk(S + 12000, 0, false, false, { departureIndex: 2 });
+    const live = (rs, e) => rs.find(r => r.e === e || (r.e && r.e.departureIndex === e.departureIndex));
+    let r = run([S], [A, B]); assert.strictEqual(r.length, 2);
+    assert.strictEqual(JSON.stringify(r.map(x => x.c.kind === "cancelled")), JSON.stringify([true, false]), "only A cancelled");
+    r = run([S + 12000], [A, B]); assert.strictEqual(JSON.stringify(r.map(x => x.c.kind === "cancelled")), JSON.stringify([false, true]), "only B cancelled");
+    r = run([S, S + 12000], [A, B]); assert.strictEqual(JSON.stringify(r.map(x => x.c.kind === "cancelled")), JSON.stringify([true, true]), "both cancelled independently");
+    r = run([S, S + 12000], [mk(S + 3000, 0, false, false, { departureIndex: 1 }), mk(S + 14000, 0, false, false, { departureIndex: 2 })]);
+    assert.strictEqual(JSON.stringify(r.map(x => x.c.kind === "cancelled")), JSON.stringify([true, true]), "both follow their own service when both drift");
+    r = run([S], [mk(S + 5000, 0, false, false, { departureIndex: 1 }), mk(S + 9000, 0, false, false, { departureIndex: 2 })]);
+    assert.strictEqual(r.filter(x => x.c.kind === "cancelled").length, 1, "one cancellation marks at most one row");
+    // A departs (MTR drops its row) while B is still listed: A's record is drawn from its own record, B is not mistaken for it
+    const led = { bl: T.newLedger() }; run([S, S + 12000], [A, B], led);
+    r = run([S, S + 12000], [B], led);
+    assert.strictEqual(JSON.stringify(r.map(x => x.c.kind === "cancelled").sort()), JSON.stringify([true, true].sort()), "A stays drawn as cancelled and B is cancelled on its own");
+    assert.strictEqual(r.length, 2, "two rows: a departed cancelled A and a cancelled B");
+  }
   // two separate services are never merged: close neighbours shrink the tolerance to half their gap
   {
     const led = { bl: T.newLedger() }, one = mk(S, 0, true, false, { departureIndex: 1 }), two = mk(S + 12000, 0, true, false, { departureIndex: 1 });

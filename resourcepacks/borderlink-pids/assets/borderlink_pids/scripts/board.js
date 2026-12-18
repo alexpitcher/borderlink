@@ -289,15 +289,38 @@ BL.cancelList = function (now) {
     return out;
 };
 BL.cxTime = function (e) { return (e.arrival > 0 ? e.arrival : e.departure) - (isFinite(e.deviation) ? e.deviation : 0); };
-BL.cxMatch = function (cx, e) {      // the cancellation whose scheduled time is nearest to this entry's, same platform and route, within tolerance
-    if (e.platformId === undefined || e.routeId === undefined) return -1;
-    var t = BL.cxTime(e), best = -1, bd = BL.CX_TOL_MS + 1;
-    for (var i = 0; i < cx.length; i++) {
-        if (!BL.samePlat(cx[i], e) || !BL.sameRoute(cx[i], e)) continue;
-        var d = Math.abs(cx[i].s - t);
-        if (d <= BL.CX_TOL_MS && d < bd) { best = i; bd = d; }
+// One rule for who is who (the same as ServiceKey.assign on the server): pair cancellations with entries one-to-one, nearest first, only on the
+// same platform and route and only within min(20 s, half the distance to the neighbouring service) measured in each list on its own, so two
+// services 12 s apart can be cancelled and reinstated independently and one cancellation never marks two rows. Returns, per entry, a cx index or -1.
+BL.gapIn = function (items, i, timeOf) {
+    var g = Infinity;
+    for (var j = 0; j < items.length; j++) {
+        if (j === i || !BL.samePlat(items[j], items[i]) || !BL.sameRoute(items[j], items[i])) continue;
+        var d = Math.abs(timeOf(items[j]) - timeOf(items[i]));
+        if (d > 0 && d < g) g = d;
     }
-    return best;
+    return g;
+};
+BL.tolOf = function (gap) { return Math.max(1000, gap === Infinity ? BL.CX_TOL_MS : Math.min(BL.CX_TOL_MS, gap / 2)); };
+BL.assignCx = function (cx, es) {
+    var out = [], pairs = [], i, j, cxT = function (c) { return c.s; };
+    for (i = 0; i < es.length; i++) out.push(-1);
+    if (!cx.length) return out;
+    var tc = [], te = [];
+    for (j = 0; j < cx.length; j++) tc.push(BL.tolOf(BL.gapIn(cx, j, cxT)));
+    for (i = 0; i < es.length; i++) te.push((es[i].platformId === undefined || es[i].routeId === undefined) ? -1 : BL.tolOf(BL.gapIn(es, i, BL.cxTime)));
+    for (i = 0; i < es.length; i++) {
+        if (te[i] < 0) continue;
+        for (j = 0; j < cx.length; j++) {
+            if (!BL.samePlat(cx[j], es[i]) || !BL.sameRoute(cx[j], es[i])) continue;
+            var d = Math.abs(cx[j].s - BL.cxTime(es[i]));
+            if (d <= Math.min(tc[j], te[i])) pairs.push({ i: i, j: j, d: d });
+        }
+    }
+    pairs.sort(function (x, y) { return x.d - y.d; });
+    var takenC = {};
+    for (var k = 0; k < pairs.length; k++) if (out[pairs[k].i] < 0 && !takenC[pairs[k].j]) { out[pairs[k].i] = pairs[k].j; takenC[pairs[k].j] = true; }
+    return out;
 };
 BL.asCancelled = function (e) {
     var o = {}; for (var k in e) if (Object.prototype.hasOwnProperty.call(e, k)) o[k] = e[k];
@@ -315,10 +338,10 @@ BL.ghost = function (c) {            // a cancelled service MTR does not list (i
 // Entries the board may show: departures boards leave out terminating trains (they do not depart); invalid times are dropped.
 BL.collect = function (list, now, state) {
     BL.cfg();
-    var out = [], led = BL.ledgerOf(state), cx = BL.cancelList(now), used = {}, plats = {}, i, j, stale = BL.stale(now);
+    var out = [], led = BL.ledgerOf(state), cx = BL.cancelList(now), used = {}, plats = {}, i, j, stale = BL.stale(now), own = BL.assignCx(cx, list);
     for (i = 0; i < led.recs.length; i++) led.recs[i].hold = null;
     for (i = 0; i < list.length; i++) {
-        var a = list[i], m = cx.length ? BL.cxMatch(cx, a) : -1;
+        var a = list[i], m = own[i];
         if (stale && a.realtime) a = BL.asStaleEntry(a);                  // live data is not being refreshed: do not claim live status
         if (m >= 0) { used[m] = true; a = BL.asCancelled(a); }
         if (a.departed && m < 0) continue;
@@ -331,10 +354,13 @@ BL.collect = function (list, now, state) {
     }
     for (j = 0; j < cx.length; j++) {
         if (used[j]) continue;
-        var c = cx[j], tracked = null;
+        var c = cx[j], tracked = null, td = Infinity, ctol = BL.tolOf(BL.gapIn(cx, j, function (x) { return x.s; }));
         for (i = 0; i < led.recs.length; i++) {
             var r = led.recs[i];
-            if (BL.samePlat(c, r.e) && BL.sameRoute(c, r.e) && r.cxTime !== undefined && Math.abs(r.cxTime - c.s) <= BL.CX_TOL_MS) { tracked = r; break; }
+            if (BL.samePlat(c, r.e) && BL.sameRoute(c, r.e) && r.cxTime !== undefined && !r.hold) {     // nearest record not already held by another cancellation
+                var dd = Math.abs(r.cxTime - c.s);
+                if (dd <= ctol && dd < td) { tracked = r; td = dd; }
+            }
             if (BL.samePlat(c, r.e)) plats[BL.idsOf(r.e) ? BL.idsOf(r.e).p : BL.lossy(r.e.platformId)] = true;
         }
         if (tracked) { tracked.hold = c; if (tracked.gone) { tracked.gone = 0; tracked.departed = false; } continue; }           // seen before: the ledger keeps drawing it

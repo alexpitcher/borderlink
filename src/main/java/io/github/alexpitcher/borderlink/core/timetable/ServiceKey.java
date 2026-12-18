@@ -20,23 +20,56 @@ public record ServiceKey(long platformId, long routeId, long scheduledMs) {
         return platformId == o.platformId && routeId == o.routeId && Math.abs(scheduledMs - o.scheduledMs) <= TOLERANCE_MS;
     }
 
-    /**
-     * The tolerance to use when matching a record against {@code candidate}, one of the services the timetable lists: the shared maximum, but never
-     * more than half the distance from the candidate to the neighbouring listed service of the same platform and route, so a record whose own
-     * service is missing can never be taken over by a different service close to it (the board script applies the same rule per route).
-     */
-    public static long toleranceFor(ServiceKey candidate, java.util.Collection<ServiceKey> listed) {
-        long gap = Long.MAX_VALUE;
-        for (ServiceKey l : listed) {
-            if (l == candidate || l.platformId != candidate.platformId || l.routeId != candidate.routeId) continue;
-            long d = Math.abs(l.scheduledMs - candidate.scheduledMs);
-            if (d > 0 && d < gap) gap = d;
-        }
-        return Math.max(1_000, Math.min(TOLERANCE_MS, gap == Long.MAX_VALUE ? TOLERANCE_MS : gap / 2));
-    }
-
     /** Same platform and route, and within {@code tolerance} (see {@link #toleranceFor}). */
     public boolean sameService(ServiceKey o, long tolerance) {
         return platformId == o.platformId && routeId == o.routeId && Math.abs(scheduledMs - o.scheduledMs) <= tolerance;
+    }
+
+    /** The smallest distance from {@code k} to another key of {@code set} on the same platform and route ({@code Long.MAX_VALUE} when there is none). */
+    public static long gap(ServiceKey k, java.util.Collection<ServiceKey> set) {
+        long gap = Long.MAX_VALUE;
+        for (ServiceKey l : set) {
+            if (l == k || l.platformId != k.platformId || l.routeId != k.routeId) continue;
+            long d = Math.abs(l.scheduledMs - k.scheduledMs);
+            if (d > 0 && d < gap) gap = d;
+        }
+        return gap;
+    }
+
+    private static long half(long gap) { return gap == Long.MAX_VALUE ? TOLERANCE_MS : Math.min(TOLERANCE_MS, gap / 2); }
+
+    /**
+     * The tolerance to use for a key of {@code set}: the shared maximum, but never more than half the distance to the neighbouring key of the
+     * same platform and route, so one service can never be taken for a different service close to it.
+     */
+    public static long toleranceFor(ServiceKey candidate, java.util.Collection<ServiceKey> set) { return Math.max(1_000, half(gap(candidate, set))); }
+
+    /**
+     * The one rule for who is who, used by cancelling, reinstating, reconciling, the dashboard list and (ported to {@code board.js}) the
+     * passenger displays: pair keys of {@code a} with keys of {@code b} one-to-one, nearest first, a pair only when platform and route match and
+     * the times are within the smaller of the two keys' tolerances (each measured against its own set). A key is never paired twice, so two
+     * services 12 s apart stay two services however each of them drifts.
+     *
+     * @return for each index of {@code a}, the index of its partner in {@code b}, or -1
+     */
+    public static int[] assign(java.util.List<ServiceKey> a, java.util.List<ServiceKey> b) {
+        int[] out = new int[a.size()];
+        java.util.Arrays.fill(out, -1);
+        record P(int i, int j, long d) {}
+        java.util.List<P> pairs = new java.util.ArrayList<>();
+        long[] ta = new long[a.size()], tb = new long[b.size()];
+        for (int i = 0; i < ta.length; i++) ta[i] = toleranceFor(a.get(i), a);
+        for (int j = 0; j < tb.length; j++) tb[j] = toleranceFor(b.get(j), b);
+        for (int i = 0; i < ta.length; i++)
+            for (int j = 0; j < tb.length; j++) {
+                ServiceKey x = a.get(i), y = b.get(j);
+                if (x.platformId != y.platformId || x.routeId != y.routeId) continue;
+                long d = Math.abs(x.scheduledMs - y.scheduledMs);
+                if (d <= Math.min(ta[i], tb[j])) pairs.add(new P(i, j, d));
+            }
+        pairs.sort(java.util.Comparator.comparingLong(P::d));
+        boolean[] usedB = new boolean[tb.length];
+        for (P p : pairs) if (out[p.i] < 0 && !usedB[p.j]) { out[p.i] = p.j; usedB[p.j] = true; }
+        return out;
     }
 }

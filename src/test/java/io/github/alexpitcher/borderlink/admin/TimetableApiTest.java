@@ -170,4 +170,42 @@ class TimetableApiTest {
         assertTrue(data.cancellations().isDisplayedCancelled(elsewhere.key(), later), "left untouched");
         assertTrue(TimetableApi.reinstate(ctxIn(operator(), later, Set.of(99L)), args(elsewhere, "")).getBoolean("ok"), "from its own dimension it works");
     }
+
+    @Test void twoServices12SecondsApartAreCancelledPersistedAndReinstatedIndependently() {
+        ServiceRow a = row(1, NOW + 20 * MIN, "fr", "Paris", "RER B", "Lille", false, 0);
+        ServiceRow b = row(1, NOW + 20 * MIN + 12_000, "fr", "Paris", "RER B", "Lille", false, 0);
+        var fr = admin("fr");
+        assertTrue(TimetableApi.cancel(ctx(fr, NOW, a, b), args(a, "")).getBoolean("ok"));
+        assertFalse(statusCancelled(fr, b, a, b), "cancelling A leaves B alone");
+        assertTrue(statusCancelled(fr, a, a, b));
+        var again = TimetableApi.cancel(ctx(fr, NOW, a, b), args(a, ""));
+        assertEquals("borderlink.timetable.err.already", again.getString("key"));
+        assertTrue(TimetableApi.cancel(ctx(fr, NOW, a, b), args(b, "")).getBoolean("ok"), "B can be cancelled as its own service");
+        assertEquals(2, data.cancellations().size());
+        // save and load both
+        var reloaded = new io.github.alexpitcher.borderlink.core.timetable.CancellationBook();
+        io.github.alexpitcher.borderlink.persist.CancellationNbt.read(io.github.alexpitcher.borderlink.persist.CancellationNbt.write(data.cancellations()), reloaded);
+        assertEquals(2, reloaded.size(), "both survive a save and load");
+        // reinstate A only
+        assertTrue(TimetableApi.reinstate(ctx(fr, NOW, a, b), args(a, "")).getBoolean("ok"));
+        assertFalse(statusCancelled(fr, a, a, b));
+        assertTrue(statusCancelled(fr, b, a, b), "B stays cancelled");
+        assertEquals(1, data.cancellations().size());
+    }
+
+    @Test void aCancellationFollowsItsOwnServiceWhenBothDrift() {
+        ServiceRow a = row(1, NOW + 20 * MIN, "fr", "Paris", "RER B", "Lille", false, 0);
+        ServiceRow b = row(1, NOW + 20 * MIN + 12_000, "fr", "Paris", "RER B", "Lille", false, 0);
+        TimetableApi.cancel(ctx(admin("fr"), NOW, a, b), args(b, ""));
+        ServiceRow a2 = row(1, NOW + 20 * MIN + 3_000, "fr", "Paris", "RER B", "Lille", false, 0), b2 = row(1, NOW + 20 * MIN + 14_000, "fr", "Paris", "RER B", "Lille", false, 0);
+        assertFalse(statusCancelled(admin("fr"), a2, a2, b2));
+        assertTrue(statusCancelled(admin("fr"), b2, a2, b2));
+    }
+
+    private boolean statusCancelled(TerritoryService.Actor who, ServiceRow target, ServiceRow... rows) {
+        var list = TimetableApi.view(ctx(who, NOW, rows), TimetableFilter.ANY).getList("services", 10);
+        for (int i = 0; i < list.size(); i++) if (list.getCompound(i).getLong("sched") == target.scheduledMs()) return list.getCompound(i).getBoolean("cancelled");
+        fail("row not listed");
+        return false;
+    }
 }

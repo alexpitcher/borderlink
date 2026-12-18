@@ -46,22 +46,56 @@ public final class CancellationBook {
     public void restore(Collection<Cancellation> saved) {
         records.clear();
         misses.clear();
-        for (Cancellation c : saved) if (records.size() < MAX_RECORDS && find(c.key()) < 0) records.add(c);
+        for (Cancellation c : saved) if (records.size() < MAX_RECORDS && !duplicate(c.key())) records.add(c);   // only records within a second of each other are one service: two services 12 s apart are two records
     }
 
     public List<Cancellation> all() { return List.copyOf(records); }
 
-    /** The record for this service: the nearest in time among those of the same platform and route within tolerance. */
+    private boolean duplicate(ServiceKey k) {
+        for (Cancellation r : records) if (r.key().sameService(k, 1_000)) return true;
+        return false;
+    }
+
+    private int indexOfExact(ServiceKey k) {
+        for (int i = 0; i < records.size(); i++) if (records.get(i).key().equals(k)) return i;
+        return -1;
+    }
+
+    private List<ServiceKey> recordKeys() {
+        List<ServiceKey> ks = new ArrayList<>(records.size());
+        for (Cancellation c : records) ks.add(c.key());
+        return ks;
+    }
+
+    /**
+     * The record for this service: the exact key if there is one, else the nearest record of the same platform and route within that record's
+     * own tolerance (never more than half the distance to its neighbouring record, so a service 12 s from a cancelled one is not that one).
+     */
     private int find(ServiceKey k) {
+        int exact = indexOfExact(k);
+        if (exact >= 0) return exact;
+        List<ServiceKey> keys = recordKeys();
         int best = -1;
         long bestD = Long.MAX_VALUE;
         for (int i = 0; i < records.size(); i++) {
             ServiceKey r = records.get(i).key();
-            if (!r.sameService(k)) continue;
+            if (!r.sameService(k, ServiceKey.toleranceFor(r, keys))) continue;
             long d = Math.abs(r.scheduledMs() - k.scheduledMs());
             if (d < bestD) { best = i; bestD = d; }
         }
         return best;
+    }
+
+    /**
+     * The record that belongs to {@code key}, one of the services MTR {@code listed}, under the same one-to-one rule everything else uses
+     * ({@link ServiceKey#assign}), or null. With a listing the neighbouring services are known, so two services 12 s apart are told apart.
+     */
+    public Cancellation ownerOf(ServiceKey key, List<ServiceKey> listed) {
+        int at = listed.indexOf(key);
+        if (at < 0) { int i = find(key); return i < 0 ? null : records.get(i); }
+        int[] own = ServiceKey.assign(recordKeys(), listed);
+        for (int i = 0; i < own.length; i++) if (own[i] == at) return records.get(i);
+        return null;
     }
 
     /** Marks a listed service as cancelled. {@code now} must be before the end of its display hold, or it would vanish at once. */
@@ -72,7 +106,12 @@ public final class CancellationBook {
     }
 
     public Result cancel(ServiceKey key, String destination, UUID by, String byName, long now, String reason, Cancellation.Info info) {
-        if (find(key) >= 0) return Result.ALREADY_CANCELLED;
+        return cancel(key, destination, by, byName, now, reason, info, List.of());
+    }
+
+    /** As above, with the services MTR listed so that a neighbouring cancelled service is not mistaken for this one. */
+    public Result cancel(ServiceKey key, String destination, UUID by, String byName, long now, String reason, Cancellation.Info info, List<ServiceKey> listed) {
+        if (indexOfExact(key) >= 0 || ownerOf(key, listed.contains(key) ? listed : List.of()) != null) return Result.ALREADY_CANCELLED;
         if (now >= key.scheduledMs() + holdMs) return Result.TOO_LATE;
         if (records.size() >= MAX_RECORDS) return Result.FULL;
         records.add(new Cancellation(key, destination, by, byName, now, 0, reason, info));
@@ -125,12 +164,13 @@ public final class CancellationBook {
      */
     public boolean reconcile(long platformId, Collection<ServiceKey> listed, long coveredUntil, long now) {
         boolean changed = false;
+        List<ServiceKey> listedList = new ArrayList<>(listed);
+        int[] own = ServiceKey.assign(recordKeys(), listedList);   // one-to-one: a listed service is followed by at most one record
         for (int i = 0; i < records.size(); i++) {
             Cancellation c = records.get(i);
             ServiceKey k = c.key();
             if (k.platformId() != platformId) continue;
-            ServiceKey near = null;
-            for (ServiceKey l : listed) if (l.sameService(k, ServiceKey.toleranceFor(l, listed)) && (near == null || Math.abs(l.scheduledMs() - k.scheduledMs()) < Math.abs(near.scheduledMs() - k.scheduledMs()))) near = l;
+            ServiceKey near = own[i] >= 0 ? listedList.get(own[i]) : null;
             if (near != null) {
                 misses.remove(k);
                 Cancellation updated = c;

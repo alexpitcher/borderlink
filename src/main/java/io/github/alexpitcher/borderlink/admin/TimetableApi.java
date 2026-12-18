@@ -51,13 +51,10 @@ public final class TimetableApi {
         return !country.isEmpty() && actor.canAdminister(country);
     }
 
-    /** Per row, the identity tolerance that keeps it from being confused with a neighbouring service of its route (see {@link ServiceKey#toleranceFor}). */
-    private static long[] tolerances(Ctx c) {
+    private static List<ServiceKey> rowKeys(Ctx c) {
         List<ServiceKey> keys = new ArrayList<>(c.rows().size());
         for (ServiceRow r : c.rows()) keys.add(r.key());
-        long[] t = new long[keys.size()];
-        for (int i = 0; i < t.length; i++) t[i] = ServiceKey.toleranceFor(keys.get(i), keys);
-        return t;
+        return keys;
     }
 
     private static ServiceKey keyOf(CompoundTag a) { return new ServiceKey(a.getLong("pl"), a.getLong("rt"), a.getLong("sched")); }
@@ -67,20 +64,17 @@ public final class TimetableApi {
         CancellationBook book = c.data().cancellations();
         book.setHoldMs(io.github.alexpitcher.borderlink.config.BorderLinkConfig.cancelledHoldMs());
         List<CompoundTag> out = new ArrayList<>();
-        // each record belongs to the nearest listed row of its platform and route (the scheduled time can move a few seconds when MTR goes live)
+        // each record belongs to at most one listed row and each row to at most one record, nearest first (ServiceKey.assign, the same rule
+        // the book and the passenger displays use); the scheduled time can move a few seconds when MTR goes live
         Cancellation[] owner = new Cancellation[c.rows().size()];
-        long[] tol = tolerances(c);
         List<Cancellation> ghosts = new ArrayList<>();
-        for (Cancellation cx : book.all()) {
-            int best = -1;
-            long bestD = Long.MAX_VALUE;
-            for (int i = 0; i < c.rows().size(); i++) {
-                ServiceKey rk = c.rows().get(i).key();
-                if (!rk.sameService(cx.key(), tol[i])) continue;   // never a different service close by
-                long d = Math.abs(rk.scheduledMs() - cx.key().scheduledMs());
-                if (d < bestD) { best = i; bestD = d; }
-            }
-            if (best >= 0) owner[best] = cx; else if (c.covers(cx.key().platformId())) ghosts.add(cx);   // other dimensions' and out-of-read platforms are out of scope   // MTR no longer lists it (departed, or gone after a regeneration): kept visible for the hold
+        List<Cancellation> all = book.all();
+        List<ServiceKey> recKeys = new ArrayList<>();
+        for (Cancellation cx : all) recKeys.add(cx.key());
+        int[] own = ServiceKey.assign(recKeys, rowKeys(c));
+        for (int i = 0; i < all.size(); i++) {
+            Cancellation cx = all.get(i);
+            if (own[i] >= 0) owner[own[i]] = cx; else if (c.covers(cx.key().platformId())) ghosts.add(cx);   // other dimensions' and out-of-read platforms are out of scope; MTR no longer lists it (departed, or gone after a regeneration): kept visible for the hold
         }
         for (int i = 0; i < c.rows().size(); i++) {
             ServiceRow r = c.rows().get(i);
@@ -150,7 +144,7 @@ public final class TimetableApi {
         book.setHoldMs(io.github.alexpitcher.borderlink.config.BorderLinkConfig.cancelledHoldMs());
         String reason = args.getString("reason");
         var res = book.cancel(row.key(), row.destination(), c.actor().id(), c.actor().name(), c.nowMs(), reason,
-                new Cancellation.Info(row.routeName(), row.routeNumber(), row.routeColour(), row.platformName(), row.terminating()));
+                new Cancellation.Info(row.routeName(), row.routeNumber(), row.routeColour(), row.platformName(), row.terminating()), rowKeys(c));
         switch (res) {
             case CANCELLED -> {
                 audit(c, row, "cancelled the passenger information for " + describe(row) + (book.get(row.key()).reason().isEmpty() ? "" : " (" + book.get(row.key()).reason() + ")"));
@@ -166,7 +160,7 @@ public final class TimetableApi {
     public static CompoundTag reinstate(Ctx c, CompoundTag args) {
         ServiceKey k = keyOf(args);
         CancellationBook book = c.data().cancellations();
-        Cancellation cx = book.get(k);
+        Cancellation cx = book.ownerOf(k, rowKeys(c));
         if (cx == null || !c.covers(cx.key().platformId())) return ack(false, "borderlink.timetable.err.not_cancelled");
         ServiceRow row = find(c, cx.key());
         String country = row != null ? row.country() : countryOfPlatform(c, cx.key().platformId());
@@ -184,13 +178,11 @@ public final class TimetableApi {
     }
 
     private static ServiceRow find(Ctx c, ServiceKey k) {
-        ServiceRow best = null;
-        long[] tol = tolerances(c);
-        for (int i = 0; i < tol.length; i++) {
-            ServiceRow r = c.rows().get(i);
-            if (r.key().sameService(k, tol[i]) && (best == null || Math.abs(r.scheduledMs() - k.scheduledMs()) < Math.abs(best.scheduledMs() - k.scheduledMs()))) best = r;
-        }
-        return best;
+        List<ServiceKey> keys = rowKeys(c);
+        int exact = keys.indexOf(k);
+        if (exact >= 0) return c.rows().get(exact);
+        int[] at = ServiceKey.assign(List.of(k), keys);
+        return at[0] < 0 ? null : c.rows().get(at[0]);
     }
 
     static String describe(ServiceRow r) {
