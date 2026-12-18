@@ -104,15 +104,15 @@ final class LaneRig {
         checkpoints.putAll(example.checkpoints());
         data.setDefinitions(new io.github.alexpitcher.borderlink.core.model.Definitions(countries, checkpoints));
         clearTestVolume(h);
-        if (shift != 0) { // a shifted lane lies outside the footprint cleared above: clear its own volume too (stale blocks from earlier runs of a persisted world once sat in its chamber)
+        if (shift != 0) {
+            // A shifted lane leaves the test template entirely. Seal a shell before excavating; natural water beside/above the
+            // footprint otherwise flows into the cleared chamber on later ticks (#122). Keep the shell outside every lane cell.
+            sealShiftedTestVolume();
             for (int a = -5; a <= 7; a++) for (int l = -2; l <= width + 1; l++) for (int y = Y; y <= Y + 5; y++) {
                 BlockPos q = rel(a, l).atY(y);
                 if (!h.getBlockState(q).isAir()) h.setBlock(q, net.minecraft.world.level.block.Blocks.AIR);
             }
-            shieldFromFallingBlocks(h, shift);   // the ceiling over the template's own area stops short of a lane shifted across a chunk boundary
-        }
-        if (shift != 0) { // shifted lanes leave the template's floor: lay our own
-            for (int a = -4; a <= 6; a++) for (int l = -2; l <= width + 1; l++) h.setBlock(rel(a, l).below(), net.minecraft.world.level.block.Blocks.STONE);
+            shieldFromFallingBlocks(h, shift);   // discard falling entities already in the excavated volume
         }
         for (int l = 0; l < width; l++) {
             h.setBlock(rel(-2, l), doorState(kind, facing, l));
@@ -123,6 +123,18 @@ final class LaneRig {
                 .setValue(BlockGateReader.FACING, facing).setValue(BlockGateReader.DOORS_LEFT, true)
                 .setValue(BlockGateReader.WIDTH, width));
         if (checkpointId != null) reader().bind(checkpointId);
+    }
+
+    /** A watertight test-only enclosure around shifted lanes, outside the excavated volume and all passenger movement cells. */
+    private void sealShiftedTestVolume() {
+        for (int a = -6; a <= 8; a++) for (int l = -3; l <= width + 2; l++) {
+            BlockPos p = rel(a, l);
+            h.setBlock(p.atY(Y - 1), net.minecraft.world.level.block.Blocks.STONE);
+            h.setBlock(p.atY(Y + 6), net.minecraft.world.level.block.Blocks.BARRIER);
+            if (a == -6 || a == 8 || l == -3 || l == width + 2) {
+                for (int y = Y; y <= Y + 5; y++) h.setBlock(p.atY(y), net.minecraft.world.level.block.Blocks.BARRIER);
+            }
+        }
     }
 
     /**
