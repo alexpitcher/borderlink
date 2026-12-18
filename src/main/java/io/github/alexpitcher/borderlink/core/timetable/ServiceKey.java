@@ -11,8 +11,7 @@ public record ServiceKey(long platformId, long routeId, long scheduledMs) {
     /**
      * How far the scheduled time of one service may move between two reads. Replayed probes moved by 3 ms; a real client run moved a service by
      * about 5 s when MTR switched it from schedule-only to live data, so 5 s was too tight and 20 s is used. Neighbouring services of the same
-     * route at the same platform are never that close (a train needs far longer than that to leave and the next to arrive), and where two are
-     * within reach the nearest one is chosen (see {@code CancellationBook}).
+     * route and platform can be closer: the window is reduced using their observed spacing, and the cancellation retains that bound.
      */
     public static final long TOLERANCE_MS = 20_000;
 
@@ -53,12 +52,17 @@ public record ServiceKey(long platformId, long routeId, long scheduledMs) {
      * @return for each index of {@code a}, the index of its partner in {@code b}, or -1
      */
     public static int[] assign(java.util.List<ServiceKey> a, java.util.List<ServiceKey> b) {
+        return assign(a, b, null);
+    }
+
+    /** Optional previously observed caps for the left-hand identities, retained even after a neighbour vanishes. */
+    public static int[] assign(java.util.List<ServiceKey> a, java.util.List<ServiceKey> b, long[] caps) {
         int[] out = new int[a.size()];
         java.util.Arrays.fill(out, -1);
         record P(int i, int j, long d) {}
         java.util.List<P> pairs = new java.util.ArrayList<>();
         long[] ta = new long[a.size()], tb = new long[b.size()];
-        for (int i = 0; i < ta.length; i++) ta[i] = toleranceFor(a.get(i), a);
+        for (int i = 0; i < ta.length; i++) ta[i] = Math.min(toleranceFor(a.get(i), a), caps == null ? TOLERANCE_MS : caps[i]);
         for (int j = 0; j < tb.length; j++) tb[j] = toleranceFor(b.get(j), b);
         for (int i = 0; i < ta.length; i++)
             for (int j = 0; j < tb.length; j++) {

@@ -33,6 +33,7 @@ public final class CancellationSync {
             t.putLong("pl", c.key().platformId());
             t.putLong("rt", c.key().routeId());
             t.putLong("s", c.key().scheduledMs());
+            t.putLong("tol", c.matchToleranceMs());
             t.putLong("until", c.key().scheduledMs() + holdMs);
             t.putString("d", c.destination());
             t.putString("n", c.info().routeName());

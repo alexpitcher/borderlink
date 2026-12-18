@@ -67,6 +67,14 @@ public final class CancellationBook {
         return ks;
     }
 
+    /** Pair cancellation records using their persisted caps as well as both current sets. */
+    public static int[] assign(List<Cancellation> records, List<ServiceKey> listed) {
+        List<ServiceKey> keys = new ArrayList<>(records.size());
+        long[] caps = new long[records.size()];
+        for (int i = 0; i < records.size(); i++) { keys.add(records.get(i).key()); caps[i] = records.get(i).matchToleranceMs(); }
+        return ServiceKey.assign(keys, listed, caps);
+    }
+
     /**
      * The record for this service: the exact key if there is one, else the nearest record of the same platform and route within that record's
      * own tolerance (never more than half the distance to its neighbouring record, so a service 12 s from a cancelled one is not that one).
@@ -79,7 +87,7 @@ public final class CancellationBook {
         long bestD = Long.MAX_VALUE;
         for (int i = 0; i < records.size(); i++) {
             ServiceKey r = records.get(i).key();
-            if (!r.sameService(k, ServiceKey.toleranceFor(r, keys))) continue;
+            if (!r.sameService(k, Math.min(records.get(i).matchToleranceMs(), ServiceKey.toleranceFor(r, keys)))) continue;
             long d = Math.abs(r.scheduledMs() - k.scheduledMs());
             if (d < bestD) { best = i; bestD = d; }
         }
@@ -93,7 +101,7 @@ public final class CancellationBook {
     public Cancellation ownerOf(ServiceKey key, List<ServiceKey> listed) {
         int at = listed.indexOf(key);
         if (at < 0) { int i = find(key); return i < 0 ? null : records.get(i); }
-        int[] own = ServiceKey.assign(recordKeys(), listed);
+        int[] own = assign(records, listed);
         for (int i = 0; i < own.length; i++) if (own[i] == at) return records.get(i);
         return null;
     }
@@ -114,7 +122,7 @@ public final class CancellationBook {
         if (indexOfExact(key) >= 0 || ownerOf(key, listed.contains(key) ? listed : List.of()) != null) return Result.ALREADY_CANCELLED;
         if (now >= key.scheduledMs() + holdMs) return Result.TOO_LATE;
         if (records.size() >= MAX_RECORDS) return Result.FULL;
-        records.add(new Cancellation(key, destination, by, byName, now, 0, reason, info));
+        records.add(new Cancellation(key, destination, by, byName, now, 0, reason, info, ServiceKey.toleranceFor(key, listed)));
         onChange.run();
         return Result.CANCELLED;
     }
@@ -165,7 +173,7 @@ public final class CancellationBook {
     public boolean reconcile(long platformId, Collection<ServiceKey> listed, long coveredUntil, long now) {
         boolean changed = false;
         List<ServiceKey> listedList = new ArrayList<>(listed);
-        int[] own = ServiceKey.assign(recordKeys(), listedList);   // one-to-one: a listed service is followed by at most one record
+        int[] own = assign(records, listedList);   // one-to-one: a listed service is followed by at most one record
         for (int i = 0; i < records.size(); i++) {
             Cancellation c = records.get(i);
             ServiceKey k = c.key();
@@ -173,7 +181,7 @@ public final class CancellationBook {
             ServiceKey near = own[i] >= 0 ? listedList.get(own[i]) : null;
             if (near != null) {
                 misses.remove(k);
-                Cancellation updated = c;
+                Cancellation updated = c.withMatchTolerance(ServiceKey.toleranceFor(near, listedList));
                 if (c.orphaned()) updated = updated.withOrphanedAt(0);                    // the service is back: the cancellation applies again
                 if (near.scheduledMs() != k.scheduledMs()) updated = updated.withKey(near);   // follow the service when its scheduled time moves (schedule-only to live data)
                 if (updated != c) { records.set(i, updated); changed = true; }

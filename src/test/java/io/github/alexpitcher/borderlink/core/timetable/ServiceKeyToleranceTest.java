@@ -36,7 +36,20 @@ class ServiceKeyToleranceTest {
         assertEquals(moved, book.all().get(0).key());
     }
 
-    // Inherent limit, documented: a cancelled service that is MISSING from the list cannot be told from one that drifted when another service
+    @Test void aMissingCancelledServiceDoesNotAdoptItsKnownNeighbour() {
+        CancellationBook book = new CancellationBook();
+        ServiceKey a = new ServiceKey(1, 7, S), b = new ServiceKey(1, 7, S + 12_000);
+        book.cancel(a, "Lyon", UUID.randomUUID(), "Ada", S - 60_000, "", Cancellation.Info.NONE, List.of(a, b));
+        assertEquals(6_000, book.all().get(0).matchToleranceMs());
+        CancellationBook restored = new CancellationBook();
+        restored.restore(book.all());
+        assertNull(restored.ownerOf(b, List.of(b)));
+        assertFalse(restored.reconcile(1, List.of(b), Long.MAX_VALUE, S + 1_000));
+        assertEquals(a, restored.all().get(0).key());
+        assertEquals(CancellationBook.Result.CANCELLED, restored.cancel(b, "Lyon", UUID.randomUUID(), "Ada", S + 1_000, "", Cancellation.Info.NONE, List.of(b)));
+    }
+
+    // Inherent limit when there was no known neighbouring service, documented: a cancelled service that is MISSING from the list cannot be told from one that drifted when another service
     // of the route is listed within the tolerance of its record; that case is what reconcile's repeated-miss rule and the 20 s bound are for.
 
     @Test void aServiceThatMovedSeveralSecondsIsStillTheSameRow() {

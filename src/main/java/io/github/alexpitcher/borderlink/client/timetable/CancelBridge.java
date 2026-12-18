@@ -46,6 +46,7 @@ public final class CancelBridge {
             o.addProperty("pl", Long.toString(t.getLong("pl")));
             o.addProperty("rt", Long.toString(t.getLong("rt")));
             o.addProperty("s", t.getLong("s"));
+            if (t.contains("tol")) o.addProperty("tol", t.getLong("tol"));
             o.addProperty("until", t.getLong("until"));
             o.addProperty("d", t.getString("d"));
             o.addProperty("n", t.getString("n"));

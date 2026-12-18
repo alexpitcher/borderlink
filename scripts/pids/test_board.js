@@ -161,6 +161,13 @@ assert.strictEqual(BL.collect([mk(NOW + 5 * MIN, 0, true), mk(NOW + MIN, 0, true
     assert.strictEqual(JSON.stringify(r.map(x => x.c.kind === "cancelled")), JSON.stringify([true, true]), "both follow their own service when both drift");
     r = run([S], [mk(S + 5000, 0, false, false, { departureIndex: 1 }), mk(S + 9000, 0, false, false, { departureIndex: 2 })]);
     assert.strictEqual(r.filter(x => x.c.kind === "cancelled").length, 1, "one cancellation marks at most one row");
+    // With only A cancelled, the remembered gap survives A disappearing, even for a newly loaded board.
+    REGMOCK.v = JSON.stringify([{ pl: "1", rt: "7", s: S, until: NOW + 40 * MIN, tol: 6000, d: "X" }]);
+    const oneGone = T.collect([B], NOW, { bl: T.newLedger() });
+    REGMOCK.v = null;
+    assert.strictEqual(oneGone.length, 2, "one cancelled ghost and one live neighbour");
+    assert.strictEqual(oneGone.filter(x => x.c.kind === "cancelled").length, 1);
+    assert(oneGone.some(x => x.c.kind !== "cancelled" && x.c.sched === S + 12000));
     // A departs (MTR drops its row) while B is still listed: A's record is drawn from its own record, B is not mistaken for it
     const led = { bl: T.newLedger() }; run([S, S + 12000], [A, B], led);
     r = run([S, S + 12000], [B], led);

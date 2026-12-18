@@ -280,7 +280,7 @@ BL.cancelList = function (now) {
             for (var i = 0; i < a.length; i++) {
                 var o = a[i], pl = BL.idStr(o.pl), rt = BL.idStr(o.rt), sc = Number(o.s), un = Number(o.until);   // 64-bit ids stay exact decimal strings, never Numbers
                 if (pl !== null && rt !== null && isFinite(sc) && isFinite(un)) BL.cxParsed.push({ pl: pl, rt: rt, s: sc, until: un, d: String(o.d || ""), n: String(o.n || ""), u: String(o.u || ""),
-                    c: Number(o.c) || 0, p: String(o.p || ""), t: o.t === true });
+                    c: Number(o.c) || 0, p: String(o.p || ""), t: o.t === true, tol: isFinite(Number(o.tol)) && o.tol != null ? Math.max(1000, Math.min(BL.CX_TOL_MS, Number(o.tol))) : BL.CX_TOL_MS });
             }
         } catch (e) { BL.cxParsed = []; }
     }
@@ -302,12 +302,16 @@ BL.gapIn = function (items, i, timeOf) {
     return g;
 };
 BL.tolOf = function (gap) { return Math.max(1000, gap === Infinity ? BL.CX_TOL_MS : Math.min(BL.CX_TOL_MS, gap / 2)); };
+BL.cxTolerance = function (cx, j) {
+    var cap = cx[j].tol === undefined ? BL.CX_TOL_MS : cx[j].tol;
+    return Math.min(cap, BL.tolOf(BL.gapIn(cx, j, function (x) { return x.s; })));
+};
 BL.assignCx = function (cx, es) {
-    var out = [], pairs = [], i, j, cxT = function (c) { return c.s; };
+    var out = [], pairs = [], i, j;
     for (i = 0; i < es.length; i++) out.push(-1);
     if (!cx.length) return out;
     var tc = [], te = [];
-    for (j = 0; j < cx.length; j++) tc.push(BL.tolOf(BL.gapIn(cx, j, cxT)));
+    for (j = 0; j < cx.length; j++) tc.push(BL.cxTolerance(cx, j));
     for (i = 0; i < es.length; i++) te.push((es[i].platformId === undefined || es[i].routeId === undefined) ? -1 : BL.tolOf(BL.gapIn(es, i, BL.cxTime)));
     for (i = 0; i < es.length; i++) {
         if (te[i] < 0) continue;
@@ -354,7 +358,7 @@ BL.collect = function (list, now, state) {
     }
     for (j = 0; j < cx.length; j++) {
         if (used[j]) continue;
-        var c = cx[j], tracked = null, td = Infinity, ctol = BL.tolOf(BL.gapIn(cx, j, function (x) { return x.s; }));
+        var c = cx[j], tracked = null, td = Infinity, ctol = BL.cxTolerance(cx, j);
         for (i = 0; i < led.recs.length; i++) {
             var r = led.recs[i];
             if (BL.samePlat(c, r.e) && BL.sameRoute(c, r.e) && r.cxTime !== undefined && !r.hold) {     // nearest record not already held by another cancellation

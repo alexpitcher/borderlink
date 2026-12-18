@@ -69,9 +69,7 @@ public final class TimetableApi {
         Cancellation[] owner = new Cancellation[c.rows().size()];
         List<Cancellation> ghosts = new ArrayList<>();
         List<Cancellation> all = book.all();
-        List<ServiceKey> recKeys = new ArrayList<>();
-        for (Cancellation cx : all) recKeys.add(cx.key());
-        int[] own = ServiceKey.assign(recKeys, rowKeys(c));
+        int[] own = CancellationBook.assign(all, rowKeys(c));
         for (int i = 0; i < all.size(); i++) {
             Cancellation cx = all.get(i);
             if (own[i] >= 0) owner[own[i]] = cx; else if (c.covers(cx.key().platformId())) ghosts.add(cx);   // other dimensions' and out-of-read platforms are out of scope; MTR no longer lists it (departed, or gone after a regeneration): kept visible for the hold
