@@ -92,26 +92,46 @@ public final class TimetableService {
         book.setHoldMs(BorderLinkConfig.cancelledHoldMs());
         long now = sourceNow();
         if (now >= 0 && book.expire(now)) BorderLinkData.flush(server);
-        if (server.getTickCount() % RECONCILE_TICKS != 0) return;
         var src = TimetableSources.get();
         if (src.isEmpty()) return;
+        int tick = server.getTickCount();
+        // MTR records when each depot finishes regenerating. A change is the event: once the new timetable has settled, reconcile at once and
+        // treat a missing service as gone. Without a stamp (or without MTR) only the guarded, repeated reconciliation below applies.
+        if (tick % DEPOT_POLL_TICKS == 0 && server.overworld() != null)
+            src.get().fetchDepotGeneration(server.overworld(), stamp -> {
+                if (stamp < 0) return;
+                if (lastGeneration >= 0 && stamp != lastGeneration) settleAt = server.getTickCount() + SETTLE_TICKS;
+                lastGeneration = stamp;
+            });
+        boolean confirmed = settleAt >= 0 && tick >= settleAt;
+        if (confirmed) settleAt = -1;
+        if (!confirmed && tick % RECONCILE_TICKS != 0) return;
         Set<Long> platforms = new HashSet<>();
         for (var c : book.all()) platforms.add(c.key().platformId());
+        final boolean sure = confirmed;
         for (ServerLevel level : server.getAllLevels())
-            src.get().fetchPlatforms(level, platforms, PER_PLATFORM, f -> reconcile(server, f));
+            src.get().fetchPlatforms(level, platforms, PER_PLATFORM, f -> reconcile(server, f, sure));
     }
+
+    public static final int DEPOT_POLL_TICKS = 100, SETTLE_TICKS = 200;
+    private static long lastGeneration = -1;
+    private static int settleAt = -1;
 
     /**
      * Compares one answer with the book. A platform is only judged when the answer shows services of the very route a record names (see
      * {@link CancellationBook#reconcile}); an empty answer, another dimension's answer or a regeneration in progress changes nothing.
      */
-    static void reconcile(MinecraftServer server, TimetableSource.Fetched f) {
+    static void reconcile(MinecraftServer server, TimetableSource.Fetched f) { reconcile(server, f, false); }
+
+    static void reconcile(MinecraftServer server, TimetableSource.Fetched f, boolean confirmed) {
         learn(f.currentTime());
-        if (reconcile(BorderLinkData.get(server).cancellations(), f)) BorderLinkData.flush(server);
+        if (reconcile(BorderLinkData.get(server).cancellations(), f, confirmed)) BorderLinkData.flush(server);
     }
 
     /** The pure part: what one answer proves about the book. @return whether the book changed */
-    static boolean reconcile(CancellationBook book, TimetableSource.Fetched f) {
+    static boolean reconcile(CancellationBook book, TimetableSource.Fetched f) { return reconcile(book, f, false); }
+
+    static boolean reconcile(CancellationBook book, TimetableSource.Fetched f, boolean confirmed) {
         Map<Long, List<ServiceKey>> byPlatform = new HashMap<>();
         Map<Long, Long> lastScheduled = new HashMap<>();
         for (var r : f.rows()) {
@@ -123,7 +143,7 @@ public final class TimetableService {
             List<ServiceKey> keys = e.getValue();
             // MTR returned exactly the number we asked for: it may have cut the list off, so only what is earlier than its last row is proven.
             long coveredUntil = keys.size() >= f.perPlatform() ? lastScheduled.get(e.getKey()) : Long.MAX_VALUE;
-            changed |= book.reconcile(e.getKey(), keys, coveredUntil, f.currentTime());
+            changed |= book.reconcile(e.getKey(), keys, coveredUntil, f.currentTime(), confirmed);
         }
         return changed;
     }

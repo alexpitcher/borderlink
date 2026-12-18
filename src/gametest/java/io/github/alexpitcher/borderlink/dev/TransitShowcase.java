@@ -615,6 +615,7 @@ public final class TransitShowcase {
         if (Boolean.getBoolean("borderlink.transit.cancelflow")) { pause(200); cancelFlow(); return; }
         if (Boolean.getBoolean("borderlink.transit.delaytest")) { pause(200); delayTest(); return; }
         if (Boolean.getBoolean("borderlink.transit.spike")) { pause(300); spike(); return; }
+        if (Boolean.getBoolean("borderlink.transit.large")) { pause(300); largeShowcase(); return; }
         if (Boolean.getBoolean("borderlink.transit.boards")) { pause(600); boards(); pause(400); }
         if (Boolean.getBoolean("borderlink.transit.trains")) {   // do the trains actually move? two top-down shots of the same stretch, a while apart
             shotAt("trains_a", 60.5, -30.0, 10.5, 90f);
@@ -724,10 +725,16 @@ public final class TransitShowcase {
         long platform = PLATFORMS.get(1).getId(), now = r.getCurrentTime();
         boolean found = false;
         if (n[0] % 200 == 1) { StringBuilder sb = new StringBuilder(); for (ArrivalResponse a : r.getArrivals()) sb.append(a.getPlatformId() == platform ? "P" : "o").append(a.getRealtime() ? "r" : "s").append(a.getIsTerminating() ? "T" : "").append(" dev=").append(a.getDeviation() / 1000).append(" in=").append((a.getArrival() - now) / 1000).append("; "); log("DELAYTEST all arrivals: {}", sb); }
+        if (n[0] % 200 == 1) try {
+            var ids = new org.mtr.libraries.it.unimi.dsi.fastutil.longs.LongAVLTreeSet(); ids.add(platform);
+            var rows = org.mtr.mod.data.ArrivalsCacheClient.INSTANCE.requestArrivals(ids); long off = org.mtr.mod.data.ArrivalsCacheClient.INSTANCE.getMillisOffset(); StringBuilder sb = new StringBuilder();
+            for (ArrivalResponse a : rows) sb.append(a.getRealtime() ? "r" : "s").append(a.getIsTerminating() ? "T" : "").append(" dev=").append(a.getDeviation() / 1000).append(" in=").append((a.getArrival() - off - System.currentTimeMillis()) / 1000).append("; ");
+            log("DELAYTEST client cache for platform {} (offset {} ms): {}", platform, off, sb);
+        } catch (RuntimeException e) { log("DELAYTEST client cache failed {}", e.toString()); }
         for (ArrivalResponse a : r.getArrivals()) {
             if (a.getPlatformId() != platform || !a.getRealtime() || a.getIsTerminating()) continue;
             if (STAR[0] == Long.MIN_VALUE) {
-                if (!pick || Math.abs(a.getDeviation()) < 15_000 || a.getArrival() - now < 8_000) continue;   // a service that is already late, not about to depart
+                if (!pick || Math.abs(a.getDeviation()) < 15_000 || a.getArrival() - now < 5_000) continue;   // a service that is already late, not about to depart
                 STAR[0] = a.getRouteId(); STAR[1] = a.getDepartureIndex(); log("DELAYTEST following route {} departureIndex {}", STAR[0], STAR[1]);
             }
             if (a.getRouteId() == STAR[0] && a.getDepartureIndex() == STAR[1]) {
@@ -737,6 +744,86 @@ public final class TransitShowcase {
         }
         return found;
     }
+    /** Holds the index-th stopped vehicle (in a stable order) by setting MTR's own manual-driving cooldown; logs which one. Server thread. */
+    private static volatile boolean heldOk;
+    private static Object heldVehicle;
+    /** Puts MTR's own manual-driving cooldown on the index-th stopped vehicle, nearest to the Paris platform first (within 250 blocks); millis 0 releases the one held. Server thread. */
+    private static void holdVehicle(int index, long millis) {
+        heldOk = false;
+        try {
+            var mc = org.mtr.core.data.Vehicle.class.getDeclaredField("manualCooldown"); mc.setAccessible(true);
+            if (millis == 0) { if (heldVehicle != null) mc.setLong(heldVehicle, 0); heldVehicle = null; return; }
+            var mainF = org.mtr.mod.Init.class.getDeclaredField("main"); mainF.setAccessible(true);
+            Object main = mainF.get(null);
+            var simF = main.getClass().getDeclaredField("simulators"); simF.setAccessible(true);
+            var mid = PLATFORMS.get(1).getMidPosition();
+            java.util.List<Object[]> found = new ArrayList<>();
+            for (Object sim : (Iterable<?>) simF.get(main)) {
+                var sidF = org.mtr.core.data.Data.class.getDeclaredField("sidings"); sidF.setAccessible(true);
+                for (Object siding : (Iterable<?>) sidF.get(sim)) {
+                    var vF = siding.getClass().getDeclaredField("vehicles"); vF.setAccessible(true);
+                    for (Object v : (Iterable<?>) vF.get(siding)) {
+                        org.mtr.core.data.Vehicle veh = (org.mtr.core.data.Vehicle) v;
+                        if (veh.isMoving()) continue;
+                        var cars = veh.getVehicleCarsAndPositions();
+                        if (cars.isEmpty() || cars.get(0).right().isEmpty()) continue;
+                        org.mtr.core.tool.Vector pos = cars.get(0).right().get(0).left();
+                        double d = Math.sqrt(Math.pow(pos.x - mid.getX(), 2) + Math.pow(pos.z - mid.getZ(), 2));
+                        if (d < 250) found.add(new Object[]{veh, d});
+                    }
+                }
+            }
+            found.sort((x, y) -> Double.compare((double) x[1], (double) y[1]));
+            if (index >= found.size()) return;
+            if (heldVehicle != null) mc.setLong(heldVehicle, 0);
+            var veh = (org.mtr.core.data.Vehicle) found.get(index)[0];
+            mc.setLong(veh, millis); heldVehicle = veh; heldOk = true;
+            log("DELAYTEST held stopped vehicle #{} ({} of {} stopped) id={} standing {} blocks from the Paris platform for {} ms through MTR's manualCooldown", index, index + 1, found.size(), veh.getId(), Math.round((double) found.get(index)[1]), millis);
+        } catch (ReflectiveOperationException e) { log("FAIL: hold vehicle: {}", e); fails++; }
+    }
+
+    /** Stage 4b: the large Decoration-Object boards on the live Paris platform ({@code -Ptransit -Pjcm -Plarge}): every size, several themes and modes. */
+        private static net.minecraft.core.BlockPos largePos(int dx) { Stop st = STOPS.get(1); return new net.minecraft.core.BlockPos(st.platMin() + 6 + dx, Y, -90); }
+private static void largeShowcase() {
+        act("no tutorial toasts, GUI scale 2", () -> { mc().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); mc().options.guiScale().set(2); mc().resizeDisplay(); });
+        act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
+        pause(300);
+        String[][] set = {{"fra", "10x4", "both"}, {"gbr", "8x3", "departures"}, {"deu", "6x2", "arrivals"}, {"rus", "3x6", "departures"}, {"neutral", "2x4", "both"},
+                {"sun", "10x4", "departures"}, {"aut", "8x3", "both"}, {"bel", "6x2", "departures"}, {"lux", "3x6", "both"}, {"irl", "10x4", "arrivals"}};
+        int[] dxs = new int[set.length]; int x = 14;
+        for (int i = 0; i < set.length; i++) { dxs[i] = x; x += Integer.parseInt(set[i][1].split("x")[0]) + 3; }
+        act("a French PIDS for comparison and the large boards", () -> server().execute(() -> {
+            placeBoard(new Board("jsblock:pids_projector", 1, 0, "borderlink_board_fra", "large_compare_fra"));
+            ServerLevel level = server().overworld();
+            var block = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("mtrsteamloco:eye_candy"));
+            for (int i = 0; i < set.length; i++) {
+                var pos = largePos(dxs[i]);
+                level.setBlockAndUpdate(pos, block.defaultBlockState());
+                var be = level.getBlockEntity(pos);
+                try { be.getClass().getMethod("setData", String.class, float.class, float.class, float.class, float.class, float.class, float.class, boolean.class)
+                        .invoke(be, "borderlink_large_" + set[i][0] + "_" + set[i][1] + "_" + set[i][2], 0f, 0f, 0f, 0f, 0f, 0f, true); be.setChanged(); level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
+                    log("LARGE placed {} at {}", String.join(" ", set[i]), pos);
+                } catch (ReflectiveOperationException ex) { log("FAIL: eye candy setData {}", ex); fails++; }
+            }
+        }));
+        pause(900);
+        for (int i = 0; i < set.length; i++) {
+            final int k = i; var pos = largePos(dxs[i]); int w = Integer.parseInt(set[i][1].split("x")[0]);
+            act("camera at " + String.join(" ", set[i]), () -> server().execute(() -> player().connection.teleport(pos.getX() + w / 2.0, -59.0, pos.getZ() + 2.5 + w * 0.55, 180f, 2f)));
+            pause(500);
+            act("log camera", () -> { log("LARGE camera now at {} {} {}", mc().player.getX(), mc().player.getY(), mc().player.getZ()); logRegister("large"); });
+            shot("lg_" + (k < 10 ? "0" : "") + k + "_" + set[i][0] + "_" + set[i][1] + "_" + set[i][2]);
+            pause(30);
+        }
+        var cmp = boardPos(new Board("x", 1, 0, "x", "x"));
+        act("camera at the PIDS for comparison", () -> server().execute(() -> player().connection.teleport(cmp.getX() + 0.5, -59.0, cmp.getZ() + 3.5, 180f, 8f)));
+        pause(100);
+        shot("lg_pids_compare");
+        act("summary", () -> { log("LARGE finished; fails={}", fails); if (fails == 0) passes++; });
+        act("quit", () -> mc().stop());
+    }
+
+    private static String fmtHms(long ms) { var t = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalTime(); return String.format("%02d:%02d:%02d", t.getHour(), t.getMinute(), t.getSecond()); }
     private static void delayTest() {
         act("no tutorial toasts, GUI scale 2", () -> { mc().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); mc().options.guiScale().set(2); mc().resizeDisplay(); });
         act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
@@ -748,17 +835,49 @@ public final class TransitShowcase {
         act("camera at the departures board", () -> server().execute(() -> player().connection.teleport(p.getX() + 0.5, -59.0, p.getZ() + 2.6, 180f, 24f)));
         pause(100);
         int[] n = {0};
-        until("a service on the Paris platform that MTR itself reports as late", 12000, () -> followStar(n, true));
+        // The delay is created inside MTR's own simulation, never in the displays: one vehicle that is standing at a platform is put into
+        // MTR's manual-driving hold (Vehicle.manualCooldown, the state a driver handover leaves a train in; MTR keeps a manually held train
+        // stationary until the cooldown runs out). Nothing is written to any board, rail, depot or timetable, and the hold ends by itself.
+        // Wait until a live service is on its way to the Paris platform (20 to 150 s away), then hold a stopped vehicle: the one standing at the
+        // stop before it is the one that service belongs to. The delay shows up on the boards through MTR's own prediction, nothing else.
+        // The vehicle that matters is the one whose service is on its way to this platform, which cannot be read from the arrivals; so candidates are tried nearest
+        // first: hold one for up to 40 s, and if MTR's own prediction shows no live service 15 s late on this platform, release it and try the next.
+        long[] sawEarly = {0};
+        for (int k = 0; k < 4; k++) {
+            final int kk = k;
+            act("hold candidate #" + k, () -> { if (sawEarly[0] == 0) server().execute(() -> holdVehicle(kk, 60_000)); });
+            until("MTR shows a live service 15 s or more late on the Paris platform, or 40 s pass", 800, () -> { sampleOffset(); n[0]++; if (n[0] % 20 == 0) server().execute(TransitShowcase::pollArrivals);
+                ArrivalsResponse r = lastArrivals; if (sawEarly[0] != 0) return true; if (r == null || PLATFORMS.size() < 2) return false;
+                long platform = PLATFORMS.get(1).getId(), now = r.getCurrentTime();
+                for (ArrivalResponse a : r.getArrivals()) if (a.getPlatformId() == platform && a.getRealtime() && !a.getIsTerminating() && Math.abs(a.getDeviation()) >= 15_000 && a.getArrival() - now > -10_000) { sawEarly[0] = 1; return true; }
+                return false; });
+            act("release candidate #" + k + " if it did nothing here", () -> { if (sawEarly[0] == 0) server().execute(() -> holdVehicle(0, 0)); });
+        }
+        // MTR's own numbers, sampled each second for the Paris platform: the largest deviation among live, non-terminating services still ahead (or at the platform)
+        long[] sawMax = {0}, ref = {0};
+        java.util.function.LongSupplier liveMax = () -> { ArrivalsResponse r = lastArrivals; if (r == null || PLATFORMS.size() < 2) return 0; long platform = PLATFORMS.get(1).getId(), now = r.getCurrentTime(), m = 0;
+            for (ArrivalResponse a : r.getArrivals()) if (a.getPlatformId() == platform && a.getRealtime() && !a.getIsTerminating() && a.getArrival() - now > -10_000) m = Math.max(m, Math.abs(a.getDeviation()));
+            sawMax[0] = Math.max(sawMax[0], m);
+            if (n[0] % 100 == 3) { StringBuilder sb = new StringBuilder(); for (ArrivalResponse a : r.getArrivals()) if (a.getPlatformId() == platform && a.getRealtime()) sb.append("sched=").append(fmtHms(a.getArrival() - a.getDeviation())).append(" dev=").append(a.getDeviation() / 1000).append("s in=").append((a.getArrival() - now) / 1000).append(a.getIsTerminating() ? "T" : "").append("; "); log("DELAYTEST timeline: {}", sb); }
+            return m; };
+        until("MTR reports a live service 15 s or more late", 3000, () -> { followStar(n, false); n[0]++; if (n[0] % 20 == 0) server().execute(TransitShowcase::pollArrivals); return liveMax.getAsLong() >= 15_000; });
+        act("remember", () -> ref[0] = liveMax.getAsLong());
         java.util.function.Consumer<String> group = tag -> {
-            act(tag + ": log", () -> log("DELAYTEST SHOTS {} deviation={}s arrivesIn={}s", tag, starDev / 1000, starArrIn));
-            for (int i = 0; i < 5; i++) { shot("dl_" + tag + "_fra_" + i); until("keep following " + i, 400, () -> { followStar(n, false); return n[0] % 100 == 0; }); }
+            act(tag + ": log", () -> log("DELAYTEST SHOTS {} largest live deviation now {} s", tag, liveMax.getAsLong() / 1000));
+            for (int i = 0; i < 3; i++) {
+                until("page 1 of the board is up", 1400, () -> { n[0]++; if (n[0] % 20 == 0) server().execute(TransitShowcase::pollArrivals); liveMax.getAsLong(); return (System.currentTimeMillis() / 8000) % 4 == 0 && System.currentTimeMillis() % 8000 < 4500; });
+                shot("dl_" + tag + "_fra_" + i); pause(20);
+            }
+            act(tag + ": camera at the British board", () -> server().execute(() -> player().connection.teleport(q.getX() + 0.5, -59.0, q.getZ() + 2.6, 180f, 24f)));
+            until("page 1 of the board is up", 1400, () -> { n[0]++; liveMax.getAsLong(); return (System.currentTimeMillis() / 8000) % 4 == 0 && System.currentTimeMillis() % 8000 < 4500; });
+            shot("dl_" + tag + "_gbr_0");
+            act(tag + ": camera back at the French board", () -> server().execute(() -> player().connection.teleport(p.getX() + 0.5, -59.0, p.getZ() + 2.6, 180f, 24f)));
+            pause(40);
         };
         group.accept("1_delayed");
-        long[] first = new long[1];
-        act("remember the first deviation", () -> first[0] = starDev);
-        until("MTR revises the prediction again (8 s or more) or the service recovers", 6000, () -> followStar(n, false) && (Math.abs(starDev - first[0]) >= 8_000 || Math.abs(starDev) < 11_000));
+        until("MTR revises the prediction (the largest deviation moves by 8 s or more)", 4000, () -> { n[0]++; if (n[0] % 20 == 0) server().execute(TransitShowcase::pollArrivals); return Math.abs(liveMax.getAsLong() - ref[0]) >= 8_000; });
         group.accept("2_revised");
-        until("back on schedule (below 11 s) or departed", 9000, () -> followStar(n, false) ? Math.abs(starDev) < 11_000 : n[0] > 20);
+        until("back on schedule (every live service within 11 s) after being 30 s or more late", 14000, () -> { n[0]++; if (n[0] % 20 == 0) server().execute(TransitShowcase::pollArrivals); long m = liveMax.getAsLong(); return sawMax[0] >= 30_000 && m < 11_000 && lastArrivals != null; });
         group.accept("3_recovered");
         act("seconds countdown on (server option, published to the pack through the register)", () -> registerPut("borderlink.config", "{\"delay_s\":15,\"secs\":true,\"stale_s\":10}"));
         act("camera at the departures board again", () -> server().execute(() -> player().connection.teleport(p.getX() + 0.5, -59.0, p.getZ() + 2.6, 180f, 24f)));
@@ -767,7 +886,7 @@ public final class TransitShowcase {
             long platform = PLATFORMS.get(1).getId(), now = r.getCurrentTime();
             for (ArrivalResponse a : r.getArrivals()) if (a.getPlatformId() == platform && a.getRealtime() && !a.getIsTerminating() && a.getArrival() - now > 20_000 && a.getArrival() - now < 45_000) return true;
             return false; });
-        for (int i = 0; i < 4; i++) { shot("dl_4_seconds_fra_" + i); pause(60); }
+        for (int i = 0; i < 4; i++) { until("page 1 of the board is up", 1400, () -> { followStar(n, false); return (System.currentTimeMillis() / 8000) % 4 == 0 && System.currentTimeMillis() % 8000 < 4500; }); shot("dl_4_seconds_fra_" + i); pause(20); }
         act("summary", () -> { log("DELAYTEST finished; fails={}", fails); if (fails == 0) passes++; });
         act("quit", () -> mc().stop());
     }

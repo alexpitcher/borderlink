@@ -15,6 +15,7 @@ var BL = {
         at_plat: { en: "At platform", fr: "En gare", de: "Am Gleis", ru: "На пути" },
         none_arr: { en: "No arrival data", fr: "Pas de données", de: "Keine Daten", ru: "Нет данных" },
         next_arr: { en: "Next arrival", fr: "Prochaine arrivée", de: "Nächste Ankunft", ru: "Следующее прибытие" },
+        page:    { en: "page", fr: "page", de: "Seite", ru: "стр." },
         time:    { en: "Time", fr: "Heure", de: "Zeit", ru: "Время" },
         route:   { en: "Service", fr: "Service", de: "Linie", ru: "Поезд" },
         dest:    { en: "Destination", fr: "Destination", de: "Ziel", ru: "Назначение" },
@@ -229,7 +230,7 @@ BL.classify = function (rec, now) {
     else if (rec.late) { kind = "delayed"; late = Math.max(1, Math.round(dev / 60000)); }   // minutes (>= 1); lateSec below keeps the exact seconds
     else if (rec.early) kind = "early";
     else kind = "on_time";
-    if (kind !== "departed" && kind !== "cancelled" && rt && e.arrived === true && !e.departed) {
+    if (kind !== "departed" && kind !== "cancelled" && kind !== "delayed" && rt && e.arrived === true && !e.departed) {   // a train past the delay threshold keeps saying Delayed (and its expected time) while it stands at the platform
         kind = BL.isArr() ? "at" : (exp - now <= BL.DEPARTING_MS ? "departing" : "boarding");     // arrived() is a clock test: only trusted while live
     } else if ((kind === "on_time" || kind === "early") && rt && e.arrived !== true && arr - now <= BL.APPROACH_MS) kind = "approaching";
     var expected = (kind === "delayed" || kind === "early") ? exp : 0;
