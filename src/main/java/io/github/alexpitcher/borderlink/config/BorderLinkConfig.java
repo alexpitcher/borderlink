@@ -30,6 +30,9 @@ public final class BorderLinkConfig {
     private final ForgeConfigSpec.DoubleValue audioVolume, alarmVolume, flashHz;
     private final ForgeConfigSpec.BooleanValue alarmEnabled, pauseAdmissions, steadyRed, readerFallbackSound, redstoneOutput;
     private final ForgeConfigSpec.IntValue cancelledHoldMinutes;
+    private final ForgeConfigSpec.IntValue delayThresholdSeconds;
+    private final ForgeConfigSpec.BooleanValue secondsCountdown;
+    private final ForgeConfigSpec.IntValue staleAfterSeconds;
     private final ForgeConfigSpec.IntValue alarmSeconds, alarmCooldownSeconds, sounderRange;
 
     private BorderLinkConfig(ForgeConfigSpec.Builder b) {
@@ -95,6 +98,14 @@ public final class BorderLinkConfig {
                 .defineInRange("cancelled_hold_minutes", 15, 1, 180);
         b.pop();
 
+        b.comment("Passenger displays (the BorderLink display pack reads these; without BorderLink the pack uses the same defaults)").push("displays");
+        delayThresholdSeconds = b.comment("A service is shown as Delayed, with its expected time, once MTR's live prediction is this many seconds later than its scheduled time. Minecraft journeys are short, so the default is much lower than a real railway's minute.")
+                .defineInRange("delay_threshold_seconds", 15, 1, 600);
+        secondsCountdown = b.comment("Count down in seconds for a service less than a minute away, instead of 'Due'.").define("seconds_countdown", false);
+        staleAfterSeconds = b.comment("If MTR's live data has not been refreshed for this many seconds, boards stop claiming live status and show 'Awaiting live info' (0 turns this off). Inferred from MTR's client clock offset, which MTR updates with every answer.")
+                .defineInRange("stale_after_seconds", 10, 0, 300);
+        b.pop();
+
         b.comment("Terminal display").push("terminal");
         languages = b.comment("Language codes shown on gate/kiosk displays, first line first. Files: assets/borderlink/lang/<code>.json.")
                 .defineListAllowEmpty("languages", List.of("fr_fr", "en_us"), o -> o instanceof String s && s.matches("[a-z]{2}_[a-z]{2}"));
@@ -133,6 +144,10 @@ public final class BorderLinkConfig {
     public static long cancelledHoldMs() {
         try { return SERVER.cancelledHoldMinutes.get() * 60_000L; } catch (IllegalStateException notLoadedYet) { return io.github.alexpitcher.borderlink.core.timetable.CancellationBook.DEFAULT_HOLD_MS; }
     }
+
+    public static int delayThresholdSeconds() { try { return SERVER.delayThresholdSeconds.get(); } catch (IllegalStateException notLoadedYet) { return 15; } }
+    public static boolean secondsCountdown() { try { return SERVER.secondsCountdown.get(); } catch (IllegalStateException notLoadedYet) { return false; } }
+    public static int staleAfterSeconds() { try { return SERVER.staleAfterSeconds.get(); } catch (IllegalStateException notLoadedYet) { return 10; } }
 
     public static Retention retention() {
         try {

@@ -23,4 +23,12 @@ class CancelBridgeTest {
     }
 
     @Test void anEmptySetIsAnEmptyArrayNotNothing() { assertEquals("[]", CancelBridge.json(new CompoundTag())); }
+
+    @Test void displaySettingsTravelAsTheirOwnRegisterKeyAndMissingOnesAreOmitted() {
+        CompoundTag cfg = new CompoundTag(); cfg.putInt("delay_s", 15); cfg.putBoolean("secs", true); cfg.putInt("stale_s", 10);
+        CompoundTag body = new CompoundTag(); body.put("cfg", cfg);
+        var o = JsonParser.parseString(CancelBridge.configJson(body)).getAsJsonObject();
+        assertEquals(15, o.get("delay_s").getAsInt()); assertTrue(o.get("secs").getAsBoolean()); assertEquals(10, o.get("stale_s").getAsInt());
+        assertEquals("{}", CancelBridge.configJson(new CompoundTag()), "an old server sends none: the pack keeps its defaults");
+    }
 }

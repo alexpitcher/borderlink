@@ -31,6 +31,7 @@ var BL = {
         then:    { en: "Then", fr: "Ensuite", de: "Danach", ru: "Далее" },
         exp:     { en: "Expected", fr: "Prévu à", de: "Erwartet", ru: "Ожидается" },
         min:     { en: "min", fr: "min", de: "Min", ru: "мин" },
+        sec:     { en: "s", fr: "s", de: "Sek", ru: "с" },
         approaching: { en: "Approaching", fr: "Approche", de: "Einfahrt", ru: "Приближается" },
         boarding:  { en: "Boarding", fr: "Embarquement", de: "Einsteigen", ru: "Посадка" },
         departing: { en: "Departing", fr: "Départ imminent", de: "Fährt ab", ru: "Отправляется" },
@@ -42,14 +43,20 @@ var BL = {
         exp_s:   { en: "Exp", fr: "Estimé", de: "Erw.", ru: "Ожид." }
     },
     // Real-time deviation within +-ON_TIME_MS counts as on time (handoff rule).
-    ON_TIME_MS: 60000,
-    LATE_OFF_MS: 45000,          // hysteresis: once delayed, stay delayed until the deviation falls below this (no flicker around 60 s)
+    // Delayed once MTR's live prediction is this much later than scheduled. Default 15 s: Minecraft journeys are short. The BorderLink mod can set it
+    // (server config, published as borderlink.config); without the mod these defaults apply, so the standalone pack behaves the same.
+    DELAY_MS: 15000,
+    LATE_OFF_RATIO: 0.75,        // hysteresis: once delayed, stay delayed until the deviation falls below this share of the threshold (no flicker around it)
+    EARLY_MS: 60000,             // Early keeps its own, longer threshold: being a few seconds early is not worth announcing
+    LATE_OFF_MS: 45000,          // hysteresis for Early (0.75 x EARLY_MS)
+    SECS_COUNTDOWN: false,       // optional: count down in seconds for the last minute
+    STALE_MS: 10000,             // live data not refreshed for this long: stop claiming live status (0 = off)
     ALT_MS: 4000,                // the status cell alternates between the word and the expected time at this pace, in step on every board
     PAGE_MS: 8000,
     AWAIT_MS: 180000,            // a schedule-only service this close to its time has no vehicle assigned yet: "awaiting live info"
     APPROACH_MS: 60000,
     DEPARTING_MS: 20000,
-    KEY_TOL_MS: 5000,            // MTR's scheduled time for one service varies by at most 1 ms between polls (measured); 5 s is a safe match window
+    KEY_TOL_MS: 20000,           // the most a service's scheduled time is allowed to move and still be the same row (MTR: ~5 s once, going from schedule-only to live); the same tolerance as the server's ServiceKey.TOLERANCE_MS. It is shrunk per route to half the gap to the neighbouring service, so two services are never merged (BL.tolFor)
     DEPART_EDGE_MS: 6000,        // a row that vanishes counts as departed only if it was live and within this of its expected departure when last seen
     DEPART_SLACK_MS: 3000
 };
@@ -93,6 +100,51 @@ BL.expOf = function (e) {            // expected departure, or on an arrivals bo
 BL.schedOf = function (e) { return BL.expOf(e) - (isFinite(e.deviation) ? e.deviation : 0); };
 BL.phase = function (now) { return Math.floor(now / BL.ALT_MS) % 2; };    // 0: word, 1: expected time (same on every block: derived from the clock)
 
+// ---------------------------------------------------------------- settings and freshness (both optional; defaults above)
+BL.CFG_KEY = "borderlink.config";
+BL.readConfigRaw = function () {
+    try { return Packages.com.lx862.mtrscripting.mod.impl.mtr.util.ante.ANTEGlobalRegisterJS.get(BL.CFG_KEY); } catch (e) { return null; }
+};
+BL.cfgRaw = null;
+BL.cfg = function () {               // re-reads the register text only when it changed
+    var raw = null;
+    try { raw = BL.readConfigRaw(); } catch (e0) { raw = null; }
+    raw = (raw === null || raw === undefined) ? "" : String(raw);
+    if (raw !== BL.cfgRaw) {
+        BL.cfgRaw = raw;
+        BL.DELAY_MS = 15000; BL.SECS_COUNTDOWN = false; BL.STALE_MS = 10000;   // defaults, then whatever the server published
+        try {
+            var o = raw ? JSON.parse(raw) : {};
+            if (typeof o.delay_s === "number" && o.delay_s >= 1 && o.delay_s <= 600) BL.DELAY_MS = Math.round(o.delay_s * 1000);
+            if (typeof o.secs === "boolean") BL.SECS_COUNTDOWN = o.secs;
+            if (typeof o.stale_s === "number" && o.stale_s >= 0 && o.stale_s <= 300) BL.STALE_MS = Math.round(o.stale_s * 1000);
+        } catch (e) { }
+    }
+};
+// Freshness. The API has no "last updated" for arrivals, but MTR's client cache sets its server-clock offset (server time minus local time)
+// from EVERY answer, so a changing value means an answer arrived. If it has not changed for STALE_MS the data is not being refreshed.
+// Heuristic: it cannot prove freshness, and an offset that happened to repeat for the whole window would look stale; it is only used to stop
+// claiming live status, never to invent one.
+BL.readOffset = function () {
+    try { return Number(Packages.org.mtr.mod.data.ArrivalsCacheClient.INSTANCE.getMillisOffset()); } catch (e) { return NaN; }
+};
+BL.fr = { off: NaN, at: 0, seen: false };
+BL.stale = function (now) {
+    if (!(BL.STALE_MS > 0)) return false;
+    var off = BL.readOffset();
+    if (!isFinite(off)) return false;                           // not readable: say nothing
+    if (!BL.fr.seen) { BL.fr = { off: off, at: now, seen: true, changed: false }; return false; }
+    if (off !== BL.fr.off) { BL.fr.off = off; BL.fr.at = now; BL.fr.changed = true; return false; }
+    return now - BL.fr.at > BL.STALE_MS;
+};
+// Tolerance for treating two sightings of one route on one platform as the same service: the shared maximum, but never more than half the
+// distance to the neighbouring service, so two separate services cannot be merged.
+BL.tolFor = function (sched, others) {
+    var gap = Infinity;
+    for (var i = 0; i < others.length; i++) { var d = Math.abs(others[i] - sched); if (d > 0 && d < gap) gap = d; }
+    return Math.max(1000, Math.min(BL.KEY_TOL_MS, gap / 2));
+};
+
 BL.newLedger = function () { return { recs: [], n: 0, lastNow: 0 }; };
 BL.fallbackLedger = null;
 BL.ledgerOf = function (state) {
@@ -104,12 +156,16 @@ BL.keys = function (e) {
              route: e.routeId !== undefined ? String(e.routeId) : "r" + e.routeName + "|" + e.destination,
              idx: e.departureIndex !== undefined ? String(e.departureIndex) : "-" };
 };
-BL.find = function (led, k, sched) {
+BL.find = function (led, k, sched, tol, taken) {              // the NEAREST record of this service within tol, one that no other entry took this frame
+    var best = null, bd = Infinity;
     for (var i = 0; i < led.recs.length; i++) {
         var r = led.recs[i];
-        if (r.plat === k.plat && r.route === k.route && r.idx === k.idx && Math.abs(r.sched - sched) <= BL.KEY_TOL_MS) return r;
+        if (taken && taken[r.id]) continue;
+        if (r.plat !== k.plat || r.route !== k.route || r.idx !== k.idx) continue;
+        var d = Math.abs(r.sched - sched);
+        if (d <= tol && d < bd) { best = r; bd = d; }
     }
-    return null;
+    return best;
 };
 // A vanished row is a departure only when MTR's own rule explains it: it drops a row at the expected departure. So: it was live, it was
 // within DEPART_EDGE_MS of that departure when last seen, the clock has now reached it, the feed is demonstrably alive (other rows still
@@ -126,17 +182,18 @@ BL.holdMs = function () { return BL_THEME.departedHold === undefined ? 15000 : B
 BL.track = function (led, entries, now) {
     if (now < led.lastNow - 10000) led.recs = [];                   // the clock went backwards: start again rather than trust old identities
     led.lastNow = now;
-    var seen = {}, i, r;
+    var seen = {}, i, r, near = {};
+    for (i = 0; i < entries.length; i++) { var kk = BL.keys(entries[i]); (near[kk.plat + "|" + kk.route] = near[kk.plat + "|" + kk.route] || []).push(BL.schedOf(entries[i])); }
     for (i = 0; i < entries.length; i++) {
         var e = entries[i], sched = BL.schedOf(e), k = BL.keys(e);
-        r = BL.find(led, k, sched);
+        r = BL.find(led, k, sched, BL.tolFor(sched, near[k.plat + "|" + k.route]), seen);
         if (!r) { r = { id: led.n++, plat: k.plat, route: k.route, idx: k.idx, sched: sched, first: now, late: false, early: false, wasRt: false, gone: 0, departed: false }; led.recs.push(r); }
         r.e = e; r.last = now; r.gone = 0; r.departed = false; seen[r.id] = true; r.cxTime = BL.cxTime(e);
         if (e.realtime) r.wasRt = true;
         var dev = isFinite(e.deviation) ? e.deviation : 0;
         if (e.realtime && isFinite(e.deviation)) {
-            r.late = dev >= BL.ON_TIME_MS || (r.late && dev >= BL.LATE_OFF_MS);
-            r.early = !r.late && (dev <= -BL.ON_TIME_MS || (r.early && dev <= -BL.LATE_OFF_MS));
+            r.late = dev >= BL.DELAY_MS || (r.late && dev >= BL.DELAY_MS * BL.LATE_OFF_RATIO);
+            r.early = !r.late && (dev <= -BL.EARLY_MS || (r.early && dev <= -BL.LATE_OFF_MS));
         } else { r.late = false; r.early = false; }
     }
     var alive = entries.length > 0, keep = [];
@@ -169,14 +226,16 @@ BL.classify = function (rec, now) {
     else if (e.cancelled === true) kind = "cancelled";            // explicit confirmation only: set from the register (BL.collect), never inferred
     else if (!rt) kind = (sched - now <= BL.AWAIT_MS) ? "awaiting" : "sched";
     else if (!isFinite(e.deviation)) kind = "unknown";
-    else if (rec.late) { kind = "delayed"; late = Math.max(1, Math.round(dev / 60000)); }
+    else if (rec.late) { kind = "delayed"; late = Math.max(1, Math.round(dev / 60000)); }   // minutes (>= 1); lateSec below keeps the exact seconds
     else if (rec.early) kind = "early";
     else kind = "on_time";
     if (kind !== "departed" && kind !== "cancelled" && rt && e.arrived === true && !e.departed) {
         kind = BL.isArr() ? "at" : (exp - now <= BL.DEPARTING_MS ? "departing" : "boarding");     // arrived() is a clock test: only trusted while live
     } else if ((kind === "on_time" || kind === "early") && rt && e.arrived !== true && arr - now <= BL.APPROACH_MS) kind = "approaching";
     var expected = (kind === "delayed" || kind === "early") ? exp : 0;
-    return { kind: kind, sched: sched, expected: expected, exp: exp, minutes: Math.max(0, Math.ceil((sched - now) / 60000)), late: late, at: kind === "at" };
+    var ref = (rt && isFinite(e.deviation)) ? exp : sched;           // what the countdown counts to: MTR's live prediction when there is one, else the timetable
+    return { kind: kind, sched: sched, expected: expected, exp: exp, minutes: Math.max(0, Math.ceil((ref - now) / 60000)), secsLeft: Math.ceil((ref - now) / 1000),
+             late: late, lateSec: kind === "delayed" ? Math.max(1, Math.round(dev / 1000)) : 0, at: kind === "at" };
 };
 
 BL.statusColour = function (kind) {
@@ -221,7 +280,7 @@ BL.cancelList = function (now) {
             for (var i = 0; i < a.length; i++) {
                 var o = a[i], pl = BL.idStr(o.pl), rt = BL.idStr(o.rt), sc = Number(o.s), un = Number(o.until);   // 64-bit ids stay exact decimal strings, never Numbers
                 if (pl !== null && rt !== null && isFinite(sc) && isFinite(un)) BL.cxParsed.push({ pl: pl, rt: rt, s: sc, until: un, d: String(o.d || ""), n: String(o.n || ""), u: String(o.u || ""),
-                    c: Number(o.c) || 0, p: String(o.p || ""), t: o.t === true });
+                    c: Number(o.c) || 0, p: String(o.p || ""), t: o.t === true, tol: isFinite(Number(o.tol)) && o.tol != null ? Math.max(1000, Math.min(BL.CX_TOL_MS, Number(o.tol))) : BL.CX_TOL_MS });
             }
         } catch (e) { BL.cxParsed = []; }
     }
@@ -230,19 +289,50 @@ BL.cancelList = function (now) {
     return out;
 };
 BL.cxTime = function (e) { return (e.arrival > 0 ? e.arrival : e.departure) - (isFinite(e.deviation) ? e.deviation : 0); };
-BL.cxMatch = function (cx, e) {      // the cancellation whose scheduled time is nearest to this entry's, same platform and route, within tolerance
-    if (e.platformId === undefined || e.routeId === undefined) return -1;
-    var t = BL.cxTime(e), best = -1, bd = BL.CX_TOL_MS + 1;
-    for (var i = 0; i < cx.length; i++) {
-        if (!BL.samePlat(cx[i], e) || !BL.sameRoute(cx[i], e)) continue;
-        var d = Math.abs(cx[i].s - t);
-        if (d <= BL.CX_TOL_MS && d < bd) { best = i; bd = d; }
+// One rule for who is who (the same as ServiceKey.assign on the server): pair cancellations with entries one-to-one, nearest first, only on the
+// same platform and route and only within min(20 s, half the distance to the neighbouring service) measured in each list on its own, so two
+// services 12 s apart can be cancelled and reinstated independently and one cancellation never marks two rows. Returns, per entry, a cx index or -1.
+BL.gapIn = function (items, i, timeOf) {
+    var g = Infinity;
+    for (var j = 0; j < items.length; j++) {
+        if (j === i || !BL.samePlat(items[j], items[i]) || !BL.sameRoute(items[j], items[i])) continue;
+        var d = Math.abs(timeOf(items[j]) - timeOf(items[i]));
+        if (d > 0 && d < g) g = d;
     }
-    return best;
+    return g;
+};
+BL.tolOf = function (gap) { return Math.max(1000, gap === Infinity ? BL.CX_TOL_MS : Math.min(BL.CX_TOL_MS, gap / 2)); };
+BL.cxTolerance = function (cx, j) {
+    var cap = cx[j].tol === undefined ? BL.CX_TOL_MS : cx[j].tol;
+    return Math.min(cap, BL.tolOf(BL.gapIn(cx, j, function (x) { return x.s; })));
+};
+BL.assignCx = function (cx, es) {
+    var out = [], pairs = [], i, j;
+    for (i = 0; i < es.length; i++) out.push(-1);
+    if (!cx.length) return out;
+    var tc = [], te = [];
+    for (j = 0; j < cx.length; j++) tc.push(BL.cxTolerance(cx, j));
+    for (i = 0; i < es.length; i++) te.push((es[i].platformId === undefined || es[i].routeId === undefined) ? -1 : BL.tolOf(BL.gapIn(es, i, BL.cxTime)));
+    for (i = 0; i < es.length; i++) {
+        if (te[i] < 0) continue;
+        for (j = 0; j < cx.length; j++) {
+            if (!BL.samePlat(cx[j], es[i]) || !BL.sameRoute(cx[j], es[i])) continue;
+            var d = Math.abs(cx[j].s - BL.cxTime(es[i]));
+            if (d <= Math.min(tc[j], te[i])) pairs.push({ i: i, j: j, d: d });
+        }
+    }
+    pairs.sort(function (x, y) { return x.d - y.d; });
+    var takenC = {};
+    for (var k = 0; k < pairs.length; k++) if (out[pairs[k].i] < 0 && !takenC[pairs[k].j]) { out[pairs[k].i] = pairs[k].j; takenC[pairs[k].j] = true; }
+    return out;
 };
 BL.asCancelled = function (e) {
     var o = {}; for (var k in e) if (Object.prototype.hasOwnProperty.call(e, k)) o[k] = e[k];
     o.cancelled = true; return o;
+};
+BL.asStaleEntry = function (e) {
+    var o = {}; for (var k in e) if (Object.prototype.hasOwnProperty.call(e, k)) o[k] = e[k];
+    o.realtime = false; return o;
 };
 BL.ghost = function (c) {            // a cancelled service MTR does not list (it drops a row at its departure), drawn from what the operator's record kept
     return { platformId: c.pl, routeId: c.rt, ids: function () { return { p: c.pl, r: c.rt }; }, departureIndex: undefined, origin: null, arrived: false, destination: c.d, arrival: c.s, departure: c.s, deviation: 0,
@@ -251,10 +341,12 @@ BL.ghost = function (c) {            // a cancelled service MTR does not list (i
 
 // Entries the board may show: departures boards leave out terminating trains (they do not depart); invalid times are dropped.
 BL.collect = function (list, now, state) {
-    var out = [], led = BL.ledgerOf(state), cx = BL.cancelList(now), used = {}, plats = {}, i, j;
+    BL.cfg();
+    var out = [], led = BL.ledgerOf(state), cx = BL.cancelList(now), used = {}, plats = {}, i, j, stale = BL.stale(now), own = BL.assignCx(cx, list);
     for (i = 0; i < led.recs.length; i++) led.recs[i].hold = null;
     for (i = 0; i < list.length; i++) {
-        var a = list[i], m = cx.length ? BL.cxMatch(cx, a) : -1;
+        var a = list[i], m = own[i];
+        if (stale && a.realtime) a = BL.asStaleEntry(a);                  // live data is not being refreshed: do not claim live status
         if (m >= 0) { used[m] = true; a = BL.asCancelled(a); }
         if (a.departed && m < 0) continue;
         if (a.terminating && !BL.isArr()) continue;
@@ -266,10 +358,13 @@ BL.collect = function (list, now, state) {
     }
     for (j = 0; j < cx.length; j++) {
         if (used[j]) continue;
-        var c = cx[j], tracked = null;
+        var c = cx[j], tracked = null, td = Infinity, ctol = BL.cxTolerance(cx, j);
         for (i = 0; i < led.recs.length; i++) {
             var r = led.recs[i];
-            if (BL.samePlat(c, r.e) && BL.sameRoute(c, r.e) && r.cxTime !== undefined && Math.abs(r.cxTime - c.s) <= BL.CX_TOL_MS) { tracked = r; break; }
+            if (BL.samePlat(c, r.e) && BL.sameRoute(c, r.e) && r.cxTime !== undefined && !r.hold) {     // nearest record not already held by another cancellation
+                var dd = Math.abs(r.cxTime - c.s);
+                if (dd <= ctol && dd < td) { tracked = r; td = dd; }
+            }
             if (BL.samePlat(c, r.e)) plats[BL.idsOf(r.e) ? BL.idsOf(r.e).p : BL.lossy(r.e.platformId)] = true;
         }
         if (tracked) { tracked.hold = c; if (tracked.gone) { tracked.gone = 0; tracked.departed = false; } continue; }           // seen before: the ledger keeps drawing it
@@ -335,9 +430,19 @@ BL.timeCell = function (ctx, r, x, y, rowH, colW, anchor, bold) {
 };
 
 // The status cell. Delayed and Early alternate (in step on every block) between the word and the expected time.
+BL.hms = function (ms) { var d = new Date(ms); return BL.hhmm(ms) + ":" + BL.pad2(d.getSeconds()); };
+BL.expText = function (c) { return Math.abs(c.expected - c.sched) < 120000 ? BL.hms(c.expected) : BL.hhmm(c.expected); };   // a small delay stays visible: the minute alone would not change
+BL.lateAmount = function (c) { return c.lateSec < 60 ? c.lateSec + " " + BL.STR.sec[BL_THEME.langs[0]] : c.late + " " + BL.STR.min[BL_THEME.langs[0]]; };
+BL.withSecs = function (key, n) {      // "Approche 20 s|Approaching 20 s": each language with its own unit
+    var langs = BL_THEME.langs, parts = [];
+    for (var i = 0; i < langs.length; i++) parts.push(BL.STR[key][langs[i]] || BL.STR[key].en);
+    for (i = 0; i < langs.length; i++) parts[i] += " " + n + " " + (BL.STR.sec[langs[i]] || BL.STR.sec.en);
+    return parts.join("|");
+};
 BL.statusText = function (c, now, short) {
-    if (c.expected && BL.phase(now || Date.now()) === 1) return BL.withSuffix("exp_s", " " + BL.hhmm(c.expected));
-    if (c.kind === "delayed") return "+" + c.late + " min";
+    if (c.expected && BL.phase(now || Date.now()) === 1) return BL.withSuffix("exp_s", " " + BL.expText(c));
+    if (c.kind === "delayed") return short ? "+" + BL.lateAmount(c) : BL.withSuffix("delayed", " +" + BL.lateAmount(c));
+    if (BL.SECS_COUNTDOWN && c.kind === "approaching" && c.secsLeft > 0 && c.secsLeft < 60) return short ? c.secsLeft + " " + BL.STR.sec[BL_THEME.langs[0]] : BL.withSecs("approaching", c.secsLeft);
     if (c.kind === "awaiting") return BL.words(short ? "awaiting_s" : "awaiting");
     if (c.kind === "at") return BL.words("at_plat");
     if (c.kind === "unknown" || c.kind === "sched" || c.kind === "on_time" || c.kind === "early" || c.kind === "approaching" ||
@@ -406,10 +511,11 @@ BL.drawWide = function (ctx, pids, rows, now, stack) {
 // The small-board countdown counts down to the SCHEDULED time. A confirmed late service stops counting and says Delayed (alternating with the
 // expected time) so the figure never jumps backwards; a service with no live data counts down on its schedule alone.
 BL.countdown = function (c) {
-    if (c.kind === "delayed") return "+" + c.late + " min";
+    if (c.kind === "delayed") return "+" + BL.lateAmount(c);
     if (c.kind === "departed") return BL.words("departed");
     if (c.kind === "cancelled") return BL.words("cancelled");
     if (c.kind === "at" || c.kind === "boarding" || c.kind === "departing") return BL.statusText(c, c.sched);
+    if (BL.SECS_COUNTDOWN && c.secsLeft > 0 && c.secsLeft < 60 && c.kind !== "sched" && c.kind !== "awaiting") return c.secsLeft + " " + BL.STR.sec[BL_THEME.langs[0]];
     return c.minutes > 0 ? c.minutes + " " + BL.STR.min[BL_THEME.langs[0]] : BL.words("due");
 };
 
@@ -486,7 +592,7 @@ BL.rzdDisc = function (ctx, cx, cy, r, fg, bg) {                // a stepped dis
 };
 BL.rzdDelay = function (r) {
     if (r.c.kind === "cancelled") return BL.words("cancelled");   // Отменён | Cancelled, in the delay column
-    if (r.c.kind === "delayed") return String(r.c.late);
+    if (r.c.kind === "delayed") return r.c.lateSec < 60 ? r.c.lateSec + " " + BL.STR.sec[BL_THEME.langs[0]] : String(r.c.late);
     if (r.c.kind === "on_time" || r.c.kind === "early") return "0";
     return "";                                                    // no real-time data: say nothing rather than guess
 };

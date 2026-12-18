@@ -613,6 +613,7 @@ public final class TransitShowcase {
             return;
         }
         if (Boolean.getBoolean("borderlink.transit.cancelflow")) { pause(200); cancelFlow(); return; }
+        if (Boolean.getBoolean("borderlink.transit.delaytest")) { pause(200); delayTest(); return; }
         if (Boolean.getBoolean("borderlink.transit.spike")) { pause(300); spike(); return; }
         if (Boolean.getBoolean("borderlink.transit.boards")) { pause(600); boards(); pause(400); }
         if (Boolean.getBoolean("borderlink.transit.trains")) {   // do the trains actually move? two top-down shots of the same stretch, a while apart
@@ -697,6 +698,77 @@ public final class TransitShowcase {
         act("photograph the departures board", () -> net.minecraft.client.Screenshot.grab(mc().gameDirectory, "transit_delay_live_departures_3m.png", mc().getMainRenderTarget(), c -> log("{}", c.getString())));
         pause(40);
         act("summary", () -> { log("delay watch finished; deviation seen = {} ms", seen[0]); passes++; });
+        act("quit", () -> mc().stop());
+    }
+
+
+    // ---- Stage 4a: a live delay that nobody injects. After an instant deploy MTR's own trains start late and catch up (MTR speeds delayed vehicles up and
+    // shortens their dwell), so a service's deviation grows or shrinks by itself. This follows one such service on the Paris platform, writes what MTR
+    // says each second, counts how often MTR's client clock offset changes (the freshness heuristic), and photographs a departures board whenever the
+    // service becomes Delayed, its prediction changes again, and when it is back on schedule. Nothing is set by hand.
+    private static final long[] STAR = {Long.MIN_VALUE, Long.MIN_VALUE};   // route, departureIndex
+    private static long starDev, starArrIn, starSeenAt; private static boolean starLive;
+    private static long lastOffset = Long.MIN_VALUE; private static int offsetChanges; private static long offsetSince;
+    private static void sampleOffset() {
+        long o = org.mtr.mod.data.ArrivalsCacheClient.INSTANCE.getMillisOffset(), t = System.currentTimeMillis();
+        if (o != lastOffset) { if (lastOffset != Long.MIN_VALUE) offsetChanges++; lastOffset = o; }
+        if (offsetSince == 0) offsetSince = t;
+        if (t - offsetSince >= 10_000) { log("DELAYTEST freshness: MTR clock offset changed {} times in the last {} s (offset {} ms)", offsetChanges, (t - offsetSince) / 1000, o); offsetChanges = 0; offsetSince = t; }
+    }
+    /** Looks at the latest server answer; returns true when the star service is known. Logs once a second. */
+    private static boolean followStar(int[] n, boolean pick) {
+        sampleOffset();
+        if (n[0]++ % 20 == 0) server().execute(TransitShowcase::pollArrivals);
+        ArrivalsResponse r = lastArrivals;
+        if (r == null || PLATFORMS.size() < 2) return false;
+        long platform = PLATFORMS.get(1).getId(), now = r.getCurrentTime();
+        boolean found = false;
+        if (n[0] % 200 == 1) { StringBuilder sb = new StringBuilder(); for (ArrivalResponse a : r.getArrivals()) sb.append(a.getPlatformId() == platform ? "P" : "o").append(a.getRealtime() ? "r" : "s").append(a.getIsTerminating() ? "T" : "").append(" dev=").append(a.getDeviation() / 1000).append(" in=").append((a.getArrival() - now) / 1000).append("; "); log("DELAYTEST all arrivals: {}", sb); }
+        for (ArrivalResponse a : r.getArrivals()) {
+            if (a.getPlatformId() != platform || !a.getRealtime() || a.getIsTerminating()) continue;
+            if (STAR[0] == Long.MIN_VALUE) {
+                if (!pick || Math.abs(a.getDeviation()) < 15_000 || a.getArrival() - now < 8_000) continue;   // a service that is already late, not about to depart
+                STAR[0] = a.getRouteId(); STAR[1] = a.getDepartureIndex(); log("DELAYTEST following route {} departureIndex {}", STAR[0], STAR[1]);
+            }
+            if (a.getRouteId() == STAR[0] && a.getDepartureIndex() == STAR[1]) {
+                found = true; starDev = a.getDeviation(); starArrIn = (a.getArrival() - now) / 1000; starLive = a.getRealtime(); starSeenAt = now;
+                if (n[0] % 20 == 1) log("DELAYTEST t={} scheduled={} expected={} deviation={}s arrivesIn={}s realtime={}", now, a.getArrival() - a.getDeviation(), a.getArrival(), a.getDeviation() / 1000, starArrIn, a.getRealtime());
+            }
+        }
+        return found;
+    }
+    private static void delayTest() {
+        act("no tutorial toasts, GUI scale 2", () -> { mc().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); mc().options.guiScale().set(2); mc().resizeDisplay(); });
+        act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
+        pause(300);
+        Board dep = cx("jsblock:pids_projector", -6, "borderlink_board_fra", "fra_dep"), gb = cx("jsblock:pids_projector", -14, "borderlink_board_gbr", "gbr_dep");
+        act("boards (no dashboard block, nothing cancelled)", () -> server().execute(() -> { placeBoard(dep); placeBoard(gb); }));
+        pause(1400);
+        net.minecraft.core.BlockPos p = boardPos(dep), q = boardPos(gb);
+        act("camera at the departures board", () -> server().execute(() -> player().connection.teleport(p.getX() + 0.5, -59.0, p.getZ() + 2.6, 180f, 24f)));
+        pause(100);
+        int[] n = {0};
+        until("a service on the Paris platform that MTR itself reports as late", 12000, () -> followStar(n, true));
+        java.util.function.Consumer<String> group = tag -> {
+            act(tag + ": log", () -> log("DELAYTEST SHOTS {} deviation={}s arrivesIn={}s", tag, starDev / 1000, starArrIn));
+            for (int i = 0; i < 5; i++) { shot("dl_" + tag + "_fra_" + i); until("keep following " + i, 400, () -> { followStar(n, false); return n[0] % 100 == 0; }); }
+        };
+        group.accept("1_delayed");
+        long[] first = new long[1];
+        act("remember the first deviation", () -> first[0] = starDev);
+        until("MTR revises the prediction again (8 s or more) or the service recovers", 6000, () -> followStar(n, false) && (Math.abs(starDev - first[0]) >= 8_000 || Math.abs(starDev) < 11_000));
+        group.accept("2_revised");
+        until("back on schedule (below 11 s) or departed", 9000, () -> followStar(n, false) ? Math.abs(starDev) < 11_000 : n[0] > 20);
+        group.accept("3_recovered");
+        act("seconds countdown on (server option, published to the pack through the register)", () -> registerPut("borderlink.config", "{\"delay_s\":15,\"secs\":true,\"stale_s\":10}"));
+        act("camera at the departures board again", () -> server().execute(() -> player().connection.teleport(p.getX() + 0.5, -59.0, p.getZ() + 2.6, 180f, 24f)));
+        pause(60);
+        until("a live service 15 to 50 s away", 12000, () -> { followStar(n, false); ArrivalsResponse r = lastArrivals; if (r == null) return false;
+            long platform = PLATFORMS.get(1).getId(), now = r.getCurrentTime();
+            for (ArrivalResponse a : r.getArrivals()) if (a.getPlatformId() == platform && a.getRealtime() && !a.getIsTerminating() && a.getArrival() - now > 20_000 && a.getArrival() - now < 45_000) return true;
+            return false; });
+        for (int i = 0; i < 4; i++) { shot("dl_4_seconds_fra_" + i); pause(60); }
+        act("summary", () -> { log("DELAYTEST finished; fails={}", fails); if (fails == 0) passes++; });
         act("quit", () -> mc().stop());
     }
 

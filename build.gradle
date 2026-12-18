@@ -93,6 +93,7 @@ minecraft {
                 if (project.hasProperty('regen')) property 'borderlink.transit.regen', 'true'
                 if (project.hasProperty('spike')) property 'borderlink.transit.spike', 'true'
                 if (project.hasProperty('cancelflow')) property 'borderlink.transit.cancelflow', 'true'
+                if (project.hasProperty('delaytest')) property 'borderlink.transit.delaytest', 'true'
                 if (project.hasProperty('delay')) property 'borderlink.transit.delay', 'true'
                 args '--width', '1280', '--height', '720'
             }
