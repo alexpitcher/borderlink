@@ -280,26 +280,47 @@ public class RegressionGameTests {
     }
 
     /**
-     * #122: a lane shifted across a chunk boundary lies outside the structure area the test runner clears, i.e. in natural terrain,
-     * and the world seed is fixed, so which column holds gravel at the ceiling layer depends on where the test grid puts the lane
-     * (a different number of tests moves it). The rig roofed only AIR at the ceiling layer, so gravel there was left in place and
-     * fell into the chamber once the cells below were cleared, putting the lane out of service. Own batch, like the test above.
+     * #122: shifted lanes are outside the cleared template, so natural gravel can fall from the ceiling and water can
+     * enter from the sides. Inject both hazards explicitly rather than relying on the world seed or the test-grid layout.
+     * Own batch, like the test above.
      */
     @GameTest(template = "empty", timeoutTicks = T, batch = "chunk-boundary-gravel")
     public static void gravelAtTheCeilingLayerAboveAShiftedLaneDoesNotFallIntoItsChamber(GameTestHelper h) {
         int shift = 15;
         int ceiling = LaneRig.Y + 6;
-        for (int dx = -1; dx <= 0; dx++) h.setBlock(new BlockPos(LaneRig.CX + shift + dx, ceiling, LaneRig.CZ), Blocks.GRAVEL);
-        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR, shift);
         var level = h.getLevel();
-        var column = h.absolutePos(lane.rel(0, 0));
+        var column = h.absolutePos(new BlockPos(LaneRig.CX + shift, LaneRig.Y, LaneRig.CZ));
         for (int dx = -1; dx <= 1; dx++) level.setChunkForced((column.getX() >> 4) + dx, column.getZ() >> 4, true);
+        for (int dx = -1; dx <= 0; dx++) h.setBlock(new BlockPos(LaneRig.CX + shift + dx, ceiling, LaneRig.CZ), Blocks.GRAVEL);
+
+        // A contained source against the outside of the future side wall. The second water cell is deliberately in
+        // the wall's position: the old unsealed fixture left it there, adjacent to the excavated lane.
+        BlockPos source = new BlockPos(LaneRig.CX + shift, LaneRig.Y, LaneRig.CZ + 4);
+        for (BlockPos p : java.util.List.of(source, source.north())) {
+            h.setBlock(p.below(), Blocks.STONE);
+            h.setBlock(p.east(), Blocks.STONE);
+            h.setBlock(p.west(), Blocks.STONE);
+        }
+        h.setBlock(source.south(), Blocks.STONE);
+        h.setBlock(source, Blocks.WATER);
+        h.setBlock(source.north(), Blocks.WATER);
+
+        LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR, shift);
         h.startSequence()
                 .thenIdle(60)
                 .thenExecute(() -> {
-                    for (int dx = -1; dx <= 1; dx++) level.setChunkForced((column.getX() >> 4) + dx, column.getZ() >> 4, false);
-                    for (int a = -1; a <= 0; a++) if (!h.getBlockState(lane.rel(a, 0)).isAir()) h.fail("gravel fell into the shifted lane's chamber at a=" + a + lane.volumeDiag());
-                    if (lane.reader().phase() != GatePhase.IDLE) h.fail("the lane should stay IDLE, " + lane.dbg() + lane.volumeDiag());
+                    try {
+                        if (!h.getBlockState(source).is(Blocks.WATER)) h.fail("test setup: external water source should remain");
+                        for (int a = -1; a <= 0; a++) {
+                            var st = h.getBlockState(lane.rel(a, 0));
+                            if (!st.isAir()) h.fail("foreign block " + st.getBlock() + " entered the shifted lane's chamber at a=" + a + lane.volumeDiag());
+                        }
+                        if (lane.reader().phase() != GatePhase.IDLE) h.fail("the lane should stay IDLE, " + lane.dbg() + lane.volumeDiag());
+                    } finally {
+                        h.setBlock(source, Blocks.AIR);
+                        if (h.getBlockState(source.north()).is(Blocks.WATER)) h.setBlock(source.north(), Blocks.AIR);
+                        for (int dx = -1; dx <= 1; dx++) level.setChunkForced((column.getX() >> 4) + dx, column.getZ() >> 4, false);
+                    }
                 })
                 .thenSucceed();
     }
