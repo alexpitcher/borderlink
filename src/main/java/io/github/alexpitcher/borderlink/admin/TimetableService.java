@@ -100,7 +100,10 @@ public final class TimetableService {
         if (tick % DEPOT_POLL_TICKS == 0 && server.overworld() != null)
             src.get().fetchDepotGeneration(server.overworld(), stamp -> {
                 if (stamp < 0) return;
-                if (lastGeneration >= 0 && stamp != lastGeneration) settleAt = server.getTickCount() + SETTLE_TICKS;
+                if (lastGeneration >= 0 && stamp != lastGeneration) {
+                    settleAt = server.getTickCount() + SETTLE_TICKS; regenerationsDetected++;
+                    io.github.alexpitcher.borderlink.Init.LOGGER.info("[BorderLink] depot regeneration detected; cancellations are reconciled once the new timetable has settled");
+                }
                 lastGeneration = stamp;
             });
         boolean confirmed = settleAt >= 0 && tick >= settleAt;
@@ -114,6 +117,8 @@ public final class TimetableService {
     }
 
     public static final int DEPOT_POLL_TICKS = 100, SETTLE_TICKS = 200;
+    /** Diagnostics for the dev showcase and the logs: regenerations seen and records removed because their service no longer exists. */
+    public static volatile int regenerationsDetected, obsoleteRemoved;
     private static long lastGeneration = -1;
     private static int settleAt = -1;
 
@@ -125,7 +130,11 @@ public final class TimetableService {
 
     static void reconcile(MinecraftServer server, TimetableSource.Fetched f, boolean confirmed) {
         learn(f.currentTime());
-        if (reconcile(BorderLinkData.get(server).cancellations(), f, confirmed)) BorderLinkData.flush(server);
+        var book = BorderLinkData.get(server).cancellations();
+        int before = book.size();
+        if (reconcile(book, f, confirmed)) BorderLinkData.flush(server);
+        if (confirmed && book.size() != before) obsoleteRemoved += before - book.size();
+        if (confirmed && book.size() != before) io.github.alexpitcher.borderlink.Init.LOGGER.info("[BorderLink] reconciled after a depot regeneration: {} cancellation record(s) of services that no longer exist removed", before - book.size());
     }
 
     /** The pure part: what one answer proves about the book. @return whether the book changed */

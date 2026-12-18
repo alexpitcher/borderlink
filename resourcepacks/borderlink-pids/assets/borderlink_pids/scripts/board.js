@@ -230,13 +230,16 @@ BL.classify = function (rec, now) {
     else if (rec.late) { kind = "delayed"; late = Math.max(1, Math.round(dev / 60000)); }   // minutes (>= 1); lateSec below keeps the exact seconds
     else if (rec.early) kind = "early";
     else kind = "on_time";
-    if (kind !== "departed" && kind !== "cancelled" && kind !== "delayed" && rt && e.arrived === true && !e.departed) {   // a train past the delay threshold keeps saying Delayed (and its expected time) while it stands at the platform
-        kind = BL.isArr() ? "at" : (exp - now <= BL.DEPARTING_MS ? "departing" : "boarding");     // arrived() is a clock test: only trusted while live
-    } else if ((kind === "on_time" || kind === "early") && rt && e.arrived !== true && arr - now <= BL.APPROACH_MS) kind = "approaching";
+    // Delay and what the train is doing at the platform are separate facts: a late train that is boarding says both. `stage` is the platform state
+    // (at / boarding / departing, "" otherwise); `kind` is the punctuality (delayed / on time / early) unless the train is at the platform and on time.
+    var stage = "";
+    if (kind !== "departed" && kind !== "cancelled" && rt && e.arrived === true && !e.departed) stage = BL.isArr() ? "at" : (exp - now <= BL.DEPARTING_MS ? "departing" : "boarding");     // arrived() is a clock test: only trusted while live
+    if (stage && kind !== "delayed") kind = stage;
+    else if ((kind === "on_time" || kind === "early") && rt && e.arrived !== true && arr - now <= BL.APPROACH_MS) kind = "approaching";
     var expected = (kind === "delayed" || kind === "early") ? exp : 0;
     var ref = (rt && isFinite(e.deviation)) ? exp : sched;           // what the countdown counts to: MTR's live prediction when there is one, else the timetable
     return { kind: kind, sched: sched, expected: expected, exp: exp, minutes: Math.max(0, Math.ceil((ref - now) / 60000)), secsLeft: Math.ceil((ref - now) / 1000),
-             late: late, lateSec: kind === "delayed" ? Math.max(1, Math.round(dev / 1000)) : 0, at: kind === "at" };
+             late: late, lateSec: kind === "delayed" ? Math.max(1, Math.round(dev / 1000)) : 0, at: kind === "at", stage: stage };
 };
 
 BL.statusColour = function (kind) {
@@ -440,9 +443,17 @@ BL.withSecs = function (key, n) {      // "Approche 20 s|Approaching 20 s": each
     for (i = 0; i < langs.length; i++) parts[i] += " " + n + " " + (BL.STR.sec[langs[i]] || BL.STR.sec.en);
     return parts.join("|");
 };
+BL.stageKey = function (stage) { return stage === "at" ? "at_plat" : stage; };
+// A delayed train that is at the platform: "Delayed +30 s · Boarding", each language with its own words
+BL.withStage = function (text, c) {
+    if (!c.stage) return text;
+    var parts = text.split("|"), langs = BL_THEME.langs;
+    for (var i = 0; i < parts.length; i++) parts[i] += " · " + (BL.STR[BL.stageKey(c.stage)][langs[i]] || BL.STR[BL.stageKey(c.stage)].en);
+    return parts.join("|");
+};
 BL.statusText = function (c, now, short) {
-    if (c.expected && BL.phase(now || Date.now()) === 1) return BL.withSuffix("exp_s", " " + BL.expText(c));
-    if (c.kind === "delayed") return short ? "+" + BL.lateAmount(c) : BL.withSuffix("delayed", " +" + BL.lateAmount(c));
+    if (c.expected && BL.phase(now || Date.now()) === 1) return BL.withStage(BL.withSuffix("exp_s", " " + BL.expText(c)), c);
+    if (c.kind === "delayed") return short ? "+" + BL.lateAmount(c) + (c.stage ? " " + BL.STR[BL.stageKey(c.stage)][BL_THEME.langs[0]] : "") : BL.withStage(BL.withSuffix("delayed", " +" + BL.lateAmount(c)), c);
     if (BL.SECS_COUNTDOWN && c.kind === "approaching" && c.secsLeft > 0 && c.secsLeft < 60) return short ? c.secsLeft + " " + BL.STR.sec[BL_THEME.langs[0]] : BL.withSecs("approaching", c.secsLeft);
     if (c.kind === "awaiting") return BL.words(short ? "awaiting_s" : "awaiting");
     if (c.kind === "at") return BL.words("at_plat");
@@ -512,7 +523,7 @@ BL.drawWide = function (ctx, pids, rows, now, stack) {
 // The small-board countdown counts down to the SCHEDULED time. A confirmed late service stops counting and says Delayed (alternating with the
 // expected time) so the figure never jumps backwards; a service with no live data counts down on its schedule alone.
 BL.countdown = function (c) {
-    if (c.kind === "delayed") return "+" + BL.lateAmount(c);
+    if (c.kind === "delayed") return "+" + BL.lateAmount(c) + (c.stage ? " " + BL.STR[BL.stageKey(c.stage)][BL_THEME.langs[0]] : "");
     if (c.kind === "departed") return BL.words("departed");
     if (c.kind === "cancelled") return BL.words("cancelled");
     if (c.kind === "at" || c.kind === "boarding" || c.kind === "departing") return BL.statusText(c, c.sched);
@@ -685,7 +696,7 @@ BL.MPS_STR = {
 };
 BL.mpsRemark = function (c, short) {          // { t: text, hot: lit amber } - empty text when MTR gives no basis for a remark
     switch (c.kind) {
-        case "delayed": return { t: short ? "+" + c.late + " М" : "ОПОЗД. +" + c.late + " МИН", hot: true };
+        case "delayed": return { t: (short ? "+" + c.late + " М" : "ОПОЗД. +" + c.late + " МИН") + (c.stage ? (short ? " " : " · ") + (c.stage === "boarding" ? "ПОСАДКА" : c.stage === "departing" ? (short ? "ОТПР." : "ОТПРАВЛ.") : "НА ПУТИ") : ""), hot: true };
         case "boarding": return { t: "ПОСАДКА", hot: true };
         case "departing": return { t: short ? "ОТПРАВЛ." : "ОТПРАВЛЯЕТСЯ", hot: true };
         case "approaching": return { t: short ? "ПРИБЫВ." : "ПРИБЫВАЕТ", hot: true };

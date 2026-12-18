@@ -68,7 +68,10 @@ def write_large():
     config = {"description": "Optional overrides. Leave empty: the board uses the nearest station automatically.", "entries": [
         {"id": "station", "name": "Station name (empty = nearest station)", "type": "STRING", "defaultValue": ""},
         {"id": "platforms", "name": "Platforms, comma-separated names (empty = every platform of the station)", "type": "STRING", "defaultValue": ""},
-        {"id": "route", "name": "Route name or number filter (empty = all routes)", "type": "STRING", "defaultValue": ""}]}
+        {"id": "route", "name": "Route name or number filter (empty = all routes)", "type": "STRING", "defaultValue": ""},
+        {"id": "mount", "name": "Mount: wall, hanging, post or none", "type": "STRING", "defaultValue": "wall"},
+        {"id": "frame", "name": "Frame around the screen (true or false)", "type": "BOOLEAN", "defaultValue": "true"},
+        {"id": "legs", "name": "Post mount: length of the legs in blocks (0 to 8)", "type": "INTEGER", "defaultValue": "2"}]}
     for t in THEMES:
         code = t[0]
         for sname, w, h in SIZES:

@@ -23,7 +23,7 @@ const many = n => Array.from({ length: n }, (_, i) => entry("Ziel " + i, 3 + i *
 
 function record() {
   const calls = [];
-  return { calls, rect: (x, y, w, h, c) => calls.push({ k: "rect", x, y, w, h, c }), strike: (a, b, c2, d, col) => calls.push({ k: "strike", x: a, y: b, w: c2 - a, h: d - b, c: col }),
+  return { calls, rect: (x, y, w, h, c) => calls.push({ k: "rect", x, y, w, h, c }), rrect: (x, y, w, h, r, c) => calls.push({ k: "rect", x, y, w, h, c }), strike: (a, b, c2, d, col) => calls.push({ k: "strike", x: a, y: b, w: c2 - a, h: d - b, c: col }),
     text: (s, x, y, w, h, c, a, b) => calls.push({ k: "text", s: String(s), x, y, w, h, c, a, b }) };
 }
 let runs = 0;
@@ -52,6 +52,23 @@ for (const file of files) {
     }
     runs++;
   } finally { Date.now = realNow; }
+}
+
+// ---- housing geometry: every mount of every size stays sane (finite, uv inside the texture, screen quad exactly w x h, posts/rods reach where they should)
+{
+  const c = load("fra_10x4_departures.js"), BL = vm.runInContext("BL", c);
+  for (const [k, [w, h]] of Object.entries(BL.LG.SIZES)) for (const mount of BL.LG.MOUNTS) for (const frame of [true, false]) {
+    const q = BL.LG.geometry(w, h, { mount, frame, legs: 2 }, 0.96);
+    const screen = q.filter(x => x.screen); assert.strictEqual(screen.length, 1, k + " " + mount + ": one screen quad");
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(screen[0].p)), [[0, 0, 0], [w, 0, 0], [w, h, 0], [0, h, 0]]);
+    for (const f of q) { assert.strictEqual(f.p.length, 4); assert.strictEqual(f.uv.length, 4); for (const u of f.uv) assert(u[0] >= 0 && u[0] <= 1 && u[1] >= 0 && u[1] <= 1, "uv in the texture"); for (const p of f.p) assert(p.every(Number.isFinite)); }
+    const ys = q.flatMap(f => f.p.map(p => p[1]));
+    if (mount === "post") assert(Math.min(...ys) <= -1.9 && Math.max(...ys) <= h + 0.25, k + ": legs reach the floor"); if (mount === "hanging") assert(Math.max(...ys) >= h + 1.5, k + ": rods reach the ceiling");
+    if (mount === "none") assert.strictEqual(q.length, 1);
+  }
+  assert.strictEqual(BL.LG.look({ getCustomConfig: (k, d) => ({ mount: "Hanging", frame: "false", legs: "40" })[k] || d }).mount, "hanging");
+  assert.strictEqual(BL.LG.look({ getCustomConfig: (k, d) => ({ mount: "sideways", legs: "40" })[k] || d }).mount, "wall", "an unknown mount falls back to wall");
+  assert.strictEqual(BL.LG.look({ getCustomConfig: (k, d) => ({ legs: "40" })[k] || d }).legs, 8, "legs are clamped");
 }
 
 // ---- what the rows say (one theme, 10x4 departures)

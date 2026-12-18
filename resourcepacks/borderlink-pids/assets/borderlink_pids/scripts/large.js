@@ -6,12 +6,12 @@
 
 BL.LG = {
     PX: 100,                    // texture pixels per block
-    HEAD: 15, COL: 8, FOOT: 7,  // layout units: 1 block = 60 units; every size below is a fraction of that, so text keeps its proportions at any PX
+    HEAD: 20, HEAD_N: 30, COL: 9, FOOT: 8, STRIP: 16,  // layout units: 1 block = 60 units; every size below is a fraction of that, so text keeps its proportions at any PX
     RADIUS: 160,                // an object picks the nearest platform within this many blocks as "its" station
     REFRESH_MS: 1000,           // data and config are read once a second; the texture is uploaded only when what it shows changed
     STATION_MS: 10000,
-    ROWS: { "6x2": 6, "8x3": 9, "10x4": 12, "2x4": 8, "3x6": 12 },            // single list; the narrow boards use two lines per row
-    ROWS_BOTH: { "6x2": 3, "8x3": 7, "10x4": 10, "2x4": 4, "3x6": 6 },        // per list in combined mode
+    ROWS: { "6x2": 4, "8x3": 7, "10x4": 9, "2x4": 4, "3x6": 9 },              // single list; the narrow boards use two lines per row
+    ROWS_BOTH: { "6x2": 4, "8x3": 5, "10x4": 7, "2x4": 2, "3x6": 5 },       // 6x2 combined alternates departures and arrivals instead of squeezing both in         // per list in combined mode
     SIZES: { "6x2": [6, 2], "8x3": [8, 3], "10x4": [10, 4], "2x4": [2, 4], "3x6": [3, 6] }
 };
 
@@ -58,49 +58,70 @@ BL.LG.line = function (r, now, mode) {
 
 // ---------------------------------------------------------------- layout (pure: emits draw calls on G)
 // G: rect(x, y, w, h, colour), text(s, x, y, w, h, colour, align, bold), strike(x1, y1, x2, y2, colour), all in layout units.
-BL.LG.column = function (G, x0, y0, w, h, mode, rows, now, perPage, page, pages, title) {
-    var T = BL_THEME, U = BL.LG, narrow = w < 200, headH = U.HEAD, colH = narrow ? 0 : U.COL, footH = U.FOOT;
-    var saved = BL_THEME.mode;
+BL.LG.column = function (G, x0, y0, w, h, mode, rows, now, perPage, page, pages, title, station) {
+    var T = BL_THEME, U = BL.LG, narrow = w < 200, headH = narrow ? U.HEAD_N : U.HEAD, colH = narrow ? 0 : U.COL, footH = U.FOOT, M = 4;   // M: inner margin
+    station = station ? BL.LG.pick(station, now) : "";
+    var saved = BL_THEME.mode, rrect = G.rrect ? function (x, y, w, h, r, c) { G.rrect(x, y, w, h, r, c); } : function (x, y, w, h, r, c) { G.rect(x, y, w, h, c); };
     BL_THEME.mode = mode;
     try {
         var rzd = T.layout === "rzd" || T.layout === "mps";
-        if (rzd) G.rect(x0, y0, w, headH, T.accent);
-        var tcol = rzd ? 0xFFFFFF : T.text;
-        G.text(title, x0 + 3, y0 + 1.2, w * 0.62, headH - 2.4, tcol, "l", true);
-        G.text(BL.hhmm(now), x0 + w - 3, y0 + 1.2, w * 0.28, headH - 2.4, tcol, "r", true);
-        if (!rzd) G.rect(x0 + 2, y0 + headH - 1, w - 4, 0.8, T.accent);
-        var cx = narrow ? { time: 0.03, place: 0.03, stat: 0.03, plat: 0.97 } : { time: 0.02, place: 0.17, stat: 0.62, plat: 0.985 }, pw = narrow ? 0 : 0.06;
+        G.rect(x0, y0, w, headH, rzd ? T.accent : T.stripe);                                   // header band
+        var tcol = rzd ? 0xFFFFFF : T.text, scol = rzd ? 0xFFFFFF : T.muted;
+        if (narrow) {
+            G.text(title, x0 + M, y0 + 2.5, w * 0.6, headH * 0.5 - 2.5, tcol, "l", true);
+            G.text(BL.hhmm(now), x0 + w - M, y0 + 2.5, w * 0.3, headH * 0.5 - 2.5, tcol, "r", true);
+            if (station) G.text(station, x0 + M, y0 + headH * 0.54, w - 2 * M, headH * 0.38, scol, "l");
+        } else {
+            G.text(title, x0 + M, y0 + 3, w * 0.3, headH - 6, tcol, "l", true);
+            if (station) G.text(station, x0 + w * 0.34, y0 + 4.5, w * 0.4, headH - 9, scol, "l");
+            G.text(BL.hhmm(now), x0 + w - M, y0 + 3, w * 0.2, headH - 6, tcol, "r", true);
+        }
+        if (!rzd) G.rect(x0, y0 + headH - 1.2, w, 1.2, T.accent);
+        var cx = narrow ? { time: 0.04, place: 0.04, stat: 0.04, plat: 0.96 } : (w < 330 ? { time: 0.03, place: 0.25, stat: 0.605, plat: 0.975 } : { time: 0.03, place: 0.17, stat: 0.585, plat: 0.975 }), pw = narrow ? 0 : 0.06, compact = !narrow && w < 330;
         if (!narrow) {
-            G.text(BL.words("time"), x0 + w * cx.time, y0 + headH + 0.4, w * 0.14, colH - 1, T.muted, "l");
-            G.text(mode === "arrivals" ? BL.words("from") : BL.words("dest"), x0 + w * cx.place, y0 + headH + 0.4, w * 0.4, colH - 1, T.muted, "l");
-            G.text(BL.words("status"), x0 + w * cx.stat, y0 + headH + 0.4, w * 0.28, colH - 1, T.muted, "l");
-            G.text(BL.words("plat"), x0 + w * cx.plat, y0 + headH + 0.4, w * 0.07, colH - 1, T.muted, "r");
+            var ly = y0 + headH + 1.2, lh = colH - 2.4;
+            G.text(BL.LG.pick(BL.words("time"), now), x0 + w * cx.time, ly, w * 0.14, lh, T.muted, "l");
+            G.text(BL.LG.pick(mode === "arrivals" ? BL.words("from") : BL.words("dest"), now), x0 + w * cx.place, ly, w * 0.4, lh, T.muted, "l");
+            G.text(BL.LG.pick(BL.words("status"), now), x0 + w * cx.stat, ly, w * 0.28, lh, T.muted, "l");
+            G.text(BL.LG.pick(BL.words("plat"), now), x0 + w * cx.plat, ly, w * 0.1, lh, T.muted, "r");
         }
         var top = y0 + headH + colH, avail = h - headH - colH - footH, rh = avail / perPage;
         var from = page * perPage, shown = rows.slice(from, from + perPage);
-        if (!rows.length) G.text(BL.emptyText(narrow), x0 + 3, top + rh * 0.2, w - 6, Math.min(rh * 0.7, 11), T.muted, "l");
+        if (!rows.length) G.text(BL.LG.pick(BL.emptyText(narrow), now), x0 + M, top + rh * 0.2, w - 2 * M, Math.min(rh * 0.6, 14), T.muted, "l");
         for (var i = 0; i < shown.length; i++) {
             var ln = BL.LG.line(shown[i], now, mode), y = top + i * rh, base = ln.cancelled ? T.muted : T.text;
-            if ((from + i) % 2 === 1) G.rect(x0 + 1, y, w - 2, rh, T.stripe);
-            if (narrow) {              // two lines: time, place and platform, then the status
-                var l1 = rh * 0.52, th = Math.min(l1 * 0.9, 12);
-                G.text(ln.time, x0 + w * cx.time, y + rh * 0.04, w * 0.3, th, base, "l", true);
-                G.text(BL.LG.pick(ln.place, now), x0 + w * 0.33, y + rh * 0.04, w * 0.42, th, base, "l", true);
-                G.rect(x0 + w * 0.80, y + rh * 0.08, w * 0.17, l1 * 0.86, T.accent);
-                G.text(ln.plat, x0 + w * 0.885, y + rh * 0.08 + l1 * 0.09, w * 0.14, l1 * 0.68, BL.onColour(T.accent), "c", true);
-                G.text(BL.LG.pick(ln.status, now), x0 + w * cx.time, y + rh * 0.54, w * 0.72, Math.min(rh * 0.4, 8.5), ln.colour, "l");
-                if (ln.cancelled) G.strike(x0 + w * 0.33, y + rh * 0.04 + th * 0.55, x0 + w * 0.33 + w * 0.3, y + rh * 0.04 + th * 0.55, ln.colour);
+            if ((from + i) % 2 === 1) G.rect(x0, y, w, rh, T.stripe);
+            if (narrow && w < 150) {   // very narrow (2 blocks): three lines, time and platform, then the place, then the status
+                var a = rh * 0.34, th3 = Math.min(a * 0.9, 17);
+                G.text(ln.time, x0 + w * cx.time, y + rh * 0.05, w * 0.5, th3, base, "l", true);
+                rrect(x0 + w * 0.66, y + rh * 0.06, w * 0.3, a * 0.92, 3, T.accent);
+                G.text(ln.plat, x0 + w * 0.81, y + rh * 0.06 + a * 0.12, w * 0.24, a * 0.68, BL.onColour(T.accent), "c", true);
+                G.text(BL.LG.pick(ln.place, now), x0 + w * cx.time, y + rh * 0.40, w * 0.92, Math.min(rh * 0.28, 14), base, "l", true);
+                G.text(BL.LG.pick(ln.status, now), x0 + w * cx.time, y + rh * 0.70, w * 0.92, Math.min(rh * 0.22, 11), ln.colour, "l");
+                if (ln.cancelled) G.strike(x0 + w * cx.time, y + rh * 0.40 + Math.min(rh * 0.28, 14) * 0.55, x0 + w * 0.9, y + rh * 0.40 + Math.min(rh * 0.28, 14) * 0.55, ln.colour);
+            } else if (narrow) {       // two lines: time, place and platform, then the status
+                var l1 = rh * 0.54, th = Math.min(l1 * 0.86, 17);
+                G.text(ln.time, x0 + w * cx.time, y + rh * 0.07, w * 0.34, th, base, "l", true);
+                G.text(BL.LG.pick(ln.place, now), x0 + w * 0.39, y + rh * 0.07, w * 0.37, th, base, "l", true);
+                rrect(x0 + w * 0.79, y + rh * 0.09, w * 0.17, l1 * 0.86, 3, T.accent);
+                G.text(ln.plat, x0 + w * 0.875, y + rh * 0.09 + l1 * 0.08, w * 0.15, l1 * 0.7, BL.onColour(T.accent), "c", true);
+                G.text(BL.LG.pick(ln.status, now), x0 + w * cx.time, y + rh * 0.60, w * 0.9, Math.min(rh * 0.3, 11.5), ln.colour, "l");
+                if (ln.cancelled) G.strike(x0 + w * 0.39, y + rh * 0.07 + th * 0.55, x0 + w * 0.75, y + rh * 0.07 + th * 0.55, ln.colour);
             } else {
-                var th2 = Math.min(rh * 0.66, 11), ty = y + (rh - th2) / 2;
-                G.text(ln.time, x0 + w * cx.time, ty, w * 0.14, th2, base, "l", true);
-                G.text(BL.LG.pick(ln.place, now), x0 + w * cx.place, ty, w * 0.43, th2, base, "l", true);
-                G.text(BL.LG.pick(ln.status, now), x0 + w * cx.stat, ty, w * 0.29, th2 * 0.96, ln.colour, "l");
-                G.rect(x0 + w * (cx.plat - pw), y + rh * 0.14, w * pw, rh * 0.72, T.accent);
-                G.text(ln.plat, x0 + w * (cx.plat - pw / 2), ty, w * pw * 0.86, th2, BL.onColour(T.accent), "c", true);
-                if (ln.cancelled) G.strike(x0 + w * cx.place, y + rh * 0.52, x0 + w * (cx.place + 0.2), y + rh * 0.52, ln.colour);
+                var th2 = Math.min(rh * 0.6, compact ? 13 : 16), ty = y + (rh - th2) / 2;
+                G.text(ln.time, x0 + w * cx.time, ty, w * (compact ? 0.21 : 0.14), th2, base, "l", true);
+                G.text(BL.LG.pick(ln.place, now), x0 + w * cx.place, ty, w * (compact ? 0.34 : 0.40), th2, base, "l", true);
+                var st = BL.LG.pick(ln.status, now), cut = st.indexOf(" \u00b7 ");
+                if (cut > 0) {         // delayed AND at the platform: the delay on top, what the train is doing beneath
+                    G.text(st.substring(0, cut), x0 + w * cx.stat, y + rh * 0.08, w * 0.3, rh * 0.44, ln.colour, "l", true);
+                    G.text(st.substring(cut + 3), x0 + w * cx.stat, y + rh * 0.54, w * 0.3, rh * 0.36, T.text, "l");
+                } else G.text(st, x0 + w * cx.stat, ty + th2 * 0.06, w * 0.3, th2 * 0.88, ln.colour, "l");
+                rrect(x0 + w * (cx.plat - pw), y + rh * 0.16, w * pw, rh * 0.68, 3, T.accent);
+                G.text(ln.plat, x0 + w * (cx.plat - pw / 2), ty, w * pw * 0.8, th2, BL.onColour(T.accent), "c", true);
+                if (ln.cancelled) G.strike(x0 + w * cx.place, y + rh * 0.5, x0 + w * (cx.place + 0.22), y + rh * 0.5, ln.colour);
             }
         }
-        if (pages > 1) G.text(BL.LG.pick(BL.words("page"), now) + " " + (page + 1) + "/" + pages, x0 + w - 3, y0 + h - footH + 0.4, w * 0.3, footH - 1, T.muted, "r");
+        if (pages > 1) G.text(BL.LG.pick(BL.words("page"), now) + " " + (page + 1) + "/" + pages, x0 + w - M, y0 + h - footH + 0.8, w * 0.3, footH - 1.6, T.muted, "r");
     } finally { BL_THEME.mode = saved; }
 };
 
@@ -112,20 +133,25 @@ BL.LG.layout = function (G, data, now) {
     var page = function (n, per) { var pages = Math.max(1, Math.ceil(n / per)); return { pages: pages }; };
     if (mode !== "both") {
         var rows = mode === "arrivals" ? data.arr : data.dep, per = U.ROWS[key], pg = page(rows.length, per);
-        U.column(G, 0, 0, W, H, mode, rows, now, per, Math.floor(now / BL.PAGE_MS) % pg.pages, pg.pages, BL.LG.pick(titles[mode], now));
+        U.column(G, 0, 0, W, H, mode, rows, now, per, Math.floor(now / BL.PAGE_MS) % pg.pages, pg.pages, BL.LG.pick(titles[mode], now), data.station);
         return { per: [per], pages: pg.pages };
     }
     var perB = U.ROWS_BOTH[key], pd = page(data.dep.length, perB), pa = page(data.arr.length, perB), pages = Math.max(pd.pages, pa.pages);
+    if (key === "6x2") {     // too small for two lists at once: the board turns between them (departures pages, then arrivals pages)
+        var seq = pd.pages + pa.pages, n = Math.floor(now / BL.PAGE_MS) % seq, dep = n < pd.pages;
+        U.column(G, 0, 0, W, H, dep ? "departures" : "arrivals", dep ? data.dep : data.arr, now, perB, dep ? n : n - pd.pages, dep ? pd.pages : pa.pages, BL.LG.pick(dep ? titles.departures : titles.arrivals, now), data.station);
+        return { per: [perB], pages: seq };
+    }
     var p = Math.floor(now / BL.PAGE_MS) % pages;      // one clock for both lists: they turn pages together
     if (BL_LARGE.w >= 8) {   // landscape: side by side
         var half = W / 2;
-        U.column(G, 0, 0, half, H, "departures", data.dep, now, perB, p, pd.pages, BL.LG.pick(titles.departures, now));
-        U.column(G, half, 0, half, H, "arrivals", data.arr, now, perB, p, pa.pages, BL.LG.pick(titles.arrivals, now));
-        G.rect(half - 0.5, 4, 1, H - 8, T.muted);
+        U.column(G, 0, 0, half, H, "departures", data.dep, now, perB, p, pd.pages, BL.LG.pick(titles.departures, now), data.station);
+        U.column(G, half, 0, half, H, "arrivals", data.arr, now, perB, p, pa.pages, BL.LG.pick(titles.arrivals, now), data.station);
+        G.rect(half - 0.6, 6, 1.2, H - 12, T.muted);
     } else {                 // small or portrait: stacked halves
         var hh = H / 2;
-        U.column(G, 0, 0, W, hh, "departures", data.dep, now, perB, p, pd.pages, BL.LG.pick(titles.departures, now));
-        U.column(G, 0, hh, W, hh, "arrivals", data.arr, now, perB, p, pa.pages, BL.LG.pick(titles.arrivals, now));
+        U.column(G, 0, 0, W, hh, "departures", data.dep, now, perB, p, pd.pages, BL.LG.pick(titles.departures, now), data.station);
+        U.column(G, 0, hh, W, hh, "arrivals", data.arr, now, perB, p, pa.pages, BL.LG.pick(titles.arrivals, now), data.station);
     }
     return { per: [perB, perB], pages: pages };
 };
@@ -193,6 +219,7 @@ BL.LG.awtG = function (g, K, fonts) {
     };
     return {
         rect: function (x, y, w, h, c) { g.setColor(colour(c)); g.fillRect(Math.round(x * K), Math.round(y * K), Math.max(1, Math.round(w * K)), Math.max(1, Math.round(h * K))); },
+        rrect: function (x, y, w, h, r, c) { g.setColor(colour(c)); g.fillRoundRect(Math.round(x * K), Math.round(y * K), Math.max(1, Math.round(w * K)), Math.max(1, Math.round(h * K)), Math.round(r * K * 2), Math.round(r * K * 2)); },
         strike: function (x1, y1, x2, y2, c) { g.setColor(colour(c)); g.setStroke(new AWT.BasicStroke(Math.max(1, K * 0.9))); g.drawLine(Math.round(x1 * K), Math.round(y1 * K), Math.round(x2 * K), Math.round(y2 * K)); },
         text: function (s, x, y, w, h, c, align, bold) {      // never stretched: the size comes from the height, shrinks to fit the width, then the text is cut with an ellipsis
             s = String(s); if (!s) return;
@@ -207,6 +234,57 @@ BL.LG.awtG = function (g, K, fonts) {
     };
 };
 
+
+// ---------------------------------------------------------------- housing: frame and mounting (pure geometry, in blocks)
+// The board is a quad of w x h blocks in the z = 0 plane facing +z, origin at its lower left corner. The frame, casing and mount are boxes drawn
+// from a small colour strip at the bottom of the same texture (dark and light metal), so one texture and one mesh serve everything.
+// mount: "wall" (flush with a wall plate), "hanging" (two rods to a ceiling plate), "post" (legs down to the floor), "none" (the bare screen).
+BL.LG.MOUNTS = ["wall", "hanging", "post", "none"];
+BL.LG.look = function (entity) {
+    var cfg = function (k, d) { try { var v = String(entity.getCustomConfig(k, d)); return v === "" ? d : v; } catch (e) { return d; } };
+    var mount = cfg("mount", "wall").toLowerCase(), frame = cfg("frame", "true").toLowerCase() !== "false", legs = parseInt(cfg("legs", "2"), 10);
+    if (BL.LG.MOUNTS.indexOf(mount) < 0) mount = "wall";
+    if (!isFinite(legs)) legs = 2;
+    return { mount: mount, frame: frame, legs: Math.max(0, Math.min(8, legs)) };
+};
+BL.LG.geometry = function (w, h, look, vs) {
+    var quads = [], b = look.frame ? 0.145 : 0.0, d = 0.14, lip = 0.03;
+    var strip = function (light) { var u0 = light ? 0.55 : 0.03, u1 = light ? 0.97 : 0.45, v0 = vs + (1 - vs) * 0.15, v1 = vs + (1 - vs) * 0.85; return [[u0, v1], [u1, v1], [u1, v0], [u0, v0]]; };
+    var box = function (x0, y0, z0, x1, y1, z1, light, noBack) {
+        var uv = strip(light), f = [
+            [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]],
+            [[x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [0, -1, 0]],
+            [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]],
+            [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]],
+            [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0]]];
+        if (!noBack) f.push([[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]]);
+        for (var i = 0; i < f.length; i++) quads.push({ p: f[i].slice(0, 4), n: f[i][4], uv: uv });
+    };
+    quads.push({ p: [[0, 0, 0], [w, 0, 0], [w, h, 0], [0, h, 0]], n: [0, 0, 1], uv: [[0, vs], [1, vs], [1, 0], [0, 0]], screen: true });
+    if (look.mount === "none") return quads;
+    if (look.frame) {
+        // inner band (dark) and a thin proud outer rim (light satin): the rim catches the light and gives the silhouette a crisp edge
+        var bi = 0.11, br = 0.035;
+        box(-bi, h, -d, w + bi, h + bi, lip, false, true); box(-bi, -bi, -d, w + bi, 0, lip, false, true);
+        box(-bi, 0, -d, 0, h, lip, false, true); box(w, 0, -d, w + bi, h, lip, false, true);
+        box(-bi - br, h + bi, -d, w + bi + br, h + bi + br, lip + 0.03, true, true); box(-bi - br, -bi - br, -d, w + bi + br, -bi, lip + 0.03, true, true);
+        box(-bi - br, -bi, -d, -bi, h + bi, lip + 0.03, true, true); box(w + bi, -bi, -d, w + bi + br, h + bi, lip + 0.03, true, true);
+    }
+    box(-b, -b, -d - 0.03, w + b, h + b, -0.005, true);                                                         // casing behind the screen
+    var mz = -d - 0.03, rod = 0.045, post = 0.11;
+    if (look.mount === "wall") {
+        box(w * 0.12, h * 0.18, mz - 0.07, w * 0.12 + 0.18, h * 0.18 + 0.1, mz, false); box(w * 0.88 - 0.18, h * 0.18, mz - 0.07, w * 0.88, h * 0.18 + 0.1, mz, false);
+        box(w * 0.12, h * 0.8, mz - 0.07, w * 0.12 + 0.18, h * 0.8 + 0.1, mz, false); box(w * 0.88 - 0.18, h * 0.8, mz - 0.07, w * 0.88, h * 0.8 + 0.1, mz, false);
+    } else if (look.mount === "hanging") {
+        var L = 2 - b - 0.05, xs = w <= 3 ? [w * 0.5] : [Math.min(0.9, w * 0.2), w - Math.min(0.9, w * 0.2)];
+        for (var i = 0; i < xs.length; i++) { box(xs[i] - rod, h + b, mz + d / 2 - rod, xs[i] + rod, h + b + L, mz + d / 2 + rod, true); box(xs[i] - 0.16, h + b + L, mz + d / 2 - 0.16, xs[i] + 0.16, h + b + L + 0.05, mz + d / 2 + 0.16, false); }
+    } else if (look.mount === "post" && look.legs > 0) {
+        var px = w <= 3 ? [w * 0.5] : [Math.min(1.2, w * 0.22), w - Math.min(1.2, w * 0.22)], cz = mz + d / 2;
+        for (var j = 0; j < px.length; j++) { box(px[j] - post, -look.legs, cz - post, px[j] + post, -b, cz + post, false); box(px[j] - 0.3, -look.legs, cz - 0.3, px[j] + 0.3, -look.legs + 0.06, cz + 0.3, true); }
+    }
+    return quads;
+};
+
 // ---------------------------------------------------------------- Decoration Object entry points
 BL.LG.log = function (m) { try { Packages.com.lx862.mtrscripting.mod.impl.mtr.util.ante.ANTEGlobalRegisterJS.put("borderlink.large.error", String(m)); } catch (e) { } };
 
@@ -215,8 +293,10 @@ BL.LG.create = function (ctx, state, entity) {
     state.W = BL_LARGE.w * BL.LG.PX; state.H = BL_LARGE.h * BL.LG.PX;
     state.K = BL.LG.PX / 60;
     state.sig = ""; state.last = 0; state.stationAt = -1e9; state.uploads = 0; state.dep = { bl: BL.newLedger() }; state.arr = { bl: BL.newLedger() };
-    state.gt = new GraphicsTexture(state.W, state.H);
+    state.gt = new GraphicsTexture(state.W, state.H + BL.LG.STRIP);
     var g = state.gt.graphics;
+    g.setColor(new java.awt.Color(java.lang.Integer.valueOf(0x2A2E34).intValue())); g.fillRect(0, state.H, Math.floor(state.W / 2), BL.LG.STRIP);        // housing colours (see BL.LG.geometry)
+    g.setColor(new java.awt.Color(java.lang.Integer.valueOf(0x6A727D).intValue())); g.fillRect(Math.floor(state.W / 2), state.H, state.W, BL.LG.STRIP);
     g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
     g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     g.setRenderingHint(java.awt.RenderingHints.KEY_FRACTIONALMETRICS, java.awt.RenderingHints.VALUE_FRACTIONALMETRICS_ON);
@@ -248,10 +328,11 @@ BL.LG.refresh = function (state, entity, now) {
     if (now - state.stationAt >= BL.LG.STATION_MS || station !== state.cfgStation || plats !== state.cfgPlats) {
         state.stationAt = now; state.cfgStation = station; state.cfgPlats = plats;
         var p = BL.LG.entityPos(entity) || { x: 0, y: 0, z: 0 };
+        state.pos = Math.round(p.x) + "," + Math.round(p.y) + "," + Math.round(p.z);
         state.st = BL.LG.stationFor(p.x, p.y, p.z, station, plats);
     }
     BL.cfg();
-    var data = { dep: [], arr: [] };
+    var data = { dep: [], arr: [], station: state.st ? BL.LG.pick(state.st.name, now) : "" };
     if (!state.st || !state.st.ids.length) return data;
     var ids = new Packages.org.mtr.libraries.it.unimi.dsi.fastutil.longs.LongAVLTreeSet();
     for (var i = 0; i < state.st.ids.length; i++) ids.add(java.lang.Long.valueOf(state.st.ids[i]));
@@ -261,13 +342,38 @@ BL.LG.refresh = function (state, entity, now) {
     var mode = BL_LARGE.mode;
     if (mode !== "arrivals") data.dep = BL.LG.rowsFor(entries, now, state.dep, "departures", route);
     if (mode !== "departures") data.arr = BL.LG.rowsFor(entries, now, state.arr, "arrivals", route);
+    state.lastData = { route: route, dep: data.dep.length, arr: data.arr.length };
     return data;
+};
+
+// Development aid: with the register key borderlink.large.perf set, every board reports the script time it spends (refresh, layout, upload) per second
+BL.LG.perf = function (state, ms, uploaded) {
+    state.pf = state.pf || { n: 0, total: 0, max: 0, up: 0, upMs: 0 };
+    var pf = state.pf; pf.n++; pf.total += ms; pf.max = Math.max(pf.max, ms); if (uploaded) { pf.up++; pf.upMs += ms; }
+    if (pf.n % 5 !== 0) return;
+    try {
+        var R = Packages.com.lx862.mtrscripting.mod.impl.mtr.util.ante.ANTEGlobalRegisterJS;
+        if (R.get("borderlink.large.perf") === null || R.get("borderlink.large.perf") === undefined) return;
+        R.put("borderlink.large.perf." + state.pos, JSON.stringify({ size: BL.LG.key(), refreshes: pf.n, avgMs: Math.round(pf.total / pf.n * 100) / 100, maxMs: Math.round(pf.max * 100) / 100, uploads: pf.up, avgUploadMs: pf.up ? Math.round(pf.upMs / pf.up * 100) / 100 : 0 }));
+    } catch (e) { }
+};
+
+// Development aid: with the register key borderlink.large.debug set, every board reports what it resolved (station, platforms, rows) under borderlink.large.state.<x,y,z>
+BL.LG.publishState = function (state, entity) {
+    try {
+        var R = Packages.com.lx862.mtrscripting.mod.impl.mtr.util.ante.ANTEGlobalRegisterJS;
+        if (R.get("borderlink.large.debug") === null || R.get("borderlink.large.debug") === undefined) return;
+        var look = BL.LG.look(entity), d = state.lastData || {};
+        R.put("borderlink.large.state." + state.pos, JSON.stringify({ size: BL.LG.key(), mode: BL_LARGE.mode, cfgStation: state.cfgStation, cfgPlatforms: state.cfgPlats, cfgRoute: d.route, station: state.st ? state.st.name : null,
+            platformIds: state.st ? state.st.ids.length : 0, labels: state.st ? state.st.labels : null, dep: d.dep, arr: d.arr, mount: look.mount, frame: look.frame, legs: look.legs, uploads: state.uploads }));
+    } catch (e) { }
 };
 
 function render(ctx, state, entity) {
     var now = Date.now();
     if (state.gt && now - state.last >= BL.LG.REFRESH_MS) {
         state.last = now;
+        var t0 = Date.now(), up0 = state.uploads;
         try {
             var data = BL.LG.refresh(state, entity, now), sig = BL.LG.signature(data, now) + "|" + (state.st ? state.st.name : "-");
             if (sig !== state.sig) {
@@ -275,19 +381,23 @@ function render(ctx, state, entity) {
                 BL.LG.layout(state.G, data, now);
                 state.gt.upload(); state.uploads++;
             }
-            state.err = null;
+            state.err = null; BL.LG.publishState(state, entity); BL.LG.perf(state, (Date.now() - t0), state.uploads > up0);
         } catch (e) { if (String(e) !== state.err) { state.err = String(e); BL.LG.log("refresh failed: " + e); try { Packages.com.lx862.mtrscripting.mod.impl.mtr.util.ante.ANTEGlobalRegisterJS.put("borderlink.large.error", state.err); } catch (e2) { } } }
     }
-    if (state.gt && !state.model) {
+    if (state.gt && now - (state.lookAt || 0) >= BL.LG.REFRESH_MS) {
+        state.lookAt = now;
         try {
-            var mb = new RawMeshBuilder(4, "light", state.gt.identifier), w = BL_LARGE.w, h = BL_LARGE.h;
-            mb.vertex(0, 0, 0).normal(0, 0, 1).uv(0, 1).endVertex();
-            mb.vertex(w, 0, 0).normal(0, 0, 1).uv(1, 1).endVertex();
-            mb.vertex(w, h, 0).normal(0, 0, 1).uv(1, 0).endVertex();
-            mb.vertex(0, h, 0).normal(0, 0, 1).uv(0, 0).endVertex();
-            var rm = new RawModel(); rm.append(mb.getMesh());
-            state.holder = new DynamicModelHolder(); state.holder.uploadLater(rm); state.model = state.holder;
-        } catch (e3) { state.model = null; BL.LG.log("model failed: " + e3); }
+            var look = BL.LG.look(entity), ls = look.mount + "|" + look.frame + "|" + look.legs;
+            if (ls !== state.lookSig) {
+                state.lookSig = ls;
+                var vs = state.H / (state.H + BL.LG.STRIP), quads = BL.LG.geometry(BL_LARGE.w, BL_LARGE.h, look, vs);
+                var mb = new RawMeshBuilder(4, "light", state.gt.identifier);
+                for (var qi = 0; qi < quads.length; qi++) { var q = quads[qi]; for (var vi = 0; vi < 4; vi++) mb.vertex(q.p[vi][0], q.p[vi][1], q.p[vi][2]).normal(q.n[0], q.n[1], q.n[2]).uv(q.uv[vi][0], q.uv[vi][1]).endVertex(); }
+                var rm = new RawModel(); rm.append(mb.getMesh());
+                var holder = new DynamicModelHolder(); holder.uploadLater(rm);
+                state.holder = holder; state.model = holder;
+            }
+        } catch (e3) { state.model = null; state.lookSig = null; BL.LG.log("model failed: " + e3); }
     }
     if (state.model) { var m = new Matrices(); m.translate(0, 0, 0); ctx.drawModel(state.holder, m); }
 }

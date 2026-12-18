@@ -616,6 +616,10 @@ public final class TransitShowcase {
         if (Boolean.getBoolean("borderlink.transit.delaytest")) { pause(200); delayTest(); return; }
         if (Boolean.getBoolean("borderlink.transit.spike")) { pause(300); spike(); return; }
         if (Boolean.getBoolean("borderlink.transit.large")) { pause(300); largeShowcase(); return; }
+        if (Boolean.getBoolean("borderlink.transit.design")) { pause(300); designShowcase(); return; }
+        if (System.getProperty("borderlink.transit.verify") != null) { pause(300); verifyShowcase(System.getProperty("borderlink.transit.verify")); return; }
+        if (Boolean.getBoolean("borderlink.transit.perf")) { pause(300); perfShowcase(); return; }
+        if (Boolean.getBoolean("borderlink.transit.multi")) { pause(300); multiHost(); return; }
         if (Boolean.getBoolean("borderlink.transit.boards")) { pause(600); boards(); pause(400); }
         if (Boolean.getBoolean("borderlink.transit.trains")) {   // do the trains actually move? two top-down shots of the same stretch, a while apart
             shotAt("trains_a", 60.5, -30.0, 10.5, 90f);
@@ -645,10 +649,11 @@ public final class TransitShowcase {
             }
             return;
         }
-        if (mc.player == null || mc.getSingleplayerServer() == null) return;
+        boolean second = Boolean.getBoolean("borderlink.transit.client2");
+        if (mc.player == null || (mc.getSingleplayerServer() == null && !second)) return;
         if (joinedAt < 0) joinedAt = tick;
         if (tick - joinedAt < 100) return;
-        if (!started) { started = true; phase(); log("starts with {} steps", STEPS.size()); }
+        if (!started) { started = true; if (second) client2Flow(); else phase(); log("starts with {} steps", STEPS.size()); }
         if (index >= STEPS.size()) { finished = true; return; }
         Timed t = STEPS.get(index);
         boolean done;
@@ -823,6 +828,288 @@ private static void largeShowcase() {
         act("quit", () -> mc().stop());
     }
 
+
+    /** Places a large-board Decoration Object with the given custom config, the way the in-game config screen does (JCM stores it on the block entity). */
+    private static void placeLargeObject(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, String objectId, java.util.Map<String, String> cfg) {
+        var block = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("mtrsteamloco:eye_candy"));
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var be = level.getBlockEntity(pos);
+        try {
+            be.getClass().getMethod("setData", String.class, float.class, float.class, float.class, float.class, float.class, float.class, boolean.class).invoke(be, objectId, 0f, 0f, 0f, 0f, 0f, 0f, true);
+            if (cfg != null && !cfg.isEmpty()) be.getClass().getMethod("jsblock$updateCustomConfig", java.util.Map.class).invoke(be, new java.util.HashMap<>(cfg));
+            be.setChanged(); level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
+        } catch (ReflectiveOperationException ex) { log("FAIL: placing {} {}", objectId, ex); fails++; }
+    }
+    private record Look(String theme, String size, String mode, String mount, boolean frame, int legs, String tag) {}
+
+    // Close-ups for the owner's approval: every size, the mounts, the frame on and off. Real client, real MTR data, flat lit noon.
+    private static void designShowcase() {
+        act("no tutorial toasts, GUI scale 2", () -> { mc().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); mc().options.guiScale().set(2); mc().resizeDisplay(); mc().options.hideGui = true; });
+        act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
+        pause(300);
+        act("noon", () -> server().execute(() -> { command("time set noon"); command("gamerule doDaylightCycle false"); command("weather clear"); }));
+        List<Look> looks = List.of(new Look("fra", "10x4", "both", "wall", true, 2, "wall"), new Look("gbr", "8x3", "departures", "wall", true, 2, "wall"), new Look("deu", "6x2", "both", "wall", true, 2, "wall"),
+                new Look("neutral", "2x4", "both", "wall", true, 2, "wall"), new Look("rus", "3x6", "departures", "wall", true, 2, "wall"),
+                new Look("gbr", "8x3", "both", "hanging", true, 2, "hanging"), new Look("aut", "10x4", "arrivals", "hanging", true, 2, "hanging"),
+                new Look("rus", "3x6", "both", "post", true, 3, "post"), new Look("fra", "2x4", "departures", "post", true, 3, "post"), new Look("lux", "6x2", "arrivals", "post", true, 2, "post"),
+                new Look("irl", "8x3", "departures", "wall", false, 2, "noframe"), new Look("bel", "3x6", "arrivals", "none", true, 2, "bare"));
+        int[] xs = new int[looks.size()]; int x0 = 420, x = x0;
+        for (int i = 0; i < looks.size(); i++) { xs[i] = x; x += Integer.parseInt(looks.get(i).size().split("x")[0]) + 6; }
+        final int baseZ = -100, xEnd = x;
+        act("place the boards with their mounts", () -> server().execute(() -> {
+            ServerLevel level = server().overworld();
+            var wall = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState(); var slab = net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState();
+            // the world persists between runs: clear what earlier design runs left behind (boards at other heights, old walls) before placing
+            for (int cx = 410; cx < xEnd + 12; cx++) for (int cy = Y - 1; cy < Y + 16; cy++) for (int cz = baseZ - 3; cz <= baseZ + 3; cz++)
+                level.setBlockAndUpdate(new net.minecraft.core.BlockPos(cx, cy, cz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            for (int i = 0; i < looks.size(); i++) {
+                Look lk = looks.get(i); int w = Integer.parseInt(lk.size().split("x")[0]), h = Integer.parseInt(lk.size().split("x")[1]);
+                int by = lk.mount().equals("post") ? Y + lk.legs() : Y + 1;
+                for (int dx = -2; dx < w + 2; dx++) for (int dy = -1; dy < h + 3; dy++) if (lk.mount().equals("wall") || dy >= h + 2 && lk.mount().equals("hanging"))
+                    level.setBlockAndUpdate(new net.minecraft.core.BlockPos(xs[i] + dx, by + dy, lk.mount().equals("wall") ? baseZ - 1 : baseZ), lk.mount().equals("wall") ? wall : slab);
+                placeLargeObject(level, new net.minecraft.core.BlockPos(xs[i], by, baseZ), "borderlink_large_" + lk.theme() + "_" + lk.size() + "_" + lk.mode(),
+                        java.util.Map.of("mount", lk.mount(), "frame", String.valueOf(lk.frame()), "legs", String.valueOf(lk.legs())));
+            }
+        }));
+        pause(900);
+        act("register", () -> logRegister("design"));
+        for (int i = 0; i < looks.size(); i++) {
+            Look lk = looks.get(i); int w = Integer.parseInt(lk.size().split("x")[0]), h = Integer.parseInt(lk.size().split("x")[1]); final int k = i;
+            double d = Math.max(w / (0.78 * 2.49), h / (0.78 * 1.4)) + 0.5; int by = lk.mount().equals("post") ? Y + lk.legs() : Y + 1;
+            double camY = by + h / 2.0 - 1.62;
+            act("camera at " + lk.theme() + " " + lk.size(), () -> server().execute(() -> player().connection.teleport(xs[k] + w / 2.0, camY, baseZ + d + 0.1, 180f, 0f)));
+            pause(500);
+            for (int pg = 0; pg < 1; pg++) { shot("ds_" + (k < 10 ? "0" : "") + k + "_" + lk.size() + "_" + lk.theme() + "_" + lk.mode() + "_" + lk.tag() + "_p" + pg); pause(170); }
+        }
+        act("summary", () -> { log("DESIGN finished; fails={}", fails); if (fails == 0) passes++; });
+        act("quit", () -> mc().stop());
+    }
+
+    // ------------------------------------------------------------------ -Pverify (phase 1) and -Pverify=2 (phase 2, after a real restart of the game and its world)
+    private static final long[][] V = new long[4][3];   // platform, route, scheduled (source clock) of the four services cancelled in phase 1
+    private static String otherStation = "", routeNo = "", nearName = "", nearPlat = "";
+    private static java.nio.file.Path vFile() { return mc().gameDirectory.toPath().resolve("verify_targets.txt"); }
+    private static String regDump(String prefix) {
+        try { @SuppressWarnings("unchecked") var keys = (java.util.Set<String>) register().getMethod("keySet").invoke(null); StringBuilder sb = new StringBuilder();
+            for (String k : new java.util.TreeSet<>(keys)) if (k.startsWith(prefix)) sb.append(k).append(" = ").append(register().getMethod("get", String.class).invoke(null, k)).append("\n"); return sb.toString();
+        } catch (ReflectiveOperationException ex) { return "ERR " + ex; }
+    }
+    private static String stateOf(int x) { return regDump("borderlink.large.state.").lines().filter(l -> l.startsWith("borderlink.large.state." + x + ",")).findFirst().orElse(""); }
+    private static void check(boolean ok, String what) { log("VERIFY {}: {}", ok ? "PASS" : "FAIL", what); if (!ok) fails++; }
+    private static void discover() {
+        var data = org.mtr.mod.client.MinecraftClientData.getInstance(); StringBuilder sb = new StringBuilder();
+        Platform best = null; double bd = 1e18; var pos = player().position();
+        for (Platform p : data.platforms) { if (p.area == null) continue; var m = p.getMidPosition(); double dd = Math.sqrt(Math.pow(m.getX() - pos.x, 2) + Math.pow(m.getY() - pos.y, 2) + Math.pow(m.getZ() - pos.z, 2));
+            sb.append(p.area.getName()).append(" / platform ").append(p.getName()).append("; "); if (dd < bd) { bd = dd; best = p; } }
+        log("VERIFY world stations and platforms: {}", sb);
+        if (best != null) { nearName = best.area.getName(); nearPlat = best.getName(); }
+        for (Platform p : data.platforms) if (p.area != null && !p.area.getName().equals(nearName)) { otherStation = p.area.getName(); break; }
+        ArrivalsResponse r = lastArrivals; if (r != null) for (ArrivalResponse a : r.getArrivals()) { routeNo = a.getRouteNumber().isEmpty() ? a.getRouteName() : a.getRouteNumber(); if (!routeNo.isEmpty()) break; }
+        log("VERIFY near station '{}' platform '{}', another station '{}', a route '{}'", nearName, nearPlat, otherStation, routeNo);
+    }
+    private static final int[] VX = {420, 434, 448, 462, 476, 490};
+    private static void verifyBoards(String objectId) {
+        act("place six boards: automatic and five overrides (set the way the object config screen stores them)", () -> server().execute(() -> {
+            ServerLevel level = server().overworld(); String o = otherStation, np = nearPlat, rn = routeNo;
+            var cfgs = List.of(java.util.Map.<String, String>of(), java.util.Map.of("station", o), java.util.Map.of("platforms", np), java.util.Map.of("platforms", "99"), java.util.Map.of("route", "ZZZ-none"), java.util.Map.of("route", rn));
+            for (int i = 0; i < cfgs.size(); i++) placeLargeObject(level, new net.minecraft.core.BlockPos(VX[i], Y, -100), objectId, cfgs.get(i));
+        }));
+        pause(300);
+    }
+    private static void camAt(int i, int w, int h) {
+        double d = Math.max(w / (0.78 * 2.49), h / (0.78 * 1.4)) + 0.5;
+        act("camera at board " + i, () -> server().execute(() -> player().connection.teleport(VX[i] + w / 2.0, Y + h / 2.0 - 1.62, -100 + d + 0.1, 180f, 0f)));
+        pause(300);
+    }
+    // ------------------------------------------------------------------ multi-client: a second real client joins the first one's LAN world
+    private static final java.nio.file.Path MULTI = java.nio.file.Path.of("/tmp/bl_multi");
+    private static void mlog(String who, String line) { try { java.nio.file.Files.createDirectories(MULTI); java.nio.file.Files.writeString(MULTI.resolve(who + ".log"), System.currentTimeMillis() + " " + line.replace('\n', ' ') + "\n", java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (java.io.IOException e) { log("FAIL: {}", e); } }
+    private static boolean flag(String n) { return java.nio.file.Files.exists(MULTI.resolve(n)); }
+    private static void setFlag(String n) { try { java.nio.file.Files.createDirectories(MULTI); java.nio.file.Files.writeString(MULTI.resolve(n), "1"); } catch (java.io.IOException e) { log("FAIL: {}", e); } }
+    private static String registerHash() { String r = String.valueOf(io.github.alexpitcher.borderlink.client.timetable.CancelBridge.lastPublished()); return r.length() + ":" + Integer.toHexString(r.hashCode()); }
+    private static void client2Flow() {
+        act("no toasts, GUI hidden", () -> { mc().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); mc().options.guiScale().set(2); mc().resizeDisplay(); mc().options.hideGui = true; });
+        act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
+        pause(300);
+        act("announce", () -> { mlog("c2", "JOINED players=" + mc().getConnection().getOnlinePlayers().size() + " singleplayerServer=" + (mc().getSingleplayerServer() != null)); registerPut("borderlink.large.debug", "1"); setFlag("c2_ready"); });
+        String[] last = {""}; int[] shots = {0};
+        until("client 1 says it is finished", 20000, () -> {
+            if (tick % 20 == 0) { String h = registerHash(); if (!h.equals(last[0])) { last[0] = h; mlog("c2", "REGISTER changed " + h + " " + io.github.alexpitcher.borderlink.client.timetable.CancelBridge.lastPublished()); }
+                if (flag("shot_c2") && shots[0] < 1) { shots[0]++; mc().player.connection.sendCommand("tp @s 425 -58.4 -98 180 0"); } }
+            if (flag("shot_c2") && shots[0] == 1 && tick % 20 == 10) { shots[0]++; net.minecraft.client.Screenshot.grab(mc().gameDirectory, "mc_c2_board.png", mc().getMainRenderTarget(), c -> log("{}", c.getString())); mlog("c2", "SHOT taken"); }
+            return flag("c1_done"); });
+        act("summary", () -> { mlog("c2", "DONE"); log("CLIENT2 finished; fails={}", fails); });
+        act("quit", () -> mc().stop());
+    }
+    private static void multiHost() {
+        act("no toasts, GUI hidden", () -> { mc().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); mc().options.guiScale().set(2); mc().resizeDisplay(); mc().options.hideGui = true; });
+        act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
+        pause(300);
+        act("noon; open the world to LAN with commands on", () -> { server().execute(() -> { command("time set noon"); command("gamerule doDaylightCycle false"); });
+            boolean ok = mc().getSingleplayerServer().publishServer(GameType.CREATIVE, true, 25599); mlog("c1", "LAN published=" + ok); registerPut("borderlink.large.debug", "1"); });
+        until("MTR has services", 3000, () -> { if (tick % 20 == 0) server().execute(TransitShowcase::pollArrivals); return lastArrivals != null && !lastArrivals.getArrivals().isEmpty(); });
+        act("place a large board", () -> server().execute(() -> placeLargeObject(server().overworld(), new net.minecraft.core.BlockPos(420, Y, -100), "borderlink_large_fra_10x4_departures", java.util.Map.of())));
+        act("ready for client 2", () -> setFlag("c1_ready"));
+        until("client 2 has joined", 24000, () -> flag("c2_ready") && server().getPlayerCount() >= 2);
+        act("players", () -> { mlog("c1", "PLAYERS " + server().getPlayerCount() + " register " + registerHash()); });
+        pause(100);
+        act("a cancellation made on the server (first player) must reach the second client", () -> { });
+        openTimetable();
+        until("a service at the nearest station 9 to 30 minutes away", 3000, () -> {
+            if (!onTimetableScreen()) return false;
+            var rows = (List<?>) call(getF(mc().screen, "view"), "rows"); long shift = shiftOf(), wall = System.currentTimeMillis();
+            for (Object r : rows) { if ((boolean) call(r, "cancelled")) continue; long sched = (long) call(r, "scheduled");
+                if (sched + shift > wall + 9 * 60_000L && sched + shift < wall + 30 * 60_000L) { V[0][0] = (long) call(r, "platformId"); V[0][1] = (long) call(r, "routeId"); V[0][2] = sched; return true; } }
+            return false; });
+        act("cancel it", () -> { setSel(mc().screen, V[0]); ((net.minecraft.client.gui.components.EditBox) getF(mc().screen, "reason")).setValue("Multi-client check"); });
+        pause(20); act("press cancel", () -> press("borderlink.timetable.cancel")); pause(30);
+        act("confirm", () -> { mlog("c1", "CANCEL pressed, register before " + registerHash()); press("borderlink.timetable.confirm.yes"); });
+        pause(120);
+        closeTimetable();
+        act("c1 register after the cancellation", () -> mlog("c1", "REGISTER after cancel " + registerHash() + " " + io.github.alexpitcher.borderlink.client.timetable.CancelBridge.lastPublished()));
+        pause(100);
+        act("let client 2 photograph the board", () -> setFlag("shot_c2"));
+        act("this client looks at the board too", () -> server().execute(() -> player().connection.teleport(425, Y + 2 - 1.62, -100 + 8, 180f, 0f)));
+        pause(300);
+        shot("mc_c1_board");
+        act("reinstate it again (the second client must see the set empty)", () -> { var book = io.github.alexpitcher.borderlink.persist.BorderLinkData.get(server()).cancellations(); for (var c : book.all()) book.reinstate(c.key()); io.github.alexpitcher.borderlink.persist.BorderLinkData.flush(server()); mlog("c1", "REINSTATED all"); });
+        pause(200);
+        act("c1 register at the end", () -> { mlog("c1", "REGISTER end " + registerHash()); setFlag("c1_done"); });
+        pause(100);
+        act("summary", () -> { mlog("c1", "DONE"); log("MULTI host finished; fails={}", fails); if (fails == 0) passes++; });
+        act("quit", () -> mc().stop());
+    }
+    private static void verifyShowcase(String phase) {
+        boolean p2 = phase.equals("2");
+        act("no tutorial toasts, GUI scale 2", () -> { mc().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); mc().options.guiScale().set(2); mc().resizeDisplay(); mc().options.hideGui = true; });
+        act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
+        pause(300);
+        act("noon, debug reporting on", () -> { server().execute(() -> { command("time set noon"); command("gamerule doDaylightCycle false"); }); registerPut("borderlink.large.debug", "1"); });
+        until("MTR has services", 3000, () -> { if (tick % 20 == 0) server().execute(TransitShowcase::pollArrivals); return lastArrivals != null && !lastArrivals.getArrivals().isEmpty(); });
+        act("discover the world", TransitShowcase::discover);
+        // ---- A: station / platform / route options in the running game
+        verifyBoards("borderlink_large_fra_10x4_departures");
+        act("wait for the boards", () -> { });
+        pause(160);
+        act("states", () -> { String all = regDump("borderlink.large.state."); log("VERIFY states:\n{}", all);
+            check(stateOf(VX[0]).contains(nearName.split("\\|")[0]) && stateOf(VX[0]).contains("\"dep\":"), "automatic: nearest station " + nearName);
+            check(!otherStation.isEmpty() && stateOf(VX[1]).contains("\"cfgStation\":\"" + otherStation + "\"") && stateOf(VX[1]).contains("\"station\":\"" + otherStation + "\""), "station override resolves to " + otherStation);
+            check(stateOf(VX[2]).contains("\"cfgPlatforms\":\"" + nearPlat + "\"") && stateOf(VX[2]).contains("\"platformIds\":1"), "platform override '" + nearPlat + "' keeps exactly that platform");
+            check(stateOf(VX[3]).contains("\"platformIds\":0"), "platform override '99' (does not exist) leaves no platform and no rows");
+            check(stateOf(VX[4]).contains("\"dep\":0"), "route override 'ZZZ-none' shows no rows");
+            check(stateOf(VX[5]).contains("\"cfgRoute\":\"" + routeNo + "\"") && !stateOf(VX[5]).contains("\"dep\":0"), "route override '" + routeNo + "' still shows its own rows"); });
+        camAt(1, 10, 4); shot("vf_1_station_override"); camAt(3, 10, 4); shot("vf_2_platform_99"); camAt(4, 10, 4); shot("vf_3_route_none");
+        act("edit the config of the automatic board while running (station -> other)", () -> server().execute(() -> { var be = server().overworld().getBlockEntity(new net.minecraft.core.BlockPos(VX[0], Y, -100));
+            try { be.getClass().getMethod("jsblock$updateCustomConfig", java.util.Map.class).invoke(be, new java.util.HashMap<>(java.util.Map.of("station", otherStation, "mount", "post", "legs", "2"))); be.setChanged(); server().overworld().sendBlockUpdated(be.getBlockPos(), be.getBlockState(), be.getBlockState(), 3);
+            } catch (ReflectiveOperationException ex) { log("FAIL: {}", ex); fails++; } }));
+        pause(120);
+        act("live edit seen", () -> { String st = stateOf(VX[0]); log("VERIFY after live edit: {}", st); check(st.contains("\"station\":\"" + otherStation + "\"") && st.contains("\"mount\":\"post\""), "a config edit on a running board takes effect without reloading (station and mount)"); });
+        camAt(0, 10, 4); shot("vf_4_live_edit_post_mount");
+        act("remove the override boards", () -> server().execute(() -> { for (int x : VX) for (int dy = -2; dy < 6; dy++) server().overworld().setBlockAndUpdate(new net.minecraft.core.BlockPos(x, Y + dy, -100), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()); }));
+        if (!p2) phase1Cancel(); else phase2Regen();
+        act("summary", () -> { log("VERIFY finished phase {}; fails={}", phase, fails); if (fails == 0) passes++; });
+        act("quit", () -> mc().stop());
+    }
+    private static void phase1Cancel() {
+        openTimetable();
+        until("four services at the nearest station between 9 and 30 minutes away", 3000, () -> {
+            if (!onTimetableScreen()) return false;
+            var rows = (List<?>) call(getF(mc().screen, "view"), "rows"); long shift = shiftOf(), wall = System.currentTimeMillis(); int n = 0;
+            for (Object r : rows) {
+                if ((boolean) call(r, "cancelled")) continue;
+                long sched = (long) call(r, "scheduled");
+                if (sched + shift > wall + 9 * 60_000L && sched + shift < wall + 30 * 60_000L && n < 4 && String.valueOf(call(r, "station")).contains(nearName.split("\\|")[0])) { V[n][0] = (long) call(r, "platformId"); V[n][1] = (long) call(r, "routeId"); V[n][2] = sched; n++; }
+            }
+            return n == 4;
+        });
+        for (int i = 0; i < 4; i++) { final int k = i;
+            act("cancel service " + i, () -> { setSel(mc().screen, V[k]); ((net.minecraft.client.gui.components.EditBox) getF(mc().screen, "reason")).setValue("Verify " + k); });
+            pause(20); act("press cancel", () -> { if (!press("borderlink.timetable.cancel")) { fails++; log("FAIL: cancel not pressable"); } }); pause(30);
+            act("confirm", () -> { if (!press("borderlink.timetable.confirm.yes")) { fails++; log("FAIL: confirm missing"); } }); pause(120);
+        }
+        closeTimetable();
+        act("record the targets for phase 2", () -> { try { StringBuilder sb = new StringBuilder(); for (long[] v : V) sb.append(v[0]).append(' ').append(v[1]).append(' ').append(v[2]).append('\n'); java.nio.file.Files.writeString(vFile(), sb.toString()); } catch (java.io.IOException e) { fails++; log("FAIL: {}", e); }
+            log("VERIFY cancelled 4 services {}; server book size {}", java.util.Arrays.deepToString(V), io.github.alexpitcher.borderlink.persist.BorderLinkData.get(server()).cancellations().size());
+            check(io.github.alexpitcher.borderlink.persist.BorderLinkData.get(server()).cancellations().size() == 4, "the server holds four cancellation records"); });
+        pause(100);
+        act("register as the client holds it", () -> log("VERIFY register after cancelling: {}", io.github.alexpitcher.borderlink.client.timetable.CancelBridge.lastPublished()));
+        verifyBoards("borderlink_large_fra_10x4_departures"); camAt(0, 10, 4); pause(80); shot("vf_5_cancelled_before_restart");
+        act("save and quit; phase 2 reloads the same world", () -> { });
+    }
+    private static void sendRealTimeDepot(int stepMin) {
+        ClientData scratch = new ClientData(); UpdateDataRequest r = new UpdateDataRequest(scratch); Depot depot = new Depot(TransportMode.TRAIN, scratch);
+        depot.setName(DEPOT); depot.setCorners(new Position(SIDING_MIN - 15, Y - 2, Z - 12), new Position(SIDING_MAX + 15, Y + 6, Z + 12));
+        for (long id : ROUTES) depot.getRouteIds().add(id);
+        depot.setRepeatInfinitely(false); depot.setUseRealTime(true);
+        for (int m = 0; m < 24 * 60; m += stepMin) depot.getRealTimeDepartures().add(m * 60000L);
+        r.addDepot(depot); send(r); log("VERIFY depot sent with a departure every {} min", stepMin); command("mtr generatePath depot " + DEPOT);
+    }
+    private static boolean stillListed(long[] v) {
+        ArrivalsResponse r = lastArrivals; if (r == null) return false;
+        for (ArrivalResponse a : r.getArrivals()) if (a.getRouteId() == v[1] && a.getPlatformId() == v[0] && Math.abs((a.getArrival() - a.getDeviation()) - v[2]) < 20_000) return true;
+        return false;
+    }
+    private static int bookHas(long[] v) { int n = 0; for (var c : io.github.alexpitcher.borderlink.persist.BorderLinkData.get(server()).cancellations().all()) if (c.key().platformId() == v[0] && c.key().routeId() == v[1] && Math.abs(c.key().scheduledMs() - v[2]) < 20_000) n++; return n; }
+    private static void phase2Regen() {
+        act("read the targets recorded before the restart", () -> { try { var lines = java.nio.file.Files.readAllLines(vFile()); for (int i = 0; i < 4; i++) { var p = lines.get(i).split(" "); V[i][0] = Long.parseLong(p[0]); V[i][1] = Long.parseLong(p[1]); V[i][2] = Long.parseLong(p[2]); } } catch (java.io.IOException e) { fails++; log("FAIL: no phase 1 targets: {}", e); } });
+        act("persistence after a full restart of game and world", () -> { int n = 0; for (long[] v : V) n += bookHas(v);
+            log("VERIFY after restart: book size {}, targets present {}; register {}", io.github.alexpitcher.borderlink.persist.BorderLinkData.get(server()).cancellations().size(), n, io.github.alexpitcher.borderlink.client.timetable.CancelBridge.lastPublished());
+            check(n == 4, "all four cancellations survived the restart (saved world data)"); });
+        verifyBoards("borderlink_large_fra_10x4_departures"); camAt(0, 10, 4); pause(120); shot("vf_6_cancelled_after_restart");
+        // same timetable regenerated: the same services still exist, so every record stays
+        long[] counters = new long[2];
+        act("regenerate the depot with the SAME timetable", () -> { counters[0] = io.github.alexpitcher.borderlink.admin.TimetableService.regenerationsDetected; counters[1] = io.github.alexpitcher.borderlink.admin.TimetableService.obsoleteRemoved; server().execute(() -> command("mtr generatePath depot " + DEPOT)); });
+        until("BorderLink notices the regeneration", 1800, () -> { if (tick % 20 == 0) server().execute(TransitShowcase::pollArrivals); return io.github.alexpitcher.borderlink.admin.TimetableService.regenerationsDetected > counters[0]; });
+        pause(500);
+        act("same-timetable result", () -> { int n = 0; for (long[] v : V) n += bookHas(v); log("VERIFY after a same-timetable regeneration: detected={} removed={} records present {}", io.github.alexpitcher.borderlink.admin.TimetableService.regenerationsDetected - counters[0], io.github.alexpitcher.borderlink.admin.TimetableService.obsoleteRemoved - counters[1], n);
+            check(n == 4 && io.github.alexpitcher.borderlink.admin.TimetableService.obsoleteRemoved == counters[1], "regenerating the same timetable keeps every cancellation of a service that still exists"); });
+        // a different timetable: half the departures. Every record must now match MTR's own listing: kept if the service is still listed, removed if it is gone
+        act("regenerate with a departure every 12 minutes (half of the services disappear)", () -> { counters[0] = io.github.alexpitcher.borderlink.admin.TimetableService.regenerationsDetected; counters[1] = io.github.alexpitcher.borderlink.admin.TimetableService.obsoleteRemoved; server().execute(() -> sendRealTimeDepot(12)); });
+        until("BorderLink notices the second regeneration", 2400, () -> { if (tick % 20 == 0) server().execute(TransitShowcase::pollArrivals); return io.github.alexpitcher.borderlink.admin.TimetableService.regenerationsDetected > counters[0]; });
+        pause(700);
+        act("second regeneration result", () -> { server().execute(TransitShowcase::pollArrivals); });
+        pause(60);
+        act("compare every record with MTR's own listing", () -> { int agree = 0; StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 4; i++) { boolean listed = stillListed(V[i]); boolean kept = bookHas(V[i]) > 0; sb.append(" #").append(i).append(" listed=").append(listed).append(" record=").append(kept); if (listed == kept) agree++; }
+            log("VERIFY after a changed timetable:{} ; removed={}", sb, io.github.alexpitcher.borderlink.admin.TimetableService.obsoleteRemoved - counters[1]);
+            check(agree == 4, "after a changed timetable each cancellation is kept exactly when MTR still lists that service"); });
+        camAt(0, 10, 4); shot("vf_7_after_changed_timetable");
+        act("restore the original timetable", () -> server().execute(() -> sendRealTimeDepot(6)));
+        pause(400);
+        act("remove what is left of the test cancellations", () -> { var book = io.github.alexpitcher.borderlink.persist.BorderLinkData.get(server()).cancellations(); int n = 0; for (var c : book.all()) { book.reinstate(c.key()); n++; } io.github.alexpitcher.borderlink.persist.BorderLinkData.flush(server()); log("VERIFY cleaned {} test cancellation(s)", n); });
+    }
+    // Many large boards at once: frames per second and the script time each board spends per second, for 0, 6, 12, 24 and 48 boards in view.
+    private static void perfShowcase() {
+        act("no tutorial toasts, GUI scale 2", () -> { mc().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); mc().options.guiScale().set(2); mc().resizeDisplay(); });
+        act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
+        pause(300);
+        act("noon, perf reporting on", () -> { server().execute(() -> { command("time set noon"); command("gamerule doDaylightCycle false"); }); registerPut("borderlink.large.perf", "1"); });
+        until("MTR has services", 3000, () -> { if (tick % 20 == 0) server().execute(TransitShowcase::pollArrivals); return lastArrivals != null && !lastArrivals.getArrivals().isEmpty(); });
+        String[] sizes = {"10x4", "8x3", "6x2", "3x6", "2x4", "10x4", "8x3", "10x4"}, themes = {"fra", "gbr", "deu", "aut", "bel", "irl", "lux", "rus", "sun", "neutral"}, modes = {"both", "departures", "arrivals"};
+        int total = 48; String[] ids = new String[total]; int[] px = new int[total], pz = new int[total], pw = new int[total], ph = new int[total]; int[] cur = {400, 400, 400, 400};
+        for (int i = 0; i < total; i++) { String sz = sizes[i % sizes.length]; int w = Integer.parseInt(sz.split("x")[0]), h = Integer.parseInt(sz.split("x")[1]); int row = i % 4;
+            ids[i] = "borderlink_large_" + themes[i % themes.length] + "_" + sz + "_" + modes[i % modes.length]; px[i] = cur[row]; pz[i] = -100 - row * 10; pw[i] = w; ph[i] = h; cur[row] += w + 2; }
+        int cx = 400 + (Math.max(Math.max(cur[0], cur[1]), Math.max(cur[2], cur[3])) - 400) / 2;
+        act("camera far enough to see the whole field", () -> server().execute(() -> player().connection.teleport(cx, Y + 3.0, -100 + 45, 180f, 0f)));
+        pause(200);
+        int[] counts = {0, 6, 12, 24, 48};
+        for (int c : counts) {
+            final int n = c; double[] fps = new double[1]; int[] samples = {0}; double[] minFps = {1e9}; long[] heap = new long[1];
+            act("clear the field and place " + n + " boards", () -> { server().execute(() -> { ServerLevel level = server().overworld();
+                for (int i = 0; i < total; i++) for (int dy = 0; dy < 5; dy++) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(px[i], Y + dy, pz[i]), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                for (int i = 0; i < n; i++) placeLargeObject(level, new net.minecraft.core.BlockPos(px[i], Y, pz[i]), ids[i], java.util.Map.of()); }); });
+            pause(260);   // textures built, first draws done
+            act("reset the counters", () -> { fps[0] = 0; samples[0] = 0; minFps[0] = 1e9; });
+            for (int sec = 0; sec < 15; sec++) { pause(20); act("sample", () -> { int f = mc().getFps(); fps[0] += f; samples[0]++; minFps[0] = Math.min(minFps[0], f); }); }
+            act("report " + n, () -> { Runtime rt = Runtime.getRuntime(); heap[0] = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
+                double sum = 0, mx = 0, upMs = 0; int boards = 0, ups = 0; String perf = regDump("borderlink.large.perf.");
+                for (String line : perf.split("\n")) { if (!line.contains("avgMs")) continue; boards++; sum += num(line, "avgMs"); mx = Math.max(mx, num(line, "maxMs")); ups += (int) num(line, "uploads"); upMs += num(line, "avgUploadMs"); }
+                log("PERF boards={} fps_avg={} fps_min={} heapMB={} script: reporting={} avg_ms_per_refresh={} worst_ms={} uploads_total={} avg_upload_ms={}", n, String.format("%.1f", samples[0] == 0 ? 0 : fps[0] / samples[0]), minFps[0], heap[0], boards, String.format("%.2f", boards == 0 ? 0 : sum / boards), String.format("%.1f", mx), ups, String.format("%.1f", boards == 0 ? 0 : upMs / boards)); });
+        }
+        act("summary", () -> { log("PERF finished; fails={}", fails); if (fails == 0) passes++; });
+        act("quit", () -> mc().stop());
+    }
+    private static double num(String line, String key) { int i = line.indexOf("\"" + key + "\":"); if (i < 0) return 0; int j = i + key.length() + 3, e = j; while (e < line.length() && "0123456789.-".indexOf(line.charAt(e)) >= 0) e++; try { return Double.parseDouble(line.substring(j, e)); } catch (NumberFormatException ex) { return 0; } }
     private static String fmtHms(long ms) { var t = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalTime(); return String.format("%02d:%02d:%02d", t.getHour(), t.getMinute(), t.getSecond()); }
     private static void delayTest() {
         act("no tutorial toasts, GUI scale 2", () -> { mc().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); mc().options.guiScale().set(2); mc().resizeDisplay(); });
