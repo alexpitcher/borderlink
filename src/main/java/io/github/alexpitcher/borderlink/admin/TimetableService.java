@@ -132,6 +132,13 @@ public final class TimetableService {
         learn(f.currentTime());
         var book = BorderLinkData.get(server).cancellations();
         int before = book.size();
+        if (confirmed && io.github.alexpitcher.borderlink.Init.LOGGER.isDebugEnabled() || confirmed && Boolean.getBoolean("borderlink.debug.reconcile")) {
+            for (var c : book.all()) {
+                StringBuilder sb = new StringBuilder();
+                for (var r : f.rows()) if (r.platformId() == c.key().platformId() && r.routeId() == c.key().routeId()) sb.append(r.expected() - r.deviation()).append(' ');
+                io.github.alexpitcher.borderlink.Init.LOGGER.info("[BorderLink] reconcile: record scheduled {} (platform {}, route {}); MTR lists: {}", c.key().scheduledMs(), c.key().platformId(), c.key().routeId(), sb);
+            }
+        }
         if (reconcile(book, f, confirmed)) BorderLinkData.flush(server);
         if (confirmed && book.size() != before) obsoleteRemoved += before - book.size();
         if (confirmed && book.size() != before) io.github.alexpitcher.borderlink.Init.LOGGER.info("[BorderLink] reconciled after a depot regeneration: {} cancellation record(s) of services that no longer exist removed", before - book.size());

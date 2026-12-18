@@ -103,6 +103,7 @@ minecraft {
                 if (project.hasProperty('large')) property 'borderlink.transit.large', 'true'
                 if (project.hasProperty('design')) { property 'borderlink.transit.design', 'true' }
                 if (project.hasProperty('verify')) { property 'borderlink.transit.verify', project.property('verify') == '2' ? '2' : '1' }
+                if (project.hasProperty('verify')) { property 'borderlink.debug.reconcile', 'true' }
                 if (project.hasProperty('perf')) { property 'borderlink.transit.perf', 'true' }
                 if (project.hasProperty('delay')) property 'borderlink.transit.delay', 'true'
                 if (project.hasProperty('design')) args '--width', '1920', '--height', '1080'

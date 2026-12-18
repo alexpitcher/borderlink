@@ -181,7 +181,12 @@ BL.LG.stationFor = function (x, y, z, station, platformNames) {
     var want = String(station || "").replace(/^\s+|\s+$/g, "").toLowerCase();
     var i;
     if (want) {                                   // manual station: matched by name (any language part), nearest platform of that name wins
-        for (i = 0; i < all.length; i++) if (all[i].name.toLowerCase().split("|").indexOf(want) >= 0 || all[i].name.toLowerCase() === want) { if (all[i].d < bd) { best = all[i]; bd = all[i].d; } }
+        var wants = want.split("|"), w2, hit;      // the full MTR name ("Londres Central|London Central") or any one language part of it
+        for (i = 0; i < all.length; i++) {
+            var parts = all[i].name.toLowerCase().split("|"); hit = all[i].name.toLowerCase() === want;
+            for (w2 = 0; w2 < wants.length && !hit; w2++) { wants[w2] = wants[w2].replace(/^\s+|\s+$/g, ""); if (wants[w2] !== "" && parts.indexOf(wants[w2]) >= 0) hit = true; }
+            if (hit && all[i].d < bd) { best = all[i]; bd = all[i].d; }
+        }
     } else {
         for (i = 0; i < all.length; i++) if (all[i].d < bd && all[i].d <= BL.LG.RADIUS) { best = all[i]; bd = all[i].d; }
     }
@@ -333,7 +338,7 @@ BL.LG.refresh = function (state, entity, now) {
     }
     BL.cfg();
     var data = { dep: [], arr: [], station: state.st ? BL.LG.pick(state.st.name, now) : "" };
-    if (!state.st || !state.st.ids.length) return data;
+    if (!state.st || !state.st.ids.length) { state.lastData = { route: route, dep: 0, arr: 0 }; return data; }
     var ids = new Packages.org.mtr.libraries.it.unimi.dsi.fastutil.longs.LongAVLTreeSet();
     for (var i = 0; i < state.st.ids.length; i++) ids.add(java.lang.Long.valueOf(state.st.ids[i]));
     var list = Packages.org.mtr.mod.data.ArrivalsCacheClient.INSTANCE.requestArrivals(ids), off = BL.readOffset(), entries = [];

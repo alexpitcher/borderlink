@@ -176,10 +176,48 @@ public final class CancellationBook {
      * @param confirmed true (a regenerated timetable that has settled): the record is removed outright. Used right after MTR reported that a depot finished regenerating and the answer was taken after it settled: a service
      *                  missing from an answer that shows its route is gone at once, without the usual repeated absences (every other guard stays)
      */
+    /** After a regeneration MTR may move every service of a platform by the same few seconds (another siding or path length): the largest shift followed, ms. */
+    static final long REANCHOR_MAX_MS = 60_000, REANCHOR_SPREAD_MS = 5_000;
+
+    /**
+     * A regenerated timetable can be the same services, all moved by one small offset (real-time departures are anchored at the siding, so a different path moves every
+     * arrival at a platform together). When every record of one platform and route that no longer matches has its nearest listed service at the same offset, the records
+     * follow that offset instead of being taken for removed services. Several offsets, an offset of half the spacing or more, or a listed service already followed by
+     * another record keep the records unmatched, so a genuinely changed timetable still removes what is gone.
+     */
+    private boolean reanchor(long platformId, List<ServiceKey> listedList) {
+        int[] own = assign(records, listedList);
+        Map<Long, List<Integer>> byRoute = new HashMap<>();
+        for (int i = 0; i < records.size(); i++) if (records.get(i).key().platformId() == platformId && own[i] < 0) byRoute.computeIfAbsent(records.get(i).key().routeId(), r -> new ArrayList<>()).add(i);
+        boolean changed = false;
+        for (var e : byRoute.entrySet()) {
+            List<ServiceKey> route = new ArrayList<>();
+            for (ServiceKey l : listedList) if (l.platformId() == platformId && l.routeId() == e.getKey()) route.add(l);
+            if (route.isEmpty()) continue;
+            route.sort(java.util.Comparator.comparingLong(ServiceKey::scheduledMs));
+            long gap = Long.MAX_VALUE;
+            for (int i = 1; i < route.size(); i++) gap = Math.min(gap, route.get(i).scheduledMs() - route.get(i - 1).scheduledMs());
+            long limit = Math.min(REANCHOR_MAX_MS, gap == Long.MAX_VALUE ? REANCHOR_MAX_MS : gap / 2 - 1);
+            List<Integer> idx = e.getValue(); ServiceKey[] to = new ServiceKey[idx.size()]; long lo = Long.MAX_VALUE, hi = Long.MIN_VALUE; boolean ok = true;
+            java.util.Set<ServiceKey> used = new java.util.HashSet<>();
+            for (int n = 0; n < idx.size() && ok; n++) {
+                ServiceKey k = records.get(idx.get(n)).key(), best = null;
+                for (ServiceKey l : route) if (best == null || Math.abs(l.scheduledMs() - k.scheduledMs()) < Math.abs(best.scheduledMs() - k.scheduledMs())) best = l;
+                long d = best.scheduledMs() - k.scheduledMs();
+                if (Math.abs(d) > limit || !used.add(best)) { ok = false; break; }
+                to[n] = best; lo = Math.min(lo, d); hi = Math.max(hi, d);
+            }
+            if (!ok || hi - lo > REANCHOR_SPREAD_MS) continue;
+            for (int n = 0; n < idx.size(); n++) { records.set(idx.get(n), records.get(idx.get(n)).withKey(to[n])); misses.remove(records.get(idx.get(n)).key()); changed = true; }
+        }
+        return changed;
+    }
+
     public boolean reconcile(long platformId, Collection<ServiceKey> listed, long coveredUntil, long now, boolean confirmed) {
         boolean changed = false;
         List<ServiceKey> listedList = new ArrayList<>(listed);
         List<Cancellation> gone = new ArrayList<>();
+        if (confirmed && reanchor(platformId, listedList)) changed = true;
         int[] own = assign(records, listedList);   // one-to-one: a listed service is followed by at most one record
         for (int i = 0; i < records.size(); i++) {
             Cancellation c = records.get(i);

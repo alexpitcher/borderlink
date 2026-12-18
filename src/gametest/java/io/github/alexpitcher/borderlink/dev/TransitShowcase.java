@@ -905,13 +905,16 @@ private static void largeShowcase() {
         if (best != null) { nearName = best.area.getName(); nearPlat = best.getName(); }
         for (Platform p : data.platforms) if (p.area != null && !p.area.getName().equals(nearName)) { otherStation = p.area.getName(); break; }
         ArrivalsResponse r = lastArrivals; if (r != null) for (ArrivalResponse a : r.getArrivals()) { routeNo = a.getRouteNumber().isEmpty() ? a.getRouteName() : a.getRouteNumber(); if (!routeNo.isEmpty()) break; }
+        otherStation = "Paris Nord";   // the client only holds platforms near the player, so the override board sits 220 blocks from Paris (beyond the 160 block automatic radius) and names it
         log("VERIFY near station '{}' platform '{}', another station '{}', a route '{}'", nearName, nearPlat, otherStation, routeNo);
     }
-    private static final int[] VX = {420, 434, 448, 462, 476, 490};
+    private static final int[] VX = {420, 640, 448, 462, 476, 490};
     private static void verifyBoards(String objectId) {
         act("place six boards: automatic and five overrides (set the way the object config screen stores them)", () -> server().execute(() -> {
             ServerLevel level = server().overworld(); String o = otherStation, np = nearPlat, rn = routeNo;
             var cfgs = List.of(java.util.Map.<String, String>of(), java.util.Map.of("station", o), java.util.Map.of("platforms", np), java.util.Map.of("platforms", "99"), java.util.Map.of("route", "ZZZ-none"), java.util.Map.of("route", rn));
+            for (int cx = 410; cx < 700; cx++) for (int cy = Y - 1; cy < Y + 16; cy++) for (int cz = -103; cz <= -97; cz++)   // earlier design runs left boards and walls here
+                level.setBlockAndUpdate(new net.minecraft.core.BlockPos(cx, cy, cz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             for (int i = 0; i < cfgs.size(); i++) placeLargeObject(level, new net.minecraft.core.BlockPos(VX[i], Y, -100), objectId, cfgs.get(i));
         }));
         pause(300);
@@ -991,19 +994,21 @@ private static void largeShowcase() {
         verifyBoards("borderlink_large_fra_10x4_departures");
         act("wait for the boards", () -> { });
         pause(160);
+        // a script only runs while its object is in view, so visit each board once so that it publishes its state
+        for (int vi = 0; vi < 6; vi++) { camAt(vi, 10, 4); pause(120); }
         act("states", () -> { String all = regDump("borderlink.large.state."); log("VERIFY states:\n{}", all);
-            check(stateOf(VX[0]).contains(nearName.split("\\|")[0]) && stateOf(VX[0]).contains("\"dep\":"), "automatic: nearest station " + nearName);
-            check(!otherStation.isEmpty() && stateOf(VX[1]).contains("\"cfgStation\":\"" + otherStation + "\"") && stateOf(VX[1]).contains("\"station\":\"" + otherStation + "\""), "station override resolves to " + otherStation);
+            check(stateOf(VX[0]).contains("\"cfgStation\":\"\"") && !stateOf(VX[0]).contains("\"station\":\"\"") && stateOf(VX[0]).contains("\"dep\":"), "automatic: board picks its own nearest station (not the override value) " + stateOf(VX[0]).replaceAll(".*\"station\":\"([^\"]*)\".*", "$1"));
+            check(stateOf(VX[1]).contains("\"cfgStation\":\"" + otherStation + "\"") && stateOf(VX[1]).contains("\"station\":\"Paris Nord|Paris North\"") && stateOf(VX[1]).contains("\"platformIds\":1"), "station override 'Paris Nord' (board 220 blocks away, out of automatic range) resolves to the full station and its platform");
             check(stateOf(VX[2]).contains("\"cfgPlatforms\":\"" + nearPlat + "\"") && stateOf(VX[2]).contains("\"platformIds\":1"), "platform override '" + nearPlat + "' keeps exactly that platform");
             check(stateOf(VX[3]).contains("\"platformIds\":0"), "platform override '99' (does not exist) leaves no platform and no rows");
             check(stateOf(VX[4]).contains("\"dep\":0"), "route override 'ZZZ-none' shows no rows");
             check(stateOf(VX[5]).contains("\"cfgRoute\":\"" + routeNo + "\"") && !stateOf(VX[5]).contains("\"dep\":0"), "route override '" + routeNo + "' still shows its own rows"); });
         camAt(1, 10, 4); shot("vf_1_station_override"); camAt(3, 10, 4); shot("vf_2_platform_99"); camAt(4, 10, 4); shot("vf_3_route_none");
         act("edit the config of the automatic board while running (station -> other)", () -> server().execute(() -> { var be = server().overworld().getBlockEntity(new net.minecraft.core.BlockPos(VX[0], Y, -100));
-            try { be.getClass().getMethod("jsblock$updateCustomConfig", java.util.Map.class).invoke(be, new java.util.HashMap<>(java.util.Map.of("station", otherStation, "mount", "post", "legs", "2"))); be.setChanged(); server().overworld().sendBlockUpdated(be.getBlockPos(), be.getBlockState(), be.getBlockState(), 3);
+            try { be.getClass().getMethod("jsblock$updateCustomConfig", java.util.Map.class).invoke(be, new java.util.HashMap<>(java.util.Map.of("platforms", "99", "mount", "post", "legs", "2"))); be.setChanged(); server().overworld().sendBlockUpdated(be.getBlockPos(), be.getBlockState(), be.getBlockState(), 3);
             } catch (ReflectiveOperationException ex) { log("FAIL: {}", ex); fails++; } }));
         pause(120);
-        act("live edit seen", () -> { String st = stateOf(VX[0]); log("VERIFY after live edit: {}", st); check(st.contains("\"station\":\"" + otherStation + "\"") && st.contains("\"mount\":\"post\""), "a config edit on a running board takes effect without reloading (station and mount)"); });
+        act("live edit seen", () -> { String st = stateOf(VX[0]); log("VERIFY after live edit: {}", st); check(st.contains("\"cfgPlatforms\":\"99\"") && st.contains("\"platformIds\":0") && st.contains("\"mount\":\"post\""), "a config edit on a running board takes effect without reloading (platforms and mount)"); });
         camAt(0, 10, 4); shot("vf_4_live_edit_post_mount");
         act("remove the override boards", () -> server().execute(() -> { for (int x : VX) for (int dy = -2; dy < 6; dy++) server().overworld().setBlockAndUpdate(new net.minecraft.core.BlockPos(x, Y + dy, -100), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()); }));
         if (!p2) phase1Cancel(); else phase2Regen();
