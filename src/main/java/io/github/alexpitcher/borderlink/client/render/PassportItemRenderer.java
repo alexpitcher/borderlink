@@ -45,19 +45,114 @@ public final class PassportItemRenderer extends BlockEntityWithoutLevelRenderer 
         var model = mc.getModelManager().getModel(BODY);
         mc.getItemRenderer().renderModelLists(model, stack, light, overlay, pose, buffers.getBuffer(Sheets.cutoutBlockSheet()));
 
-        // the emblem: the flag, framed, centred on the front cover
+        // Centre emblem: national crest, Soviet star/wreath, Irish harp, or framed national flag
         VertexConsumer flat = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
-        float fx0 = 5.5f, fx1 = 10.5f, fy0 = 6.0f, fy1 = 9.3f;
-        quad(pose, flat, fx0 - 0.25f, fy0 - 0.25f, fx1 + 0.25f, fy1 + 0.25f, Z, look.foil(), light, overlay);
-        flag(pose, flat, look, fx0, fy0, fx1, fy1, light, overlay);
+        drawEmblem(pose, flat, look, light, overlay);
 
         Font font = mc.font;
         String lang = look.lang();
         String code = switch (lang) { case "en" -> "en_us"; case "fr" -> "fr_fr"; case "de" -> "de_de"; default -> lang + "_" + lang; };
-        String name = (look.name().isEmpty() ? look.code() : look.name()).toUpperCase(Locale.ROOT);
-        String word = TerminalText.INSTANCE.translate(code, "borderlink.pass.f.passport", List.of()).toUpperCase(Locale.ROOT);
-        text(pose, buffers, font, name, 8f, 12.3f, 6.8f, 0.09f, look.foil(), light);
-        text(pose, buffers, font, word, 8f, 4.6f, 6.8f, 0.12f, look.foil(), light);
+        String header = look.headerLine();
+        String mainTitle = !look.titleLine().isEmpty() ? look.titleLine()
+                : (look.name().isEmpty() ? look.code() : look.name()).toUpperCase(Locale.ROOT);
+        String word = !look.documentWord().isEmpty() ? look.documentWord()
+                : TerminalText.INSTANCE.translate(code, "borderlink.pass.f.passport", List.of()).toUpperCase(Locale.ROOT);
+
+        if (look.emblem() == io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem.SOVIET) {
+            if (!header.isEmpty()) text(pose, buffers, font, header, 8f, 12.85f, 6.6f, 0.068f, look.foil(), light);
+            text(pose, buffers, font, mainTitle, 8f, 6.35f, 6.6f, 0.135f, look.foil(), light);
+            text(pose, buffers, font, word, 8f, 4.45f, 6.6f, 0.105f, look.foil(), light);
+        } else {
+            if (!header.isEmpty()) {
+                text(pose, buffers, font, header, 8f, 12.95f, 6.6f, 0.068f, look.foil(), light);
+                text(pose, buffers, font, mainTitle, 8f, 11.95f, 6.6f, 0.088f, look.foil(), light);
+            } else {
+                text(pose, buffers, font, mainTitle, 8f, 12.3f, 6.6f, 0.09f, look.foil(), light);
+            }
+            text(pose, buffers, font, word, 8f, look.biometric() ? 5.05f : 4.6f, 6.6f, 0.11f, look.foil(), light);
+        }
+
+        if (look.biometric()) {
+            drawBiometricChip(pose, flat, look.foil(), light, overlay);
+        }
+    }
+
+    private void drawEmblem(PoseStack pose, VertexConsumer flat, PassportLook look, int light, int overlay) {
+        int foil = look.foil();
+        float z = Z + 0.0002f;
+        switch (look.emblem()) {
+            case CREST -> {
+                // Foil heraldic shield + crown bar + inner roundel + horizon bar
+                float cx = 8.0f, top = 9.45f, mid = 7.45f, bot = 6.35f, hw = 1.45f, t = 0.20f;
+                quad(pose, flat, cx - 1.0f, top + 0.30f, cx + 1.0f, top + 0.50f, z, foil, light, overlay);
+                quad(pose, flat, cx - hw, top - t, cx + hw, top, z, foil, light, overlay);
+                quad(pose, flat, cx - hw, mid, cx - hw + t, top, z, foil, light, overlay);
+                quad(pose, flat, cx + hw - t, mid, cx + hw, top, z, foil, light, overlay);
+                for (int i = 0; i < 8; i++) {
+                    float f0 = i / 8f, f1 = (i + 1) / 8f;
+                    float y0 = mid - f1 * (mid - bot), y1 = mid - f0 * (mid - bot);
+                    float wMid = hw * (1f - (f0 + f1) * 0.5f);
+                    quad(pose, flat, cx - wMid - t * 0.6f, y0, cx - wMid + t * 0.6f, y1, z, foil, light, overlay);
+                    quad(pose, flat, cx + wMid - t * 0.6f, y0, cx + wMid + t * 0.6f, y1, z, foil, light, overlay);
+                }
+                ring(pose, flat, cx, 8.05f, 0.62f, 0.16f, z + 0.0001f, foil, light, overlay);
+                quad(pose, flat, cx - 1.15f, 7.97f, cx + 1.15f, 8.13f, z + 0.0001f, foil, light, overlay);
+            }
+            case SOVIET -> {
+                // Foil star + circular wreath + inner globe with latitude bar
+                float cx = 8.0f, cy = 8.45f;
+                ring(pose, flat, cx, cy, 1.55f, 0.20f, z, foil, light, overlay);
+                ring(pose, flat, cx, cy, 0.98f, 0.14f, z + 0.0001f, foil, light, overlay);
+                quad(pose, flat, cx - 0.95f, cy - 0.07f, cx + 0.95f, cy + 0.07f, z + 0.0001f, foil, light, overlay);
+                quad(pose, flat, cx - 0.07f, cy - 0.95f, cx + 0.07f, cy + 0.95f, z + 0.0001f, foil, light, overlay);
+                // Top 5-point star silhouette
+                quad(pose, flat, cx - 0.12f, cy + 1.55f, cx + 0.12f, cy + 2.15f, z + 0.0002f, foil, light, overlay);
+                quad(pose, flat, cx - 0.42f, cy + 1.72f, cx + 0.42f, cy + 1.92f, z + 0.0002f, foil, light, overlay);
+                quad(pose, flat, cx - 0.28f, cy + 1.52f, cx + 0.28f, cy + 1.74f, z + 0.0002f, foil, light, overlay);
+            }
+            case HARP -> {
+                // Foil Irish harp: forepillar, diagonal neck, curved soundbox, and vertical strings
+                float xL = 6.95f, xR = 9.05f, yB = 6.45f, yT = 9.55f;
+                quad(pose, flat, xL, yB, xL + 0.24f, yT, z, foil, light, overlay);
+                for (int i = 0; i < 10; i++) {
+                    float f = i / 10f;
+                    float sx = xL + f * (xR - xL);
+                    float syTop = yT - f * 0.55f;
+                    quad(pose, flat, sx, syTop - 0.22f, sx + (xR - xL) / 10f + 0.04f, syTop, z, foil, light, overlay);
+                    float syBot = yB + f * f * 1.65f;
+                    quad(pose, flat, sx - 0.10f, syBot, sx + 0.16f, syBot + 0.24f, z, foil, light, overlay);
+                }
+                for (float sx : new float[]{7.42f, 7.78f, 8.14f, 8.50f}) {
+                    float frac = (sx - xL) / (xR - xL);
+                    quad(pose, flat, sx, yB + frac * frac * 1.65f + 0.15f, sx + 0.11f, yT - frac * 0.55f - 0.15f, z + 0.0001f, foil, light, overlay);
+                }
+            }
+            default -> {
+                float fx0 = 5.5f, fx1 = 10.5f, fy0 = 6.0f, fy1 = 9.3f;
+                quad(pose, flat, fx0 - 0.25f, fy0 - 0.25f, fx1 + 0.25f, fy1 + 0.25f, Z, foil, light, overlay);
+                flag(pose, flat, look, fx0, fy0, fx1, fy1, light, overlay);
+            }
+        }
+    }
+
+    private void ring(PoseStack pose, VertexConsumer c, float cx, float cy, float radius, float thickness, float z, int rgb, int light, int overlay) {
+        int segs = 16;
+        for (int i = 0; i < segs; i++) {
+            double a = 2.0 * Math.PI * i / segs;
+            float px = cx + (float) Math.cos(a) * radius;
+            float py = cy + (float) Math.sin(a) * radius;
+            float hs = Math.max(thickness * 0.65f, radius * 0.22f);
+            quad(pose, c, px - hs, py - thickness * 0.55f, px + hs, py + thickness * 0.55f, z, rgb, light, overlay);
+        }
+    }
+
+    private void drawBiometricChip(PoseStack pose, VertexConsumer c, int foil, int light, int overlay) {
+        float x0 = 7.32f, x1 = 8.68f, y0 = 3.05f, y1 = 3.72f, t = 0.11f, z = Z + 0.0002f;
+        quad(pose, c, x0, y1 - t, x1, y1, z, foil, light, overlay);
+        quad(pose, c, x0, y0, x1, y0 + t, z, foil, light, overlay);
+        quad(pose, c, x0, y0, x0 + t, y1, z, foil, light, overlay);
+        quad(pose, c, x1 - t, y0, x1, y1, z, foil, light, overlay);
+        ring(pose, c, 8.0f, 3.385f, 0.18f, 0.10f, z + 0.0001f, foil, light, overlay);
     }
 
     /** Text centred on {@code cx}, top at {@code top}, shrunk to fit {@code maxWidth} (model units). */

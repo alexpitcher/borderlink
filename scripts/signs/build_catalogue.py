@@ -61,7 +61,7 @@ def page1(out):
         im.paste(face(TEX / "wall" / f"{code}_wall{size}_{var}.png", 0, 1, wi, hi), (x, y)); d.text((x, y + hi * PX + 6), f"{size} {code.upper()} {var}", font=F(14), fill=INK); x += wi * PX + 40
     y = int(y + 3 * PX + 34)
     y = para(d, 24, y, "Place: put the object's block against the wall, face away from it, Translate Z -0.47 to sit flush (the panel is 0.06 deep). Pairs of panels butt on any side; the 2x1 carries no icon row.", 15, MUTE, 1700)
-    y = header(d, y + 14, "C", "Eight national palettes, one design language", "FR GB DE AT BE IE LU RU: background, accent bar, language order (French/English, English/French, German/English, Dutch/French, French/German, Russian/English; Ireland English only)")
+    y = header(d, y + 14, "C", "Nine national palettes, one design language", "FR GB DE AT BE IE LU RU SU: background, accent bar, language order (French/English, English/French, German/English, Dutch/French, French/German, Russian/English; Ireland English only)")
     for k, code in enumerate(B.C):
         col, row = k % 2, k // 2
         im.paste(face(TEX / "gantry" / f"{code}_gantry06_exit_right.png", 0, 2, 6, 1).resize((6 * 52, 52)), (24 + col * 420, y + row * 62)); d.text((24 + col * 420 + 6 * 52 + 8, y + row * 62 + 18), code.upper(), font=F(15), fill=INK)

@@ -6,6 +6,15 @@
   "colour": "#0039A6",
   "languages": ["ru", "en"],
   "flag": { "pattern": "horizontal", "colours": ["#FFFFFF", "#0039A6", "#D52B1E"] },
-  "passport": { "validity_days": 30, "self_service": true },
+  "passport": {
+    "validity_days": 30,
+    "self_service": true,
+    "cover_colour": "#6E1620",
+    "header": "РОССИЯ",
+    "title": "RUSSIA",
+    "word": "ПАСПОРТ · PASSPORT",
+    "emblem": "crest",
+    "biometric": true
+  },
   "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
 }

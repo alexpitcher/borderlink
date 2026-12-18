@@ -42,6 +42,7 @@ class MtrSignPackTest {
                 continue;
             }
             assertTrue(lang.has(key), "missing lang key " + key);
+            assertEquals(id.startsWith("borderlink_compact_"), s.get("small").getAsBoolean(), id + " compact bilingual small flag");
             String[] parts = lang.get(key).getAsString().split("\\|");
             assertEquals(2, parts.length, key + " is first|second");
             assertFalse(parts[0].isBlank() || parts[1].isBlank());

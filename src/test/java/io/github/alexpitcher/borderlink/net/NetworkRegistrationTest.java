@@ -23,7 +23,7 @@ class NetworkRegistrationTest {
     private static final List<String> EXPECTED = List.of("0 DashboardMessage", "1 RequestMessage", "2 BmsRequestMessage", "3 BmsMessage",
             "4 ImmRequestMessage", "5 ImmMessage", "6 TileRequestMessage", "7 TileMessage", "8 PassRequestMessage", "9 PassMessage", "10 WelcomeMessage", "11 BuilderRequestMessage", "12 SecurityRequestMessage", "13 SecurityMessage",
             "14 ConsoleAction", "15 ConsoleView", "16 ConsoleSetup", "17 TimetableRequestMessage", "18 TimetableMessage", "19 CancelSyncMessage");
-    private static final String EXPECTED_PROTOCOL = "14";
+    private static final String EXPECTED_PROTOCOL = "15";
 
     @Test
     void idsAreUniqueAndStable() throws Exception {

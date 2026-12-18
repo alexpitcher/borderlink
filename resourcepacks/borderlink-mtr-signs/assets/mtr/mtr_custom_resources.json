@@ -5039,6 +5039,1284 @@
       "flipTexture": false,
       "flipCustomText": true,
       "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_passports_square",
+      "textureResource": "borderlink_signs:textures/sign/soviet_passports.png",
+      "customText": "",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_passports_compact",
+      "textureResource": "borderlink_signs:textures/sign/soviet_passports.png",
+      "customText": "",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_passports_fr",
+      "textureResource": "borderlink_signs:textures/sign/soviet_passports.png",
+      "customText": "sign.borderlink.soviet_passports_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_passports_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/soviet_passports.png",
+      "customText": "sign.borderlink.soviet_passports_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_passports_uk",
+      "textureResource": "borderlink_signs:textures/sign/soviet_passports.png",
+      "customText": "sign.borderlink.soviet_passports_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_passports_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/soviet_passports.png",
+      "customText": "sign.borderlink.soviet_passports_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_passports_de",
+      "textureResource": "borderlink_signs:textures/sign/soviet_passports.png",
+      "customText": "sign.borderlink.soviet_passports_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_passports_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/soviet_passports.png",
+      "customText": "sign.borderlink.soviet_passports_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_passports_ru",
+      "textureResource": "borderlink_signs:textures/sign/soviet_passports.png",
+      "customText": "sign.borderlink.soviet_passports_ru",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_passports_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/soviet_passports.png",
+      "customText": "sign.borderlink.soviet_passports_ru",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_ussr_square",
+      "textureResource": "borderlink_signs:textures/sign/welcome_ussr.png",
+      "customText": "",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_ussr_compact",
+      "textureResource": "borderlink_signs:textures/sign/welcome_ussr.png",
+      "customText": "",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_ussr_fr",
+      "textureResource": "borderlink_signs:textures/sign/welcome_ussr.png",
+      "customText": "sign.borderlink.welcome_ussr_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_ussr_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_ussr.png",
+      "customText": "sign.borderlink.welcome_ussr_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_ussr_uk",
+      "textureResource": "borderlink_signs:textures/sign/welcome_ussr.png",
+      "customText": "sign.borderlink.welcome_ussr_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_ussr_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_ussr.png",
+      "customText": "sign.borderlink.welcome_ussr_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_ussr_de",
+      "textureResource": "borderlink_signs:textures/sign/welcome_ussr.png",
+      "customText": "sign.borderlink.welcome_ussr_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_ussr_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_ussr.png",
+      "customText": "sign.borderlink.welcome_ussr_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_ussr_ru",
+      "textureResource": "borderlink_signs:textures/sign/welcome_ussr.png",
+      "customText": "sign.borderlink.welcome_ussr_ru",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_welcome_ussr_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/welcome_ussr.png",
+      "customText": "sign.borderlink.welcome_ussr_ru",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_border_square",
+      "textureResource": "borderlink_signs:textures/sign/soviet_border.png",
+      "customText": "",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_border_compact",
+      "textureResource": "borderlink_signs:textures/sign/soviet_border.png",
+      "customText": "",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_border_fr",
+      "textureResource": "borderlink_signs:textures/sign/soviet_border.png",
+      "customText": "sign.borderlink.soviet_border_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_border_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/soviet_border.png",
+      "customText": "sign.borderlink.soviet_border_fr",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_border_uk",
+      "textureResource": "borderlink_signs:textures/sign/soviet_border.png",
+      "customText": "sign.borderlink.soviet_border_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_border_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/soviet_border.png",
+      "customText": "sign.borderlink.soviet_border_uk",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_border_de",
+      "textureResource": "borderlink_signs:textures/sign/soviet_border.png",
+      "customText": "sign.borderlink.soviet_border_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_border_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/soviet_border.png",
+      "customText": "sign.borderlink.soviet_border_de",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_border_ru",
+      "textureResource": "borderlink_signs:textures/sign/soviet_border.png",
+      "customText": "sign.borderlink.soviet_border_ru",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_soviet_border_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/soviet_border.png",
+      "customText": "sign.borderlink.soviet_border_ru",
+      "small": false,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_passport_control_fr",
+      "textureResource": "borderlink_signs:textures/sign/passport_control.png",
+      "customText": "sign.borderlink.passport_control_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_passport_control_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/passport_control.png",
+      "customText": "sign.borderlink.passport_control_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_passport_control_uk",
+      "textureResource": "borderlink_signs:textures/sign/passport_control.png",
+      "customText": "sign.borderlink.passport_control_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_passport_control_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/passport_control.png",
+      "customText": "sign.borderlink.passport_control_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_passport_control_de",
+      "textureResource": "borderlink_signs:textures/sign/passport_control.png",
+      "customText": "sign.borderlink.passport_control_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_passport_control_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/passport_control.png",
+      "customText": "sign.borderlink.passport_control_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_passport_control_ru",
+      "textureResource": "borderlink_signs:textures/sign/passport_control.png",
+      "customText": "sign.borderlink.passport_control_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_passport_control_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/passport_control.png",
+      "customText": "sign.borderlink.passport_control_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_border_control_fr",
+      "textureResource": "borderlink_signs:textures/sign/border_control.png",
+      "customText": "sign.borderlink.border_control_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_border_control_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/border_control.png",
+      "customText": "sign.borderlink.border_control_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_border_control_uk",
+      "textureResource": "borderlink_signs:textures/sign/border_control.png",
+      "customText": "sign.borderlink.border_control_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_border_control_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/border_control.png",
+      "customText": "sign.borderlink.border_control_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_border_control_de",
+      "textureResource": "borderlink_signs:textures/sign/border_control.png",
+      "customText": "sign.borderlink.border_control_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_border_control_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/border_control.png",
+      "customText": "sign.borderlink.border_control_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_border_control_ru",
+      "textureResource": "borderlink_signs:textures/sign/border_control.png",
+      "customText": "sign.borderlink.border_control_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_border_control_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/border_control.png",
+      "customText": "sign.borderlink.border_control_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_departure_passport_control_fr",
+      "textureResource": "borderlink_signs:textures/sign/departure_passport_control.png",
+      "customText": "sign.borderlink.departure_passport_control_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_departure_passport_control_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/departure_passport_control.png",
+      "customText": "sign.borderlink.departure_passport_control_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_departure_passport_control_uk",
+      "textureResource": "borderlink_signs:textures/sign/departure_passport_control.png",
+      "customText": "sign.borderlink.departure_passport_control_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_departure_passport_control_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/departure_passport_control.png",
+      "customText": "sign.borderlink.departure_passport_control_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_departure_passport_control_de",
+      "textureResource": "borderlink_signs:textures/sign/departure_passport_control.png",
+      "customText": "sign.borderlink.departure_passport_control_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_departure_passport_control_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/departure_passport_control.png",
+      "customText": "sign.borderlink.departure_passport_control_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_departure_passport_control_ru",
+      "textureResource": "borderlink_signs:textures/sign/departure_passport_control.png",
+      "customText": "sign.borderlink.departure_passport_control_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_departure_passport_control_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/departure_passport_control.png",
+      "customText": "sign.borderlink.departure_passport_control_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_arrival_passport_control_fr",
+      "textureResource": "borderlink_signs:textures/sign/arrival_passport_control.png",
+      "customText": "sign.borderlink.arrival_passport_control_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_arrival_passport_control_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/arrival_passport_control.png",
+      "customText": "sign.borderlink.arrival_passport_control_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_arrival_passport_control_uk",
+      "textureResource": "borderlink_signs:textures/sign/arrival_passport_control.png",
+      "customText": "sign.borderlink.arrival_passport_control_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_arrival_passport_control_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/arrival_passport_control.png",
+      "customText": "sign.borderlink.arrival_passport_control_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_arrival_passport_control_de",
+      "textureResource": "borderlink_signs:textures/sign/arrival_passport_control.png",
+      "customText": "sign.borderlink.arrival_passport_control_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_arrival_passport_control_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/arrival_passport_control.png",
+      "customText": "sign.borderlink.arrival_passport_control_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_arrival_passport_control_ru",
+      "textureResource": "borderlink_signs:textures/sign/arrival_passport_control.png",
+      "customText": "sign.borderlink.arrival_passport_control_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_arrival_passport_control_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/arrival_passport_control.png",
+      "customText": "sign.borderlink.arrival_passport_control_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_departures_fr",
+      "textureResource": "borderlink_signs:textures/sign/international_departures.png",
+      "customText": "sign.borderlink.international_departures_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_departures_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/international_departures.png",
+      "customText": "sign.borderlink.international_departures_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_departures_uk",
+      "textureResource": "borderlink_signs:textures/sign/international_departures.png",
+      "customText": "sign.borderlink.international_departures_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_departures_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/international_departures.png",
+      "customText": "sign.borderlink.international_departures_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_departures_de",
+      "textureResource": "borderlink_signs:textures/sign/international_departures.png",
+      "customText": "sign.borderlink.international_departures_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_departures_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/international_departures.png",
+      "customText": "sign.borderlink.international_departures_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_departures_ru",
+      "textureResource": "borderlink_signs:textures/sign/international_departures.png",
+      "customText": "sign.borderlink.international_departures_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_departures_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/international_departures.png",
+      "customText": "sign.borderlink.international_departures_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_arrivals_fr",
+      "textureResource": "borderlink_signs:textures/sign/international_arrivals.png",
+      "customText": "sign.borderlink.international_arrivals_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_arrivals_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/international_arrivals.png",
+      "customText": "sign.borderlink.international_arrivals_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_arrivals_uk",
+      "textureResource": "borderlink_signs:textures/sign/international_arrivals.png",
+      "customText": "sign.borderlink.international_arrivals_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_arrivals_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/international_arrivals.png",
+      "customText": "sign.borderlink.international_arrivals_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_arrivals_de",
+      "textureResource": "borderlink_signs:textures/sign/international_arrivals.png",
+      "customText": "sign.borderlink.international_arrivals_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_arrivals_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/international_arrivals.png",
+      "customText": "sign.borderlink.international_arrivals_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_arrivals_ru",
+      "textureResource": "borderlink_signs:textures/sign/international_arrivals.png",
+      "customText": "sign.borderlink.international_arrivals_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_international_arrivals_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/international_arrivals.png",
+      "customText": "sign.borderlink.international_arrivals_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_exit_fr",
+      "textureResource": "borderlink_signs:textures/sign/exit.png",
+      "customText": "sign.borderlink.exit_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_exit_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/exit.png",
+      "customText": "sign.borderlink.exit_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_exit_uk",
+      "textureResource": "borderlink_signs:textures/sign/exit.png",
+      "customText": "sign.borderlink.exit_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_exit_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/exit.png",
+      "customText": "sign.borderlink.exit_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_exit_de",
+      "textureResource": "borderlink_signs:textures/sign/exit.png",
+      "customText": "sign.borderlink.exit_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_exit_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/exit.png",
+      "customText": "sign.borderlink.exit_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_exit_ru",
+      "textureResource": "borderlink_signs:textures/sign/exit.png",
+      "customText": "sign.borderlink.exit_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_exit_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/exit.png",
+      "customText": "sign.borderlink.exit_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_platform_access_fr",
+      "textureResource": "borderlink_signs:textures/sign/platform_access.png",
+      "customText": "sign.borderlink.platform_access_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_platform_access_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/platform_access.png",
+      "customText": "sign.borderlink.platform_access_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_platform_access_uk",
+      "textureResource": "borderlink_signs:textures/sign/platform_access.png",
+      "customText": "sign.borderlink.platform_access_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_platform_access_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/platform_access.png",
+      "customText": "sign.borderlink.platform_access_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_platform_access_de",
+      "textureResource": "borderlink_signs:textures/sign/platform_access.png",
+      "customText": "sign.borderlink.platform_access_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_platform_access_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/platform_access.png",
+      "customText": "sign.borderlink.platform_access_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_platform_access_ru",
+      "textureResource": "borderlink_signs:textures/sign/platform_access.png",
+      "customText": "sign.borderlink.platform_access_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_platform_access_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/platform_access.png",
+      "customText": "sign.borderlink.platform_access_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_uk_passports_fr",
+      "textureResource": "borderlink_signs:textures/sign/uk_passports.png",
+      "customText": "sign.borderlink.uk_passports_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_uk_passports_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/uk_passports.png",
+      "customText": "sign.borderlink.uk_passports_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_uk_passports_uk",
+      "textureResource": "borderlink_signs:textures/sign/uk_passports.png",
+      "customText": "sign.borderlink.uk_passports_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_uk_passports_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/uk_passports.png",
+      "customText": "sign.borderlink.uk_passports_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_uk_passports_de",
+      "textureResource": "borderlink_signs:textures/sign/uk_passports.png",
+      "customText": "sign.borderlink.uk_passports_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_uk_passports_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/uk_passports.png",
+      "customText": "sign.borderlink.uk_passports_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_uk_passports_ru",
+      "textureResource": "borderlink_signs:textures/sign/uk_passports.png",
+      "customText": "sign.borderlink.uk_passports_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_uk_passports_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/uk_passports.png",
+      "customText": "sign.borderlink.uk_passports_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_french_passports_fr",
+      "textureResource": "borderlink_signs:textures/sign/french_passports.png",
+      "customText": "sign.borderlink.french_passports_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_french_passports_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/french_passports.png",
+      "customText": "sign.borderlink.french_passports_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_french_passports_uk",
+      "textureResource": "borderlink_signs:textures/sign/french_passports.png",
+      "customText": "sign.borderlink.french_passports_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_french_passports_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/french_passports.png",
+      "customText": "sign.borderlink.french_passports_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_french_passports_de",
+      "textureResource": "borderlink_signs:textures/sign/french_passports.png",
+      "customText": "sign.borderlink.french_passports_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_french_passports_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/french_passports.png",
+      "customText": "sign.borderlink.french_passports_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_french_passports_ru",
+      "textureResource": "borderlink_signs:textures/sign/french_passports.png",
+      "customText": "sign.borderlink.french_passports_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_french_passports_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/french_passports.png",
+      "customText": "sign.borderlink.french_passports_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_eu_passports_fr",
+      "textureResource": "borderlink_signs:textures/sign/eu_passports.png",
+      "customText": "sign.borderlink.eu_passports_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_eu_passports_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/eu_passports.png",
+      "customText": "sign.borderlink.eu_passports_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_eu_passports_uk",
+      "textureResource": "borderlink_signs:textures/sign/eu_passports.png",
+      "customText": "sign.borderlink.eu_passports_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_eu_passports_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/eu_passports.png",
+      "customText": "sign.borderlink.eu_passports_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_eu_passports_de",
+      "textureResource": "borderlink_signs:textures/sign/eu_passports.png",
+      "customText": "sign.borderlink.eu_passports_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_eu_passports_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/eu_passports.png",
+      "customText": "sign.borderlink.eu_passports_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_eu_passports_ru",
+      "textureResource": "borderlink_signs:textures/sign/eu_passports.png",
+      "customText": "sign.borderlink.eu_passports_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_eu_passports_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/eu_passports.png",
+      "customText": "sign.borderlink.eu_passports_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_german_passports_fr",
+      "textureResource": "borderlink_signs:textures/sign/german_passports.png",
+      "customText": "sign.borderlink.german_passports_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_german_passports_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/german_passports.png",
+      "customText": "sign.borderlink.german_passports_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_german_passports_uk",
+      "textureResource": "borderlink_signs:textures/sign/german_passports.png",
+      "customText": "sign.borderlink.german_passports_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_german_passports_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/german_passports.png",
+      "customText": "sign.borderlink.german_passports_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_german_passports_de",
+      "textureResource": "borderlink_signs:textures/sign/german_passports.png",
+      "customText": "sign.borderlink.german_passports_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_german_passports_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/german_passports.png",
+      "customText": "sign.borderlink.german_passports_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_german_passports_ru",
+      "textureResource": "borderlink_signs:textures/sign/german_passports.png",
+      "customText": "sign.borderlink.german_passports_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_german_passports_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/german_passports.png",
+      "customText": "sign.borderlink.german_passports_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_other_passports_fr",
+      "textureResource": "borderlink_signs:textures/sign/other_passports.png",
+      "customText": "sign.borderlink.other_passports_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_other_passports_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/other_passports.png",
+      "customText": "sign.borderlink.other_passports_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_other_passports_uk",
+      "textureResource": "borderlink_signs:textures/sign/other_passports.png",
+      "customText": "sign.borderlink.other_passports_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_other_passports_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/other_passports.png",
+      "customText": "sign.borderlink.other_passports_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_other_passports_de",
+      "textureResource": "borderlink_signs:textures/sign/other_passports.png",
+      "customText": "sign.borderlink.other_passports_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_other_passports_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/other_passports.png",
+      "customText": "sign.borderlink.other_passports_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_other_passports_ru",
+      "textureResource": "borderlink_signs:textures/sign/other_passports.png",
+      "customText": "sign.borderlink.other_passports_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_other_passports_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/other_passports.png",
+      "customText": "sign.borderlink.other_passports_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_all_passports_fr",
+      "textureResource": "borderlink_signs:textures/sign/all_passports.png",
+      "customText": "sign.borderlink.all_passports_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_all_passports_fr_flipped",
+      "textureResource": "borderlink_signs:textures/sign/all_passports.png",
+      "customText": "sign.borderlink.all_passports_fr",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_all_passports_uk",
+      "textureResource": "borderlink_signs:textures/sign/all_passports.png",
+      "customText": "sign.borderlink.all_passports_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_all_passports_uk_flipped",
+      "textureResource": "borderlink_signs:textures/sign/all_passports.png",
+      "customText": "sign.borderlink.all_passports_uk",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_all_passports_de",
+      "textureResource": "borderlink_signs:textures/sign/all_passports.png",
+      "customText": "sign.borderlink.all_passports_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_all_passports_de_flipped",
+      "textureResource": "borderlink_signs:textures/sign/all_passports.png",
+      "customText": "sign.borderlink.all_passports_de",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_all_passports_ru",
+      "textureResource": "borderlink_signs:textures/sign/all_passports.png",
+      "customText": "sign.borderlink.all_passports_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": false,
+      "backgroundColor": "173A63"
+    },
+    {
+      "id": "borderlink_compact_all_passports_ru_flipped",
+      "textureResource": "borderlink_signs:textures/sign/all_passports.png",
+      "customText": "sign.borderlink.all_passports_ru",
+      "small": true,
+      "flipTexture": false,
+      "flipCustomText": true,
+      "backgroundColor": "173A63"
     }
   ]
 }

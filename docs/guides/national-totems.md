@@ -1,9 +1,9 @@
 # National entrance totems (optional MTR objects)
 
-`resourcepacks/borderlink-totems/` adds 16 decorative MTR 4.0.5 objects: welcome and border control for France, the UK, Germany, Austria, Belgium, Ireland, Luxembourg and Russia. No BorderLink installation is needed. Placing a sign does not create a crossing.
+`resourcepacks/borderlink-totems/` adds 18 decorative MTR 4.0.5 objects: welcome and border control for France, the UK, Germany, Austria, Belgium, Ireland, Luxembourg, Russia and the historical Soviet Union (SUN). No BorderLink installation is needed. Placing a sign does not create a crossing.
 
 - Shared master model `models/totem.obj`: 1 x 3 blocks, 0.125 block thick, centred, standing on y=0 (units: blocks). Texture 128 x 384 per totem.
-- Palettes follow the overhead signs (FR #14263C, GB #131313, DE #19334F, AT #202A36, BE #192638, IE #102C29, LU #102A40), keyline frame, dark plinth band, flag, local-language heading, footer in the second language; border variants carry a passport pictogram.
+- Palettes follow the overhead signs (FR #14263C, GB #131313, DE #19334F, AT #202A36, BE #192638, IE #102C29, LU #102A40), the Soviet totems use a dark crimson panel (#5A1519) with a gold keyline (#E6B83A) and the game's own Soviet flag, whose emblem mask is read from `Flag.java` so there is one copy; keyline frame, dark plinth band, flag, local-language heading, footer in the second language; border variants carry a passport pictogram.
 - The editable source draws the flags and passport symbol directly. Text uses the repository's [Barlow SemiBold](../../assets-src/fonts/README.md). Secondary greetings occupy two lines; the generator rejects text that would need to shrink below 16 px.
 - The OBJ uses V=1 at the top. The MTR object entries request `flipTextureV` to convert to image coordinates. Both broad faces read left to right.
 - The OBJ declares `g totem` and `usemtl default.png`. MTR 4.0.5 drops faces without a material group, and only the material name `default.png` maps to the object's `textureResource`. An empty or `_` name renders plain white.

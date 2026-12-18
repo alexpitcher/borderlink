@@ -665,13 +665,119 @@ BL.drawRzdPlatform = function (ctx, pids, rows, now) {
     }
 };
 
+// ---------------------------------------------------------------- MPS layouts (BL_THEME.layout === "mps", the Soviet Union, #106)
+// A late-Soviet (1970s-1991) station of the Ministry of Railways (МПС СССР): an electromechanical split-flap board. Dark housing, a recessed flap
+// window per cell with the horizontal split of the two flaps, painted ivory lettering, a crimson header with a gold rule, and on the platform a
+// backlit opal-glass "ПУТЬ" lantern. References and the choice of period: docs/research/soviet-mps-boards-106.md. Same data rules as every
+// layout: only what MTR supplies. The remarks cell is empty when nothing is known (no live data); no train category, no invented origin.
+BL.MPS = { bg: 0x151719, frieze: 0x8A1B18, gold: 0xD9A938, bar: 0x25282D, flap: 0x212428, seam: 0x0F1113, ink: 0xF3ECD8, muted: 0xCFC6AE,
+           amber: 0xF2BE4B, opal: 0xEFE1B6, opalInk: 0x181614, clock: 0x111315 };
+BL.MPS_STR = {
+    title: ["ОТПРАВЛЕНИЕ ПОЕЗДОВ", "USSR Railways · Departures"], title_arr: ["ПРИБЫТИЕ ПОЕЗДОВ", "USSR Railways · Arrivals"],
+    badge: "МПС СССР", num: ["№ ПОЕЗДА", "Train"], dest: ["СТАНЦИЯ НАЗНАЧЕНИЯ", "Destination"], orig: ["СТАНЦИЯ ОТПРАВЛЕНИЯ", "Origin"],
+    dep: ["ОТПРАВЛ.", "Departs"], arr: ["ПРИБЫТИЕ", "Arrives"], track: ["ПУТЬ", "Track"], rem: ["ПРИМЕЧАНИЕ", "Remarks"],
+    none: ["НЕТ ДАННЫХ", "No data"], plat_dep: "ОТПРАВЛЕНИЕ ПОЕЗДОВ", plat_arr: "ПРИБЫТИЕ ПОЕЗДОВ"
+};
+BL.mpsRemark = function (c, short) {          // { t: text, hot: lit amber } - empty text when MTR gives no basis for a remark
+    switch (c.kind) {
+        case "delayed": return { t: short ? "+" + c.late + " М" : "ОПОЗД. +" + c.late + " МИН", hot: true };
+        case "boarding": return { t: "ПОСАДКА", hot: true };
+        case "departing": return { t: short ? "ОТПРАВЛ." : "ОТПРАВЛЯЕТСЯ", hot: true };
+        case "approaching": return { t: short ? "ПРИБЫВ." : "ПРИБЫВАЕТ", hot: true };
+        case "at": return { t: "НА ПУТИ", hot: true };
+        case "on_time": return { t: short ? "ПО РАСП." : "ПО РАСПИСАНИЮ", hot: false };
+        case "early": return { t: "РАНЬШЕ", hot: false };
+        case "departed": return { t: short ? "УШЁЛ" : "ОТПРАВИЛСЯ", hot: false };
+        case "cancelled": return { t: "ОТМЕНЁН", hot: true };
+        default: return { t: "", hot: false };   // scheduled-only, awaiting, unknown: say nothing rather than guess
+    }
+};
+BL.mpsPair = function (ctx, key, x, y, w, h, colour, align) {   // Russian caps above, English smaller beneath
+    var t = BL.MPS_STR[key];
+    BL.text(ctx, t[0], x, y, w, h * 0.58, colour, align, true);
+    BL.text(ctx, t[1], x, y + h * 0.62, w, h * 0.34, BL.MPS.muted, align, false);
+};
+BL.mpsFlap = function (ctx, x, y, w, h) {                       // one recessed flap window with the seam between its two flaps
+    BL.rect(ctx, x, y, w, h, BL.MPS.flap);
+    BL.rect(ctx, x, y + h * 0.49, w, Math.max(0.3, h * 0.03), BL.MPS.seam);
+};
+BL.mpsText = function (ctx, s, x, y, w, h, colour, align) { BL.text(ctx, s, x, y + h * 0.16, w, h * 0.68, colour, align, true); };
+
+BL.drawMpsWide = function (ctx, pids, rows, now) {
+    var W = pids.width, H = pids.height, M = BL.MPS, pad = W * 0.016, arr = BL.isArr(), org = arr && BL.hasOrigin(rows);
+    var headH = H * 0.2, bandH = H * 0.13, per = H >= 40 ? 4 : 3, top = headH + bandH + H * 0.012, rowH = (H - top - H * 0.02) / per;
+    BL.rect(ctx, 0, 0, W, H, M.bg);
+    BL.rect(ctx, 0, 0, W, headH, M.frieze);
+    BL.rect(ctx, 0, headH - Math.max(0.4, H * 0.012), W, Math.max(0.4, H * 0.012), M.gold);
+    var bw = W * 0.135, bh = headH * 0.62, bx = pad, by = headH * 0.14;                  // the framed МПС СССР badge
+    BL.rect(ctx, bx, by, bw, bh, M.gold);
+    BL.rect(ctx, bx + W * 0.004, by + H * 0.008, bw - W * 0.008, bh - H * 0.016, M.frieze);
+    BL.text(ctx, BL.MPS_STR.badge, bx + bw / 2, by + bh * 0.2, bw * 0.84, bh * 0.6, M.gold, "c", true);
+    var tx = bx + bw + W * 0.018, tt = BL.MPS_STR[arr ? "title_arr" : "title"];
+    BL.text(ctx, tt[0], tx, headH * 0.08, W * 0.5, headH * 0.46, M.ink, "l", true);
+    BL.text(ctx, tt[1], tx, headH * 0.57, W * 0.42, headH * 0.26, M.muted, "l");
+    var cw = W * 0.125, ch = headH * 0.6, cx = W - pad - cw, cy = headH * 0.14;          // the clock: its own flap window
+    BL.rect(ctx, cx, cy, cw, ch, M.clock);
+    BL.rect(ctx, cx, cy + ch * 0.49, cw, Math.max(0.3, H * 0.008), M.seam);
+    BL.text(ctx, BL.hhmm(now), cx + cw / 2, cy + ch * 0.12, cw * 0.84, ch * 0.76, M.ink, "c", true);
+    BL.rect(ctx, 0, headH, W, bandH, M.bar);
+    var x = { num: pad, stn: W * 0.16, time: W * 0.56, trk: W * 0.71, rem: W * 0.805 }, ww = { num: W * 0.135, stn: W * 0.385, time: W * 0.135, trk: W * 0.08, rem: W - pad - W * 0.805 };
+    var hy = headH + bandH * 0.08, hh = bandH * 0.84;
+    BL.mpsPair(ctx, "num", x.num, hy, ww.num, hh, M.ink, "l");
+    BL.mpsPair(ctx, org ? "orig" : "dest", x.stn, hy, ww.stn, hh, M.ink, "l");
+    BL.mpsPair(ctx, arr ? "arr" : "dep", x.time, hy, ww.time, hh, M.ink, "l");
+    BL.mpsPair(ctx, "track", x.trk + ww.trk / 2, hy, ww.trk, hh, M.ink, "c");
+    BL.mpsPair(ctx, "rem", W - pad, hy, ww.rem, hh, M.ink, "r");
+    var pg = BL.page(rows, per, now);
+    if (pg.rows.length === 0) { BL.mpsPair(ctx, "none", W * 0.5, top + rowH * 0.1, W * 0.4, rowH * 0.8, M.muted, "c"); return; }
+    for (var i = 0; i < pg.rows.length; i++) {
+        var r = pg.rows[i], fh = rowH * 0.84, fy = top + i * rowH + (rowH - fh) / 2, rem = BL.mpsRemark(r.c);
+        for (var k in x) BL.mpsFlap(ctx, x[k], fy, ww[k] - W * 0.004, fh);
+        BL.mpsText(ctx, r.a.routeNumber || r.a.routeName, x.num + W * 0.006, fy, ww.num - W * 0.014, fh, M.ink, "l");
+        BL.mpsText(ctx, org ? r.a.origin : BL.destText(r.a), x.stn + W * 0.006, fy, ww.stn - W * 0.014, fh, M.ink, "l");
+        BL.mpsText(ctx, BL.hhmm(r.c.sched), x.time + W * 0.006, fy, ww.time - W * 0.014, fh, M.ink, "l");
+        BL.mpsText(ctx, r.a.platformName, x.trk + ww.trk / 2, fy, ww.trk - W * 0.012, fh, M.amber, "c");
+        if (rem.t) BL.mpsText(ctx, rem.t, W - pad - W * 0.008, fy, ww.rem - W * 0.02, fh, rem.hot ? M.amber : M.muted, "r");
+    }
+    if (pg.pages > 1) BL.text(ctx, (pg.page + 1) + "/" + pg.pages, W - pad, H - H * 0.02 - rowH * 0.0, W * 0.05, H * 0.02, M.muted, "r");
+};
+
+BL.drawMpsPlatform = function (ctx, pids, rows, now) {
+    var W = pids.width, H = pids.height, M = BL.MPS, arr = BL.isArr(), per = H >= 14 ? 3 : 2;
+    var pg = BL.page(BL.rzdOrder(rows), per, now), track = BL.rzdTrack(pg.rows), lamp = track && W >= 60;
+    BL.rect(ctx, 0, 0, W, H, M.bg);
+    var rx = W * 0.015;
+    if (lamp) {                                                                   // backlit opal-glass lantern: the track number, only when every row shares it
+        var lw = W * 0.2;
+        BL.rect(ctx, rx, H * 0.07, lw, H * 0.86, M.opal);
+        BL.text(ctx, BL.MPS_STR.track[0], rx + lw / 2, H * 0.1, lw * 0.84, H * 0.2, M.opalInk, "c", true);
+        BL.text(ctx, track, rx + lw / 2, H * 0.33, lw * 0.8, H * 0.55, M.opalInk, "c", true);
+        rx += lw + W * 0.02;
+    }
+    var rw = W - rx - W * 0.015, headH = H * 0.26;
+    BL.rect(ctx, rx, H * 0.06, rw, headH, M.frieze);
+    BL.rect(ctx, rx, H * 0.06 + headH - Math.max(0.3, H * 0.018), rw, Math.max(0.3, H * 0.018), M.gold);
+    BL.text(ctx, BL.MPS_STR[arr ? "plat_arr" : "plat_dep"], rx + rw * 0.02, H * 0.06 + headH * 0.12, rw * 0.62, headH * 0.64, M.ink, "l", true);
+    BL.text(ctx, BL.hhmm(now), rx + rw * 0.98, H * 0.06 + headH * 0.12, rw * 0.22, headH * 0.64, M.gold, "r", true);
+    var top = H * 0.06 + headH + H * 0.03, rowH = (H * 0.94 - top) / per;
+    if (pg.rows.length === 0) BL.mpsText(ctx, BL.MPS_STR.none[0], rx + rw * 0.02, top, rw * 0.6, rowH, M.muted, "l");
+    for (var i = 0; i < pg.rows.length; i++) {
+        var r = pg.rows[i], fh = rowH * 0.84, fy = top + i * rowH + (rowH - fh) / 2, rem = BL.mpsRemark(r.c, true);
+        BL.mpsFlap(ctx, rx, fy, rw, fh);
+        BL.mpsText(ctx, r.a.routeNumber || r.a.routeName, rx + rw * 0.015, fy, rw * 0.17, fh, M.ink, "l");
+        BL.mpsText(ctx, BL.destText(r.a), rx + rw * 0.2, fy, rw * 0.44, fh, M.ink, "l");
+        BL.mpsText(ctx, BL.hhmm(r.c.sched), rx + rw * 0.66, fy, rw * 0.15, fh, M.ink, "l");
+        if (rem.t) BL.mpsText(ctx, rem.t, rx + rw * 0.985, fy, rw * 0.16, fh, rem.hot ? M.amber : M.muted, "r");
+    }
+};
+
 BL.render = function (ctx, pids, list, now, state) {
     var rows = BL.collect(list, now, state), ratio = pids.width / pids.height;
-    var rzd = BL_THEME.layout === "rzd";
+    var rzd = BL_THEME.layout === "rzd", mps = BL_THEME.layout === "mps";
     if ((BL_THEME.force === "wide" && pids.width >= pids.height) || (ratio >= 2.5 && pids.height >= 20)) {
-        if (rzd) BL.drawRzdWide(ctx, pids, rows, now); else BL.drawWide(ctx, pids, rows, now, BL.stackOf(pids));
+        if (rzd) BL.drawRzdWide(ctx, pids, rows, now); else if (mps) BL.drawMpsWide(ctx, pids, rows, now); else BL.drawWide(ctx, pids, rows, now, BL.stackOf(pids));
     } else if (pids.height > pids.width) BL.drawPortrait(ctx, pids, rows, now);
-    else (rzd ? BL.drawRzdPlatform : BL.drawPlatform)(ctx, pids, rows, now);
+    else (rzd ? BL.drawRzdPlatform : mps ? BL.drawMpsPlatform : BL.drawPlatform)(ctx, pids, rows, now);
 };
 
 function create(ctx, state, pids) {}

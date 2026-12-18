@@ -449,6 +449,15 @@ public final class DataNbt {
             t.put("languages", langs);
             t.putString("flag_pattern", c.flag().pattern().name());
             t.putIntArray("flag_colours", c.flag().colours().stream().mapToInt(Integer::intValue).toArray());
+            var pd = c.passportDesign();
+            if (!pd.isDefault()) {
+                t.putInt("passport_cover", pd.coverColour());
+                if (!pd.headerLine().isEmpty()) t.putString("passport_header", pd.headerLine());
+                if (!pd.titleLine().isEmpty()) t.putString("passport_title", pd.titleLine());
+                if (!pd.documentWord().isEmpty()) t.putString("passport_word", pd.documentWord());
+                t.putString("passport_emblem", pd.emblem().name());
+                t.putBoolean("passport_biometric", pd.biometricSymbol());
+            }
             list.add(t);
         }
         return list;
@@ -515,8 +524,21 @@ public final class DataNbt {
             for (int v : t.getIntArray("flag_colours")) cols.add(v);
             flag = new Flag(Flag.Pattern.valueOf(t.getString("flag_pattern")), cols);
         }
+        var pd = io.github.alexpitcher.borderlink.core.model.PassportDesign.DEFAULT;
+        if (t.contains("passport_emblem", Tag.TAG_STRING) || t.contains("passport_cover", Tag.TAG_INT)) {
+            int pCover = t.contains("passport_cover", Tag.TAG_INT) ? t.getInt("passport_cover") : io.github.alexpitcher.borderlink.core.model.PassportDesign.INHERIT_COLOUR;
+            var emb = io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem.FLAG;
+            try {
+                if (t.contains("passport_emblem", Tag.TAG_STRING)) {
+                    emb = io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem.valueOf(t.getString("passport_emblem"));
+                }
+            } catch (IllegalArgumentException ignored) {}
+            pd = new io.github.alexpitcher.borderlink.core.model.PassportDesign(
+                    pCover, t.getString("passport_header"), t.getString("passport_title"),
+                    t.getString("passport_word"), emb, t.getBoolean("passport_biometric"));
+        }
         return new Country(c.id(), c.displayName(), c.demonym(), c.code(), c.passportValidityDays(), c.selfServiceIssuance(),
-                c.entry(), t.getInt("colour"), languages, flag);
+                c.entry(), t.getInt("colour"), languages, flag, pd);
     }
 
     // ------------------------------------------------------------------ territory (schema 2)

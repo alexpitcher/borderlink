@@ -1,6 +1,6 @@
 # Optional MTR border signs (static wayfinding)
 
-`resourcepacks/borderlink-mtr-signs/` is a plain resource pack that adds **560 sign entries** (32 base signs; six of them - passport control, border control, international departures, international arrivals, exit, platform access - also with straight/left/right/down arrows = 56 textures; each texture in four language orders and a text-position variant: 56 x 4 x 2 = 448, plus a pictogram-only `_square` and `_compact` entry for each texture = 112 more: 560)
+`resourcepacks/borderlink-mtr-signs/` is a plain resource pack that adds **702 sign entries** (35 base signs; six of them - passport control, border control, international departures, international arrivals, exit, platform access - also with straight/left/right/down arrows = 59 textures; each texture in four language orders and a text-position variant: 59 x 4 x 2 = 472, plus a pictogram-only `_square` and `_compact` entry for each texture = 118, plus 112 compact bilingual `borderlink_compact_*` (`small: true`) entries across the 14 core wayfinding and passport-category signs = 702)
 to Minecraft Transit Railway 4.x's sign block (MTR 4.0.5 custom-sign format, `assets/mtr/mtr_custom_resources.json`).
 BorderLink itself does not depend on MTR or on this pack; live lane status stays on the BorderLink overhead sign.
 
@@ -26,7 +26,7 @@ Verification status: JSON structure and field names were checked against MTR 4.0
 NOT done: shaders, a second client watching the board, other orientations of the board, and native-speaker review of the German and French.
 
 ## Counts (kept in step with the generator)
-`python3 scripts/mtr_signs/build_pack.py` regenerates the pack; the entry count is `len(signs)` in `assets/mtr/mtr_custom_resources.json` (560 at the time of writing) and the textures are the 56 files in `assets/borderlink_signs/textures/sign/`. `scripts/mtr_signs/check_counts.py` fails if this guide's headline number, the JSON and the texture count disagree.
+`python3 scripts/mtr_signs/build_pack.py` regenerates the pack; the entry count is `len(signs)` in `assets/mtr/mtr_custom_resources.json` (702 at the time of writing) and the textures are the 59 files in `assets/borderlink_signs/textures/sign/`. `scripts/mtr_signs/check_counts.py` fails if this guide's headline number, the JSON and the texture count disagree.
 
 ## German text review (14 December 2026)
 Reviewed by the implementation agent (not a native speaker; a native-speaker sign-off is still wanted): all 29 German strings read as correct, idiomatic German signage. Notes: *Ausreise/Einreise* correctly distinguish leaving and entering the country; *Zugang zu den Gleisen*, *Reisepass scannen*, *Halten Sie Ihren Reisepass bereit*, *Gute Reise* are standard wording; *Andere Pässe* is acceptable (*Sonstige Pässe* is the more formal alternative) and was left unchanged to preserve the existing designs. Long strings (e.g. *Passkontrolle bei der Ausreise*, 30 characters) are only judged for text fit in game, which was checked for representative signs in #117. Verdict: **provisionally approved**; **native-speaker verification is outstanding** (stays open until a German speaker signs off); representative text fit was checked in #117.

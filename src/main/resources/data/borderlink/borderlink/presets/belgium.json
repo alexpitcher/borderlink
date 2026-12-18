@@ -6,6 +6,15 @@
   "colour": "#FAE042",
   "languages": ["fr", "de", "en"],
   "flag": { "pattern": "vertical", "colours": ["#000000", "#FAE042", "#ED2939"] },
-  "passport": { "validity_days": 30, "self_service": true },
+  "passport": {
+    "validity_days": 30,
+    "self_service": true,
+    "cover_colour": "#661826",
+    "header": "UNION EUROPÉENNE · EU",
+    "title": "BELGIQUE · BELGIË · BELGIEN",
+    "word": "PASSEPORT · PASPOORT",
+    "emblem": "crest",
+    "biometric": true
+  },
   "entry": { "mode": "open", "allow_own_nationals": true, "min_validity_days": 0 }
 }

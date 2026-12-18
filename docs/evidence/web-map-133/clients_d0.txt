@@ -1,0 +1,9 @@
+STATUS 200
+Access-Control-Allow-Origin: *
+Content-Length: 274
+Content-Type: application/json
+Date: Tue, 15 Dec 2026 16:22:17 GMT
+Server: Jetty(9.4.54.v20240208)
+
+
+{"code":200,"currentTime":1797351737326,"text":"OK - clients","version":1,"data":{"cachedResponseTime":1797351737311,"clients":[{"id":"380df991-f603-344c-a090-369bad2a924a","name":"Dev","x":100,"z":-4,"stationId":"","routeId":"","routeStationId1":"","routeStationId2":""}]}}
