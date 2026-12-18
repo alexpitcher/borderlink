@@ -1,0 +1,141 @@
+package io.github.alexpitcher.borderlink.core.timetable;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * The server's record of cancelled passenger-information entries (Level 2). Pure rules, no game types.
+ *
+ * <p>It stores exceptions only, never the timetable: MTR remains the source of every service. A record is found again by
+ * {@link ServiceKey#sameService}, expires by itself {@code hold} after its scheduled time (so a cancelled row stays on the boards
+ * for that long even though MTR drops the row at the expected departure), and is dropped when a regenerated depot no longer
+ * contains the service ({@link #reconcile}). Cancelling an entry that is no longer listed at all is refused.
+ */
+public final class CancellationBook {
+
+    public static final int MAX_RECORDS = 512;
+    public static final long DEFAULT_HOLD_MS = 15 * 60_000L;
+    /** An orphaned record stays in the dashboard this long, greyed, then goes. */
+    public static final long ORPHAN_GRACE_MS = 10 * 60_000L;
+    /** Services this close to now may already have left MTR's window; they are never judged missing. */
+    public static final long RECONCILE_LEAD_MS = 120_000;
+    /** A service must be absent from this many consecutive passes before it counts as gone (one odd response must not drop a record). */
+    public static final int MISSES_TO_ORPHAN = 3;
+
+    public enum Result { CANCELLED, ALREADY_CANCELLED, REINSTATED, NOT_CANCELLED, FULL, TOO_LATE }
+
+    private final List<Cancellation> records = new ArrayList<>();
+    private final Map<ServiceKey, Integer> misses = new HashMap<>();   // not persisted: a restart starts counting again
+    private long holdMs = DEFAULT_HOLD_MS;
+    private Runnable onChange = () -> {};
+
+    public void setChangeListener(Runnable r) { onChange = r == null ? () -> {} : r; }
+
+    public void setHoldMs(long ms) { holdMs = Math.max(0, ms); }
+
+    public long holdMs() { return holdMs; }
+
+    /** Loads saved state without notifying (a load is not a change). */
+    public void restore(Collection<Cancellation> saved) {
+        records.clear();
+        misses.clear();
+        for (Cancellation c : saved) if (records.size() < MAX_RECORDS && find(c.key()) < 0) records.add(c);
+    }
+
+    public List<Cancellation> all() { return List.copyOf(records); }
+
+    private int find(ServiceKey k) {
+        for (int i = 0; i < records.size(); i++) if (records.get(i).key().sameService(k)) return i;
+        return -1;
+    }
+
+    /** Marks a listed service as cancelled. {@code now} must be before the end of its display hold, or it would vanish at once. */
+    public Result cancel(ServiceKey key, String destination, UUID by, String byName, long now) {
+        if (find(key) >= 0) return Result.ALREADY_CANCELLED;
+        if (now >= key.scheduledMs() + holdMs) return Result.TOO_LATE;
+        if (records.size() >= MAX_RECORDS) return Result.FULL;
+        records.add(new Cancellation(key, destination, by, byName, now, 0));
+        onChange.run();
+        return Result.CANCELLED;
+    }
+
+    public Result reinstate(ServiceKey key) {
+        int i = find(key);
+        if (i < 0) return Result.NOT_CANCELLED;
+        misses.remove(records.get(i).key());
+        records.remove(i);
+        onChange.run();
+        return Result.REINSTATED;
+    }
+
+    public Cancellation get(ServiceKey key) {
+        int i = find(key);
+        return i < 0 ? null : records.get(i);
+    }
+
+    /**
+     * What passenger displays show as cancelled at {@code now}: not orphaned, and still inside the hold. This deliberately ignores
+     * whether MTR still lists the row; after its expected departure MTR no longer does, and the board draws the row from the record.
+     */
+    public List<Cancellation> displayed(long now) {
+        List<Cancellation> out = new ArrayList<>();
+        for (Cancellation c : records) if (!c.orphaned() && now < c.key().scheduledMs() + holdMs) out.add(c);
+        return out;
+    }
+
+    /** Drops records whose hold has ended, and orphaned ones whose grace has ended. Returns whether anything changed. */
+    public boolean expire(long now) {
+        boolean changed = records.removeIf(c -> {
+            boolean gone = now >= c.key().scheduledMs() + holdMs || (c.orphaned() && now >= c.orphanedAt() + ORPHAN_GRACE_MS);
+            if (gone) misses.remove(c.key());
+            return gone;
+        });
+        if (changed) onChange.run();
+        return changed;
+    }
+
+    /**
+     * Compares the records for one platform with a fresh timetable from MTR.
+     *
+     * @param listed       the services MTR returned for this platform
+     * @param coveredUntil how far ahead the response reliably covers: {@code Long.MAX_VALUE} when MTR returned fewer rows than it was
+     *                     asked for (nothing was cut off), otherwise the scheduled time of the last row returned
+     * @return whether anything changed
+     */
+    public boolean reconcile(long platformId, Collection<ServiceKey> listed, long coveredUntil, long now) {
+        boolean changed = false;
+        for (int i = 0; i < records.size(); i++) {
+            Cancellation c = records.get(i);
+            ServiceKey k = c.key();
+            if (k.platformId() != platformId) continue;
+            boolean found = false;
+            for (ServiceKey l : listed) if (l.sameService(k)) { found = true; break; }
+            if (found) {
+                misses.remove(k);
+                if (c.orphaned()) { records.set(i, c.withOrphanedAt(0)); changed = true; }   // the service is back: the cancellation applies again
+                continue;
+            }
+            boolean judgeable = k.scheduledMs() > now + RECONCILE_LEAD_MS && k.scheduledMs() <= coveredUntil;
+            if (!judgeable || c.orphaned()) continue;       // outside what this response can prove: leave it alone
+            if (misses.merge(k, 1, Integer::sum) >= MISSES_TO_ORPHAN) { records.set(i, c.withOrphanedAt(now)); misses.remove(k); changed = true; }
+        }
+        if (changed) onChange.run();
+        return changed;
+    }
+
+    /** True when this exact service is currently shown as cancelled. */
+    public boolean isDisplayedCancelled(ServiceKey key, long now) {
+        int i = find(key);
+        if (i < 0) return false;
+        Cancellation c = records.get(i);
+        return !c.orphaned() && now < c.key().scheduledMs() + holdMs;
+    }
+
+    public int size() { return records.size(); }
+
+    static UUID nobody() { return new UUID(0, 0); }
+}

@@ -91,6 +91,7 @@ minecraft {
                 if (project.hasProperty('sun')) property 'borderlink.transit.sun', 'true'
                 if (project.hasProperty('schedule')) property 'borderlink.transit.schedule', 'true'
                 if (project.hasProperty('regen')) property 'borderlink.transit.regen', 'true'
+                if (project.hasProperty('spike')) property 'borderlink.transit.spike', 'true'
                 if (project.hasProperty('delay')) property 'borderlink.transit.delay', 'true'
                 args '--width', '1280', '--height', '720'
             }
