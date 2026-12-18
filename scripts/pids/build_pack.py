@@ -50,7 +50,50 @@ include(Resources.id("{NS}:scripts/board.js"));
 """
 
 
+SIZES = [("6x2", 6, 2), ("8x3", 8, 3), ("10x4", 10, 4), ("2x4", 2, 4), ("3x6", 3, 6)]
+MODES = [("departures", "Departures"), ("arrivals", "Arrivals"), ("both", "Combined")]
+
+
+def large_js(t, w, h, mode):
+    """A Decoration Object script: size and mode, then the theme and board.js, then large.js (which defines create/render/dispose)."""
+    body = theme_js(*t, mode="arrivals" if mode == "arrivals" else "departures")
+    probe = ""
+    return probe + body.replace("include(Resources.id(", f"var BL_LARGE = {{ w: {w}, h: {h}, mode: \"{mode}\" }};\ninclude(Resources.id(", 1) + f'include(Resources.id("{NS}:scripts/large.js"));\n'
+
+
+def write_large():
+    """Large boards: one object per theme x size x mode, each with its own tiny script. Output is assets/mtr/mtr_custom_resources.json."""
+    ld = os.path.join(PACK, "assets", NS, "scripts", "large"); os.makedirs(ld, exist_ok=True)
+    scripts, objects, lang = [], [], {}
+    config = {"description": "Optional overrides. Leave empty: the board uses the nearest station automatically.", "entries": [
+        {"id": "station", "name": "Station name (empty = nearest station)", "type": "STRING", "defaultValue": ""},
+        {"id": "platforms", "name": "Platforms, comma-separated names (empty = every platform of the station)", "type": "STRING", "defaultValue": ""},
+        {"id": "route", "name": "Route name or number filter (empty = all routes)", "type": "STRING", "defaultValue": ""},
+        {"id": "mount", "name": "Mount: wall, hanging, post or none", "type": "STRING", "defaultValue": "wall"},
+        {"id": "frame", "name": "Frame around the screen (true or false)", "type": "BOOLEAN", "defaultValue": "true"},
+        {"id": "legs", "name": "Post mount: length of the legs in blocks (0 to 8)", "type": "INTEGER", "defaultValue": "2"}]}
+    for t in THEMES:
+        code = t[0]
+        for sname, w, h in SIZES:
+            for mode, label in MODES:
+                oid = f"borderlink_large_{code.lower()}_{sname}_{mode}"
+                path = f"{NS}:scripts/large/{code.lower()}_{sname}_{mode}.js"
+                open(os.path.join(ld, f"{code.lower()}_{sname}_{mode}.js"), "w", encoding="utf-8").write(large_js(t, w, h, mode))
+                scripts.append({"id": oid, "scriptFiles": [path], "scriptLocations": [path], "script_files": [path], "customConfig": config})
+                lang[f"object.{NS}.{oid}"] = f"BorderLink {code} {w}x{h} {label}"
+                objects.append({"id": oid, "name": f"object.{NS}.{oid}", "color": f"{t[3]:06X}", "modelResource": f"{NS}:models/board_stub.obj",
+                                "textureResource": f"{NS}:textures/large_board.png", "scriptId": oid, "isScriptControlled": True})
+    os.makedirs(os.path.join(PACK, "assets", "mtr", "lang"), exist_ok=True)
+    json.dump(lang, open(os.path.join(PACK, "assets", "mtr", "lang", "en_us.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    tx = os.path.join(PACK, "assets", NS, "textures"); os.makedirs(tx, exist_ok=True)   # the object picker's placeholder; the board draws its own texture at runtime
+    from PIL import Image
+    Image.new("RGB", (16, 16), (0x14, 0x26, 0x3C)).save(os.path.join(tx, "large_board.png"))
+    json.dump({"objectScripts": scripts, "objects": objects}, open(os.path.join(PACK, "assets", "mtr", "mtr_custom_resources.json"), "w"), indent=1)
+    print(len(objects), "large board objects")
+
+
 def main():
+    write_large()
     sd = os.path.join(PACK, "assets", NS, "scripts", "themes"); os.makedirs(sd, exist_ok=True)
     presets = []
     for t in THEMES:

@@ -28,4 +28,10 @@ public interface TimetableSource {
 
     /** The next {@code perPlatform} services of exactly these platforms (no platform data). */
     void fetchPlatforms(ServerLevel level, Collection<Long> platformIds, int perPlatform, Consumer<Fetched> done);
+
+    /**
+     * The newest time any depot finished (re)generating its timetable, in the source's own milliseconds, or -1 when unknown. A change means the
+     * timetable was regenerated, which is what triggers an immediate reconciliation of cancelled entries.
+     */
+    default void fetchDepotGeneration(ServerLevel level, Consumer<Long> done) { done.accept(-1L); }
 }

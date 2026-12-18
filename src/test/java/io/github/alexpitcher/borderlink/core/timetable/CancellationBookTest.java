@@ -88,6 +88,24 @@ class CancellationBookTest {
         for (int i = 0; i < times; i++) book.reconcile(k.platformId(), List.of(sibling), coveredUntil, now + i * CancellationBook.MIN_MISS_SPAN_MS / 2);
     }
 
+    @Test void afterAConfirmedRegenerationAMissingServiceIsRemovedAtOnceButAKeptOneStays() {
+        ServiceKey gone = key(P, NOW + 30 * MIN), kept = key(P, NOW + 50 * MIN);
+        cancel(gone, NOW); cancel(kept, NOW);
+        ServiceKey sibling = new ServiceKey(P, gone.routeId(), NOW + 70 * MIN);
+        assertFalse(book.reconcile(P, List.of(sibling, kept), Long.MAX_VALUE, NOW, false) && book.size() < 2, "an unconfirmed single pass never drops a record");
+        assertTrue(book.reconcile(P, List.of(sibling, new ServiceKey(P, kept.routeId(), kept.scheduledMs() + 4_000)), Long.MAX_VALUE, NOW, true));
+        assertEquals(1, book.size(), "the obsolete record is removed outright");
+        assertNotNull(book.get(kept), "the cancellation of the service that still exists stays (and follows its new time)");
+    }
+
+    @Test void aConfirmedPassNeverJudgesAnAnswerThatDoesNotShowTheRoute() {
+        ServiceKey k = key(P, NOW + 30 * MIN);
+        cancel(k, NOW);
+        assertFalse(book.reconcile(P, List.of(), Long.MAX_VALUE, NOW, true));
+        assertFalse(book.reconcile(P, List.of(new ServiceKey(P, k.routeId() + 1, k.scheduledMs())), Long.MAX_VALUE, NOW, true));
+        assertEquals(1, book.size());
+    }
+
     @Test void aServiceThatIsStillListedIsKept() {
         ServiceKey k = key(P, NOW + 30 * MIN);
         cancel(k, NOW);
@@ -209,5 +227,40 @@ class CancellationBookTest {
         // The record carries no train identity at all: nothing in it can refer to a physical vehicle or change MTR.
         var comps = Cancellation.class.getRecordComponents();
         for (var c : comps) assertFalse(c.getName().toLowerCase().contains("vehicle") || c.getName().toLowerCase().contains("siding"), c.getName());
+    }
+
+    // ---- a regeneration that moves every service of a platform by the same few seconds (seen in a real client run: +24.3 s on both routes after a restart)
+    private static List<ServiceKey> grid(long route, long first, long stepMs, int n) { List<ServiceKey> l = new java.util.ArrayList<>(); for (int i = 0; i < n; i++) l.add(new ServiceKey(P, route, first + i * stepMs)); return l; }
+
+    @Test void aUniformShiftAfterARegenerationKeepsTheRecords() {
+        long step = 200_000, first = NOW + 5 * MIN;
+        cancel(new ServiceKey(P, R, first + 3 * step), NOW); cancel(new ServiceKey(P, R, first + 5 * step), NOW);
+        List<ServiceKey> shifted = grid(R, first + 24_326, step, 16);
+        assertTrue(book.reconcile(P, shifted, Long.MAX_VALUE, NOW, true));
+        assertEquals(2, book.size(), "the same services, all 24.3 s later: still cancelled");
+        assertTrue(book.isDisplayedCancelled(shifted.get(3), NOW));
+        assertTrue(book.isDisplayedCancelled(shifted.get(5), NOW));
+        assertFalse(book.isDisplayedCancelled(shifted.get(4), NOW));
+    }
+
+    @Test void aShiftIsNotFollowedUnlessConfirmedOrWhenItIsNotUniform() {
+        long step = 200_000, first = NOW + 5 * MIN;
+        cancel(new ServiceKey(P, R, first + 3 * step), NOW); cancel(new ServiceKey(P, R, first + 5 * step), NOW);
+        book.reconcile(P, grid(R, first + 24_326, step, 16), Long.MAX_VALUE, NOW, false);
+        assertEquals(2, book.size(), "an unconfirmed pass never removes");
+        // different offsets for the two services: not a uniform move, so the records are judged one by one and the missing ones removed
+        List<ServiceKey> mixed = new java.util.ArrayList<>(grid(R, first, step, 16));
+        mixed.set(3, new ServiceKey(P, R, first + 3 * step + 30_000)); mixed.set(5, new ServiceKey(P, R, first + 5 * step - 30_000));
+        assertTrue(book.reconcile(P, mixed, Long.MAX_VALUE, NOW, true));
+        assertEquals(0, book.size());
+    }
+
+    @Test void aChangedTimetableStillRemovesWhatIsGone() {
+        long first = NOW + 5 * MIN;   // 6 minute grid becomes a 12 minute grid: every second service disappears
+        cancel(new ServiceKey(P, R, first + 2 * 6 * MIN), NOW);   // survives (slot 4 of 12-min grid)
+        cancel(new ServiceKey(P, R, first + 3 * 6 * MIN), NOW);   // gone
+        assertTrue(book.reconcile(P, grid(R, first, 12 * MIN, 8), Long.MAX_VALUE, NOW, true));
+        assertEquals(1, book.size());
+        assertTrue(book.isDisplayedCancelled(new ServiceKey(P, R, first + 2 * 6 * MIN), NOW));
     }
 }

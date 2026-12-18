@@ -56,6 +56,12 @@ minecraft {
 
         client {
             property 'forge.enabledGameTestNamespaces', mod_id
+            // Dev-only second client for multi-client checks: -Prundir=run2 -Puser=Dev2 -Pconnect=localhost:25599 -Pclient2 (see TransitShowcase.verifyMulti)
+            if (project.hasProperty('rundir')) workingDirectory project.file(project.property('rundir'))
+            if (project.hasProperty('user')) args '--username', project.property('user')
+            if (project.hasProperty('connect')) args '--quickPlayMultiplayer', project.property('connect')
+            if (project.hasProperty('client2')) property 'borderlink.transit.client2', 'true'
+            if (project.hasProperty('multi')) property 'borderlink.transit.multi', 'true'
             if (project.hasProperty('console')) {
                 property 'borderlink.console', 'true'
                 property 'borderlink.console.frames', project.hasProperty('consoleFrames').toString()
@@ -94,8 +100,14 @@ minecraft {
                 if (project.hasProperty('spike')) property 'borderlink.transit.spike', 'true'
                 if (project.hasProperty('cancelflow')) property 'borderlink.transit.cancelflow', 'true'
                 if (project.hasProperty('delaytest')) property 'borderlink.transit.delaytest', 'true'
+                if (project.hasProperty('large')) property 'borderlink.transit.large', 'true'
+                if (project.hasProperty('design')) { property 'borderlink.transit.design', 'true' }
+                if (project.hasProperty('verify')) { property 'borderlink.transit.verify', project.property('verify') == '2' ? '2' : '1' }
+                if (project.hasProperty('verify')) { property 'borderlink.debug.reconcile', 'true' }
+                if (project.hasProperty('perf')) { property 'borderlink.transit.perf', 'true' }
                 if (project.hasProperty('delay')) property 'borderlink.transit.delay', 'true'
-                args '--width', '1280', '--height', '720'
+                if (project.hasProperty('design')) args '--width', '1920', '--height', '1080'
+                else args '--width', '1280', '--height', '720'
             }
             if (project.hasProperty('distant')) {
                 property 'borderlink.distant', 'true'

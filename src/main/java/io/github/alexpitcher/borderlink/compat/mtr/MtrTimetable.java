@@ -59,6 +59,19 @@ public final class MtrTimetable implements TimetableSource {
         arrivals(level, platformIds, perPlatform, (rows, now) -> done.accept(new Fetched(List.of(), rows, now, perPlatform)));
     }
 
+    @Override
+    public void fetchDepotGeneration(ServerLevel level, Consumer<Long> done) {
+        org.mtr.mod.Init.sendMessageC2S("get_data", new org.mtr.mapping.holder.MinecraftServer(level.getServer()), new org.mtr.mapping.holder.World(level),
+                new DataRequest(UUID.randomUUID(), new Position(0, 0, 0), 100_000_000L), (DataResponse resp) -> {
+                    ClientData d = new ClientData();
+                    new DataResponse(new JsonReader(Utilities.getJsonObjectFromData(resp)), d).write();
+                    d.sync();
+                    long stamp = -1;
+                    for (org.mtr.core.data.Depot dep : d.depots) if (dep.getLastGeneratedStatus() == org.mtr.core.data.Depot.GeneratedStatus.SUCCESSFUL) stamp = Math.max(stamp, dep.getLastGeneratedMillis());
+                    done.accept(stamp);
+                }, DataResponse.class);
+    }
+
     private interface Rows { void accept(List<Raw> rows, long now); }
 
     private static void arrivals(ServerLevel level, Collection<Long> ids, int perPlatform, Rows done) {

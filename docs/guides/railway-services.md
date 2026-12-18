@@ -47,3 +47,12 @@ Every read of the timetable has its own token. An answer is used only while its 
 ## Verified / not verified
 
 See the PR description for the run commands and results. Not verified by an automated test: the screen on a real client at all GUI scales, a dedicated server, several clients at once, and a world restart with live MTR; those are listed in the PR as manual checks.
+
+## Depot regeneration (Stage 4)
+
+BorderLink follows a regenerated MTR timetable automatically; nobody has to clear anything by hand.
+
+- **Event.** MTR records when each depot last finished generating (`Depot.getLastGeneratedMillis`, only counted when the status is `SUCCESSFUL`). While at least one cancellation exists, the server asks MTR for that stamp every 5 s (`TimetableSource.fetchDepotGeneration`). A change is the "depot was regenerated" event: after a 10 s settling time the server reconciles at once.
+- **Rule after such an event.** A cancellation whose service still exists (same platform and route, matched by the one-to-one nearest rule) is kept, and follows the service if its scheduled time moved. One whose service is missing from an answer that shows its route, and which is not about to depart, is removed outright (not greyed first).
+- **Guards that always apply.** An empty or partial answer, another dimension's answer, a route that is not shown, and services about to depart prove nothing. Without a generation stamp (no MTR, or an unreadable response) only the older guarded reconciliation (three absences over five minutes, then a ten-minute grey period) applies.
+- BorderLink never cancels a physical train and never changes MTR data; a regeneration is MTR's own operation.
