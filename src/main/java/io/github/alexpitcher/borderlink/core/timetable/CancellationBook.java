@@ -25,11 +25,14 @@ public final class CancellationBook {
     public static final long RECONCILE_LEAD_MS = 120_000;
     /** A service must be absent from this many consecutive passes before it counts as gone (one odd response must not drop a record). */
     public static final int MISSES_TO_ORPHAN = 3;
+    /** ...and over at least this long, so a regeneration that is still in progress, a busy server or a slow response can never add up to "gone". */
+    public static final long MIN_MISS_SPAN_MS = 5 * 60_000L;
 
     public enum Result { CANCELLED, ALREADY_CANCELLED, REINSTATED, NOT_CANCELLED, FULL, TOO_LATE }
 
     private final List<Cancellation> records = new ArrayList<>();
-    private final Map<ServiceKey, Integer> misses = new HashMap<>();   // not persisted: a restart starts counting again
+    private record Miss(int count, long first) {}
+    private final Map<ServiceKey, Miss> misses = new HashMap<>();   // not persisted: a restart starts counting again
     private long holdMs = DEFAULT_HOLD_MS;
     private Runnable onChange = () -> {};
 
@@ -54,11 +57,13 @@ public final class CancellationBook {
     }
 
     /** Marks a listed service as cancelled. {@code now} must be before the end of its display hold, or it would vanish at once. */
-    public Result cancel(ServiceKey key, String destination, UUID by, String byName, long now) {
+    public Result cancel(ServiceKey key, String destination, UUID by, String byName, long now) { return cancel(key, destination, by, byName, now, ""); }
+
+    public Result cancel(ServiceKey key, String destination, UUID by, String byName, long now, String reason) {
         if (find(key) >= 0) return Result.ALREADY_CANCELLED;
         if (now >= key.scheduledMs() + holdMs) return Result.TOO_LATE;
         if (records.size() >= MAX_RECORDS) return Result.FULL;
-        records.add(new Cancellation(key, destination, by, byName, now, 0));
+        records.add(new Cancellation(key, destination, by, byName, now, 0, reason));
         onChange.run();
         return Result.CANCELLED;
     }
@@ -120,8 +125,13 @@ public final class CancellationBook {
                 continue;
             }
             boolean judgeable = k.scheduledMs() > now + RECONCILE_LEAD_MS && k.scheduledMs() <= coveredUntil;
-            if (!judgeable || c.orphaned()) continue;       // outside what this response can prove: leave it alone
-            if (misses.merge(k, 1, Integer::sum) >= MISSES_TO_ORPHAN) { records.set(i, c.withOrphanedAt(now)); misses.remove(k); changed = true; }
+            // Only a response that shows the timetable for this very platform and route can say a service is missing from it. An empty or
+            // partial answer (depot being regenerated, data not loaded, a failed request that came back empty) proves nothing.
+            boolean routeShown = false;
+            for (ServiceKey l : listed) if (l.platformId() == k.platformId() && l.routeId() == k.routeId()) { routeShown = true; break; }
+            if (!judgeable || !routeShown || c.orphaned()) continue;
+            Miss m = misses.merge(k, new Miss(1, now), (old, ignored) -> new Miss(old.count() + 1, old.first()));
+            if (m.count() >= MISSES_TO_ORPHAN && now - m.first() >= MIN_MISS_SPAN_MS) { records.set(i, c.withOrphanedAt(now)); misses.remove(k); changed = true; }
         }
         if (changed) onChange.run();
         return changed;

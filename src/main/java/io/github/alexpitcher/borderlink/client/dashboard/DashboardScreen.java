@@ -133,6 +133,8 @@ public final class DashboardScreen extends Screen {
             fit = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.fit"), b -> model.selectedCountryId().ifPresent(map::fitCountry)).bounds(rightX, ry + 20, rightW, 18).build());
             removeZone = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.remove_zone"), b -> model.removeSelectedRegion()).bounds(rightX, ry + 40, rightW, 18).build());
             remove = addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.remove_country"), b -> removeCountry()).bounds(rightX, ry + 60, rightW, 18).build());
+            addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.timetable"), b -> io.github.alexpitcher.borderlink.client.timetable.TimetableClient.open())
+                    .bounds(rightX, ry + 84, rightW, 18).tooltip(Tooltip.create(Component.translatable("borderlink.dash.timetable.tip"))).build());
         } else {
             fit = removeZone = remove = edit = null;
         }
