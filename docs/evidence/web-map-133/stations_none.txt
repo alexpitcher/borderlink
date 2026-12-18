@@ -1,0 +1,9 @@
+STATUS 200
+Access-Control-Allow-Origin: *
+Content-Length: 201
+Content-Type: application/json
+Date: Tue, 15 Dec 2026 16:22:16 GMT
+Server: Jetty(9.4.54.v20240208)
+
+
+{"code":200,"currentTime":1797351736802,"text":"OK - stations-and-routes","version":1,"data":{"stations":[],"routes":[],"dimensions":["minecraft/overworld","minecraft/the_nether","minecraft/the_end"]}}

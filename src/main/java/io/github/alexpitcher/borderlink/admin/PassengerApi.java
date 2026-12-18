@@ -191,11 +191,15 @@ public final class PassengerApi {
     static CompoundTag countryTag(Country k, String id) {
         CompoundTag t = new CompoundTag();
         t.putString("id", id);
-        if (k == null) { t.putString("name", id); t.putString("demonym", id); t.putString("code", ""); t.putInt("colour", 0x5A6270); return t; }
+        if (k == null) { t.putString("name", id); t.putString("demonym", id); t.putString("code", ""); t.putInt("colour", 0x5A6270); t.putInt("cover_colour", 0x5A6270); return t; }
         t.putString("name", k.displayName());
         t.putString("demonym", k.demonym());
         t.putString("code", k.code());
         t.putInt("colour", k.colour());
+        t.putInt("cover_colour", k.effectivePassportCover());
+        if (!k.passportDesign().titleLine().isEmpty()) {
+            t.putString("issuer_title", k.passportDesign().titleLine());
+        }
         t.putString("pattern", k.flag().pattern().name());
         t.put("flag", new IntArrayTag(k.flag().colours().stream().mapToInt(Integer::intValue).toArray()));
         ListTag langs = new ListTag();

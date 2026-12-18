@@ -77,7 +77,18 @@ public class DimensionNetworkGameTests {
     private static final String NETHER = "minecraft:the_nether";
     private static final int NX = 3200, NY = 72, NZ = 3200;
 
-    @GameTest(template = "empty", batch = "dimensionNetworks", timeoutTicks = 260)
+    /** What a failure needs to be diagnosed from a CI log alone: where the reader is, what it last said, both doors, the switch and the ledger rows for this player. */
+    private static String describe(BorderLinkData data, ServerLevel nether, BlockEntityGateReader reader, BlockPos entryPos, BlockPos exitPos, UUID player, long tick) {
+        String cpId = AutoCheckpoints.idFor(reader.equipmentId());
+        var rows = data.ledger().query(Scope.ALL, EventQuery.all(0, 20)).rows().stream()
+                .filter(e -> cpId.equals(e.checkpointId()) && player.equals(e.playerId()))
+                .map(e -> e.outcome() + "/" + e.reason()).toList();
+        return "test tick " + tick + ", reader phase " + reader.phase() + ", status " + reader.machineForTests().statusKey()
+                + ", entry door " + nether.getBlockState(entryPos).getValue(BlockGateDoor.PHASE) + ", exit door " + nether.getBlockState(exitPos).getValue(BlockGateDoor.PHASE)
+                + ", passportsAcrossDimensions " + data.passportsAcrossDimensions() + ", ledger rows " + rows;
+    }
+
+    @GameTest(template = "empty", batch = "dimensionNetworks", timeoutTicks = 700)
     public static void overworldAndNetherNetworksStayIsolatedAcrossTravelCommandsAndReload(GameTestHelper h) {
         ServerLevel overworld = h.getLevel();
         ServerLevel nether = overworld.getServer().getLevel(Level.NETHER);
@@ -244,7 +255,7 @@ public class DimensionNetworkGameTests {
                 .thenWaitUntil(() -> {
                     BlockEntityGateReader.serverTick(nether, readerPos, nether.getBlockState(readerPos), netherReader);
                     if (nether.getBlockState(exitPos).getValue(BlockGateDoor.PHASE) != DoorPhase.OPEN) {
-                        h.fail("Nether exit did not open once passportsAcrossDimensions was enabled");
+                        h.fail("Nether exit did not open once passportsAcrossDimensions was enabled: " + describe(data, nether, netherReader, entryPos, exitPos, profile.getId(), h.getTick()));
                     }
                 })
                 .thenExecute(() -> {

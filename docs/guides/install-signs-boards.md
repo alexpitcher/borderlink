@@ -14,8 +14,8 @@ python3 scripts/packs/build_zips.py --check  # validates all packs, proves the b
 |---|---|
 | `borderlink-mtr-signs-0.1.0.zip` | 560 border / passport / platform sign entries (incl. compact and square pictogram cells) for MTR's sign block |
 | `borderlink-pids-0.1.0.zip` | 36 JCM PIDS presets: departures, arrivals and "concourse" versions, 9 national themes each |
-| `borderlink-sign-objects-0.1.0.zip` | 592 static wayfinding signs (suspended 6/8/10, wall panels, vertical blades, modular rows/tiles, 8 countries), MTR decoration objects |
-| `borderlink-totems-0.1.0.zip` | 16 three-block entrance totems (welcome and border, 8 countries), MTR decoration objects |
+| `borderlink-sign-objects-0.1.0.zip` | 666 static wayfinding signs (suspended 6/8/10, wall panels, vertical blades, modular rows/tiles, 8 countries), MTR decoration objects |
+| `borderlink-totems-0.1.0.zip` | 18 three-block entrance totems (welcome and border, 9 countries incl. the historical Soviet Union), MTR decoration objects |
 | `borderlink-announcements-0.1.0.zip` | 7 national chimes (no spoken announcements) |
 
 Last checked: `build_zips.py --check` validates all eight repository packs and the build is byte-reproducible. The other four (`menu`, `railway`, `station-ads`, `bta-fixes`) are unrelated to this guide.

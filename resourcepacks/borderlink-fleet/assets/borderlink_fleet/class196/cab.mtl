@@ -1,0 +1,90 @@
+newmtl bellows
+Ka 1 1 1
+Kd 1 1 1
+map_Kd bellows.png
+
+newmtl body
+Ka 1 1 1
+Kd 1 1 1
+map_Kd cab_body.png
+
+newmtl brand
+Ka 1 1 1
+Kd 1 1 1
+map_Kd cab_brand.png
+
+newmtl coupler
+Ka 1 1 1
+Kd 1 1 1
+map_Kd coupler.png
+
+newmtl dark
+Ka 1 1 1
+Kd 1 1 1
+map_Kd dark.png
+
+newmtl front
+Ka 1 1 1
+Kd 1 1 1
+map_Kd cab_front.png
+
+newmtl front_body
+Ka 1 1 1
+Kd 1 1 1
+map_Kd front_body.png
+
+newmtl gangway
+Ka 1 1 1
+Kd 1 1 1
+map_Kd gangway.png
+
+newmtl gangway_door
+Ka 1 1 1
+Kd 1 1 1
+map_Kd gangway_door.png
+
+newmtl lamp
+Ka 1 1 1
+Kd 1 1 1
+map_Kd cab_lamp.png
+
+newmtl lamp_white
+Ka 1 1 1
+Kd 1 1 1
+map_Kd lamp_white.png
+
+newmtl leaf
+Ka 1 1 1
+Kd 1 1 1
+map_Kd cab_leaf.png
+
+newmtl pod
+Ka 1 1 1
+Kd 1 1 1
+map_Kd pod.png
+
+newmtl pod_grille
+Ka 1 1 1
+Kd 1 1 1
+map_Kd pod_grille.png
+
+newmtl step
+Ka 1 1 1
+Kd 1 1 1
+map_Kd step.png
+
+newmtl under
+Ka 1 1 1
+Kd 1 1 1
+map_Kd cab_under.png
+
+newmtl underframe
+Ka 1 1 1
+Kd 1 1 1
+map_Kd underframe.png
+
+newmtl wheel
+Ka 1 1 1
+Kd 1 1 1
+map_Kd wheel.png
+

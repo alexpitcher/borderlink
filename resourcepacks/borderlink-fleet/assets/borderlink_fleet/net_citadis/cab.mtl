@@ -1,0 +1,85 @@
+newmtl bellows
+Ka 1 1 1
+Kd 1 1 1
+map_Kd bellows.png
+
+newmtl body
+Ka 1 1 1
+Kd 1 1 1
+map_Kd cab_body.png
+
+newmtl bumper
+Ka 1 1 1
+Kd 1 1 1
+map_Kd bumper.png
+
+newmtl button
+Ka 1 1 1
+Kd 1 1 1
+map_Kd button.png
+
+newmtl chrome
+Ka 1 1 1
+Kd 1 1 1
+map_Kd chrome.png
+
+newmtl coupler_cover
+Ka 1 1 1
+Kd 1 1 1
+map_Kd coupler_cover.png
+
+newmtl dark
+Ka 1 1 1
+Kd 1 1 1
+map_Kd dark.png
+
+newmtl decal
+Ka 1 1 1
+Kd 1 1 1
+map_Kd cab_decal.png
+
+newmtl fan
+Ka 1 1 1
+Kd 1 1 1
+map_Kd fan.png
+
+newmtl front
+Ka 1 1 1
+Kd 1 1 1
+map_Kd cab_front.png
+
+newmtl grille
+Ka 1 1 1
+Kd 1 1 1
+map_Kd grille.png
+
+newmtl leaf
+Ka 1 1 1
+Kd 1 1 1
+map_Kd cab_leaf.png
+
+newmtl noseside
+Ka 1 1 1
+Kd 1 1 1
+map_Kd cab_noseside.png
+
+newmtl roofbox
+Ka 1 1 1
+Kd 1 1 1
+map_Kd roofbox.png
+
+newmtl rubber
+Ka 1 1 1
+Kd 1 1 1
+map_Kd rubber.png
+
+newmtl side_display
+Ka 1 1 1
+Kd 1 1 1
+map_Kd side_display.png
+
+newmtl underframe
+Ka 1 1 1
+Kd 1 1 1
+map_Kd underframe.png
+

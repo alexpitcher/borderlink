@@ -27,6 +27,13 @@ The headless `GameTestServer` disables ambient mob spawning and uses peaceful di
 ## Mutation checks performed
 Deliberately breaking the controller's recovery call and the exit-cell guard each made a GameTest fail; five deliberate breakages of the state machine each made a unit test fail.
 
+## Optional integrations that need another mod on the GameTest runtime
+
+`./gradlew runGameTestServer -Ptianjin` also loads the pinned Tianjin Metro and Filters API jars (fetched once, SHA-1 checked, never bundled)
+and runs `TianjinPidsGameTests`: a click on a Tianjin PIDS whose data block is missing is ignored instead of crashing (#211), and a click on one
+that has its data block is left alone. The first test also proves the failure it guards against, by calling Tianjin's own handler directly and
+expecting its NullPointerException. Without the flag those tests pass trivially, since there is no such block. Result on the Core box: 263 of 263.
+
 ## Border Operations Console
 
 On Java 17, run `./gradlew build runGameTestServer`. `ConsoleGameTests` covers rotated multiblock removal, identity,

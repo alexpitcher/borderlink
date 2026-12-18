@@ -50,6 +50,13 @@ public final class BuilderPreview {
         if (e.phase != TickEvent.Phase.END || mc.player == null || mc.screen != null || mc.player.tickCount % 4 != 0) return;
         ItemStack stack = held(mc);
         if (stack.isEmpty()) return;
+        if (!mc.player.isShiftKeyDown() && mc.hitResult instanceof BlockHitResult hit
+                && hit.getType() == HitResult.Type.BLOCK && mc.level != null
+                && io.github.alexpitcher.borderlink.admin.EquipmentInspector.isInspectable(mc.level, hit.getBlockPos())) {
+            Component blockName = mc.level.getBlockState(hit.getBlockPos()).getBlock().getName();
+            mc.gui.setOverlayMessage(Component.translatable("borderlink.builder.preview.inspect", blockName), false);
+            return;
+        }
         CheckpointPrefab.Survey s = survey(mc, stack);
         if (s == null) return;
         Component what = ItemCheckpointBuilder.summary(s.spec());
@@ -65,6 +72,11 @@ public final class BuilderPreview {
         Minecraft mc = Minecraft.getInstance();
         ItemStack stack = held(mc);
         if (stack.isEmpty()) return;
+        if (mc.player != null && !mc.player.isShiftKeyDown() && mc.hitResult instanceof BlockHitResult hit
+                && hit.getType() == HitResult.Type.BLOCK && mc.level != null
+                && io.github.alexpitcher.borderlink.admin.EquipmentInspector.isInspectable(mc.level, hit.getBlockPos())) {
+            return;
+        }
         CheckpointPrefab.Survey s = survey(mc, stack);
         if (s == null) return;
         PoseStack pose = e.getPoseStack();

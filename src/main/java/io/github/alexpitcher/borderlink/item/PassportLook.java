@@ -18,9 +18,18 @@ import java.util.Locale;
  * @param flag    flag colours (0xRRGGBB), possibly empty
  * @param pattern the flag pattern name (empty = none)
  */
-public record PassportLook(int cover, int foil, int ribbon, String name, String code, String lang, String pattern, List<Integer> flag) {
+public record PassportLook(
+        int cover, int foil, int ribbon, String name, String code, String lang,
+        String pattern, List<Integer> flag,
+        String headerLine, String titleLine, String documentWord,
+        io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem emblem, boolean biometric) {
 
     public static final int NEUTRAL = 0x5A6270, GOLD = 0xE2C063, DARK_FOIL = 0x3A2E14;
+
+    public PassportLook(int cover, int foil, int ribbon, String name, String code, String lang, String pattern, List<Integer> flag) {
+        this(cover, foil, ribbon, name, code, lang, pattern, flag, "", "", "",
+                io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem.FLAG, false);
+    }
 
     public static PassportLook of(ItemStack stack) {
         return of(stack.getTag());
@@ -35,8 +44,15 @@ public record PassportLook(int cover, int foil, int ribbon, String name, String 
         int ribbon = flag.size() > 1 ? flag.get(1) : flag.isEmpty() ? GOLD : flag.get(0);
         if (distance(ribbon, cover) < 60) ribbon = flag.stream().filter(c -> distance(c, cover) >= 60).findFirst().orElse(foilFor(cover));
         String lang = tag.getString(ItemPassport.KEY_LANG).toLowerCase(Locale.ROOT);
+        var emb = io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem.FLAG;
+        if (tag.contains(ItemPassport.KEY_EMBLEM)) {
+            try { emb = io.github.alexpitcher.borderlink.core.model.PassportDesign.Emblem.valueOf(tag.getString(ItemPassport.KEY_EMBLEM)); }
+            catch (IllegalArgumentException ignored) {}
+        }
         return new PassportLook(cover, foilFor(cover), ribbon, tag.getString(ItemPassport.KEY_COUNTRY), tag.getString(ItemPassport.KEY_CODE),
-                lang.isEmpty() ? "en" : lang, tag.getString(ItemPassport.KEY_PATTERN), flag);
+                lang.isEmpty() ? "en" : lang, tag.getString(ItemPassport.KEY_PATTERN), flag,
+                tag.getString(ItemPassport.KEY_HEADER), tag.getString(ItemPassport.KEY_TITLE),
+                tag.getString(ItemPassport.KEY_WORD), emb, tag.getBoolean(ItemPassport.KEY_BIOMETRIC));
     }
 
     /** Gold on a dark or saturated cover, dark ink on a light one. */

@@ -1,6 +1,6 @@
 # Sign objects (optional MTR resource pack)
 
-`resourcepacks/borderlink-sign-objects/` adds **592 static wayfinding signs** as MTR 4.0.5 **Decoration Objects** (the `mtrsteamloco:eye_candy` block) in eight national palettes: FR, GB, DE, AT, BE, IE, LU, RU. No BorderLink installation is needed and placing one does not create a crossing. The existing `borderlink-mtr-signs`, `borderlink-totems` and all other packs are unchanged apart from 112 new pictogram-only entries in `borderlink-mtr-signs` (below).
+`resourcepacks/borderlink-sign-objects/` adds **666 static wayfinding signs** as MTR 4.0.5 **Decoration Objects** (the `mtrsteamloco:eye_candy` block) in nine national palettes: FR, GB, DE, AT, BE, IE, LU, RU and SU (the historical Soviet Union, #106). No BorderLink installation is needed and placing one does not create a crossing. The existing `borderlink-mtr-signs`, `borderlink-totems` and all other packs are unchanged apart from 112 new pictogram-only entries in `borderlink-mtr-signs` (below).
 
 **Static means permanent wayfinding only.** Passport eligibility, gate status and passenger information are not signs: they stay live in BorderLink's readers and displays and in the JCM PIDS boards (`docs/guides/station-boards.md`).
 
@@ -10,11 +10,11 @@ Visual catalogue (drawn from the real textures): [1: suspended and wall](../evid
 
 | Family | Size (blocks) | Faces | Objects | Variants |
 |---|---|---|---|---|
-| **Gantry** (suspended) | 6, 8 or 10 wide x 1 high, 0.08 deep, two hanger rods 0.7 long | double | 288 | 4 wordings (passport control, international departures, international arrivals, exit) x ahead / left / right |
-| **Wall panel** | 2x1, 4x2, 6x3, 0.06 deep | single | 48 | Welcome, Border control (the 2x1 has no icon row) |
-| **Vertical blade** | 0.75 x 2.5, 0.06 deep | double | 64 | exit, platforms, tickets, info; text rotated (bottom to top) or upright (stacked capitals) |
-| **Modular row** | 4 x 1, 0.04 deep | single | 128 | 4 wordings x left / right / ahead / down |
-| **Modular tile** | 1 x 1, 0.04 deep | single | 64 | passports, departures, arrivals, exit, platforms, tickets, info, border control |
+| **Gantry** (suspended) | 6, 8 or 10 wide x 1 high, 0.08 deep, two hanger rods 0.7 long | double | 324 | 4 wordings (passport control, international departures, international arrivals, exit) x ahead / left / right |
+| **Wall panel** | 2x1, 4x2, 6x3, 0.06 deep | single | 54 | Welcome, Border control (the 2x1 has no icon row) |
+| **Vertical blade** | 0.75 x 2.5, 0.06 deep | double | 72 | exit, platforms, tickets, info; text rotated (bottom to top) or upright (stacked capitals) |
+| **Modular row** | 4 x 1, 0.04 deep | single | 144 | 4 wordings x left / right / ahead / down |
+| **Modular tile** | 1 x 1, 0.04 deep | single | 72 | passports, departures, arrivals, exit, platforms, tickets, info, border control |
 | **Compact / square cells** (MTR's own sign block) | 0.5 x 0.5 cell, 2 to 7 per board | single | 112 entries | `_square` full-size icon, `_compact` icon at 75 % (MTR's `small` flag) |
 
 Down arrows exist on the modular rows and on MTR's own direction variants. Hanging signs with an `ahead` arrow read the same from both faces.
@@ -35,6 +35,7 @@ Down arrows exist on the modular rows and on MTR's own direction variants. Hangi
 | IE | green 102C29 | English only (Irish text needs a native review and is not shipped) |
 | LU | blue 102A40 | French / German |
 | RU | navy 14244A | Russian / English |
+| SU | dark crimson 5A1519, gold E6B83A | Russian / English (historical Soviet Union, separate from RU; its flag and emblem are read from `Flag.java`) |
 
 The Russian and Dutch wording and the Austrian "Bahnsteige" were written by the author and have **not** been checked by native speakers.
 
