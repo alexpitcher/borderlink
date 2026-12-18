@@ -38,6 +38,7 @@ public final class BorderLinkEvents {
         io.github.alexpitcher.borderlink.admin.BmsSessions.clear();
         io.github.alexpitcher.borderlink.admin.ImmSessions.clear();
         io.github.alexpitcher.borderlink.admin.TimetableSessions.clear();
+        io.github.alexpitcher.borderlink.admin.CancellationSync.reset();
         io.github.alexpitcher.borderlink.admin.PassengerSessions.clear();
         io.github.alexpitcher.borderlink.admin.SecuritySessions.clear();
         BorderLinkServices.stopServer();
@@ -56,7 +57,7 @@ public final class BorderLinkEvents {
     /** A passenger's own expiry reminders: once on login. (The periodic check below catches a passport that runs low while they play.) */
     @SubscribeEvent
     public static void onPlayerLoggedIn(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) remind(sp);
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) { remind(sp); io.github.alexpitcher.borderlink.admin.CancellationSync.sendTo(sp); }
     }
 
     @SubscribeEvent
@@ -66,6 +67,7 @@ public final class BorderLinkEvents {
         if (server.getTickCount() % 20 == 0) {   // cheap: returns at once with nothing cancelled and no screen open
             io.github.alexpitcher.borderlink.admin.TimetableService.tick(server);
             io.github.alexpitcher.borderlink.admin.TimetableSessions.tick(server);
+            io.github.alexpitcher.borderlink.admin.CancellationSync.tick(server);
         }
         if (server.getTickCount() % 1200 != 0) return;   // once a minute; each reminder is claimed once ever, so this never repeats one
         BorderLinkData.get(server).tickets().expire(server.overworld().getGameTime());   // unused tickets lapse (#176); no-op while there are none

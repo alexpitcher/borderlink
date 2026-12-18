@@ -1386,5 +1386,9 @@
   "borderlink.timetable.err.too_far": "Vous vous êtes trop éloigné du bloc.",
   "borderlink.timetable.err.block_gone": "Le bloc du tableau de bord a disparu.",
   "borderlink.timetable.err.busy": "Lecture de l'horaire en cours ; réessayez.",
-  "borderlink.timetable.err.timeout": "L'horaire n'a pas répondu. Rien n'a été modifié."
+  "borderlink.timetable.err.timeout": "L'horaire n'a pas répondu. Rien n'a été modifié.",
+  "borderlink.timetable.confirm.title": "Annuler l'information voyageurs ?",
+  "borderlink.timetable.confirm.body": "%s\nMotif : %s\nLes afficheurs indiqueront ce service comme annulé. Le train MTR n'est PAS arrêté et circule toujours.",
+  "borderlink.timetable.confirm.yes": "Annuler l'info",
+  "borderlink.timetable.confirm.no": "Garder"
 }

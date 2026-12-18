@@ -88,6 +88,27 @@ class TimetableApiTest {
         assertEquals("CANCELLED", services.getCompound(0).getString("status"));
     }
 
+    @Test void aServiceWhoseScheduledTimeMovedAFewSecondsIsStillTheCancelledOneAndLeavesNoGhost() {
+        ServiceRow before = row(1, NOW + 20 * MIN, "fr", "Paris", "RER B", "Lille", false, 0);
+        TimetableApi.cancel(ctx(admin("fr"), NOW, before), args(before, "strike"));
+        ServiceRow live = row(1, NOW + 20 * MIN + 5_000, "fr", "Paris", "RER B", "Lille", true, 0);   // MTR went live: the same service, 5 s later
+        ServiceRow next = row(1, NOW + 24 * MIN, "fr", "Paris", "RER B", "Nice", false, 0);
+        var s = TimetableApi.view(ctx(admin("fr"), NOW + 60_000, live, next), TimetableFilter.ANY).getList("services", 10);
+        assertEquals(2, s.size(), "no extra ghost row");
+        assertEquals("CANCELLED", s.getCompound(0).getString("status"));
+        assertNotEquals("CANCELLED", s.getCompound(1).getString("status"), "the next service is untouched");
+        assertTrue(TimetableApi.reinstate(ctx(admin("fr"), NOW + 60_000, live, next), args(live, "")).getBoolean("ok"), "and it can be reinstated from the moved row");
+    }
+
+    @Test void aGhostRowKeepsWhatTheBoardNeedsToNameIt() {
+        ServiceRow r = row(1, NOW + 5 * MIN, "fr", "Paris", "RER B", "Lille", false, 0);
+        TimetableApi.cancel(ctx(admin("fr"), NOW, r), args(r, ""));
+        var g = TimetableApi.view(ctxIn(admin("fr"), NOW + 10 * MIN, Set.of(1L)), TimetableFilter.ANY).getList("services", 10).getCompound(0);
+        assertEquals("RER B", g.getString("route"));
+        assertEquals("P1", g.getString("plat"));
+        assertEquals(0x2288ff, g.getInt("col"));
+    }
+
     @Test void viewShowsScheduledAndExpectedSeparatelyAndStatusFollowsMtrData() {
         ServiceRow late = row(1, NOW + 20 * MIN, "fr", "Paris", "RER B", "Lille", true, 4 * MIN);
         ServiceRow sched = row(1, NOW + 40 * MIN, "fr", "Paris", "RER B", "Nice", false, 0);

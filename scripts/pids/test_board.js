@@ -6,13 +6,15 @@ const fs = require("fs"), path = require("path"), vm = require("vm"), assert = r
 const PACK = path.join(__dirname, "..", "..", "resourcepacks", "borderlink-pids", "assets", "borderlink_pids");
 const THEMES = fs.readdirSync(path.join(PACK, "scripts", "themes")).filter(f => f.endsWith(".js"));
 
+const REGMOCK = { v: null };   // what the (mocked) JCM global register returns for borderlink.cancelled
 function sandbox(calls) {
   const mk = (kind) => ({ create() { const o = { kind, _: { x: 0, y: 0, w: 0, h: 0, scale: 1, align: "l", colour: 0 } };
     o.text = s => (o._.text = s, o); o.scale = k => (o._.scale = k, o); o.size = (w, h) => (o._.w = w, o._.h = h, o); o.pos = (x, y) => (o._.x = x, o._.y = y, o);
     o.color = c => (o._.colour = c, o); for (const n of ["stretchXY", "fontMC", "bold"]) o[n] = () => o;
     o.rightAlign = () => (o._.align = "r", o); o.centerAlign = () => (o._.align = "c", o);
     o.draw = () => { calls.push({ kind, ...o._ }); }; return o; } });
-  const ctx = { Text: mk("text"), Rect: mk("rect"), TextUtil: { cycleString: s => String(s).split("|")[0] }, Resources: { id: s => s }, Date,
+  const ctx = { Packages: { org: { mtr: { core: { tool: { Utilities: { getJsonObjectFromData: (x) => { if (x.throws) throw new Error('no'); return x.json; } } } } } }, com: { lx862: { mtrscripting: { mod: { impl: { mtr: { util: { ante: { ANTEGlobalRegisterJS: { get: () => REGMOCK.v } } } } } } } } } },
+    Text: mk("text"), Rect: mk("rect"), TextUtil: { cycleString: s => String(s).split("|")[0] }, Resources: { id: s => s }, Date,
     include: id => vm.runInContext(fs.readFileSync(path.join(PACK, id.replace("borderlink_pids:", "")), "utf8"), ctx), console };
   return vm.createContext(ctx);
 }
@@ -28,15 +30,18 @@ const scenarios = {
   many: Array.from({ length: 13 }, (_, i) => E("Ziel " + i, 3 + i, 0, true, String(1 + i % 4))),
   empty: [],
   longName: [E("Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch", 4, 12, true, "10")],
+  cancelled: [E("Strasbourg", 8, 0, true, "2"), E("Paris", 12, 5, true, "1"), E("Metz", 15, 0, false, "3"), E("Strasbourg", 20, -3, true, "2")],   // + a stored ghost on platform 2 and a listed one
 };
+const CANCEL_REG = JSON.stringify([{ pl: "2", rt: "7", s: NOW + 8 * MIN, until: NOW + 40 * MIN, d: "Strasbourg", n: "RE2", u: "RE2", c: 0x1E88E5, p: "2", t: false },
+  { pl: "2", rt: "7", s: NOW - 2 * MIN, until: NOW + 12 * MIN, d: "Colmar", n: "RE2", u: "RE2", c: 0x1E88E5, p: "2", t: false }]);
 const layouts = { wide: [128, 32], portrait: [16, 32], platform: [64, 12], platformSmall: [32, 8] };
 const dump = {};
 
 for (const theme of THEMES) for (const [lname, [W, H]] of Object.entries(layouts)) for (const [sname, entries] of Object.entries(scenarios)) {
   const calls = [], c = sandbox(calls);
   vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", theme), "utf8"), c);
-  const realNow = Date.now; Date.now = () => NOW;
-  try { c.render({}, {}, mkPids(W, H, entries)); } finally { Date.now = realNow; }
+  const realNow = Date.now; Date.now = () => NOW; REGMOCK.v = sname === "cancelled" ? CANCEL_REG : null;
+  try { c.render({}, {}, mkPids(W, H, entries)); } finally { Date.now = realNow; REGMOCK.v = null; }
   const tag = `${theme}/${lname}/${sname}`;
   assert(calls.length > 2, tag + ": draws something");
   for (const d of calls) {
@@ -227,6 +232,156 @@ for (const p of cj) for (const f of p.scriptFiles) assert(fs.existsSync(path.joi
   const texts = calls.filter(d => d.kind === "text").map(d => d.text);
   assert(texts.includes("Paris") && texts.includes("Strasbourg"), "origin and destination both drawn, as separate cells, in alternating phases");
   assert(texts.some(t => /Ankunft/.test(t)), "title says arrivals");
+}
+
+// ---- Level 2 cancellations (the BorderLink mod publishes them in the JCM register; without it nothing changes)
+{
+  const reg = { v: null }, load = (theme) => { const cc = sandbox([]); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", theme), "utf8"), cc); const B = vm.runInContext("BL", cc); B.readRegister = () => reg.v; return B; };
+  const B = load("fra.js"), S = NOW + 10 * MIN, HOLD = 15 * MIN;
+  const live = (dev, extra) => mk(S + dev, dev, true, false, Object.assign({ platformId: "1", routeId: "7", departureIndex: 3, destination: "Lyon", routeName: "R1", platformName: "1" }, extra || {}));
+  const cx = (extra) => Object.assign({ pl: "1", rt: "7", s: S, until: S + HOLD, d: "Lyon", n: "R1", u: "1", c: 0x1E88E5, p: "1", t: false }, extra || {});
+  const put = (...a) => { reg.v = JSON.stringify(a); };
+  const led = () => ({ bl: B.newLedger() });
+  const T0 = NOW;
+
+  // no register / garbage / throwing: exactly Level 1
+  reg.v = null; assert.strictEqual(B.collect([live(0)], T0, led())[0].c.kind, "on_time");
+  reg.v = "{not json"; assert.strictEqual(B.collect([live(0)], T0, led())[0].c.kind, "on_time", "unreadable register is ignored");
+  reg.v = JSON.stringify([{ pl: "x" }, 5, null]); assert.strictEqual(B.collect([live(0)], T0, led())[0].c.kind, "on_time", "malformed entries are ignored");
+  B.readRegister = () => { throw new Error("boom"); }; assert.strictEqual(B.collect([live(0)], T0, led())[0].c.kind, "on_time", "a failing register read is ignored"); B.readRegister = () => reg.v;
+
+  // a listed service is flagged; its scheduled time is unchanged; live data never un-cancels it; neighbours are untouched
+  put(cx());
+  let L = led(), rows = B.collect([live(2 * MIN), live(5 * MIN, { departureIndex: 4 })].map((e, i) => i ? Object.assign(e, { arrival: S + 5 * MIN + 5 * MIN, departure: S + 10 * MIN, deviation: 0 }) : e), T0, L);
+  rows = rows.sort((a, b) => a.c.sched - b.c.sched);
+  assert.strictEqual(rows[0].c.kind, "cancelled"); assert.strictEqual(rows[0].c.sched, S, "cancelling never moves the scheduled time"); assert.strictEqual(rows[0].c.expected, 0, "no expected time on a cancelled row");
+  assert.notStrictEqual(rows[1].c.kind, "cancelled", "the next service is not cancelled");
+  // the cancelled row alternates nothing: its word is the localised Cancelled
+  assert.strictEqual(B.statusText(rows[0].c, T0), "Supprimé|Cancelled");
+
+  // MTR drops the row at its departure: the cancelled row stays for the hold, then goes
+  L = led(); B.collect([live(0), mk(S + 20 * MIN, 0, true, false, { platformId: "1", routeId: "7", departureIndex: 5 })], S - 30000, L);
+  rows = B.collect([mk(S + 20 * MIN, 0, true, false, { platformId: "1", routeId: "7", departureIndex: 5 })], S + 5000, L);
+  assert(rows.some(r => r.c.kind === "cancelled" && r.c.sched === S), "a cancelled row survives MTR dropping it at departure");
+  assert(!rows.some(r => r.c.kind === "departed"), "and is never called Departed");
+  rows = B.collect([], S + HOLD - 1000, L); assert(rows.some(r => r.c.kind === "cancelled"), "an empty feed (network trouble) does not remove it inside the hold");
+  rows = B.collect([], S + HOLD + 1000, L); assert(!rows.some(r => r.c.kind === "cancelled"), "it ends by itself when the hold ends, whatever the connection does");
+
+  // reinstate: the correct live status returns (not stuck as cancelled, not Departed)
+  L = led(); B.collect([live(2 * MIN)], T0, L);
+  reg.v = JSON.stringify([]); rows = B.collect([live(2 * MIN)], T0 + 3000, L);
+  assert.strictEqual(rows[0].c.kind, "delayed"); assert.strictEqual(rows[0].c.late, 2); assert.strictEqual(rows[0].c.sched, S);
+  put(cx()); B.collect([live(2 * MIN)], T0 + 6000, L); reg.v = "[]";
+  rows = B.collect([live(2 * MIN)], T0 + 9000, L); assert.strictEqual(rows[0].c.kind, "delayed", "reinstated while MTR still lists it");
+  // reinstated after MTR had dropped it: no phantom row
+  put(cx()); L = led(); B.collect([live(0), mk(S + 20 * MIN, 0, true, false, { platformId: "1", routeId: "7", departureIndex: 5 })], S - 30000, L);
+  B.collect([mk(S + 20 * MIN, 0, true, false, { platformId: "1", routeId: "7", departureIndex: 5 })], S + 5000, L); reg.v = "[]";
+  rows = B.collect([mk(S + 20 * MIN, 0, true, false, { platformId: "1", routeId: "7", departureIndex: 5 })], S + 8000, L);
+  assert(!rows.some(r => r.c.sched === S && r.c.kind === "cancelled"), "reinstating after MTR dropped the row removes the cancelled row");
+
+  // a board loaded after MTR dropped the row still draws it from the record
+  put(cx()); const other = mk(S + 20 * MIN, 0, true, false, { platformId: "1", routeId: "7", departureIndex: 5 });
+  rows = B.collect([other], S + 5000, led()); const g = rows.find(r => r.c.kind === "cancelled");
+  assert(g && g.a.destination === "Lyon" && g.a.routeName === "R1" && g.c.sched === S, "newly loaded board shows the cancelled service from the record");
+  rows = B.collect([mk(S + 20 * MIN, 0, true, false, { platformId: "2", platformName: "2", routeId: "7" })], S + 5000, led());
+  assert(!rows.some(r => r.c.kind === "cancelled"), "a board that shows other platforms does not draw it");
+  put(cx({ t: true })); rows = B.collect([other], S + 5000, led()); assert(!rows.some(r => r.c.kind === "cancelled"), "a terminating service is not on a departures board");
+
+  // identity: another route / platform / a neighbouring service is untouched; a move within 20 s still matches
+  put(cx({ rt: "8" })); assert.notStrictEqual(B.collect([live(0)], T0, led())[0].c.kind, "cancelled");
+  put(cx({ s: S + 25000 })); assert.notStrictEqual(B.collect([live(0)], T0, led())[0].c.kind, "cancelled", "25 s apart is another service");
+  put(cx({ s: S + 5000 })); assert.strictEqual(B.collect([live(0)], T0, led())[0].c.kind, "cancelled", "a 5 s move (schedule-only to live) is the same service");
+  // ids are 64-bit: they travel as strings and compare as MTR's own numbers
+  put(cx({ pl: "123456789012345678", rt: "987654321098765432" }));
+  assert.strictEqual(B.collect([live(0, { platformId: 123456789012345678, routeId: 987654321098765432 })], T0, led())[0].c.kind, "cancelled");
+
+  // exact 64-bit identity: two ids that differ in the last digits collapse to the same double, so only exact strings may tell them apart
+  {
+    const P1 = "4354543726323262346", P2 = "4354543726323262347", R1 = "-6023826463852366762", R2 = "-6023826463852366763";
+    assert.strictEqual(Number(P1), Number(P2), "premise: these ids are the same double"); assert.strictEqual(Number(R1), Number(R2));
+    const withIds = (p, r) => live(0, { platformId: Number(p), routeId: Number(r), ids: () => ({ p, r }) });   // numeric fields are what Rhino hands over (lossy)
+    // the record's destination is "Ghost" so an unmatched record drawn as a ghost row cannot be mistaken for the live "Lyon" row
+    const liveRow = (rows) => rows.find(r => r.a.destination === "Lyon");
+    put(cx({ pl: P1, rt: R1, d: "Ghost" }));
+    assert.strictEqual(liveRow(B.collect([withIds(P1, R1)], T0, led())).c.kind, "cancelled", "the exact id matches");
+    assert.notStrictEqual(liveRow(B.collect([withIds(P2, R1)], T0, led())).c.kind, "cancelled", "a neighbouring platform id is another platform");
+    assert.notStrictEqual(liveRow(B.collect([withIds(P1, R2)], T0, led())).c.kind, "cancelled", "a neighbouring route id is another route");
+    // a cancellation of the neighbour-platform service only marks that one, even when both are listed
+    put(cx({ pl: P2, rt: R1, d: "Ghost" }));
+    const both = B.collect([withIds(P1, R1), withIds(P2, R1)], T0, led()).filter(r => r.a.destination === "Lyon");
+    assert.strictEqual(both.filter(r => r.c.kind === "cancelled").length, 1, "exactly one of the two neighbours is cancelled");
+    // the register only carries ids as exact strings: a Number id is not an id
+    reg.v = JSON.stringify([{ pl: 4354543726323262346, rt: 7, s: S, until: S + HOLD, d: "Lyon", n: "", u: "", c: 0, p: "1", t: false }]);
+    assert.notStrictEqual(B.collect([live(0)], T0, led())[0].c.kind, "cancelled", "numeric ids are refused rather than rounded");
+    // a ghost (MTR dropped the row) is only drawn for a board that has seen that exact platform
+    put(cx({ pl: P1, rt: R1 }));
+    const seenOther = B.collect([withIds(P2, R2)].map(e => Object.assign(e, { arrival: S + 30 * MIN, departure: S + 30 * MIN })), S + 5000, led());
+    assert(!seenOther.some(r => r.c.kind === "cancelled"), "the neighbouring platform's board does not draw it");
+    const seenSame = B.collect([withIds(P1, R2)].map(e => Object.assign(e, { arrival: S + 30 * MIN, departure: S + 30 * MIN })), S + 5000, led());
+    assert(seenSame.some(r => r.c.kind === "cancelled"), "a board that has seen the exact platform does");
+    // reading the exact ids from the arrival's own JSON (the lossy long never reaches the script as digits)
+    const json = '{"platformId":' + P1 + ',"routeId":' + R1 + ',"x":1}';
+    assert.strictEqual(JSON.stringify(B.exactIds({ arrivalResponse: { json } })), JSON.stringify({ p: P1, r: R1 }));
+    assert.strictEqual(B.exactIds({ arrivalResponse: { throws: true } }), null, "unreadable: null, the lossy comparison is the documented fallback");
+    assert.strictEqual(B.exactIds({ arrivalResponse: { json: "{}" } }), null);
+    const fw = B.fromWrapper(Object.assign(w({ dest: "X", arr: NOW, dep: NOW, dev: 0, rt: true, pl: "1" }), { arrivalResponse: { json } }));
+    assert.strictEqual(JSON.stringify(fw.ids()), JSON.stringify({ p: P1, r: R1 })); assert.strictEqual(fw.ids(), fw.ids(), "memoised");
+  }
+
+  // arrivals boards and departures boards agree on the same service (the key is arrival - deviation on both)
+  const A = load("fra_arr.js"); A.readRegister = () => reg.v; put(cx({ s: S }));
+  const arrE = { platformId: "1", routeId: "7", departureIndex: 3, platformName: "1", routeName: "R1", destination: "Lyon", arrival: S + 2 * MIN, departure: S + 2 * MIN + 40000, deviation: 2 * MIN, realtime: true, terminating: false, departed: false };
+  const depE = Object.assign({}, arrE);
+  assert.strictEqual(A.collect([arrE], T0, { bl: A.newLedger() })[0].c.kind, "cancelled", "arrivals board shows it cancelled");
+  assert.strictEqual(B.collect([depE], T0, led())[0].c.kind, "cancelled", "departures board shows it cancelled");
+  assert.strictEqual(A.collect([arrE], T0, { bl: A.newLedger() })[0].c.sched, S, "arrival scheduled time unchanged");
+
+  // every theme has the cancelled word in each of its languages, and the register is read by the real theme files
+  for (const t of THEMES) {
+    const cc = sandbox([]); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", t), "utf8"), cc);
+    const X = vm.runInContext("BL", cc), langs = vm.runInContext("BL_THEME.langs", cc), words = X.words("cancelled").split("|");
+    assert.strictEqual(words.length, langs.length, t + ": one cancelled word per theme language");
+    for (let i = 0; i < langs.length; i++) assert(vm.runInContext("BL.STR.cancelled", cc)[langs[i]], t + ": cancelled has a real " + langs[i] + " translation (not the English fallback)");
+  }
+  const ru = load("rus.js"); assert(/Отменён/.test(ru.words("cancelled")), "Russian wording");
+  const de = load("deu.js"); assert(/Fällt aus/.test(de.words("cancelled")), "German wording");
+  const fr = load("fra.js"); assert(/Supprimé/.test(fr.words("cancelled")), "French wording");
+  // small and portrait layouts say Cancelled (never "Due", never a countdown), in the theme's language
+  put(cx());
+  const fraCalls = []; const cf = sandbox(fraCalls); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", "fra.js"), "utf8"), cf); cf.BL_THEME && 0;
+  vm.runInContext("BL.readRegister = function () { return " + JSON.stringify(reg.v) + "; };", cf);
+  const rn2 = Date.now; Date.now = () => NOW;
+  try {
+    for (const [W, H] of [[64, 12], [32, 8], [16, 32], [128, 32]]) {
+      fraCalls.length = 0;
+      const es = [E("Lyon", 10, 0, true, "1", { rid: 7, pid: 1, idx: 3 }), E("Nice", 14, 0, true, "1", { rid: 8, pid: 1, idx: 4 }), E("Lille", 18, 0, true, "1", { rid: 9, pid: 1, idx: 5 })];
+      es[0].arr = es[0].dep = S; es[0].dev = 0;
+      for (const dt of [0, 8000, 16000]) { Date.now = () => NOW + dt; cf.render({}, {}, mkPids(W, H, es)); }   // every page of the board
+      const t = fraCalls.filter(d => d.kind === "text").map(d => d.text);
+      assert(t.some(x => /Supprimé/.test(x)), `${W}x${H}: the cancelled service says Supprimé`);
+      assert(!t.some(x => x === "Imminent"), `${W}x${H}: a cancelled service is never "Imminent"/Due`);
+      if (W === 16) { fraCalls.length = 0; Date.now = () => NOW; cf.render({}, {}, mkPids(W, H, es));
+        const once = fraCalls.filter(d => d.kind === "text").map(d => d.text), at = once.findIndex(x => /Lyon/.test(x));
+        assert.strictEqual(once.filter(x => /Supprimé/.test(x)).length, 1, "portrait lists the cancelled row once");
+        assert(once.findIndex(x => /Nice/.test(x)) < at, "the featured next train is the first running service (Nice), the cancelled Lyon is listed below"); }
+    }
+  } finally { Date.now = rn2; }
+  // the national RZD layout has no status column: its delay column carries the word
+  {
+    const rc = []; const cr = sandbox(rc); vm.runInContext(fs.readFileSync(path.join(PACK, "scripts", "themes", "rus.js"), "utf8"), cr);
+    vm.runInContext("BL.readRegister = function () { return " + JSON.stringify(reg.v) + "; };", cr);
+    const rn3 = Date.now;
+    try {
+      for (const [W, H] of [[128, 32], [64, 12], [32, 8]]) {
+        rc.length = 0;
+        const es = [E("Lyon", 10, 0, true, "1", { rid: 7, pid: 1, idx: 3 }), E("Nice", 14, 0, true, "1", { rid: 8, pid: 1, idx: 4 })]; es[0].arr = es[0].dep = S; es[0].dev = 0;
+        for (const dt of [0, 8000, 16000]) { Date.now = () => NOW + dt; cr.render({}, {}, mkPids(W, H, es)); }
+        const t = rc.filter(d => d.kind === "text").map(d => d.text);
+        assert(t.some(x => /Отменён/.test(x)), `RZD ${W}x${H}: the cancelled service says Отменён`);
+      }
+    } finally { Date.now = rn3; }
+  }
+  reg.v = null;
 }
 
 const out = process.argv.indexOf("--dump");

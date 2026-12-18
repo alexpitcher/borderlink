@@ -137,6 +137,9 @@ public final class DashboardScreen extends Screen {
                     .bounds(rightX, ry + 84, rightW, 18).tooltip(Tooltip.create(Component.translatable("borderlink.dash.timetable.tip"))).build());
         } else {
             fit = removeZone = remove = edit = null;
+            // no right-hand column on a narrow screen: the timetable button sits at the left of the bottom bar, where there is room
+            addRenderableWidget(Button.builder(Component.translatable("borderlink.dash.timetable"), b -> io.github.alexpitcher.borderlink.client.timetable.TimetableClient.open())
+                    .bounds(MARGIN, bottomBarY, Math.max(60, Math.min(120, width - MARGIN * 2 - bw * 2 - 12)), 20).tooltip(Tooltip.create(Component.translatable("borderlink.dash.timetable.tip"))).build());
         }
         refreshButtons();
     }

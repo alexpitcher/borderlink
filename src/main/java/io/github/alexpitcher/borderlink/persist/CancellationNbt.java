@@ -31,6 +31,11 @@ public final class CancellationNbt {
             t.putLong("cancelled_at", c.cancelledAt());
             t.putLong("orphaned_at", c.orphanedAt());
             if (!c.reason().isEmpty()) t.putString("reason", c.reason());
+            t.putString("route_name", c.info().routeName());
+            t.putString("route_number", c.info().routeNumber());
+            t.putInt("colour", c.info().colour());
+            t.putString("platform_name", c.info().platformName());
+            t.putBoolean("terminating", c.info().terminating());
             list.add(t);
         }
         root.put("records", list);
@@ -47,7 +52,9 @@ public final class CancellationNbt {
                     CompoundTag t = list.getCompound(i);
                     if (!t.contains("platform") || !t.contains("route") || !t.contains("scheduled")) throw new IllegalArgumentException("missing identity");
                     out.add(new Cancellation(new ServiceKey(t.getLong("platform"), t.getLong("route"), t.getLong("scheduled")), t.getString("destination"),
-                            t.getUUID("by"), t.getString("by_name"), t.getLong("cancelled_at"), t.getLong("orphaned_at"), t.getString("reason")));
+                            t.getUUID("by"), t.getString("by_name"), t.getLong("cancelled_at"), t.getLong("orphaned_at"), t.getString("reason"),
+                            new Cancellation.Info(t.getString("route_name"), t.getString("route_number"), t.contains("colour") ? t.getInt("colour") : 0xFFFFFF,
+                                    t.getString("platform_name"), t.getBoolean("terminating"))));
                 } catch (RuntimeException e) {
                     problems.add("service cancellation #" + i + ": " + e);
                 }

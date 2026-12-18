@@ -100,3 +100,18 @@ The LCD and RV boards at Paris Nord, bound to its platform, showed the live depa
 
 Not checked: a person choosing the presets in JCM's own GUI (the harness fills the block's data in code); the platform layout on a real platform block of another size; native-speaker review of the Russian wording; delays on a late service (the test railway ran on time).
 
+## Cancelled services (Level 2, needs the BorderLink mod; the pack works without it)
+
+Administrators can mark one service's **passenger information** as cancelled in the Country Administration dashboard (*Railway services*, see `railway-services.md`). This never stops the MTR train; it only changes what these boards say.
+
+How it reaches the boards: the server keeps the cancellations and sends the complete set to every client whenever it changes (and to each player who joins). The client mod writes it as JSON text into JCM's global register under `borderlink.cancelled`; `board.js` reads that key (inside `try/catch`) in `BL.collect`. Boards cannot call BorderLink classes (JCM's script sandbox), so the register is the only shared surface.
+
+- **Exact 64-bit ids.** MTR ids are 64-bit. The register carries them as decimal strings and the board compares strings. Rhino hands a Java `long` to a script as a double (verified against JCM's bundled Rhino: digits above 2^53 are lost), so `BL.exactIds` reads the exact ids from the arrival's own JSON (`Utilities.getJsonObjectFromData(w.arrivalResponse)`, `org.mtr.*` is open to PIDS scripts), only while something is cancelled, memoised per entry. If that cannot be read the match degrades to comparing the rounded values (the previous behaviour, which can only confuse ids that round to the same double). Not yet confirmed inside a running client; the unit tests cover neighbouring ids that round alike.
+- The set sent to clients holds up to the book's capacity (512), so every accepted cancellation reaches the boards.
+- A listed service that matches (platform, route, scheduled time within 20 s, nearest wins) is drawn **Cancelled** in the theme's languages (Fr "Supprimé", De "Fällt aus", Ru "Отменён", En "Cancelled"). Its scheduled time does not move; it has no expected time. Arrivals and departures boards use the same key (`arrival - deviation`), so both show it.
+- MTR drops a row at its expected departure. A cancelled row is then kept by the ledger (or, on a board that loaded afterwards, drawn from the display data stored with the cancellation: destination, route, colour, platform) until the configured hold ends (`timetable.cancelled_hold_minutes`, default 15 after the scheduled time). It is never called *Departed*.
+- Each entry carries its own end time, so a lost connection can neither extend nor shorten the hold; an unreadable or missing register leaves exactly the Level 1 behaviour. Leaving the world clears it.
+- Reinstating removes the entry: the row returns to its live status (delayed / on time / ...) computed from MTR's data, or disappears if MTR already dropped it. No phantom row.
+- A board only draws a stored cancelled service when it already shows that platform (it has seen it listed); a terminating service is not drawn on a departures board.
+- Small and portrait layouts show the localised word instead of a countdown (never "Due"); the portrait board features the first service that is still running and lists a cancelled one below it.
+

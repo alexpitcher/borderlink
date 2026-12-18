@@ -51,19 +51,31 @@ public final class CancellationBook {
 
     public List<Cancellation> all() { return List.copyOf(records); }
 
+    /** The record for this service: the nearest in time among those of the same platform and route within tolerance. */
     private int find(ServiceKey k) {
-        for (int i = 0; i < records.size(); i++) if (records.get(i).key().sameService(k)) return i;
-        return -1;
+        int best = -1;
+        long bestD = Long.MAX_VALUE;
+        for (int i = 0; i < records.size(); i++) {
+            ServiceKey r = records.get(i).key();
+            if (!r.sameService(k)) continue;
+            long d = Math.abs(r.scheduledMs() - k.scheduledMs());
+            if (d < bestD) { best = i; bestD = d; }
+        }
+        return best;
     }
 
     /** Marks a listed service as cancelled. {@code now} must be before the end of its display hold, or it would vanish at once. */
     public Result cancel(ServiceKey key, String destination, UUID by, String byName, long now) { return cancel(key, destination, by, byName, now, ""); }
 
     public Result cancel(ServiceKey key, String destination, UUID by, String byName, long now, String reason) {
+        return cancel(key, destination, by, byName, now, reason, Cancellation.Info.NONE);
+    }
+
+    public Result cancel(ServiceKey key, String destination, UUID by, String byName, long now, String reason, Cancellation.Info info) {
         if (find(key) >= 0) return Result.ALREADY_CANCELLED;
         if (now >= key.scheduledMs() + holdMs) return Result.TOO_LATE;
         if (records.size() >= MAX_RECORDS) return Result.FULL;
-        records.add(new Cancellation(key, destination, by, byName, now, 0, reason));
+        records.add(new Cancellation(key, destination, by, byName, now, 0, reason, info));
         onChange.run();
         return Result.CANCELLED;
     }
@@ -117,11 +129,14 @@ public final class CancellationBook {
             Cancellation c = records.get(i);
             ServiceKey k = c.key();
             if (k.platformId() != platformId) continue;
-            boolean found = false;
-            for (ServiceKey l : listed) if (l.sameService(k)) { found = true; break; }
-            if (found) {
+            ServiceKey near = null;
+            for (ServiceKey l : listed) if (l.sameService(k) && (near == null || Math.abs(l.scheduledMs() - k.scheduledMs()) < Math.abs(near.scheduledMs() - k.scheduledMs()))) near = l;
+            if (near != null) {
                 misses.remove(k);
-                if (c.orphaned()) { records.set(i, c.withOrphanedAt(0)); changed = true; }   // the service is back: the cancellation applies again
+                Cancellation updated = c;
+                if (c.orphaned()) updated = updated.withOrphanedAt(0);                    // the service is back: the cancellation applies again
+                if (near.scheduledMs() != k.scheduledMs()) updated = updated.withKey(near);   // follow the service when its scheduled time moves (schedule-only to live data)
+                if (updated != c) { records.set(i, updated); changed = true; }
                 continue;
             }
             boolean judgeable = k.scheduledMs() > now + RECONCILE_LEAD_MS && k.scheduledMs() <= coveredUntil;

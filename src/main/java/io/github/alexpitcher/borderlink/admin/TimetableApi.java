@@ -58,19 +58,28 @@ public final class TimetableApi {
         CancellationBook book = c.data().cancellations();
         book.setHoldMs(io.github.alexpitcher.borderlink.config.BorderLinkConfig.cancelledHoldMs());
         List<CompoundTag> out = new ArrayList<>();
-        List<ServiceKey> seen = new ArrayList<>();
-        for (ServiceRow r : c.rows()) {
-            seen.add(r.key());
-            Cancellation cx = book.get(r.key());
-            if (!f.matches(r)) continue;
-            out.add(entry(c, r, cx));
+        // each record belongs to the nearest listed row of its platform and route (the scheduled time can move a few seconds when MTR goes live)
+        Cancellation[] owner = new Cancellation[c.rows().size()];
+        List<Cancellation> ghosts = new ArrayList<>();
+        for (Cancellation cx : book.all()) {
+            int best = -1;
+            long bestD = Long.MAX_VALUE;
+            for (int i = 0; i < c.rows().size(); i++) {
+                ServiceKey rk = c.rows().get(i).key();
+                if (!rk.sameService(cx.key())) continue;
+                long d = Math.abs(rk.scheduledMs() - cx.key().scheduledMs());
+                if (d < bestD) { best = i; bestD = d; }
+            }
+            if (best >= 0) owner[best] = cx; else if (c.covers(cx.key().platformId())) ghosts.add(cx);   // other dimensions' and out-of-read platforms are out of scope   // MTR no longer lists it (departed, or gone after a regeneration): kept visible for the hold
         }
-        for (Cancellation cx : book.all()) {   // cancelled entries MTR no longer lists (departed, or gone after a regeneration) stay visible for the hold
-            if (!c.covers(cx.key().platformId())) continue;   // another dimension's, or outside this read
-            if (seen.stream().anyMatch(k -> k.sameService(cx.key()))) continue;
-            ServiceRow ghost = new ServiceRow(cx.key(), cx.key().scheduledMs(), cx.key().scheduledMs(), 0, false, false, cx.destination(), "", "", 0xFFFFFF, "", "", "");
-            if (!f.matches(ghost) && !(f.equals(TimetableFilter.ANY))) continue;
-            out.add(entry(c, ghost, cx));
+        for (int i = 0; i < c.rows().size(); i++) {
+            ServiceRow r = c.rows().get(i);
+            if (f.matches(r)) out.add(entry(c, r, owner[i]));
+        }
+        for (Cancellation cx : ghosts) {
+            var in = cx.info();
+            ServiceRow ghost = new ServiceRow(cx.key(), cx.key().scheduledMs(), cx.key().scheduledMs(), 0, false, in.terminating(), cx.destination(), in.routeName(), in.routeNumber(), in.colour(), in.platformName(), "", countryOfPlatform(c, cx.key().platformId()));
+            if (f.equals(TimetableFilter.ANY) || f.matches(ghost)) out.add(entry(c, ghost, cx));
         }
         out.sort(Comparator.comparingLong(t -> t.getLong("sched")));
         CompoundTag body = new CompoundTag();
@@ -130,7 +139,8 @@ public final class TimetableApi {
         CancellationBook book = c.data().cancellations();
         book.setHoldMs(io.github.alexpitcher.borderlink.config.BorderLinkConfig.cancelledHoldMs());
         String reason = args.getString("reason");
-        var res = book.cancel(row.key(), row.destination(), c.actor().id(), c.actor().name(), c.nowMs(), reason);
+        var res = book.cancel(row.key(), row.destination(), c.actor().id(), c.actor().name(), c.nowMs(), reason,
+                new Cancellation.Info(row.routeName(), row.routeNumber(), row.routeColour(), row.platformName(), row.terminating()));
         switch (res) {
             case CANCELLED -> {
                 audit(c, row, "cancelled the passenger information for " + describe(row) + (book.get(row.key()).reason().isEmpty() ? "" : " (" + book.get(row.key()).reason() + ")"));
@@ -164,13 +174,17 @@ public final class TimetableApi {
     }
 
     private static ServiceRow find(Ctx c, ServiceKey k) {
-        for (ServiceRow r : c.rows()) if (r.key().sameService(k)) return r;
-        return null;
+        ServiceRow best = null;
+        for (ServiceRow r : c.rows()) if (r.key().sameService(k) && (best == null || Math.abs(r.scheduledMs() - k.scheduledMs()) < Math.abs(best.scheduledMs() - k.scheduledMs()))) best = r;
+        return best;
     }
 
     static String describe(ServiceRow r) {
-        return fmt(r.scheduledMs()) + " " + (r.routeName().isEmpty() ? "" : r.routeName() + " ") + "to " + r.destination() + (r.platformName().isEmpty() ? "" : ", platform " + r.platformName());
+        return fmt(r.scheduledMs()) + " " + (r.routeName().isEmpty() ? "" : first(r.routeName()) + " ") + "to " + first(r.destination()) + (r.platformName().isEmpty() ? "" : ", platform " + first(r.platformName()));
     }
+
+    /** MTR names carry every language, "A|B"; a sentence names the first. */
+    private static String first(String multi) { int i = multi.indexOf('|'); return i < 0 ? multi : multi.substring(0, i); }
 
     private static String fmt(long ms) {
         var t = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalTime();

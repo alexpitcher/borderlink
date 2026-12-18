@@ -1,0 +1,5 @@
+[Transit] CANCELFLOW targets [4354543726323262346, -6023826463852366762, 1797433417906] [4354543726323262346, -5448698330160213396, 1797433546040]
+[Transit] CANCELFLOW register after cancelling both: [{"pl":"4354543726323262346","rt":"-6023826463852366762","s":1797433423057,"until":1797434323057,"d":"Londres Central|London Central","n":"Return Line|Ligne Retour","u":"","c":9326278,"p":"1","t":false},{"pl":"4354543726323262346","rt":"-5448698330160213396","s":1797433551191,"until":1797434451191,"d":"Berlin Hbf|Berlin Central","n":"Channel Lin
+[Transit] CANCELFLOW MTR still lists cancelled service 1: false
+[Transit] CANCELFLOW register after service 1 left: [{"pl":"4354543726323262346","rt":"-6023826463852366762","s":1797433423056,"until":1797434323056,"d":"Londres Central|London Central","n":"Return Line|Ligne Retour","u":"","c":9326278,"p":"1","t":false}]
+[Transit] CANCELFLOW finished; fails=0

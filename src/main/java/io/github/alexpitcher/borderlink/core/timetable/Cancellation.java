@@ -10,21 +10,42 @@ import java.util.UUID;
  * @param reason      optional free text from the operator (shown on the dashboard and in the audit log, never trusted as markup)
  * @param orphanedAt  0 while the service is still found in MTR's timetable, else when it was first found to be gone (a regenerated depot)
  */
-public record Cancellation(ServiceKey key, String destination, UUID by, String byName, long cancelledAt, long orphanedAt, String reason) {
+public record Cancellation(ServiceKey key, String destination, UUID by, String byName, long cancelledAt, long orphanedAt, String reason, Info info) {
+
+    /**
+     * What a board needs to draw the row when MTR no longer lists it (it drops a row at its expected departure) or has never been asked, e.g. a board
+     * loaded after that: kept from the moment of cancelling.
+     */
+    public record Info(String routeName, String routeNumber, int colour, String platformName, boolean terminating) {
+        public static final Info NONE = new Info("", "", 0xFFFFFF, "", false);
+
+        public Info {
+            routeName = routeName == null ? "" : routeName;
+            routeNumber = routeNumber == null ? "" : routeNumber;
+            platformName = platformName == null ? "" : platformName;
+        }
+    }
 
     public static final int MAX_REASON = 80;
 
     public Cancellation {
         destination = destination == null ? "" : destination;
         byName = byName == null ? "" : byName;
+        info = info == null ? Info.NONE : info;
         reason = reason == null ? "" : reason.strip().length() > MAX_REASON ? reason.strip().substring(0, MAX_REASON) : reason.strip();
     }
 
+    public Cancellation(ServiceKey key, String destination, UUID by, String byName, long cancelledAt, long orphanedAt, String reason) {
+        this(key, destination, by, byName, cancelledAt, orphanedAt, reason, Info.NONE);
+    }
+
     public Cancellation(ServiceKey key, String destination, UUID by, String byName, long cancelledAt, long orphanedAt) {
-        this(key, destination, by, byName, cancelledAt, orphanedAt, "");
+        this(key, destination, by, byName, cancelledAt, orphanedAt, "", Info.NONE);
     }
 
     public boolean orphaned() { return orphanedAt != 0; }
 
-    Cancellation withOrphanedAt(long t) { return new Cancellation(key, destination, by, byName, cancelledAt, t, reason); }
+    Cancellation withKey(ServiceKey k) { return new Cancellation(k, destination, by, byName, cancelledAt, orphanedAt, reason, info); }
+
+    Cancellation withOrphanedAt(long t) { return new Cancellation(key, destination, by, byName, cancelledAt, t, reason, info); }
 }
