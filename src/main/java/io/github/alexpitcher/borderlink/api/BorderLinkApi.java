@@ -28,7 +28,7 @@ public final class BorderLinkApi {
     /** Incremented on a breaking change. */
     public static final int API_MAJOR = 1;
     /** Incremented when something is added; resets to 0 with a new major. */
-    public static final int API_MINOR = 3;
+    public static final int API_MINOR = 4;
     /** {@code major * 1000 + minor}, for a single comparison. */
     public static final int API_VERSION = API_MAJOR * 1000 + API_MINOR;
 
@@ -100,6 +100,12 @@ public final class BorderLinkApi {
      * run the service; it never changes by itself.
      */
     public boolean isCleared(String serviceId) { return BorderLinkData.get(server).approvals().cleared(serviceId); }
+
+    /**
+     * The rule for entering a country: a service may enter it only while that country has approved it. Not asked, requested, denied and withdrawn all mean
+     * no. Check this before a service departs towards a country and again at each border; a service must not enter a country for which it is false.
+     */
+    public boolean mayEnter(String serviceId, String countryId) { return BorderLinkData.get(server).approvals().mayEnter(serviceId, countryId); }
 
     /**
      * Ask each of these countries to approve a service. Unknown countries are ignored; a country that already approved is left as it is; one that denied or

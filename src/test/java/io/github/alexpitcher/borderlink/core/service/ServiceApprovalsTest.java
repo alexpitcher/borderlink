@@ -21,6 +21,20 @@ class ServiceApprovalsTest {
     }
 
     @Test
+    void aServiceMayEnterACountryOnlyWhileThatCountryApproved() {
+        assertFalse(a.mayEnter("s", "fr"), "never asked");
+        a.request("s", List.of("fr", "uk"), "x", 1);
+        assertFalse(a.mayEnter("s", "fr"), "requested only");
+        a.decide("s", "fr", State.APPROVED, "A", 2, "");
+        assertTrue(a.mayEnter("s", "fr"));
+        assertFalse(a.mayEnter("s", "uk"), "another country's approval does not count");
+        a.decide("s", "uk", State.DENIED, "A", 2, "");
+        assertFalse(a.mayEnter("s", "uk"));
+        a.decide("s", "fr", State.WITHDRAWN, "A", 3, "");
+        assertFalse(a.mayEnter("s", "fr"));
+    }
+
+    @Test
     void aServiceIsClearedOnlyWhenEveryCountryApproved() {
         a.request("s", List.of("fr", "uk"), "x", 1);
         assertEquals(Result.OK, a.decide("s", "fr", State.APPROVED, "Alice", 5, "fine"));

@@ -65,6 +65,11 @@ public final class ServiceApprovals {
 
     public int size() { return byKey.size(); }
 
+    /** A service may enter a country only while that country's approval is APPROVED: not requested, denied, withdrawn, or never asked all mean no. */
+    public boolean mayEnter(String serviceId, String countryId) {
+        return get(serviceId, countryId).map(a -> a.state() == State.APPROVED).orElse(false);
+    }
+
     /** Cleared only when there is at least one approval and every one for the service is APPROVED. */
     public boolean cleared(String serviceId) {
         boolean any = false;
