@@ -97,12 +97,31 @@ public final class ImmApi {
                 yield ImmigrationService.blacklist(d, who, country, passport, a.getString("reason"), days <= 0 ? 0 : c.nowMillis() + days * AccessResolver.DAY_MS, c.nowMillis());
             }
             case "unblacklist" -> ImmigrationService.unblacklist(d, who, a.getUUID("id"), c.nowMillis());
+            case "decide_service" -> decideService(c, country, a);
             default -> new ImmigrationService.Result(false, "borderlink.imm.err.bad_request", List.of(), null);
         };
         List<Out> out = new ArrayList<>();
         out.add(ack(r));
         if (r.ok() || "borderlink.imm.err.stale_policy".equals(r.key()) || "borderlink.imm.err.stale_terms".equals(r.key())) out.add(view(c, country));
         return out;
+    }
+
+    private static ImmigrationService.Result decideService(Ctx c, String country, CompoundTag a) {
+        io.github.alexpitcher.borderlink.core.service.ServiceApprovals.State to;
+        try {
+            to = io.github.alexpitcher.borderlink.core.service.ServiceApprovals.State.valueOf(a.getString("state"));
+        } catch (IllegalArgumentException e) {
+            return ImmigrationService.Result.fail("bad_request");
+        }
+        String service = a.getString("service");
+        var r = ServiceApprovalService.decide(c.data(), c.actor(), service, country, to, a.getString("reason"), c.nowMillis());
+        if (r.ok()) return ImmigrationService.Result.ok("service_" + to.name().toLowerCase(java.util.Locale.ROOT), service);
+        return ImmigrationService.Result.fail(switch (r.failure()) {
+            case UNAUTHORIZED -> "service_unauthorized";
+            case NOT_FOUND -> "service_not_found";
+            case BAD_TRANSITION -> "service_bad_transition";
+            default -> "bad_request";
+        }, service);
     }
 
     /** A holder the server knows: someone online now, or someone who holds a passport. Never a name the client typed. */
@@ -228,6 +247,17 @@ public final class ImmApi {
             audit.add(x);
         }
         t.put("audit", audit);
+        ListTag services = new ListTag();
+        for (var a : d.approvals().forCountry(country)) {
+            CompoundTag v = new CompoundTag();
+            v.putString("id", a.serviceId()); v.putString("state", a.state().name()); v.putString("requested_by", a.requestedBy());
+            v.putLong("requested_at", a.requestedAt()); v.putString("decided_by", a.decidedBy()); v.putLong("decided_at", a.decidedAt()); v.putString("reason", a.reason());
+            v.putString("others", d.approvals().forService(a.serviceId()).stream().filter(o -> !o.countryId().equals(country))
+                    .map(o -> d.definitions().country(o.countryId()).map(Country::displayName).orElse(o.countryId()) + ": " + o.state().name().toLowerCase(java.util.Locale.ROOT))
+                    .collect(java.util.stream.Collectors.joining(", ")));
+            services.add(v);
+        }
+        t.put("services", services);
         // People that can be named for residence / restrictions: online players and holders of a passport in this network. Names come from the server.
         ListTag people = new ListTag();
         java.util.LinkedHashMap<UUID, String> known = new java.util.LinkedHashMap<>();

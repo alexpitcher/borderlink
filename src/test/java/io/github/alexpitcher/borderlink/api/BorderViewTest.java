@@ -150,11 +150,13 @@ class BorderViewTest {
 
     @Test
     void versionPolicy() {
-        assertEquals(1002, BorderLinkApi.API_VERSION);
+        assertEquals(1004, BorderLinkApi.API_VERSION);
         assertTrue(BorderLinkApi.isCompatible(1000));
         assertTrue(BorderLinkApi.isCompatible(1001));
         assertTrue(BorderLinkApi.isCompatible(1002));
-        assertFalse(BorderLinkApi.isCompatible(1003), "a consumer needing a newer minor than this build must not start");
+        assertTrue(BorderLinkApi.isCompatible(1003));
+        assertTrue(BorderLinkApi.isCompatible(1004));
+        assertFalse(BorderLinkApi.isCompatible(1005), "a consumer needing a newer minor than this build must not start");
         assertFalse(BorderLinkApi.isCompatible(2000));
         assertFalse(BorderLinkApi.isCompatible(999));
     }

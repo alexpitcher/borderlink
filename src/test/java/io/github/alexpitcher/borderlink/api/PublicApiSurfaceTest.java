@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 /** The public API may only expose JDK types, MinecraftServer/ServerPlayer and its own records, so a consumer never needs an internal class. */
 class PublicApiSurfaceTest {
 
-    private static final List<Class<?>> API = List.of(BorderLinkApi.class, ApiCountry.class, ApiRegion.class, BorderCrossing.class, ApiControlPoint.class, ApiAdvisory.class, ApiAdvisory.Kind.class);
+    private static final List<Class<?>> API = List.of(BorderLinkApi.class, ApiCountry.class, ApiRegion.class, BorderCrossing.class, ApiControlPoint.class, ApiAdvisory.class, ApiAdvisory.Kind.class, ApiApproval.class, ApiApproval.State.class, ApiApprovalRequest.class);
 
     private static boolean allowed(Class<?> t) {
         while (t.isArray()) t = t.getComponentType();

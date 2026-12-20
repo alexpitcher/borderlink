@@ -75,3 +75,25 @@ Each advisory has a stable `id` (`<controlPointId>:<kind>`), the crossing's orig
 `BorderLinkChangedEvent` posts `ADVISORY_STARTED` and `ADVISORY_ENDED` (`controlPointId()` holds the advisory id, `countryId()` the authority). Changing from closed to maintenance ends one and starts the other.
 
 Deliberately **not** advisories: individual entry restrictions and blacklists (they name people), and security alarms (transient, tick-based and lost on restart; their detail is not for the public). Extra checks in force are not modelled in BorderLink today. They can be added later as new kinds without a major version bump.
+
+## Approvals for international services (#234, ADR 0016)
+
+A mod that runs an international railway service asks each crossed country to approve it; the country's administrators answer in BorderLink. API 1.4:
+
+```java
+var route = List.of("fr", "uk");                                 // the complete list of countries the service crosses
+api.approvals("eurostar-1");   // per country: REQUESTED / APPROVED / DENIED / WITHDRAWN, who decided, when, their note
+api.mayEnter("eurostar-1", "fr"); // the entry rule: true only while France has APPROVED it
+var asked = api.requestApprovals("eurostar-1", route, "Eurostar");
+if (!asked.complete()) { /* unknown or unstorable countries: asked.unknown(), asked.notStored(); do not run the service */ }
+api.isCleared("eurostar-1", route);   // true only when EVERY country in `route` (your complete, current list) has approved; empty route = false
+api.forgetService("eurostar-1"); // when your service no longer exists; posts APPROVAL_REMOVED per country (drop what you cached)
+```
+
+- **The service id is yours**: any opaque text up to 64 characters, stable for the life of the service. BorderLink never depends on your mod.
+- **Allowed answers:** REQUESTED to APPROVED or DENIED; APPROVED to WITHDRAWN; DENIED or WITHDRAWN back to APPROVED. A new request reopens a DENIED or WITHDRAWN one.
+- **Who answers:** only an administrator of that country (or a global administrator), from the **Services** tab of the immigration screen (the same screen as policy and agreements). Another mod can only *ask*; there is no API to answer.
+- **Events:** `BorderLinkChangedEvent` posts `APPROVAL_REQUESTED / APPROVED / DENIED / WITHDRAWN` with `serviceId()` and the answering `countryId()`.
+- **Entry rule (owner decision):** a service **may not enter a country that has not approved it.** `mayEnter(service, country)` is false when never asked, requested, denied or withdrawn. Check it before departing towards a country and at each border. A service with no authority for a country must not enter it, but one already inside must still be able to leave (see below).
+- **Withdrawal and running trains:** BorderLink only publishes the state; it never moves or stops a train. A consumer that halts a service because `isCleared` (or `mayEnter` for a country ahead) turned false should do it **at the next station where passengers can leave**, never between stations, and must let passengers already on board get off and the train return to its depot (safe egress, AGENTS.md).
+- Deleting a country drops its approvals. Approvals are saved in the world and survive restarts.

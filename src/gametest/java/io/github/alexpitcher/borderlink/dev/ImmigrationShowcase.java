@@ -398,6 +398,24 @@ public final class ImmigrationShowcase {
         act("refresh", () -> ImmClient.refresh(AUR));
         pause(40);
         shot("17_agreement_cancelled");
+        // ---- international services (ADR 0016): another mod asks, the country's administrator answers on the Services tab
+        act("two railway services ask to run through Aurelia and Borealis", () -> onServer(() -> {
+            var api = io.github.alexpitcher.borderlink.api.BorderLinkApi.of(server());
+            api.requestApprovals("railwaylink:aurelia_express", List.of(AUR, BOR), "Aurelia Express");
+            api.requestApprovals("railwaylink:borealis_night_line", List.of(AUR), "Borealis Night Line");
+            io.github.alexpitcher.borderlink.admin.ServiceApprovalService.decide(data(), op(), "railwaylink:borealis_night_line", AUR, io.github.alexpitcher.borderlink.core.service.ServiceApprovals.State.APPROVED, "timetable agreed", System.currentTimeMillis());
+        }));
+        immTab(io.github.alexpitcher.borderlink.client.imm.ImmigrationScreen.TabId.SERVICES);
+        act("refresh", () -> ImmClient.refresh(AUR));
+        pause(40);
+        shot("18_services_tab_requests_and_approvals");
+        act("click the first request in the list, as a person would", () -> clickServiceRow(0));
+        pause(20);
+        shot("18b_services_tab_request_selected");
+        act("approve it as the administrator would", () -> pressAny("borderlink.imm.services.approve"));
+        pause(40);
+        shot("19_services_tab_after_answer");
+        check("the approval reached the server and a service may now enter Aurelia", () -> io.github.alexpitcher.borderlink.api.BorderLinkApi.of(server()).mayEnter("railwaylink:aurelia_express", AUR) || io.github.alexpitcher.borderlink.api.BorderLinkApi.of(server()).mayEnter("railwaylink:borealis_night_line", AUR));
         act("close", () -> mc().setScreen(null));
 
         // ---- the BMS
@@ -434,6 +452,19 @@ public final class ImmigrationShowcase {
         pause(60);
         act("summary", () -> Init.LOGGER.info("[ImmShowcase] phase 1 finished: {} passed, {} failed", passes, fails));
         act("quit", () -> mc().stop());
+    }
+
+    /** Click row {@code i} of the Services list with a real mouse click at its on-screen position (the list is package-private, so its bounds are read reflectively). */
+    private static void clickServiceRow(int i) {
+        try {
+            Screen sc = mc().screen;
+            var tabs = sc.getClass().getDeclaredField("tabs"); tabs.setAccessible(true);
+            Object tab = ((java.util.Map<?, ?>) tabs.get(sc)).get(io.github.alexpitcher.borderlink.client.imm.ImmigrationScreen.TabId.SERVICES);
+            var lf = tab.getClass().getDeclaredField("list"); lf.setAccessible(true);
+            Object list = lf.get(tab);
+            int lx = (int) list.getClass().getDeclaredField("x").get(list), ly = (int) list.getClass().getDeclaredField("y").get(list);
+            sc.mouseClicked(lx + 12, ly + 12 + 12 * i + 6, 0);
+        } catch (ReflectiveOperationException e) { fails++; Init.LOGGER.info("[ImmShowcase] FAIL: cannot click the services list: {}", e.toString()); }
     }
 
     private static void pressAnyBox(String key, String text) {

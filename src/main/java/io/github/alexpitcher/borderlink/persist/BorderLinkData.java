@@ -43,6 +43,7 @@ public final class BorderLinkData extends SavedData {
     private final BmsState bms;
     private final ImmigrationRegistry immigration;
     private final TicketBook tickets = new TicketBook();
+    private final io.github.alexpitcher.borderlink.core.service.ServiceApprovals approvals = new io.github.alexpitcher.borderlink.core.service.ServiceApprovals();
     private final io.github.alexpitcher.borderlink.core.timetable.CancellationBook cancellations = new io.github.alexpitcher.borderlink.core.timetable.CancellationBook();
     private final java.util.Map<String, String> countryOrigins = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile Definitions definitions;
@@ -52,6 +53,7 @@ public final class BorderLinkData extends SavedData {
     private long trackedMapRevision;
     private long trackedEquipmentVersion;
     private long trackedBmsStamp;
+    private long trackedApprovalsStamp;
     private volatile boolean adminsChanged;
     private volatile boolean passportsAcrossDimensions;
 
@@ -65,6 +67,7 @@ public final class BorderLinkData extends SavedData {
         this.immigration = immigration;
         tickets.setChangeListener(this::setDirty);
         cancellations.setChangeListener(this::setDirty);
+        approvals.setChangeListener(this::setDirty);
         immigration.setChangeListener(this::setDirty);
         this.bms = bms;
         ledger.setChangeListener(this::setDirty);
@@ -101,6 +104,9 @@ public final class BorderLinkData extends SavedData {
     /** Cancelled passenger-information entries (Level 2 timetable). Information only: never a physical service. */
     public io.github.alexpitcher.borderlink.core.timetable.CancellationBook cancellations() { return cancellations; }
 
+    /** Each crossed country's approval for international railway services (ADR 0016, #234). */
+    public io.github.alexpitcher.borderlink.core.service.ServiceApprovals approvals() { return approvals; }
+
     public Definitions definitions() { return definitions; }
 
     /** Where changes to countries, borders and administrators are announced (#231). The server wires this to the Forge bus. */
@@ -129,13 +135,20 @@ public final class BorderLinkData extends SavedData {
         return out;
     }
 
+    private java.util.Map<String, String> approvalStates() {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        for (var a : approvals.all()) out.put(a.serviceId() + '\u0000' + a.countryId(), a.state().name());
+        return out;
+    }
+
     private void resetChangeBaseline() {
         trackedDefinitions = definitions;
         trackedMapRevision = territory.map().revision();
         trackedEquipmentVersion = territory.equipment().version();
         trackedBmsStamp = bms.stamp();
+        trackedApprovalsStamp = approvals.version();
         adminsChanged = false;
-        changes.baseline(definitions.countries(), territory.map().regions(), territory.admins(), controlPointStates(), advisoryStates());
+        changes.baseline(definitions.countries(), territory.map().regions(), territory.admins(), controlPointStates(), advisoryStates(), approvalStates());
     }
 
     /** Every mutation of countries, regions and administrators marks the data dirty, so this is the one place they are noticed. Cheap when nothing relevant moved. */
@@ -143,13 +156,15 @@ public final class BorderLinkData extends SavedData {
     public void setDirty(boolean dirty) {
         super.setDirty(dirty);
         if (!dirty || (definitions == trackedDefinitions && territory.map().revision() == trackedMapRevision && !adminsChanged
-                && territory.equipment().version() == trackedEquipmentVersion && bms.stamp() == trackedBmsStamp)) return;
+                && territory.equipment().version() == trackedEquipmentVersion && bms.stamp() == trackedBmsStamp
+                && approvals.version() == trackedApprovalsStamp)) return;
         trackedDefinitions = definitions;
         trackedMapRevision = territory.map().revision();
         trackedEquipmentVersion = territory.equipment().version();
         trackedBmsStamp = bms.stamp();
+        trackedApprovalsStamp = approvals.version();
         adminsChanged = false;
-        var list = changes.diff(definitions.countries(), territory.map().regions(), territory.admins(), controlPointStates(), advisoryStates());
+        var list = changes.diff(definitions.countries(), territory.map().regions(), territory.admins(), controlPointStates(), advisoryStates(), approvalStates());
         if (!list.isEmpty()) changeSink.accept(list);
     }
 
@@ -202,6 +217,9 @@ public final class BorderLinkData extends SavedData {
         if (tag.contains(TicketNbt.KEY, 10)) {
             for (String p : TicketNbt.read(tag.getCompound(TicketNbt.KEY), d.tickets)) LOGGER.error("[BorderLink] ticket data problem (record skipped): {}", p);
         }
+        if (tag.contains(ApprovalNbt.KEY, 10)) {
+            for (String p : ApprovalNbt.read(tag.getCompound(ApprovalNbt.KEY), d.approvals)) LOGGER.error("[BorderLink] service approval data problem (record skipped): {}", p);
+        }
         if (tag.contains(CancellationNbt.KEY, 10)) {
             for (String p : CancellationNbt.read(tag.getCompound(CancellationNbt.KEY), d.cancellations)) LOGGER.error("[BorderLink] cancellation data problem (record skipped): {}", p);
         }
@@ -222,6 +240,7 @@ public final class BorderLinkData extends SavedData {
         for (String key : data.getAllKeys()) tag.put(key, data.get(key));
         tag.putBoolean(KEY_ACROSS_DIMENSIONS, passportsAcrossDimensions);
         if (!tickets.tickets().isEmpty() || !tickets.logOldestFirst().isEmpty()) tag.put(TicketNbt.KEY, TicketNbt.write(tickets));
+        if (approvals.size() > 0) tag.put(ApprovalNbt.KEY, ApprovalNbt.write(approvals));
         if (cancellations.size() > 0) tag.put(CancellationNbt.KEY, CancellationNbt.write(cancellations));
         if (!countryOrigins.isEmpty()) {
             CompoundTag origins = new CompoundTag();
@@ -267,7 +286,7 @@ public final class BorderLinkData extends SavedData {
         for (var c : list) {
             try {
                 net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new io.github.alexpitcher.borderlink.api.event.BorderLinkChangedEvent(
-                        server, io.github.alexpitcher.borderlink.api.event.BorderLinkChangedEvent.Kind.valueOf(c.kind().name()), c.countryId(), c.regionId(), c.controlPointId()));
+                        server, io.github.alexpitcher.borderlink.api.event.BorderLinkChangedEvent.Kind.valueOf(c.kind().name()), c.countryId(), c.regionId(), c.controlPointId(), c.serviceId()));
             } catch (RuntimeException ex) {
                 LOGGER.error("[BorderLink] a listener of BorderLinkChangedEvent failed for {} {}", c.kind(), c.countryId(), ex);
             }

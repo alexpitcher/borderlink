@@ -25,7 +25,7 @@ import java.util.function.UnaryOperator;
  */
 public final class ImmigrationScreen extends Screen {
 
-    public enum TabId { SUMMARY, RULES, GROUPS, OFFERS, CITIZENSHIP, AGREEMENTS, ISSUED, HISTORY }
+    public enum TabId { SUMMARY, RULES, GROUPS, OFFERS, CITIZENSHIP, AGREEMENTS, ISSUED, HISTORY, SERVICES }
 
     private static final int MARGIN = 6, TAB_W = 84, TAB_H = 15, TOP = 26, BOTTOM = 24;
 
@@ -54,6 +54,7 @@ public final class ImmigrationScreen extends Screen {
         tabs.put(TabId.AGREEMENTS, new AgreementsTab(this));
         tabs.put(TabId.ISSUED, new IssuedTab(this));
         tabs.put(TabId.HISTORY, new HistoryTab(this));
+        tabs.put(TabId.SERVICES, new ServicesTab(this));
     }
 
     // ------------------------------------------------------------------ services for the tabs
