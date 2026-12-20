@@ -1,0 +1,88 @@
+package io.github.alexpitcher.borderlink.api;
+
+import io.github.alexpitcher.borderlink.admin.Authorization;
+import io.github.alexpitcher.borderlink.persist.BorderLinkData;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Read-only view of BorderLink's countries, borders and administrators for other mods. Server side only; call it from the server thread. Every call
+ * reads the live state, so keep the {@link BorderLinkApi} only as long as the server runs.
+ *
+ * <p><b>Version.</b> {@link #API_VERSION} changes only by a deliberate decision: the major number when something existing is removed or changes
+ * meaning, the minor number when something is added. A consumer checks {@link #isCompatible(int)} once at startup.
+ *
+ * <p><b>Overlap rule.</b> Regions of <em>different</em> countries never overlap (the server refuses the edit), so a position is in at most one country.
+ * Regions of the same country may overlap and are one territory. A position in no region is in no country: {@link #countryAt} returns {@code ""}.
+ *
+ * <p><b>Edges.</b> A region covers whole block columns and both of its corner coordinates are inside it. A line is measured between the centres of its
+ * two end block columns. See {@link #crossings}.
+ */
+public final class BorderLinkApi {
+
+    /** Incremented on a breaking change. */
+    public static final int API_MAJOR = 1;
+    /** Incremented when something is added; resets to 0 with a new major. */
+    public static final int API_MINOR = 0;
+    /** {@code major * 1000 + minor}, for a single comparison. */
+    public static final int API_VERSION = API_MAJOR * 1000 + API_MINOR;
+
+    private final MinecraftServer server;
+
+    private BorderLinkApi(MinecraftServer server) { this.server = server; }
+
+    public static BorderLinkApi of(MinecraftServer server) {
+        return new BorderLinkApi(java.util.Objects.requireNonNull(server, "server"));
+    }
+
+    /** True when a consumer written against {@code requiredVersion} (a value of {@link #API_VERSION}) can run: same major, and this build is not older. */
+    public static boolean isCompatible(int requiredVersion) {
+        return requiredVersion / 1000 == API_MAJOR && requiredVersion <= API_VERSION;
+    }
+
+    private BorderView view() {
+        BorderLinkData d = BorderLinkData.get(server);
+        return new BorderView(d.definitions().countries(), d.territory().map(), d.territory().admins());
+    }
+
+    // ---- #230 countries, regions, administrators
+
+    /** Every country, ordered by id. */
+    public List<ApiCountry> countries() { return view().countries(); }
+
+    public Optional<ApiCountry> country(String id) { return view().country(id); }
+
+    /** Every territory region in the given dimension, or all dimensions when {@code dimension} is null. Ordered by creation. */
+    public List<ApiRegion> regions(String dimension) { return view().regions(dimension); }
+
+    /** The ids of the countries this player administers (not counting global administrators, see {@link #isGlobalAdministrator}). */
+    public Set<String> countriesAdministeredBy(UUID player) { return view().administeredBy(player); }
+
+    /** Whether this player is named an administrator of that country. A global administrator is not automatically named. */
+    public boolean isCountryAdministrator(UUID player, String countryId) { return view().isAdministrator(player, countryId); }
+
+    /** Whether the live player is a BorderLink administrator over every country (operator level or the singleplayer owner). */
+    public boolean isGlobalAdministrator(ServerPlayer player) { return Authorization.isAdmin(player); }
+
+    // ---- #232 where is this
+
+    /** The country owning the block column, or {@code ""} when it is in none. */
+    public String countryAt(String dimension, int x, int z) { return view().countryAt(dimension, x, z); }
+
+    /** The countries with territory inside the inclusive area (corners in any order), ordered by id. Empty when it touches none. */
+    public Set<String> countriesIn(String dimension, int x1, int z1, int x2, int z2) { return view().countriesIn(dimension, x1, z1, x2, z2); }
+
+    /**
+     * Every change of country along the straight line between two block columns, in order from the first to the second. Includes passing to or from
+     * open land (see {@link BorderCrossing#betweenCountries()}). Empty when the whole line is in one country or in none.
+     */
+    public List<BorderCrossing> crossings(String dimension, int fromX, int fromZ, int toX, int toZ) { return view().crossings(dimension, fromX, fromZ, toX, toZ); }
+
+    /** The distinct countries the line visits, in the order it first enters each; the start column counts. Empty when it never touches one. */
+    public List<String> countriesAlong(String dimension, int fromX, int fromZ, int toX, int toZ) { return view().countriesAlong(dimension, fromX, fromZ, toX, toZ); }
+}
