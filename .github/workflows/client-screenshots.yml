@@ -1,16 +1,9 @@
 name: Client screenshots
 
 # Drives the real Minecraft client under a virtual display (software GL) through the immigration showcase, so screens such as the
-# Services tab (ADR 0016) are seen in a real client on every change to them. Separate from CI so a graphics hiccup cannot mask test results.
+# Services tab (ADR 0016) are seen in a real client when asked. Separate from CI so a graphics hiccup cannot mask test results.
 on:
-  pull_request:
-    paths:
-      - 'src/main/java/**/client/**'
-      - 'src/main/resources/assets/**'
-      - 'src/gametest/java/**/dev/**'
-      - 'src/main/java/**/admin/Imm*.java'
-      - '.github/workflows/client-screenshots.yml'
-  workflow_dispatch:
+  workflow_dispatch:   # manual only: run it from the Actions tab when a client screen changes; it is not part of CI
 
 permissions:
   contents: read
