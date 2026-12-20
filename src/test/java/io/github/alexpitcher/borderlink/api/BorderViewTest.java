@@ -39,10 +39,34 @@ class BorderViewTest {
 
     private static BorderView fixture() { return fixture(new CountryAdmins()); }
 
+
+    @Test
+    void languagesKeepTheCountrysOwnOrderNotAlphabetical() {
+        var fr = new Country("fr", "France", "France", "FR", 30, true, EntryPolicy.open(), 0x0000FF, List.of("fr", "en"), io.github.alexpitcher.borderlink.core.model.Flag.solid(0x0000FF), null);
+        var ch = new Country("ch", "Switzerland", "Swiss", "CH", 30, true, EntryPolicy.open(), 0xFF0000, List.of("de", "fr", "it", "en"), io.github.alexpitcher.borderlink.core.model.Flag.solid(0xFF0000), null);
+        var v = new BorderView(Map.of("fr", fr, "ch", ch), new TerritoryRegistry(), new CountryAdmins());
+        assertEquals(List.of("fr", "en"), v.country("fr").orElseThrow().languages(), "fr before en: not sorted");
+        assertEquals(List.of("de", "fr", "it", "en"), v.country("ch").orElseThrow().languages(), "en last: not sorted");
+    }
+
+    @Test
+    void theThreeArgumentConstructorStillExistsForConsumersCompiledAgainstOlderApis() throws Exception {
+        // A consumer built against API 1.0-1.4 links to ApiCountry(String, String, int); removing it would be a NoSuchMethodError while isCompatible(1004) is true.
+        assertNotNull(ApiCountry.class.getConstructor(String.class, String.class, int.class));
+        var old = new ApiCountry("x", "X", 0xABCDEF);
+        assertEquals("x", old.id());
+        assertEquals("X", old.displayName());
+        assertEquals(0xABCDEF, old.colour());
+        assertEquals(List.of(), old.languages());
+        assertEquals(new ApiCountry("x", "X", 0xABCDEF, List.of()), old);
+    }
     @Test
     void countriesAreListedById() {
         assertEquals(List.of("de", "fr", "uk"), fixture().countries().stream().map(ApiCountry::id).toList());
         assertEquals("France", fixture().country("fr").orElseThrow().displayName());
+        assertEquals(List.of("en"), fixture().country("fr").orElseThrow().languages());
+        assertThrows(UnsupportedOperationException.class, () -> fixture().country("fr").orElseThrow().languages().add("x"));
+        assertEquals(List.of(), new ApiCountry("x", "X", 0, null).languages());
         assertTrue(fixture().country("xx").isEmpty());
     }
 
@@ -150,13 +174,14 @@ class BorderViewTest {
 
     @Test
     void versionPolicy() {
-        assertEquals(1004, BorderLinkApi.API_VERSION);
+        assertEquals(1005, BorderLinkApi.API_VERSION);
         assertTrue(BorderLinkApi.isCompatible(1000));
         assertTrue(BorderLinkApi.isCompatible(1001));
         assertTrue(BorderLinkApi.isCompatible(1002));
         assertTrue(BorderLinkApi.isCompatible(1003));
         assertTrue(BorderLinkApi.isCompatible(1004));
-        assertFalse(BorderLinkApi.isCompatible(1005), "a consumer needing a newer minor than this build must not start");
+        assertTrue(BorderLinkApi.isCompatible(1005));
+        assertFalse(BorderLinkApi.isCompatible(1006), "a consumer needing a newer minor than this build must not start");
         assertFalse(BorderLinkApi.isCompatible(2000));
         assertFalse(BorderLinkApi.isCompatible(999));
     }

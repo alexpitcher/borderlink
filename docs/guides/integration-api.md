@@ -8,6 +8,8 @@ Your mod keeps BorderLink optional: check `ModList.get().isLoaded("borderlink")`
 
 `BorderLinkApi.API_VERSION` is `major * 1000 + minor`. A removal or changed meaning bumps the major; an addition bumps the minor. Check once at startup:
 
+Binary compatibility is part of the promise: within a major, a constructor or method an older consumer was compiled against is kept (as an overload) rather than replaced. `ApiCountry` gained `languages` in 1.5 and still has its three-argument constructor (empty languages), so a consumer built against 1.0-1.4 keeps linking; `BorderViewTest` checks it.
+
 ```java
 if (!BorderLinkApi.isCompatible(1000)) { /* disable the integration and log why */ }
 ```
@@ -18,7 +20,7 @@ A unit test (`PublicApiSurfaceTest`) fails if a public signature exposes anythin
 
 ```java
 BorderLinkApi api = BorderLinkApi.of(server);
-api.countries();                                   // id, display name, 0xRRGGBB colour, ordered by id
+api.countries();                                   // id, display name, 0xRRGGBB colour, languages (own order), ordered by id
 api.regions("minecraft:overworld");                // inclusive block-column rectangles; null = every dimension
 api.countriesAdministeredBy(playerUuid);           // named administrators of a country
 api.isGlobalAdministrator(serverPlayer);           // operator level or singleplayer owner (all countries)
