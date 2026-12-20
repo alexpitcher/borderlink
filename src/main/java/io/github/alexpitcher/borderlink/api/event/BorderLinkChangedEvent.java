@@ -22,7 +22,9 @@ public final class BorderLinkChangedEvent extends Event {
         /** A gate started, stopped or changed what it checks (placed, removed, re-directed, closed or reopened) (#233). */
         CONTROL_POINT_ADDED, CONTROL_POINT_CHANGED, CONTROL_POINT_REMOVED,
         /** An advisory ({@code ApiAdvisory}) began or ended (#229); {@link #controlPointId()} holds the advisory id. */
-        ADVISORY_STARTED, ADVISORY_ENDED
+        ADVISORY_STARTED, ADVISORY_ENDED,
+        /** A country's approval of an international service changed state (ADR 0016, #234); {@link #serviceId()} names the service. */
+        APPROVAL_REQUESTED, APPROVAL_APPROVED, APPROVAL_DENIED, APPROVAL_WITHDRAWN
     }
 
     private final MinecraftServer server;
@@ -30,12 +32,18 @@ public final class BorderLinkChangedEvent extends Event {
     private final String countryId;
     private final String regionId;
     private final String controlPointId;
+    private final String serviceId;
 
     public BorderLinkChangedEvent(MinecraftServer server, Kind kind, String countryId, String regionId) {
         this(server, kind, countryId, regionId, "");
     }
 
     public BorderLinkChangedEvent(MinecraftServer server, Kind kind, String countryId, String regionId, String controlPointId) {
+        this(server, kind, countryId, regionId, controlPointId, "");
+    }
+
+    public BorderLinkChangedEvent(MinecraftServer server, Kind kind, String countryId, String regionId, String controlPointId, String serviceId) {
+        this.serviceId = serviceId;
         this.controlPointId = controlPointId;
         this.server = server;
         this.kind = kind;
@@ -46,6 +54,9 @@ public final class BorderLinkChangedEvent extends Event {
     public MinecraftServer server() { return server; }
 
     public Kind kind() { return kind; }
+
+    /** The affected service id for the {@code APPROVAL_*} kinds, otherwise {@code ""}. */
+    public String serviceId() { return serviceId; }
 
     /** The affected control point's {@code ApiControlPoint.id()} for the {@code CONTROL_POINT_*} kinds, otherwise {@code ""}. */
     public String controlPointId() { return controlPointId; }

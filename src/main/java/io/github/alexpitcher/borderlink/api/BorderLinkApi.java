@@ -28,7 +28,7 @@ public final class BorderLinkApi {
     /** Incremented on a breaking change. */
     public static final int API_MAJOR = 1;
     /** Incremented when something is added; resets to 0 with a new major. */
-    public static final int API_MINOR = 2;
+    public static final int API_MINOR = 3;
     /** {@code major * 1000 + minor}, for a single comparison. */
     public static final int API_VERSION = API_MAJOR * 1000 + API_MINOR;
 
@@ -86,6 +86,37 @@ public final class BorderLinkApi {
         BorderLinkData d = BorderLinkData.get(server);
         return Advisories.of(controlPoints(null), id -> d.bms().overrideOf(id),
                 cid -> d.definitions().country(cid).map(io.github.alexpitcher.borderlink.core.model.Country::displayName).orElse(cid));
+    }
+
+    // ---- #234 approvals for international services (ADR 0016)
+
+    /** Every country's approval for the service, ordered by country id. Empty when it was never requested. */
+    public List<ApiApproval> approvals(String serviceId) {
+        return BorderLinkData.get(server).approvals().forService(serviceId).stream().map(BorderLinkApi::toApi).toList();
+    }
+
+    /**
+     * True when the service has approvals and every one is {@link ApiApproval.State#APPROVED}. This is the only answer a consumer needs to decide whether to
+     * run the service; it never changes by itself.
+     */
+    public boolean isCleared(String serviceId) { return BorderLinkData.get(server).approvals().cleared(serviceId); }
+
+    /**
+     * Ask each of these countries to approve a service. Unknown countries are ignored; a country that already approved is left as it is; one that denied or
+     * withdrew is asked again. A mod can only <em>ask</em>: answers come from that country's administrators in BorderLink. {@code serviceId} is yours to choose
+     * (up to 64 characters, stable for the life of the service). Posts {@code APPROVAL_REQUESTED} per country.
+     *
+     * @return how many records were created or reopened
+     */
+    public int requestApprovals(String serviceId, java.util.Collection<String> countryIds, String requestedBy) {
+        return io.github.alexpitcher.borderlink.admin.ServiceApprovalService.request(BorderLinkData.get(server), serviceId, countryIds, requestedBy, System.currentTimeMillis());
+    }
+
+    /** Forget a service's approvals once the service no longer exists. Only for a service id your mod created. */
+    public boolean forgetService(String serviceId) { return BorderLinkData.get(server).approvals().clear(serviceId) > 0; }
+
+    private static ApiApproval toApi(io.github.alexpitcher.borderlink.core.service.ServiceApprovals.Approval a) {
+        return new ApiApproval(a.serviceId(), a.countryId(), ApiApproval.State.valueOf(a.state().name()), a.requestedBy(), a.requestedAt(), a.decidedBy(), a.decidedAt(), a.reason());
     }
 
     // ---- #232 where is this

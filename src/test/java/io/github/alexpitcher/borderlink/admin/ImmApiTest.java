@@ -99,4 +99,29 @@ class ImmApiTest {
         other.putString("country", UK);
         assertFalse(ImmApi.admin(admin(frAdmin), "preview", other).get(0).body().getBoolean("valid"));
     }
+
+    @Test void servicesAreListedForTheCountryAndOnlyItsAdministratorAnswers() {
+        data.approvals().request("eurostar", List.of(FR, UK), "Rail Co", NOW);
+        var view = ImmApi.view(admin(frAdmin), FR).body().getList("services", 10);
+        assertEquals(1, view.size());
+        assertEquals("eurostar", view.getCompound(0).getString("id"));
+        assertEquals("REQUESTED", view.getCompound(0).getString("state"));
+        assertTrue(view.getCompound(0).getString("others").contains("requested"), "the other country's state is summarised");
+
+        CompoundTag no = body(FR); no.putString("service", "eurostar"); no.putString("state", "APPROVED");
+        assertEquals("borderlink.imm.err.service_unauthorized", key(ImmApi.admin(admin(nobody), "decide_service", no)));
+        CompoundTag other = body(UK); other.putString("service", "eurostar"); other.putString("state", "APPROVED");
+        assertEquals("borderlink.imm.err.service_unauthorized", key(ImmApi.admin(admin(frAdmin), "decide_service", other)), "France's administrator cannot answer for the UK");
+
+        var ok = ImmApi.admin(admin(frAdmin), "decide_service", no);
+        assertEquals("borderlink.imm.ok.service_approved", key(ok));
+        assertTrue(ok.stream().anyMatch(o -> o.kind() == ImmApi.Kind.VIEW));
+        assertEquals(io.github.alexpitcher.borderlink.core.service.ServiceApprovals.State.APPROVED, data.approvals().get("eurostar", FR).orElseThrow().state());
+
+        CompoundTag bad = body(FR); bad.putString("service", "eurostar"); bad.putString("state", "NONSENSE");
+        assertEquals("borderlink.imm.err.bad_request", key(ImmApi.admin(admin(frAdmin), "decide_service", bad)));
+        CompoundTag wd = body(FR); wd.putString("service", "eurostar"); wd.putString("state", "WITHDRAWN");
+        assertEquals("borderlink.imm.ok.service_withdrawn", key(ImmApi.admin(admin(frAdmin), "decide_service", wd)));
+        assertFalse(data.approvals().cleared("eurostar"));
+    }
 }
