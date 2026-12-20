@@ -20,12 +20,13 @@ A service **may not enter a country that has not approved it.** With no approval
 ## Constraint on halting (confirmed by the owner)
 
 AGENTS.md makes safe egress after refusal a product requirement, so "halt" is defined narrowly: BorderLink only **publishes** the withdrawal; it never moves, stops or deletes a train. The consuming mod may stop the service **at the next station where passengers can leave**, never between stations, never at a point with no platform. A withdrawal never blocks passengers already on board from leaving, and never prevents the service returning empty to its depot. A harder stop would be a new decision.
+
 ## Contract
 
-- API (`api` package, minor bump): `internationalApprovals(serviceId)` returns, per crossed country, state, who decided, when, and a reason key; `requestApproval`, `decide` are **not** in the read-only API. Changing state goes through BorderLink's own administration UI and a narrow, authorised service call that records the actor. Consumers may only *request*.
+- API (`api` package, minor bump): `requestApprovals`, `approvals`, `isCleared`, `mayEnter`, `forgetService`. Answering is **not** in the API: it goes through BorderLink's own administration UI and an authorised service call that records the actor. Consumers may only *request*.
 - Events: `BorderLinkChangedEvent` gains `APPROVAL_REQUESTED/APPROVED/DENIED/WITHDRAWN` kinds (`countryId`, service id).
 - Persistence: server-authoritative, versioned in `borderlink.dat`; an approval for a service RailwayLink no longer has is kept until a country administrator clears it.
-- UI: country administrators answer from the dashboard (no commands, see the project's UI-only rule). Texts are translation keys.
+- UI: country administrators answer in the Services tab of the immigration screen (no commands, see the project's UI-only rule). Texts are translation keys.
 - Optional dependency: BorderLink never depends on RailwayLink; a service id is an opaque string.
 
 ## Alternatives rejected
