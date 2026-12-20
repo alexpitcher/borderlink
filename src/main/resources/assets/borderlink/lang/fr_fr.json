@@ -1390,5 +1390,7 @@
   "borderlink.timetable.confirm.title": "Annuler l'information voyageurs ?",
   "borderlink.timetable.confirm.body": "%s\nMotif : %s\nLes afficheurs indiqueront ce service comme annulé. Le train MTR n'est PAS arrêté et circule toujours.",
   "borderlink.timetable.confirm.yes": "Annuler l'info",
-  "borderlink.timetable.confirm.no": "Garder"
+  "borderlink.timetable.confirm.no": "Garder",
+  "borderlink.advisory.crossing_closed": "Le passage de %s vers %s est fermé.",
+  "borderlink.advisory.crossing_maintenance": "Le passage de %s vers %s est hors service pour maintenance."
 }

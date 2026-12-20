@@ -60,3 +60,18 @@ Change notifications and control points are separate requests (#231, #233).
 - A station is "a border station" when a control point's position is inside or next to it; BorderLink does not define stations, so that test stays in your mod.
 
 `BorderLinkChangedEvent` also posts `CONTROL_POINT_ADDED`, `CONTROL_POINT_CHANGED` (re-directed, moved, closed, reopened) and `CONTROL_POINT_REMOVED`, with `controlPointId()` set and `countryId()` the authority country.
+
+## Advisories (#229)
+
+`api.advisories()` (API 1.2) lists what a station board or announcement may tell passengers about border crossings now. There is **no separate advisory store**: an advisory is derived from existing state, so it cannot disagree with the gates.
+
+| Kind | Source |
+|---|---|
+| `CROSSING_CLOSED` | an operator closed a control point in the Border Management System |
+| `CROSSING_MAINTENANCE` | an operator put it into maintenance |
+
+Each advisory has a stable `id` (`<controlPointId>:<kind>`), the crossing's origin, destination and authority countries, a **translation key** (`borderlink.advisory.crossing_closed` / `..._maintenance`, shipped in en, fr and de), its `%s` arguments (origin then destination display name) and a start time in epoch milliseconds. The end time is not known in advance, so the advisory simply stops being listed.
+
+`BorderLinkChangedEvent` posts `ADVISORY_STARTED` and `ADVISORY_ENDED` (`controlPointId()` holds the advisory id, `countryId()` the authority). Changing from closed to maintenance ends one and starts the other.
+
+Deliberately **not** advisories: individual entry restrictions and blacklists (they name people), and security alarms (transient, tick-based and lost on restart; their detail is not for the public). Extra checks in force are not modelled in BorderLink today. They can be added later as new kinds without a major version bump.

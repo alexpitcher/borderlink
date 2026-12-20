@@ -20,7 +20,9 @@ public final class BorderLinkChangedEvent extends Event {
         BORDER_ADDED, BORDER_CHANGED, BORDER_REMOVED,
         ADMINS_CHANGED,
         /** A gate started, stopped or changed what it checks (placed, removed, re-directed, closed or reopened) (#233). */
-        CONTROL_POINT_ADDED, CONTROL_POINT_CHANGED, CONTROL_POINT_REMOVED
+        CONTROL_POINT_ADDED, CONTROL_POINT_CHANGED, CONTROL_POINT_REMOVED,
+        /** An advisory ({@code ApiAdvisory}) began or ended (#229); {@link #controlPointId()} holds the advisory id. */
+        ADVISORY_STARTED, ADVISORY_ENDED
     }
 
     private final MinecraftServer server;

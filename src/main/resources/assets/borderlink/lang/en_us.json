@@ -1390,5 +1390,7 @@
   "borderlink.timetable.confirm.title": "Cancel passenger information?",
   "borderlink.timetable.confirm.body": "%s\nReason: %s\nPassenger displays will show this service as cancelled. The MTR train is NOT stopped and still runs.",
   "borderlink.timetable.confirm.yes": "Cancel information",
-  "borderlink.timetable.confirm.no": "Keep"
+  "borderlink.timetable.confirm.no": "Keep",
+  "borderlink.advisory.crossing_closed": "The crossing from %s to %s is closed.",
+  "borderlink.advisory.crossing_maintenance": "The crossing from %s to %s is out of service for maintenance."
 }

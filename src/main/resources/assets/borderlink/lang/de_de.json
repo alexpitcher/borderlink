@@ -1390,5 +1390,7 @@
   "borderlink.timetable.confirm.title": "Fahrgastinfo streichen?",
   "borderlink.timetable.confirm.body": "%s\nGrund: %s\nFahrgastanzeigen zeigen diese Verbindung als gestrichen. Der MTR-Zug wird NICHT angehalten und fährt weiter.",
   "borderlink.timetable.confirm.yes": "Info streichen",
-  "borderlink.timetable.confirm.no": "Behalten"
+  "borderlink.timetable.confirm.no": "Behalten",
+  "borderlink.advisory.crossing_closed": "Der Grenzübergang von %s nach %s ist geschlossen.",
+  "borderlink.advisory.crossing_maintenance": "Der Grenzübergang von %s nach %s ist wegen Wartung außer Betrieb."
 }
