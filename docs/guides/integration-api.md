@@ -18,7 +18,7 @@ A unit test (`PublicApiSurfaceTest`) fails if a public signature exposes anythin
 
 ```java
 BorderLinkApi api = BorderLinkApi.of(server);
-api.countries();                                   // id, display name, 0xRRGGBB colour, ordered by id
+api.countries();                                   // id, display name, 0xRRGGBB colour, languages (own order), ordered by id
 api.regions("minecraft:overworld");                // inclusive block-column rectangles; null = every dimension
 api.countriesAdministeredBy(playerUuid);           // named administrators of a country
 api.isGlobalAdministrator(serverPlayer);           // operator level or singleplayer owner (all countries)

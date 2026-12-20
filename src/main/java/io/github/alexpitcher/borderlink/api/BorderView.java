@@ -120,7 +120,7 @@ final class BorderView {
         if (t > 0 && t < 1) cuts.add(t);
     }
 
-    private static ApiCountry toApi(Country c) { return new ApiCountry(c.id(), c.displayName(), c.colour()); }
+    private static ApiCountry toApi(Country c) { return new ApiCountry(c.id(), c.displayName(), c.colour(), c.languages()); }
 
     private static ApiRegion toApi(Region r) {
         var b = r.rect();

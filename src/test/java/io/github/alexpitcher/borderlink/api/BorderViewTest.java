@@ -43,6 +43,9 @@ class BorderViewTest {
     void countriesAreListedById() {
         assertEquals(List.of("de", "fr", "uk"), fixture().countries().stream().map(ApiCountry::id).toList());
         assertEquals("France", fixture().country("fr").orElseThrow().displayName());
+        assertEquals(List.of("en"), fixture().country("fr").orElseThrow().languages());
+        assertThrows(UnsupportedOperationException.class, () -> fixture().country("fr").orElseThrow().languages().add("x"));
+        assertEquals(List.of(), new ApiCountry("x", "X", 0, null).languages());
         assertTrue(fixture().country("xx").isEmpty());
     }
 
@@ -150,13 +153,14 @@ class BorderViewTest {
 
     @Test
     void versionPolicy() {
-        assertEquals(1004, BorderLinkApi.API_VERSION);
+        assertEquals(1005, BorderLinkApi.API_VERSION);
         assertTrue(BorderLinkApi.isCompatible(1000));
         assertTrue(BorderLinkApi.isCompatible(1001));
         assertTrue(BorderLinkApi.isCompatible(1002));
         assertTrue(BorderLinkApi.isCompatible(1003));
         assertTrue(BorderLinkApi.isCompatible(1004));
-        assertFalse(BorderLinkApi.isCompatible(1005), "a consumer needing a newer minor than this build must not start");
+        assertTrue(BorderLinkApi.isCompatible(1005));
+        assertFalse(BorderLinkApi.isCompatible(1006), "a consumer needing a newer minor than this build must not start");
         assertFalse(BorderLinkApi.isCompatible(2000));
         assertFalse(BorderLinkApi.isCompatible(999));
     }

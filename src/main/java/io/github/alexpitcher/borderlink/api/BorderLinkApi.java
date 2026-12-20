@@ -28,7 +28,7 @@ public final class BorderLinkApi {
     /** Incremented on a breaking change. */
     public static final int API_MAJOR = 1;
     /** Incremented when something is added; resets to 0 with a new major. */
-    public static final int API_MINOR = 4;
+    public static final int API_MINOR = 5;
     /** {@code major * 1000 + minor}, for a single comparison. */
     public static final int API_VERSION = API_MAJOR * 1000 + API_MINOR;
 
