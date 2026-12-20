@@ -48,7 +48,9 @@ jobs:
         run: |
           node scripts/pids/test_board.js
           node scripts/pids/test_large.js
-          python3 scripts/pids/build_pack.py
+          python3 -m venv "$RUNNER_TEMP/pids"
+          "$RUNNER_TEMP/pids/bin/pip" install --only-binary=:all: Pillow==11.3.0
+          "$RUNNER_TEMP/pids/bin/python" scripts/pids/build_pack.py
           git diff --exit-code -- resourcepacks/borderlink-pids
 
       # BorderLink's four optional resource packs: metadata, references and stray files, and two byte-identical builds.
