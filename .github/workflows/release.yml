@@ -47,7 +47,7 @@ jobs:
         run: ./gradlew runGameTestServer --stacktrace
 
       - name: Collect the jar, its build note and checksums
-        run: scripts/release/collect.sh "${GITHUB_SHA}"
+        run: bash scripts/release/collect.sh "${GITHUB_SHA}"
 
       - name: Publish the release
         env:

@@ -40,7 +40,7 @@ jobs:
 
       # The release workflow's packaging (jar, build note, checksums) runs here on every PR, so it is proven before a tag is pushed (#235).
       - name: Release packaging works
-        run: scripts/release/collect.sh "${GITHUB_SHA}"
+        run: bash scripts/release/collect.sh "${GITHUB_SHA}"
 
       # Production assets are PRESERVED, not regenerated: the committed Blockbench sources are the source of truth and
       # the runtime models/textures must be exactly what the (stdlib-only, deterministic) exporter produces from them.
