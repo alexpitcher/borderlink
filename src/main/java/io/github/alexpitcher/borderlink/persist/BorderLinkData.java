@@ -108,17 +108,17 @@ public final class BorderLinkData extends SavedData {
         this.changeSink = sink == null ? l -> {} : sink;
     }
 
-/** The control points as the change tracker needs them: id to authority and a fingerprint of everything public about the gate. */
-private java.util.Map<String, io.github.alexpitcher.borderlink.core.territory.ChangeTracker.ControlPointState> controlPointStates() {
-    var types = io.github.alexpitcher.borderlink.BorderLinkServices.equipmentTypes();
-    var points = io.github.alexpitcher.borderlink.api.ControlPoints.of(territory.equipment().all(),
-            e -> types.assign(territory.map(), e, id -> definitions.country(id).isPresent()), bms::opsOf);
-    java.util.Map<String, io.github.alexpitcher.borderlink.core.territory.ChangeTracker.ControlPointState> out = new java.util.HashMap<>();
-    for (var p : points) out.put(p.id(), new io.github.alexpitcher.borderlink.core.territory.ChangeTracker.ControlPointState(p.authorityCountryId(), p.toString()));
-    return out;
-}
+    /** The control points as the change tracker needs them: id to authority and a fingerprint of everything public about the gate. */
+    private java.util.Map<String, io.github.alexpitcher.borderlink.core.territory.ChangeTracker.ControlPointState> controlPointStates() {
+        var types = io.github.alexpitcher.borderlink.BorderLinkServices.equipmentTypes();
+        var points = io.github.alexpitcher.borderlink.api.ControlPoints.of(territory.equipment().all(),
+                e -> types.assign(territory.map(), e, id -> definitions.country(id).isPresent()), bms::opsOf);
+        java.util.Map<String, io.github.alexpitcher.borderlink.core.territory.ChangeTracker.ControlPointState> out = new java.util.HashMap<>();
+        for (var p : points) out.put(p.id(), new io.github.alexpitcher.borderlink.core.territory.ChangeTracker.ControlPointState(p.authorityCountryId(), p.toString()));
+        return out;
+    }
 
-private void resetChangeBaseline() {
+    private void resetChangeBaseline() {
         trackedDefinitions = definitions;
         trackedMapRevision = territory.map().revision();
         trackedEquipmentVersion = territory.equipment().version();

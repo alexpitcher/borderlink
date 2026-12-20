@@ -87,16 +87,16 @@ public final class ChangeTracker {
             if (!nowAdminMap.getOrDefault(id, Set.of()).equals(admins.getOrDefault(id, Set.of()))) out.add(new Change(Kind.ADMINS_CHANGED, id, ""));
         }
 
-for (String id : new TreeSet<>(nowControlPoints.keySet())) {
-    ControlPointState now = nowControlPoints.get(id), before = controlPoints.get(id);
-    if (before == null) out.add(new Change(Kind.CONTROL_POINT_ADDED, now.authorityCountryId(), "", id));
-    else if (!before.equals(now)) out.add(new Change(Kind.CONTROL_POINT_CHANGED, now.authorityCountryId(), "", id));
-}
-for (String id : new TreeSet<>(controlPoints.keySet())) if (!nowControlPoints.containsKey(id)) out.add(new Change(Kind.CONTROL_POINT_REMOVED, controlPoints.get(id).authorityCountryId(), "", id));
+        for (String id : new TreeSet<>(nowControlPoints.keySet())) {
+            ControlPointState now = nowControlPoints.get(id), before = controlPoints.get(id);
+            if (before == null) out.add(new Change(Kind.CONTROL_POINT_ADDED, now.authorityCountryId(), "", id));
+            else if (!before.equals(now)) out.add(new Change(Kind.CONTROL_POINT_CHANGED, now.authorityCountryId(), "", id));
+        }
+        for (String id : new TreeSet<>(controlPoints.keySet())) if (!nowControlPoints.containsKey(id)) out.add(new Change(Kind.CONTROL_POINT_REMOVED, controlPoints.get(id).authorityCountryId(), "", id));
 
-this.controlPoints = Map.copyOf(nowControlPoints);
-this.countries = Map.copyOf(nowCountries);
-this.regions = nowRegionMap;
+        this.controlPoints = Map.copyOf(nowControlPoints);
+        this.countries = Map.copyOf(nowCountries);
+        this.regions = nowRegionMap;
         this.admins = nowAdminMap;
         out.sort(java.util.Comparator.comparing(Change::countryId).thenComparing(c -> c.kind().ordinal()).thenComparing(Change::regionId).thenComparing(Change::controlPointId));
         return out;
