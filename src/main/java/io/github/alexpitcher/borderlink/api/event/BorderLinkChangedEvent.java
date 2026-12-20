@@ -18,15 +18,23 @@ public final class BorderLinkChangedEvent extends Event {
     public enum Kind {
         COUNTRY_CREATED, COUNTRY_UPDATED, COUNTRY_DELETED,
         BORDER_ADDED, BORDER_CHANGED, BORDER_REMOVED,
-        ADMINS_CHANGED
+        ADMINS_CHANGED,
+        /** A gate started, stopped or changed what it checks (placed, removed, re-directed, closed or reopened) (#233). */
+        CONTROL_POINT_ADDED, CONTROL_POINT_CHANGED, CONTROL_POINT_REMOVED
     }
 
     private final MinecraftServer server;
     private final Kind kind;
     private final String countryId;
     private final String regionId;
+    private final String controlPointId;
 
     public BorderLinkChangedEvent(MinecraftServer server, Kind kind, String countryId, String regionId) {
+        this(server, kind, countryId, regionId, "");
+    }
+
+    public BorderLinkChangedEvent(MinecraftServer server, Kind kind, String countryId, String regionId, String controlPointId) {
+        this.controlPointId = controlPointId;
         this.server = server;
         this.kind = kind;
         this.countryId = countryId;
@@ -37,7 +45,10 @@ public final class BorderLinkChangedEvent extends Event {
 
     public Kind kind() { return kind; }
 
-    /** The affected country. */
+    /** The affected control point's {@code ApiControlPoint.id()} for the {@code CONTROL_POINT_*} kinds, otherwise {@code ""}. */
+    public String controlPointId() { return controlPointId; }
+
+    /** The affected country; for a control point, the country whose authority runs it. */
     public String countryId() { return countryId; }
 
     /** The affected region for the {@code BORDER_*} kinds, otherwise {@code ""}. */

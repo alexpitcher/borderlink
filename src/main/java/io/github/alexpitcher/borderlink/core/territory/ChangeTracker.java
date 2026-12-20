@@ -18,17 +18,33 @@ import java.util.UUID;
  */
 public final class ChangeTracker {
 
-    public enum Kind { COUNTRY_CREATED, COUNTRY_UPDATED, COUNTRY_DELETED, BORDER_ADDED, BORDER_CHANGED, BORDER_REMOVED, ADMINS_CHANGED }
+    public enum Kind { COUNTRY_CREATED, COUNTRY_UPDATED, COUNTRY_DELETED, BORDER_ADDED, BORDER_CHANGED, BORDER_REMOVED, ADMINS_CHANGED,
+        CONTROL_POINT_ADDED, CONTROL_POINT_CHANGED, CONTROL_POINT_REMOVED }
 
-    /** @param regionId the region for the border kinds, otherwise {@code ""} */
-    public record Change(Kind kind, String countryId, String regionId) {}
+    /**
+     * @param regionId       the region for the border kinds, otherwise {@code ""}
+     * @param controlPointId the gate for the control point kinds, otherwise {@code ""}
+     */
+    public record Change(Kind kind, String countryId, String regionId, String controlPointId) {
+        public Change(Kind kind, String countryId, String regionId) { this(kind, countryId, regionId, ""); }
+    }
+
+    /** What the tracker needs to know about a control point: the country that runs it, and a fingerprint that differs whenever anything about it does. */
+    public record ControlPointState(String authorityCountryId, String fingerprint) {}
+
 
     private Map<String, Country> countries = Map.of();
     private Map<String, Region> regions = Map.of();
     private Map<String, Set<UUID>> admins = Map.of();
+    private Map<String, ControlPointState> controlPoints = Map.of();
 
     /** Takes the current state as the starting point without reporting anything. */
     public synchronized void baseline(Map<String, Country> countries, Collection<Region> regions, CountryAdmins admins) {
+        baseline(countries, regions, admins, Map.of());
+    }
+
+    public synchronized void baseline(Map<String, Country> countries, Collection<Region> regions, CountryAdmins admins, Map<String, ControlPointState> controlPoints) {
+        this.controlPoints = Map.copyOf(controlPoints);
         this.countries = Map.copyOf(countries);
         this.regions = index(regions);
         this.admins = adminSnapshot(admins);
@@ -36,6 +52,11 @@ public final class ChangeTracker {
 
     /** Reports every difference from the last call (or baseline), ordered by country then kind, and makes the current state the new reference. */
     public synchronized List<Change> diff(Map<String, Country> nowCountries, Collection<Region> nowRegions, CountryAdmins nowAdmins) {
+        return diff(nowCountries, nowRegions, nowAdmins, controlPoints);
+    }
+
+    public synchronized List<Change> diff(Map<String, Country> nowCountries, Collection<Region> nowRegions, CountryAdmins nowAdmins,
+                                          Map<String, ControlPointState> nowControlPoints) {
         List<Change> out = new ArrayList<>();
         Map<String, Region> nowRegionMap = index(nowRegions);
         Map<String, Set<UUID>> nowAdminMap = adminSnapshot(nowAdmins);
@@ -66,10 +87,18 @@ public final class ChangeTracker {
             if (!nowAdminMap.getOrDefault(id, Set.of()).equals(admins.getOrDefault(id, Set.of()))) out.add(new Change(Kind.ADMINS_CHANGED, id, ""));
         }
 
-        this.countries = Map.copyOf(nowCountries);
-        this.regions = nowRegionMap;
+for (String id : new TreeSet<>(nowControlPoints.keySet())) {
+    ControlPointState now = nowControlPoints.get(id), before = controlPoints.get(id);
+    if (before == null) out.add(new Change(Kind.CONTROL_POINT_ADDED, now.authorityCountryId(), "", id));
+    else if (!before.equals(now)) out.add(new Change(Kind.CONTROL_POINT_CHANGED, now.authorityCountryId(), "", id));
+}
+for (String id : new TreeSet<>(controlPoints.keySet())) if (!nowControlPoints.containsKey(id)) out.add(new Change(Kind.CONTROL_POINT_REMOVED, controlPoints.get(id).authorityCountryId(), "", id));
+
+this.controlPoints = Map.copyOf(nowControlPoints);
+this.countries = Map.copyOf(nowCountries);
+this.regions = nowRegionMap;
         this.admins = nowAdminMap;
-        out.sort(java.util.Comparator.comparing(Change::countryId).thenComparing(c -> c.kind().ordinal()).thenComparing(Change::regionId));
+        out.sort(java.util.Comparator.comparing(Change::countryId).thenComparing(c -> c.kind().ordinal()).thenComparing(Change::regionId).thenComparing(Change::controlPointId));
         return out;
     }
 

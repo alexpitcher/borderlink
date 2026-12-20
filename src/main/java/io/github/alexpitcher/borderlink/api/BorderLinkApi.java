@@ -28,7 +28,7 @@ public final class BorderLinkApi {
     /** Incremented on a breaking change. */
     public static final int API_MAJOR = 1;
     /** Incremented when something is added; resets to 0 with a new major. */
-    public static final int API_MINOR = 0;
+    public static final int API_MINOR = 1;
     /** {@code major * 1000 + minor}, for a single comparison. */
     public static final int API_VERSION = API_MAJOR * 1000 + API_MINOR;
 
@@ -68,6 +68,16 @@ public final class BorderLinkApi {
 
     /** Whether the live player is a BorderLink administrator over every country (operator level or the singleplayer owner). */
     public boolean isGlobalAdministrator(ServerPlayer player) { return Authorization.isAdmin(player); }
+
+    // ---- #233 border control points
+
+    /** The gates that currently check a border crossing in the given dimension (null = all), ordered by position. See {@link ApiControlPoint}. */
+    public List<ApiControlPoint> controlPoints(String dimension) {
+        BorderLinkData d = BorderLinkData.get(server);
+        var types = io.github.alexpitcher.borderlink.BorderLinkServices.equipmentTypes();
+        var all = d.territory().equipment().all().stream().filter(e -> dimension == null || e.dimension().equals(dimension)).toList();
+        return ControlPoints.of(all, e -> types.assign(d.territory().map(), e, id -> d.definitions().country(id).isPresent()), d.bms()::opsOf);
+    }
 
     // ---- #232 where is this
 

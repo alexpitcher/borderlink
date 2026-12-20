@@ -62,4 +62,27 @@ class ChangeAnnouncementTest {
         data.setDirty();
         assertEquals(List.of(), seen);
     }
+
+    @Test
+    void controlPointsAreAnnouncedWhenAGateIsSetUpClosedAndRemoved() {
+        String uk = "borderlink:united_kingdom";
+        var cat = PresetCatalog.builder()
+                .datapack(new CountryPreset(new Country(FR, "France", "French", "FRA", 30, true, EntryPolicy.open()), "datapack"))
+                .datapack(new CountryPreset(new Country(uk, "United Kingdom", "British", "GBR", 30, true, EntryPolicy.open()), "datapack")).build();
+        assertTrue(TerritoryService.addCountry(data, cat, admin, FR, NOW).ok());
+        assertTrue(TerritoryService.addCountry(data, cat, admin, uk, NOW).ok());
+        assertTrue(TerritoryService.applyEdits(data, admin, data.territory().map().revision(), List.of(new Edit.Add(FR, OW, new Rect(0, 0, 9, 9))), NOW).ok());
+        var gate = data.territory().equipment().register(null, "borderlink:gate", OW, 5, 64, 5, UUID::randomUUID);
+        data.setChangeSink(seen::addAll);
+
+        assertTrue(TerritoryService.configureGate(data, admin, gate.id(), io.github.alexpitcher.borderlink.core.territory.Direction.DEPARTURE, uk,
+                null, io.github.alexpitcher.borderlink.core.territory.LaneMode.ALL, NOW).ok());
+        assertEquals(List.of(new Change(Kind.CONTROL_POINT_ADDED, FR, "", gate.id().toString())), drain());
+
+        data.bms().setOps(gate.id(), io.github.alexpitcher.borderlink.core.border.BmsState.Ops.CLOSED, "Admin", NOW);
+        assertEquals(List.of(new Change(Kind.CONTROL_POINT_CHANGED, FR, "", gate.id().toString())), drain());
+
+        data.territory().equipment().unregister(gate.id());
+        assertEquals(List.of(new Change(Kind.CONTROL_POINT_REMOVED, FR, "", gate.id().toString())), drain());
+    }
 }
