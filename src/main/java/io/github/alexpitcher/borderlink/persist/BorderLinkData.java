@@ -118,13 +118,24 @@ public final class BorderLinkData extends SavedData {
         return out;
     }
 
+    private java.util.Map<String, io.github.alexpitcher.borderlink.core.territory.ChangeTracker.ControlPointState> advisoryStates() {
+        var types = io.github.alexpitcher.borderlink.BorderLinkServices.equipmentTypes();
+        var points = io.github.alexpitcher.borderlink.api.ControlPoints.of(territory.equipment().all(),
+                e -> types.assign(territory.map(), e, id -> definitions.country(id).isPresent()), bms::opsOf);
+        java.util.Map<String, io.github.alexpitcher.borderlink.core.territory.ChangeTracker.ControlPointState> out = new java.util.HashMap<>();
+        for (var a : io.github.alexpitcher.borderlink.api.Advisories.of(points, bms::overrideOf, c -> c)) {
+            out.put(a.id(), new io.github.alexpitcher.borderlink.core.territory.ChangeTracker.ControlPointState(a.authorityCountryId(), a.kind().name()));
+        }
+        return out;
+    }
+
     private void resetChangeBaseline() {
         trackedDefinitions = definitions;
         trackedMapRevision = territory.map().revision();
         trackedEquipmentVersion = territory.equipment().version();
         trackedBmsStamp = bms.stamp();
         adminsChanged = false;
-        changes.baseline(definitions.countries(), territory.map().regions(), territory.admins(), controlPointStates());
+        changes.baseline(definitions.countries(), territory.map().regions(), territory.admins(), controlPointStates(), advisoryStates());
     }
 
     /** Every mutation of countries, regions and administrators marks the data dirty, so this is the one place they are noticed. Cheap when nothing relevant moved. */
@@ -138,7 +149,7 @@ public final class BorderLinkData extends SavedData {
         trackedEquipmentVersion = territory.equipment().version();
         trackedBmsStamp = bms.stamp();
         adminsChanged = false;
-        var list = changes.diff(definitions.countries(), territory.map().regions(), territory.admins(), controlPointStates());
+        var list = changes.diff(definitions.countries(), territory.map().regions(), territory.admins(), controlPointStates(), advisoryStates());
         if (!list.isEmpty()) changeSink.accept(list);
     }
 

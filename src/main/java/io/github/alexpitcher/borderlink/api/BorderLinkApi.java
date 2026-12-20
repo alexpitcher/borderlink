@@ -28,7 +28,7 @@ public final class BorderLinkApi {
     /** Incremented on a breaking change. */
     public static final int API_MAJOR = 1;
     /** Incremented when something is added; resets to 0 with a new major. */
-    public static final int API_MINOR = 1;
+    public static final int API_MINOR = 2;
     /** {@code major * 1000 + minor}, for a single comparison. */
     public static final int API_VERSION = API_MAJOR * 1000 + API_MINOR;
 
@@ -77,6 +77,15 @@ public final class BorderLinkApi {
         var types = io.github.alexpitcher.borderlink.BorderLinkServices.equipmentTypes();
         var all = d.territory().equipment().all().stream().filter(e -> dimension == null || e.dimension().equals(dimension)).toList();
         return ControlPoints.of(all, e -> types.assign(d.territory().map(), e, id -> d.definitions().country(id).isPresent()), d.bms()::opsOf);
+    }
+
+    // ---- #229 advisories
+
+    /** The advisories in force now, ordered by id: a closed or maintenance crossing, each with a translation key, arguments and a start time. Read-only. */
+    public List<ApiAdvisory> advisories() {
+        BorderLinkData d = BorderLinkData.get(server);
+        return Advisories.of(controlPoints(null), id -> d.bms().overrideOf(id),
+                cid -> d.definitions().country(cid).map(io.github.alexpitcher.borderlink.core.model.Country::displayName).orElse(cid));
     }
 
     // ---- #232 where is this

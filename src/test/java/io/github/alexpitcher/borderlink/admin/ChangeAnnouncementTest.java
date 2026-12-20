@@ -80,9 +80,11 @@ class ChangeAnnouncementTest {
         assertEquals(List.of(new Change(Kind.CONTROL_POINT_ADDED, FR, "", gate.id().toString())), drain());
 
         data.bms().setOps(gate.id(), io.github.alexpitcher.borderlink.core.border.BmsState.Ops.CLOSED, "Admin", NOW);
-        assertEquals(List.of(new Change(Kind.CONTROL_POINT_CHANGED, FR, "", gate.id().toString())), drain());
+        assertEquals(List.of(new Change(Kind.CONTROL_POINT_CHANGED, FR, "", gate.id().toString()),
+                new Change(Kind.ADVISORY_STARTED, FR, "", gate.id() + ":CROSSING_CLOSED")), drain());
 
         data.territory().equipment().unregister(gate.id());
-        assertEquals(List.of(new Change(Kind.CONTROL_POINT_REMOVED, FR, "", gate.id().toString())), drain());
+        assertEquals(List.of(new Change(Kind.CONTROL_POINT_REMOVED, FR, "", gate.id().toString()),
+                new Change(Kind.ADVISORY_ENDED, FR, "", gate.id() + ":CROSSING_CLOSED")), drain());
     }
 }
