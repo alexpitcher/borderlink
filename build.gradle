@@ -184,6 +184,14 @@ minecraft {
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
+// GameTests start from a fresh world, as CI does. A world kept from an earlier run still holds that run's equipment and regions, which
+// gate direction inheritance (#10) then picks up, so a second local run could fail tests that pass on CI (#243). -PkeepWorld keeps it.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst {
+        if (!project.hasProperty('keepWorld')) delete project.file('run-gametest/world')
+    }
+}
+
 // Minecraft Transit Railway (MIT) is an OPTIONAL integration: the mod runs without it. The integration code is compiled
 // against, and tested with, the exact release pinned here. The jar is fetched once into build/ and verified against its
 // published SHA-1 before it is used; it is never committed and never bundled into BorderLink's own jar.
