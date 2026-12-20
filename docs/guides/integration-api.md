@@ -37,3 +37,15 @@ api.countriesAlong(dim, fromX, fromZ, toX, toZ);   // distinct countries visited
 - **Order.** Crossings are ordered from the first position to the second. `t` is 0.0 at the first column's centre and 1.0 at the second's.
 
 Change notifications and control points are separate requests (#231, #233).
+
+## Change notifications (#231)
+
+`BorderLinkChangedEvent` is posted on the Forge bus (`MinecraftForge.EVENT_BUS`), server side, once per change, however it was made:
+
+| Kind | When | `regionId` |
+|---|---|---|
+| `COUNTRY_CREATED` / `COUNTRY_UPDATED` / `COUNTRY_DELETED` | any definition change (name, colour, entry rules, ...) | empty |
+| `BORDER_ADDED` / `BORDER_CHANGED` / `BORDER_REMOVED` | a region of the country appeared, moved/resized, or went | the region |
+| `ADMINS_CHANGED` | the country's named administrators changed | empty |
+
+`countryId()` is always the affected country. Moving a region from one country to another posts `BORDER_REMOVED` for the old country and `BORDER_ADDED` for the new one; deleting a country also posts `BORDER_REMOVED` for each region and `ADMINS_CHANGED` if it had administrators. The event is posted after the change is applied, so `BorderLinkApi` already shows the new state. It carries no player data. Listeners must be quick and must not throw (logged and swallowed). Changes made while the server is stopped (for example editing the data file) are not events; read the API once at startup.
