@@ -47,23 +47,7 @@ jobs:
         run: ./gradlew runGameTestServer --stacktrace
 
       - name: Collect the jar, its build note and checksums
-        run: |
-          mkdir -p release
-          cp "build/libs/borderlink-${VERSION}.jar" release/
-          prop() { sed -n "s/^$1=//p" gradle.properties | tr -d '\r'; }
-          cat > "release/borderlink-${VERSION}-build.json" <<JSON
-          {
-            "mod": "borderlink",
-            "version": "${VERSION}",
-            "commit": "${GITHUB_SHA}",
-            "minecraft": "$(prop minecraft_version)",
-            "forge": "$(prop forge_version)",
-            "java": 17,
-            "jar": "borderlink-${VERSION}.jar"
-          }
-          JSON
-          (cd release && sha256sum "borderlink-${VERSION}.jar" "borderlink-${VERSION}-build.json" > SHA256SUMS)
-          cat "release/borderlink-${VERSION}-build.json" release/SHA256SUMS
+        run: scripts/release/collect.sh "${GITHUB_SHA}"
 
       - name: Publish the release
         env:
