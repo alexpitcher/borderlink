@@ -50,6 +50,8 @@ public final class BorderLinkData extends SavedData {
     private volatile java.util.function.Consumer<java.util.List<io.github.alexpitcher.borderlink.core.territory.ChangeTracker.Change>> changeSink = l -> {};
     private Definitions trackedDefinitions;
     private long trackedMapRevision;
+    private long trackedEquipmentVersion;
+    private long trackedBmsStamp;
     private volatile boolean adminsChanged;
     private volatile boolean passportsAcrossDimensions;
 
@@ -106,22 +108,37 @@ public final class BorderLinkData extends SavedData {
         this.changeSink = sink == null ? l -> {} : sink;
     }
 
+    /** The control points as the change tracker needs them: id to authority and a fingerprint of everything public about the gate. */
+    private java.util.Map<String, io.github.alexpitcher.borderlink.core.territory.ChangeTracker.ControlPointState> controlPointStates() {
+        var types = io.github.alexpitcher.borderlink.BorderLinkServices.equipmentTypes();
+        var points = io.github.alexpitcher.borderlink.api.ControlPoints.of(territory.equipment().all(),
+                e -> types.assign(territory.map(), e, id -> definitions.country(id).isPresent()), bms::opsOf);
+        java.util.Map<String, io.github.alexpitcher.borderlink.core.territory.ChangeTracker.ControlPointState> out = new java.util.HashMap<>();
+        for (var p : points) out.put(p.id(), new io.github.alexpitcher.borderlink.core.territory.ChangeTracker.ControlPointState(p.authorityCountryId(), p.toString()));
+        return out;
+    }
+
     private void resetChangeBaseline() {
         trackedDefinitions = definitions;
         trackedMapRevision = territory.map().revision();
+        trackedEquipmentVersion = territory.equipment().version();
+        trackedBmsStamp = bms.stamp();
         adminsChanged = false;
-        changes.baseline(definitions.countries(), territory.map().regions(), territory.admins());
+        changes.baseline(definitions.countries(), territory.map().regions(), territory.admins(), controlPointStates());
     }
 
     /** Every mutation of countries, regions and administrators marks the data dirty, so this is the one place they are noticed. Cheap when nothing relevant moved. */
     @Override
     public void setDirty(boolean dirty) {
         super.setDirty(dirty);
-        if (!dirty || (definitions == trackedDefinitions && territory.map().revision() == trackedMapRevision && !adminsChanged)) return;
+        if (!dirty || (definitions == trackedDefinitions && territory.map().revision() == trackedMapRevision && !adminsChanged
+                && territory.equipment().version() == trackedEquipmentVersion && bms.stamp() == trackedBmsStamp)) return;
         trackedDefinitions = definitions;
         trackedMapRevision = territory.map().revision();
+        trackedEquipmentVersion = territory.equipment().version();
+        trackedBmsStamp = bms.stamp();
         adminsChanged = false;
-        var list = changes.diff(definitions.countries(), territory.map().regions(), territory.admins());
+        var list = changes.diff(definitions.countries(), territory.map().regions(), territory.admins(), controlPointStates());
         if (!list.isEmpty()) changeSink.accept(list);
     }
 
@@ -239,7 +256,7 @@ public final class BorderLinkData extends SavedData {
         for (var c : list) {
             try {
                 net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new io.github.alexpitcher.borderlink.api.event.BorderLinkChangedEvent(
-                        server, io.github.alexpitcher.borderlink.api.event.BorderLinkChangedEvent.Kind.valueOf(c.kind().name()), c.countryId(), c.regionId()));
+                        server, io.github.alexpitcher.borderlink.api.event.BorderLinkChangedEvent.Kind.valueOf(c.kind().name()), c.countryId(), c.regionId(), c.controlPointId()));
             } catch (RuntimeException ex) {
                 LOGGER.error("[BorderLink] a listener of BorderLinkChangedEvent failed for {} {}", c.kind(), c.countryId(), ex);
             }

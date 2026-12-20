@@ -49,3 +49,14 @@ Change notifications and control points are separate requests (#231, #233).
 | `ADMINS_CHANGED` | the country's named administrators changed | empty |
 
 `countryId()` is always the affected country. Moving a region from one country to another posts `BORDER_REMOVED` for the old country and `BORDER_ADDED` for the new one; deleting a country also posts `BORDER_REMOVED` for each region and `ADMINS_CHANGED` if it had administrators. The event is posted after the change is applied, so `BorderLinkApi` already shows the new state. It carries no player data. Listeners must be quick and must not throw (logged and swallowed). Changes made while the server is stopped (for example editing the data file) are not events; read the API once at startup.
+
+## Border control points (#233)
+
+`api.controlPoints(dimension)` (API 1.1) lists the gates that currently check a border crossing: id, dimension, block position, the country the gate **stands in**, the **origin** and **destination** countries, the country whose **authority** runs it, and `active`.
+
+- **A control point belongs to a pair of countries** (the direction it checks, origin to destination) and has a position. The authority is separate because a foreign authority may operate a gate on another country's soil.
+- **`active`** is true when the gate is set up as a crossing and its operator has not closed it or put it into maintenance. It does not follow an opening schedule and does not mean the gate's chunk is loaded.
+- A gate that is not yet set up (no direction chosen), outside every country, or of an uninstalled type is not listed.
+- A station is "a border station" when a control point's position is inside or next to it; BorderLink does not define stations, so that test stays in your mod.
+
+`BorderLinkChangedEvent` also posts `CONTROL_POINT_ADDED`, `CONTROL_POINT_CHANGED` (re-directed, moved, closed, reopened) and `CONTROL_POINT_REMOVED`, with `controlPointId()` set and `countryId()` the authority country.
