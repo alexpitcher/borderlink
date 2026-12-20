@@ -12,6 +12,11 @@ import java.util.List;
  *                    Added in API 1.5.
  */
 public record ApiCountry(String id, String displayName, int colour, List<String> languages) {
+    /** The pre-1.5 shape, kept so a consumer compiled against API 1.0-1.4 that constructs an {@code ApiCountry} still links. Languages are empty. */
+    public ApiCountry(String id, String displayName, int colour) {
+        this(id, displayName, colour, List.of());
+    }
+
     public ApiCountry {
         languages = languages == null ? List.of() : List.copyOf(languages);
     }
