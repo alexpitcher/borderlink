@@ -263,4 +263,15 @@ class CancellationBookTest {
         assertEquals(1, book.size());
         assertTrue(book.isDisplayedCancelled(new ServiceKey(P, R, first + 2 * 6 * MIN), NOW));
     }
+
+    @Test void aLargerUniformShiftIsFollowedByTwoRecordsButNotByOneAlone() {   // a real run moved every service by 77 s on a 200 s grid
+        long step = 200_000, first = NOW + 5 * MIN;
+        cancel(new ServiceKey(P, R, first + 3 * step), NOW); cancel(new ServiceKey(P, R, first + 5 * step), NOW);
+        assertTrue(book.reconcile(P, grid(R, first - 77_312, step, 16), Long.MAX_VALUE, NOW, true));
+        assertEquals(2, book.size());
+        CancellationBook lone = new CancellationBook();
+        lone.cancel(new ServiceKey(P, R, first + 3 * step), "Lyon", op, "Ada", NOW);
+        assertTrue(lone.reconcile(P, grid(R, first - 77_312, step, 16), Long.MAX_VALUE, NOW, true));
+        assertEquals(0, lone.size(), "one record alone does not prove a shift that large");
+    }
 }

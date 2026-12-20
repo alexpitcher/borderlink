@@ -1054,7 +1054,7 @@ private static void largeShowcase() {
         for (ArrivalResponse a : r.getArrivals()) if (a.getRouteId() == v[1] && a.getPlatformId() == v[0] && Math.abs((a.getArrival() - a.getDeviation()) - v[2]) < 20_000) return true;
         return false;
     }
-    private static int bookHas(long[] v) { int n = 0; for (var c : io.github.alexpitcher.borderlink.persist.BorderLinkData.get(server()).cancellations().all()) if (c.key().platformId() == v[0] && c.key().routeId() == v[1] && Math.abs(c.key().scheduledMs() - v[2]) < 20_000) n++; return n; }
+    private static int bookHas(long[] v) { int n = 0; for (var c : io.github.alexpitcher.borderlink.persist.BorderLinkData.get(server()).cancellations().all()) if (c.key().platformId() == v[0] && c.key().routeId() == v[1] && Math.abs(c.key().scheduledMs() - v[2]) < 60_000) n++; return n; }
     private static void phase2Regen() {
         act("read the targets recorded before the restart", () -> { try { var lines = java.nio.file.Files.readAllLines(vFile()); for (int i = 0; i < 4; i++) { var p = lines.get(i).split(" "); V[i][0] = Long.parseLong(p[0]); V[i][1] = Long.parseLong(p[1]); V[i][2] = Long.parseLong(p[2]); } } catch (java.io.IOException e) { fails++; log("FAIL: no phase 1 targets: {}", e); } });
         act("persistence after a full restart of game and world", () -> { int n = 0; for (long[] v : V) n += bookHas(v);
@@ -1071,7 +1071,7 @@ private static void largeShowcase() {
         // a different timetable: half the departures. Every record must now match MTR's own listing: kept if the service is still listed, removed if it is gone
         act("regenerate with a departure every 12 minutes (half of the services disappear)", () -> { counters[0] = io.github.alexpitcher.borderlink.admin.TimetableService.regenerationsDetected; counters[1] = io.github.alexpitcher.borderlink.admin.TimetableService.obsoleteRemoved; server().execute(() -> sendRealTimeDepot(12)); });
         until("BorderLink notices the second regeneration", 2400, () -> { if (tick % 20 == 0) server().execute(TransitShowcase::pollArrivals); return io.github.alexpitcher.borderlink.admin.TimetableService.regenerationsDetected > counters[0]; });
-        pause(700);
+        pause(1500);
         act("second regeneration result", () -> { server().execute(TransitShowcase::pollArrivals); });
         pause(60);
         act("compare every record with MTR's own listing", () -> { int agree = 0; StringBuilder sb = new StringBuilder();

@@ -177,7 +177,7 @@ public final class CancellationBook {
      *                  missing from an answer that shows its route is gone at once, without the usual repeated absences (every other guard stays)
      */
     /** After a regeneration MTR may move every service of a platform by the same few seconds (another siding or path length): the largest shift followed, ms. */
-    static final long REANCHOR_MAX_MS = 60_000, REANCHOR_SPREAD_MS = 5_000;
+    static final long REANCHOR_MAX_MS = 60_000, REANCHOR_MAX_UNIFORM_MS = 300_000, REANCHOR_SPREAD_MS = 5_000;
 
     /**
      * A regenerated timetable can be the same services, all moved by one small offset (real-time departures are anchored at the siding, so a different path moves every
@@ -197,8 +197,10 @@ public final class CancellationBook {
             route.sort(java.util.Comparator.comparingLong(ServiceKey::scheduledMs));
             long gap = Long.MAX_VALUE;
             for (int i = 1; i < route.size(); i++) gap = Math.min(gap, route.get(i).scheduledMs() - route.get(i - 1).scheduledMs());
-            long limit = Math.min(REANCHOR_MAX_MS, gap == Long.MAX_VALUE ? REANCHOR_MAX_MS : gap / 2 - 1);
-            List<Integer> idx = e.getValue(); ServiceKey[] to = new ServiceKey[idx.size()]; long lo = Long.MAX_VALUE, hi = Long.MIN_VALUE; boolean ok = true;
+            List<Integer> idx = e.getValue();
+            // several records moved by the same amount prove a shift of the whole timetable (up to just under half the spacing); one record alone only a small one
+            long cap = idx.size() >= 2 ? REANCHOR_MAX_UNIFORM_MS : REANCHOR_MAX_MS;
+            long limit = Math.min(cap, gap == Long.MAX_VALUE ? cap : gap / 2 - 1); ServiceKey[] to = new ServiceKey[idx.size()]; long lo = Long.MAX_VALUE, hi = Long.MIN_VALUE; boolean ok = true;
             java.util.Set<ServiceKey> used = new java.util.HashSet<>();
             for (int n = 0; n < idx.size() && ok; n++) {
                 ServiceKey k = records.get(idx.get(n)).key(), best = null;

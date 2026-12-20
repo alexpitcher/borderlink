@@ -101,13 +101,16 @@ public final class TimetableService {
             src.get().fetchDepotGeneration(server.overworld(), stamp -> {
                 if (stamp < 0) return;
                 if (lastGeneration >= 0 && stamp != lastGeneration) {
-                    settleAt = server.getTickCount() + SETTLE_TICKS; regenerationsDetected++;
+                    settleAt = server.getTickCount() + SETTLE_TICKS; regenerationsDetected++; confirmTries = 0; confirmRepeats = CONFIRM_REPEATS;
                     io.github.alexpitcher.borderlink.Init.LOGGER.info("[BorderLink] depot regeneration detected; cancellations are reconciled once the new timetable has settled");
                 }
                 lastGeneration = stamp;
             });
         boolean confirmed = settleAt >= 0 && tick >= settleAt;
-        if (confirmed) settleAt = -1;
+        if (confirmed) {   // MTR's depot stamp changes before its arrival listing switches to the new timetable: judge again a few times, the checks are the same
+            settleAt = -1;
+            if (confirmRepeats > 0) { confirmRepeats--; settleAt = tick + RECONCILE_TICKS; }
+        }
         if (!confirmed && tick % RECONCILE_TICKS != 0) return;
         Set<Long> platforms = new HashSet<>();
         for (var c : book.all()) platforms.add(c.key().platformId());
@@ -128,8 +131,17 @@ public final class TimetableService {
      */
     static void reconcile(MinecraftServer server, TimetableSource.Fetched f) { reconcile(server, f, false); }
 
+    /** A confirmed pass that got an empty answer (MTR is still regenerating) is tried again shortly, this many times at most. */
+    public static final int CONFIRM_RETRY_TICKS = 100, CONFIRM_MAX_TRIES = 12;
+    private static int confirmTries;
+    /** After a regeneration the confirmed pass is repeated this many times, {@link #RECONCILE_TICKS} apart. */
+    public static final int CONFIRM_REPEATS = 8;
+    private static int confirmRepeats;
+
     static void reconcile(MinecraftServer server, TimetableSource.Fetched f, boolean confirmed) {
         learn(f.currentTime());
+        if (confirmed && f.rows().isEmpty() && confirmTries < CONFIRM_MAX_TRIES) { confirmTries++; settleAt = server.getTickCount() + CONFIRM_RETRY_TICKS; return; }
+        if (confirmed && !f.rows().isEmpty()) confirmTries = CONFIRM_MAX_TRIES;   // judged on a real answer: no more retries for this regeneration   // not settled yet: an empty answer proves nothing, keep the confirmation pending
         var book = BorderLinkData.get(server).cancellations();
         int before = book.size();
         if (confirmed && io.github.alexpitcher.borderlink.Init.LOGGER.isDebugEnabled() || confirmed && Boolean.getBoolean("borderlink.debug.reconcile")) {
