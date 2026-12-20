@@ -23,10 +23,22 @@ public final class ServiceApprovalService {
 
     private ServiceApprovalService() {}
 
-    /** Ask each country to approve a service. Unknown countries and duplicate requests are ignored; returns how many records were created or reopened. */
-    public static int request(BorderLinkData data, String serviceId, Collection<String> countryIds, String requestedBy, long nowMillisUtc) {
-        List<String> known = countryIds.stream().filter(c -> data.definitions().country(c).isPresent()).distinct().toList();
-        return data.approvals().request(serviceId, known, requestedBy == null ? "" : requestedBy, nowMillisUtc);
+    /**
+     * What a request did. {@code unknown} are countries BorderLink does not have; {@code notStored} are known countries that got no record because the store
+     * is full or the service id is invalid. Either being non-empty means the request is {@linkplain #complete() incomplete} and the service must not be treated as asked.
+     */
+    public record RequestOutcome(int changed, List<String> unknown, List<String> notStored) {
+        public boolean complete() { return unknown.isEmpty() && notStored.isEmpty(); }
+    }
+
+    /** Ask each country to approve a service. Duplicates are ignored; every country that could not be asked is reported in the outcome. */
+    public static RequestOutcome request(BorderLinkData data, String serviceId, Collection<String> countryIds, String requestedBy, long nowMillisUtc) {
+        List<String> distinct = countryIds.stream().distinct().toList();
+        List<String> known = distinct.stream().filter(c -> data.definitions().country(c).isPresent()).toList();
+        List<String> unknown = distinct.stream().filter(c -> data.definitions().country(c).isEmpty()).toList();
+        int changed = data.approvals().request(serviceId, known, requestedBy == null ? "" : requestedBy, nowMillisUtc);
+        List<String> notStored = ServiceApprovals.validServiceId(serviceId) ? data.approvals().missing(serviceId, known) : known;
+        return new RequestOutcome(changed, unknown, notStored);
     }
 
     public static Result decide(BorderLinkData data, Actor actor, String serviceId, String countryId, ServiceApprovals.State to, String reason, long nowMillisUtc) {

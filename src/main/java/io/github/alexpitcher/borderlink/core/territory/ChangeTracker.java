@@ -21,7 +21,7 @@ public final class ChangeTracker {
     public enum Kind { COUNTRY_CREATED, COUNTRY_UPDATED, COUNTRY_DELETED, BORDER_ADDED, BORDER_CHANGED, BORDER_REMOVED, ADMINS_CHANGED,
         CONTROL_POINT_ADDED, CONTROL_POINT_CHANGED, CONTROL_POINT_REMOVED,
         ADVISORY_STARTED, ADVISORY_ENDED,
-        APPROVAL_REQUESTED, APPROVAL_APPROVED, APPROVAL_DENIED, APPROVAL_WITHDRAWN }
+        APPROVAL_REQUESTED, APPROVAL_APPROVED, APPROVAL_DENIED, APPROVAL_WITHDRAWN, APPROVAL_REMOVED }
 
     /**
      * @param regionId       the region for the border kinds, otherwise {@code ""}
@@ -133,6 +133,12 @@ public final class ChangeTracker {
             if (state.equals(approvals.get(key))) continue;
             int cut = key.indexOf('\u0000');
             out.add(new Change(Kind.valueOf("APPROVAL_" + state), key.substring(cut + 1), "", "", key.substring(0, cut)));
+        }
+
+        for (String key : new TreeSet<>(approvals.keySet())) {
+            if (nowApprovals.containsKey(key)) continue;
+            int cut = key.indexOf('\u0000');
+            out.add(new Change(Kind.APPROVAL_REMOVED, key.substring(cut + 1), "", "", key.substring(0, cut)));
         }
 
         this.approvals = Map.copyOf(nowApprovals);

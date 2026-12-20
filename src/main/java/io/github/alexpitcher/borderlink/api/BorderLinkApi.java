@@ -96,10 +96,11 @@ public final class BorderLinkApi {
     }
 
     /**
-     * True when the service has approvals and every one is {@link ApiApproval.State#APPROVED}. This is the only answer a consumer needs to decide whether to
-     * run the service; it never changes by itself.
+     * True only when <b>every country in {@code requiredCountryIds}</b> (the countries your route crosses: you supply the complete current set) has approved the
+     * service. Fails closed: an empty set, a country never asked, or one asked but dropped is not cleared. Recompute the set whenever the route changes. It never
+     * changes by itself; listen for {@code APPROVAL_*} events. For a single border use {@link #mayEnter}.
      */
-    public boolean isCleared(String serviceId) { return BorderLinkData.get(server).approvals().cleared(serviceId); }
+    public boolean isCleared(String serviceId, java.util.Collection<String> requiredCountryIds) { return BorderLinkData.get(server).approvals().cleared(serviceId, requiredCountryIds); }
 
     /**
      * The rule for entering a country: a service may enter it only while that country has approved it. Not asked, requested, denied and withdrawn all mean
@@ -112,13 +113,18 @@ public final class BorderLinkApi {
      * withdrew is asked again. A mod can only <em>ask</em>: answers come from that country's administrators in BorderLink. {@code serviceId} is yours to choose
      * (up to 64 characters, stable for the life of the service). Posts {@code APPROVAL_REQUESTED} per country.
      *
-     * @return how many records were created or reopened
+     * @return what happened, including every country that could <em>not</em> be asked (unknown, or the approval store is full). If {@link ApiApprovalRequest#complete()}
+     *         is false the service is only partly asked: do not run it across those borders.
      */
-    public int requestApprovals(String serviceId, java.util.Collection<String> countryIds, String requestedBy) {
-        return io.github.alexpitcher.borderlink.admin.ServiceApprovalService.request(BorderLinkData.get(server), serviceId, countryIds, requestedBy, System.currentTimeMillis());
+    public ApiApprovalRequest requestApprovals(String serviceId, java.util.Collection<String> countryIds, String requestedBy) {
+        var o = io.github.alexpitcher.borderlink.admin.ServiceApprovalService.request(BorderLinkData.get(server), serviceId, countryIds, requestedBy, System.currentTimeMillis());
+        return new ApiApprovalRequest(o.changed(), o.unknown(), o.notStored());
     }
 
-    /** Forget a service's approvals once the service no longer exists. Only for a service id your mod created. */
+    /**
+     * Forget a service's approvals once the service no longer exists. Only for a service id your mod created. Posts {@code APPROVAL_REMOVED} per country, so
+     * everything that cached an approval for it can drop it. Records are otherwise kept until this, a global administrator, or the country's deletion removes them.
+     */
     public boolean forgetService(String serviceId) { return BorderLinkData.get(server).approvals().clear(serviceId) > 0; }
 
     private static ApiApproval toApi(io.github.alexpitcher.borderlink.core.service.ServiceApprovals.Approval a) {

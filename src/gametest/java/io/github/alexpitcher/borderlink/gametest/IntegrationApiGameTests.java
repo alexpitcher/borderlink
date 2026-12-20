@@ -39,6 +39,7 @@ public class IntegrationApiGameTests {
     private static final String AUR = "borderlink_example:aurelia";
     private static final String BOR = "borderlink_example:borealis";
     private static final int T = 900;
+    private static final List<String> ROUTE = List.of(AUR, BOR);
 
     private static void claim(GameTestHelper h, LaneRig lane) {
         var r = TerritoryService.applyEdits(lane.data, TerritoryGameTests.ADMIN, lane.data.territory().map().revision(),
@@ -138,18 +139,19 @@ public class IntegrationApiGameTests {
         Events events = new Events();
         h.startSequence()
                 .thenExecute(() -> {
-                    if (api.requestApprovals(service, List.of(AUR, BOR, "borderlink_example:nowhere"), "Rail Co") != 2) h.fail("two real countries are asked, the unknown one is ignored");
-                    if (api.mayEnter(service, AUR) || api.isCleared(service)) h.fail("nothing is approved yet: no entry");
+                    var asked = api.requestApprovals(service, List.of(AUR, BOR, "borderlink_example:nowhere"), "Rail Co");
+                    if (asked.changed() != 2 || asked.complete() || !asked.unknown().equals(List.of("borderlink_example:nowhere"))) h.fail("two real countries are asked and the unknown one is reported, got " + asked);
+                    if (api.mayEnter(service, AUR) || api.isCleared(service, ROUTE)) h.fail("nothing is approved yet: no entry");
                     if (!events.has(BorderLinkChangedEvent.Kind.APPROVAL_REQUESTED, e -> service.equals(e.serviceId()) && AUR.equals(e.countryId()))) h.fail("APPROVAL_REQUESTED not posted");
                     var nobody = new TerritoryService.Actor(UUID.randomUUID(), "Steve", false);
                     if (ServiceApprovalService.decide(data, nobody, service, AUR, ServiceApprovals.State.APPROVED, "", 1L).ok()) h.fail("an ordinary player cannot answer");
                     if (!ServiceApprovalService.decide(data, TerritoryGameTests.ADMIN, service, AUR, ServiceApprovals.State.APPROVED, "welcome", 2L).ok()) h.fail("a global administrator can answer");
                     if (!api.mayEnter(service, AUR)) h.fail("Aurelia approved: may enter Aurelia");
                     if (api.mayEnter(service, BOR)) h.fail("Borealis has not approved: must not enter Borealis");
-                    if (api.isCleared(service)) h.fail("not cleared until every country approved");
+                    if (api.isCleared(service, ROUTE)) h.fail("not cleared until every country approved");
                     if (!events.has(BorderLinkChangedEvent.Kind.APPROVAL_APPROVED, e -> service.equals(e.serviceId()) && AUR.equals(e.countryId()))) h.fail("APPROVAL_APPROVED not posted");
                     ServiceApprovalService.decide(data, TerritoryGameTests.ADMIN, service, BOR, ServiceApprovals.State.APPROVED, "", 3L);
-                    if (!api.isCleared(service)) h.fail("both approved: cleared");
+                    if (!api.isCleared(service, ROUTE)) h.fail("both approved: cleared");
                 })
                 .thenExecute(() -> {   // survives a save and a reload, exactly as the world file does
                     var reloaded = BorderLinkData.load(data.save(new CompoundTag()));
@@ -157,10 +159,11 @@ public class IntegrationApiGameTests {
                 })
                 .thenExecute(() -> {
                     ServiceApprovalService.decide(data, TerritoryGameTests.ADMIN, service, BOR, ServiceApprovals.State.WITHDRAWN, "strike", 4L);
-                    if (api.mayEnter(service, BOR) || api.isCleared(service)) h.fail("withdrawn: no entry, no longer cleared");
+                    if (api.mayEnter(service, BOR) || api.isCleared(service, ROUTE)) h.fail("withdrawn: no entry, no longer cleared");
                     if (api.approvals(service).stream().filter(a -> a.countryId().equals(BOR)).noneMatch(a -> a.state() == ApiApproval.State.WITHDRAWN && a.reason().equals("strike"))) h.fail("the withdrawal and its note are listed");
                     if (!events.has(BorderLinkChangedEvent.Kind.APPROVAL_WITHDRAWN, e -> service.equals(e.serviceId()) && BOR.equals(e.countryId()))) h.fail("APPROVAL_WITHDRAWN not posted");
                     if (!api.forgetService(service) || !api.approvals(service).isEmpty()) h.fail("forgetting a service removes its approvals");
+                    if (!events.has(BorderLinkChangedEvent.Kind.APPROVAL_REMOVED, e -> service.equals(e.serviceId()) && BOR.equals(e.countryId()))) h.fail("APPROVAL_REMOVED not posted");
                     events.close();
                 })
                 .thenSucceed();

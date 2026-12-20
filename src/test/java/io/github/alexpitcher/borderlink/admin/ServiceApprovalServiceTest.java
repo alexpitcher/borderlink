@@ -46,7 +46,10 @@ class ServiceApprovalServiceTest {
 
     @Test
     void anyoneMayRequestButOnlyThatCountrysAdministratorsMayAnswer() {
-        assertEquals(2, ServiceApprovalService.request(data, "eurostar", List.of(FR, UK, "borderlink:nowhere"), "Rail Co", NOW));
+        var outcome = ServiceApprovalService.request(data, "eurostar", List.of(FR, UK, "borderlink:nowhere"), "Rail Co", NOW);
+        assertEquals(2, outcome.changed());
+        assertEquals(List.of("borderlink:nowhere"), outcome.unknown());
+        assertFalse(outcome.complete(), "an unknown country makes the request incomplete and says so");
         assertEquals(List.of(new Change(Kind.APPROVAL_REQUESTED, FR, "", "", "eurostar"), new Change(Kind.APPROVAL_REQUESTED, UK, "", "", "eurostar")), drain());
 
         assertEquals(Failure.UNAUTHORIZED, ServiceApprovalService.decide(data, nobody, "eurostar", FR, State.APPROVED, "", NOW).failure());
@@ -55,9 +58,9 @@ class ServiceApprovalServiceTest {
 
         assertTrue(ServiceApprovalService.decide(data, frAdmin, "eurostar", FR, State.APPROVED, "", NOW).ok());
         assertEquals(List.of(new Change(Kind.APPROVAL_APPROVED, FR, "", "", "eurostar")), drain());
-        assertFalse(data.approvals().cleared("eurostar"));
+        assertFalse(data.approvals().cleared("eurostar", List.of(FR, UK)));
         assertTrue(ServiceApprovalService.decide(data, global, "eurostar", UK, State.APPROVED, "", NOW).ok());
-        assertTrue(data.approvals().cleared("eurostar"));
+        assertTrue(data.approvals().cleared("eurostar", List.of(FR, UK)));
     }
 
     @Test
@@ -67,7 +70,15 @@ class ServiceApprovalServiceTest {
         drain();
         assertTrue(ServiceApprovalService.decide(data, frAdmin, "s", FR, State.WITHDRAWN, "industrial action", NOW).ok());
         assertEquals(List.of(new Change(Kind.APPROVAL_WITHDRAWN, FR, "", "", "s")), drain());
-        assertFalse(data.approvals().cleared("s"));
+        assertFalse(data.approvals().cleared("s", List.of(FR)));
+    }
+
+    @Test
+    void forgettingAServiceIsAnnouncedPerCountrySoCachesCanDropIt() {
+        ServiceApprovalService.request(data, "s", List.of(FR, UK), "x", NOW);
+        drain();
+        assertTrue(ServiceApprovalService.clear(data, global, "s").ok());
+        assertEquals(List.of(new Change(Kind.APPROVAL_REMOVED, FR, "", "", "s"), new Change(Kind.APPROVAL_REMOVED, UK, "", "", "s")), drain());
     }
 
     @Test

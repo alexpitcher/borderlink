@@ -122,6 +122,6 @@ class ImmApiTest {
         assertEquals("borderlink.imm.err.bad_request", key(ImmApi.admin(admin(frAdmin), "decide_service", bad)));
         CompoundTag wd = body(FR); wd.putString("service", "eurostar"); wd.putString("state", "WITHDRAWN");
         assertEquals("borderlink.imm.ok.service_withdrawn", key(ImmApi.admin(admin(frAdmin), "decide_service", wd)));
-        assertFalse(data.approvals().cleared("eurostar"));
+        assertFalse(data.approvals().cleared("eurostar", List.of(FR, UK)));
     }
 }

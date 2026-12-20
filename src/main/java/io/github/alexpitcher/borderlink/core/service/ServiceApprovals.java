@@ -70,15 +70,21 @@ public final class ServiceApprovals {
         return get(serviceId, countryId).map(a -> a.state() == State.APPROVED).orElse(false);
     }
 
-    /** Cleared only when there is at least one approval and every one for the service is APPROVED. */
-    public boolean cleared(String serviceId) {
-        boolean any = false;
-        for (Approval a : byKey.values()) {
-            if (!a.serviceId().equals(serviceId)) continue;
-            if (a.state() != State.APPROVED) return false;
-            any = true;
-        }
-        return any;
+    /**
+     * Cleared only when every one of {@code requiredCountryIds} (the countries the route crosses, supplied by the caller) has approved. Fails closed: an empty
+     * set is never cleared, and a country with no record (never asked, or dropped because the store was full) is not approved.
+     */
+    public boolean cleared(String serviceId, Collection<String> requiredCountryIds) {
+        if (requiredCountryIds == null || requiredCountryIds.isEmpty()) return false;
+        for (String c : requiredCountryIds) if (!mayEnter(serviceId, c)) return false;
+        return true;
+    }
+
+    /** Which of these countries have no record for the service (for example because {@link #MAX} was reached): a request must report them, not hide them. */
+    public List<String> missing(String serviceId, Collection<String> countryIds) {
+        List<String> out = new ArrayList<>();
+        for (String c : countryIds) if (!byKey.containsKey(key(serviceId, c)) && !out.contains(c)) out.add(c);
+        return out;
     }
 
     /**

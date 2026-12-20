@@ -16,7 +16,7 @@ class ServiceApprovalsTest {
         assertEquals(2, a.request("eurostar", List.of("fr", "uk"), "Rail Co", 100));
         assertEquals(List.of("fr", "uk"), a.forService("eurostar").stream().map(ServiceApprovals.Approval::countryId).toList());
         assertEquals(State.REQUESTED, a.get("eurostar", "fr").orElseThrow().state());
-        assertFalse(a.cleared("eurostar"));
+        assertFalse(a.cleared("eurostar", List.of("fr", "uk")));
         assertEquals(0, a.request("eurostar", List.of("fr", "uk"), "Rail Co", 200), "asking again changes nothing");
     }
 
@@ -38,10 +38,29 @@ class ServiceApprovalsTest {
     void aServiceIsClearedOnlyWhenEveryCountryApproved() {
         a.request("s", List.of("fr", "uk"), "x", 1);
         assertEquals(Result.OK, a.decide("s", "fr", State.APPROVED, "Alice", 5, "fine"));
-        assertFalse(a.cleared("s"));
+        assertFalse(a.cleared("s", List.of("fr", "uk")));
         assertEquals(Result.OK, a.decide("s", "uk", State.APPROVED, "Bob", 6, ""));
-        assertTrue(a.cleared("s"));
-        assertFalse(a.cleared("unknown"));
+        assertTrue(a.cleared("s", List.of("fr", "uk")));
+        assertFalse(a.cleared("unknown", List.of("fr")));
+        assertFalse(a.cleared("s", List.of()), "no required countries is never cleared");
+    }
+
+    @Test
+    void clearanceIsJudgedAgainstTheWholeRouteNotJustTheRecordsThatHappenToExist() {
+        a.request("s", List.of("fr"), "x", 1);
+        a.decide("s", "fr", State.APPROVED, "Alice", 2, "");
+        assertTrue(a.cleared("s", List.of("fr")));
+        assertFalse(a.cleared("s", List.of("fr", "uk")), "the route now also crosses the UK, which was never asked");
+    }
+
+    @Test
+    void aFullStoreDropsCountriesAndSaysSoInsteadOfClearingThePartialRoute() {
+        for (int i = 0; i < ServiceApprovals.MAX - 1; i++) a.request("filler" + i, List.of("fr"), "x", 1);
+        a.request("s", List.of("fr", "uk"), "x", 2);
+        assertEquals(List.of("uk"), a.missing("s", List.of("fr", "uk")), "the UK got no record");
+        a.decide("s", "fr", State.APPROVED, "Alice", 3, "");
+        assertFalse(a.cleared("s", List.of("fr", "uk")), "one approval of a partly stored request must not clear the route");
+        assertFalse(a.mayEnter("s", "uk"));
     }
 
     @Test
@@ -49,7 +68,7 @@ class ServiceApprovalsTest {
         a.request("s", List.of("fr"), "x", 1);
         a.decide("s", "fr", State.APPROVED, "Alice", 5, "");
         assertEquals(Result.OK, a.decide("s", "fr", State.WITHDRAWN, "Alice", 9, "strike"));
-        assertFalse(a.cleared("s"));
+        assertFalse(a.cleared("s", List.of("fr")));
         assertEquals("strike", a.get("s", "fr").orElseThrow().reason());
         assertEquals(1, a.request("s", List.of("fr"), "x", 20));
         assertEquals(State.REQUESTED, a.get("s", "fr").orElseThrow().state());

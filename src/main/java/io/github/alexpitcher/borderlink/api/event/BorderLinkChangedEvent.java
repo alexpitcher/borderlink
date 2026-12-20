@@ -24,7 +24,9 @@ public final class BorderLinkChangedEvent extends Event {
         /** An advisory ({@code ApiAdvisory}) began or ended (#229); {@link #controlPointId()} holds the advisory id. */
         ADVISORY_STARTED, ADVISORY_ENDED,
         /** A country's approval of an international service changed state (ADR 0016, #234); {@link #serviceId()} names the service. */
-        APPROVAL_REQUESTED, APPROVAL_APPROVED, APPROVAL_DENIED, APPROVAL_WITHDRAWN
+        APPROVAL_REQUESTED, APPROVAL_APPROVED, APPROVAL_DENIED, APPROVAL_WITHDRAWN,
+        /** A country's record for a service was deleted (the service was forgotten, an administrator cleared it, or the country was deleted): drop anything cached for it. */
+        APPROVAL_REMOVED
     }
 
     private final MinecraftServer server;
