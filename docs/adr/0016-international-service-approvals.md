@@ -1,6 +1,6 @@
 # ADR 0016: Country approvals for international railway services
 
-Status: Accepted by the owner (decision for #234); implementation not started.
+Status: Accepted by the owner (decision for #234); implemented in #242.
 
 ## Context
 
@@ -13,11 +13,14 @@ RailwayLink (a separate mod) runs railway services on MTR. A route that crosses 
 3. **Who answers:** the administrators of that country (the same set the public API already exposes: named country administrators and global administrators). The requesting railway operator can request and re-request, never approve.
 4. **Withdrawal may halt a running service**, as chosen by the owner.
 
-## Constraint on halting (needs owner confirmation)
+## Entry rule (owner)
 
-AGENTS.md makes safe egress after refusal a product requirement, so "halt" is defined narrowly: BorderLink only **publishes** the withdrawal; it never moves, stops or deletes a train. The consuming mod may stop the service **at the next station where passengers can leave**, never between stations, never at a point with no platform. A withdrawal never blocks passengers already on board from leaving, and never prevents the service returning empty to its depot. If the owner wants a harder stop, that is a new decision.
+A service **may not enter a country that has not approved it.** With no approval for a country (never asked, requested, denied or withdrawn) it must not depart towards it or cross into it. This applies before the first departure as well as at the border. API: `mayEnter(service, country)`.
 
-## Contract (to build)
+## Constraint on halting (confirmed by the owner)
+
+AGENTS.md makes safe egress after refusal a product requirement, so "halt" is defined narrowly: BorderLink only **publishes** the withdrawal; it never moves, stops or deletes a train. The consuming mod may stop the service **at the next station where passengers can leave**, never between stations, never at a point with no platform. A withdrawal never blocks passengers already on board from leaving, and never prevents the service returning empty to its depot. A harder stop would be a new decision.
+## Contract
 
 - API (`api` package, minor bump): `internationalApprovals(serviceId)` returns, per crossed country, state, who decided, when, and a reason key; `requestApproval`, `decide` are **not** in the read-only API. Changing state goes through BorderLink's own administration UI and a narrow, authorised service call that records the actor. Consumers may only *request*.
 - Events: `BorderLinkChangedEvent` gains `APPROVAL_REQUESTED/APPROVED/DENIED/WITHDRAWN` kinds (`countryId`, service id).
@@ -30,7 +33,3 @@ AGENTS.md makes safe egress after refusal a product requirement, so "halt" is de
 - **RailwayLink holds approvals.** Rejected by the issue and owner: second source of truth.
 - **Withdrawal never affects running trains.** Safest, but the owner chose that withdrawal can halt.
 - **Halt immediately wherever the train is.** Violates safe egress.
-
-## Open for the owner
-
-Confirm the narrowed meaning of "halt" above; whether a global administrator may answer for a country; whether `DENIED` before departure blocks the first departure or only entry past the border.
