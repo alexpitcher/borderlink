@@ -284,6 +284,17 @@ public class RegressionGameTests {
      * enter from the sides. Inject both hazards explicitly rather than relying on the world seed or the test-grid layout.
      * Own batch, like the test above.
      */
+    /** What the fixture cell and the column above it look like now, plus anything falling nearby: the evidence a one-in-many CI failure needs (#244). */
+    private static String fixtureDiag(GameTestHelper h, BlockPos source) {
+        var sb = new StringBuilder("source now ").append(h.getBlockState(source)).append("; neighbours N/S/E/W/below: ");
+        for (BlockPos q : java.util.List.of(source.north(), source.south(), source.east(), source.west(), source.below())) sb.append(h.getBlockState(q).getBlock().getName().getString()).append(' ');
+        sb.append("; column above: ");
+        for (int dy = 1; dy <= 8; dy++) sb.append(h.getBlockState(source.above(dy)).getBlock().getName().getString()).append(dy < 8 ? "," : "");
+        var abs = h.absolutePos(source);
+        var falling = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class, new net.minecraft.world.phys.AABB(abs).inflate(24));
+        return sb.append("; falling blocks within 24: ").append(falling.stream().map(f -> f.blockPosition().toShortString()).toList()).append(" at ").append(abs.toShortString()).toString();
+    }
+
     @GameTest(template = "empty", timeoutTicks = T, batch = "chunk-boundary-gravel")
     public static void gravelAtTheCeilingLayerAboveAShiftedLaneDoesNotFallIntoItsChamber(GameTestHelper h) {
         int shift = 15;
@@ -310,7 +321,7 @@ public class RegressionGameTests {
                 .thenIdle(60)
                 .thenExecute(() -> {
                     try {
-                        if (!h.getBlockState(source).is(Blocks.WATER)) h.fail("test setup: external water source should remain");
+                        if (!h.getBlockState(source).is(Blocks.WATER)) h.fail("test setup: external water source should remain; " + fixtureDiag(h, source));
                         for (int a = -1; a <= 0; a++) {
                             var st = h.getBlockState(lane.rel(a, 0));
                             if (!st.isAir()) h.fail("foreign block " + st.getBlock() + " entered the shifted lane's chamber at a=" + a + lane.volumeDiag());
