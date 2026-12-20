@@ -1,0 +1,61 @@
+name: Client screenshots
+
+# Drives the real Minecraft client under a virtual display (software GL) through the immigration showcase, so screens such as the
+# Services tab (ADR 0016) are seen in a real client on every change to them. Separate from CI so a graphics hiccup cannot mask test results.
+on:
+  pull_request:
+    paths:
+      - 'src/main/java/**/client/**'
+      - 'src/main/resources/assets/**'
+      - 'src/gametest/java/**/dev/**'
+      - 'src/main/java/**/admin/Imm*.java'
+      - '.github/workflows/client-screenshots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: client-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  immigration:
+    name: Immigration screens in a real client (xvfb)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install a virtual display and software GL
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 x11-utils
+
+      - name: Run the immigration showcase
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          MESA_GL_VERSION_OVERRIDE: '4.5'
+          MESA_GLSL_VERSION_OVERRIDE: '450'
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pimm=1 --stacktrace --no-daemon
+
+      - name: Fail on any FAIL line from the showcase
+        if: always()
+        run: |
+          grep -a "ImmShowcase\|ImmigrationShowcase" run/logs/latest.log | tail -60 || true
+          if grep -a "\[ImmShowcase\] FAIL\|\[ImmigrationShowcase\] FAIL" run/logs/latest.log; then exit 1; fi
+          grep -a "phase 1 finished" run/logs/latest.log
+          ls run/screenshots | grep -q "18_services_tab_requests_and_approvals"
+
+      - name: Upload screenshots and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: immigration-screenshots
+          path: |
+            run/screenshots
+            run/logs/latest.log
+          if-no-files-found: warn
