@@ -8,7 +8,7 @@
     python3 modpack/build_mrpack.py --refresh   # rebuild the committed .mrpack around the jar it already carries (after a pack change)
 
 Third-party mods are NOT bundled: third-party.json lists exact files, URLs and SHA hashes, which the launcher downloads and
-verifies. Only the BorderLink jar, options.txt, config/mtr.json, config/oculus.properties and the shader settings file travel inside the pack. Standard library only; output is deterministic.
+verifies. Only the BorderLink jar, the companion jars in companion-jars.json (downloaded and checked by size and SHA256), options.txt, config/mtr.json, config/oculus.properties and the shader settings file travel inside the pack. Standard library only; output is deterministic.
 
 Each file carries the mrpack `env` ({"client", "server"}: required / optional / unsupported). A server installer that honours it
 skips every file whose server value is "unsupported", so this must not be a blanket value. The client side is always "required"
@@ -17,7 +17,7 @@ for resource packs and shader packs (a dedicated server never loads them); other
 the resolve until pack.json says what it should be. pack.json's `server_required` lists the slugs that must be server-required;
 `--check` fails if one is not.
 """
-import hashlib, json, os, re, sys, zipfile
+import hashlib, json, os, re, sys, urllib.request, zipfile
 
 PACK_VERSION = "0.1.0-alpha1"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,6 +31,18 @@ def own_packs():
     import build_zips
     build_zips.validate_all()
     return {build_zips.zip_name(p): build_zips.zip_bytes(p) for p in build_zips.PACKS}
+
+
+def companion_jars():
+    """{zip name: bytes} for companion mods (companion-jars.json) that the pack bundles. Each download must match its pinned size and SHA256."""
+    out = {}
+    for c in json.load(open(os.path.join(HERE, "companion-jars.json"))):
+        with urllib.request.urlopen(c["url"], timeout=120) as r:
+            data = r.read()
+        if len(data) != c["size"] or hashlib.sha256(data).hexdigest() != c["sha256"]:
+            raise SystemExit(f"{c['file']}: downloaded {len(data)} bytes, sha256 mismatch with companion-jars.json")
+        out[c["file"]] = data
+    return out
 
 
 def default_on_packs():
@@ -183,7 +195,7 @@ def main():
         # Rebuild the committed .mrpack around the BorderLink jar it already carries: refreshes the optional packs and the
         # manifest-derived files without needing a fresh jar build.
         z = zipfile.ZipFile(os.path.join(HERE, f"BorderLink-{PACK_VERSION}.mrpack"))
-        name = next(n for n in z.namelist() if n.startswith("overrides/mods/"))
+        name = next(n for n in z.namelist() if n.startswith("overrides/mods/borderlink"))
         jar = os.path.join(ROOT, "build", "mrpack-refresh", os.path.basename(name))
         os.makedirs(os.path.dirname(jar), exist_ok=True)
         open(jar, "wb").write(z.read(name))
@@ -205,6 +217,8 @@ def main():
             z.writestr(i, content)
         add("modrinth.index.json", json.dumps(index, indent=2) + "\n")
         add("overrides/mods/" + name, data)
+        for companion, companion_data in companion_jars().items():
+            add("overrides/mods/" + companion, companion_data)
         # MTR's shadow pass blanks its own signs and arrival boards under Oculus shaders (docs/audit/shader-sign-visibility.md).
         # Parsed and re-serialised so the bytes don't depend on the checkout's line endings; client-overrides keeps it off servers.
         add("client-overrides/config/mtr.json", json.dumps(json.load(open(os.path.join(HERE, "config", "mtr.json"))), indent=2) + "\n")
