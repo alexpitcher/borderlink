@@ -110,4 +110,41 @@ for (const file of files) {
     assert(G2.calls.some(d => d.k === "text" && d.s.startsWith("Llanfair")), "long names are handed over whole (the drawing layer shrinks then cuts)");
   } finally { Date.now = realNow; }
 }
+// ---- live ArrivalResponse path: the clock flags are meaningful only on realtime data
+{
+  const c = load("fra_10x4_departures.js"), BL = vm.runInContext("BL", c), offset = 1234;
+  const response = (realtime, arrival, departure) => ({
+    getArrival: () => arrival + offset, getDeparture: () => departure + offset, getDeviation: () => 25000,
+    getRealtime: () => realtime, getIsTerminating: () => false, getPlatformId: () => 1,
+    getRouteId: () => 7, getDepartureIndex: () => 1, getDestination: () => "Lille", getRouteName: () => "RE1",
+    getRouteNumber: () => "RE1", getRouteColor: () => 0x1e88e5
+  });
+  const a = BL.LG.fromResponse(response(true, NOW - 1000, NOW + 30000), offset, {"1":"1"}, NOW);
+  assert.strictEqual(a.arrived, true); assert.strictEqual(a.departed, false);
+  const rows = BL.LG.rowsFor([a], NOW, { bl: BL.newLedger() }, "departures", "");
+  assert.strictEqual(rows[0].c.kind, "delayed"); assert.strictEqual(rows[0].c.stage, "boarding");
+  const gone = BL.LG.fromResponse(response(true, NOW - 30000, NOW - 1000), offset, {}, NOW);
+  assert.strictEqual(gone.departed, true);
+  const scheduled = BL.LG.fromResponse(response(false, NOW - 1000, NOW + 30000), offset, {}, NOW);
+  assert.strictEqual(scheduled.arrived, false); assert.strictEqual(scheduled.departed, false);
+}
+{
+  const c = load("fra_10x4_both.js"), BL = vm.runInContext("BL", c);
+  const deps = BL.LG.rowsFor(many(20), NOW, { bl: BL.newLedger() }, "departures", "");
+  const arrs = BL.LG.rowsFor([entry("Onward destination", 5, 0, true, 1)], NOW, { bl: BL.newLedger() }, "arrivals", "");
+  for (let i = 0; i < 10; i++) {
+    const G = record(); BL.LG.layout(G, {dep: deps, arr: arrs}, NOW + i * BL.PAGE_MS);
+    assert(G.calls.some(d => d.k === "text" && d.s === "Onward destination"), "short arrivals list stays populated while departures page");
+    assert(!G.calls.some(d => d.k === "text" && /^(From|De)$/.test(d.s)), "raw destination is never labelled as origin");
+  }
+}
+{
+  const c = load("fra_10x4_departures.js"), BL = vm.runInContext("BL", c);
+  const area = (id) => ({ getId: () => id, getName: () => "Central" });
+  const a = area("station-a"), b = area("station-b");
+  const platform = (id, station, pos) => ({ area: station, getId: () => id, getName: () => String(id), getMidPosition: () => ({ getX: () => pos, getY: () => 0, getZ: () => 0 }) });
+  const platforms = [platform(1,a,5), platform(2,a,20), platform(3,b,10)];
+  c.Packages.org.mtr.mod = { client: { MinecraftClientData: { getInstance: () => ({platforms: {iterator: () => {let i=0; return {hasNext:()=>i<platforms.length, next:()=>platforms[i++]};}}}) } } };
+  assert.deepStrictEqual(Array.from(BL.LG.stationFor(0,0,0,"","").ids), [1,2], "same-name stations don't mix platforms");
+}
 console.log(`large board tests passed: ${runs} generated boards (themes x sizes x modes), layout bounds, paging, statuses`);

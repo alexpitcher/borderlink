@@ -40,7 +40,7 @@ BL.LG.rowsFor = function (list, now, state, mode, routeFilter) {
     try {
         var keep = [];
         for (var i = 0; i < list.length; i++) if (BL.LG.routeOk(list[i], routeFilter)) keep.push(list[i]);
-        return BL.collect(keep, now, state);
+        return BL.collect(keep, now, state).filter(function (row) { return BL.LG.routeOk(row.a, routeFilter); });
     } finally { BL_THEME.mode = saved; }
 };
 
@@ -50,7 +50,7 @@ BL.LG.line = function (r, now, mode) {
     BL_THEME.mode = mode;
     try {
         var arr = mode === "arrivals";
-        return { time: BL.hhmm(r.c.sched), place: arr ? (r.a.terminating ? BL.words("terminates") : (r.a.origin || r.a.destination)) : r.a.destination,
+        return { time: BL.hhmm(r.c.sched), place: arr ? (r.a.terminating ? BL.words("terminates") : r.a.destination) : r.a.destination,
                  status: BL.statusText(r.c, now), short: BL.statusText(r.c, now, true), colour: BL.statusColour(r.c.kind), kind: r.c.kind,
                  plat: String(r.a.platformName || ""), route: String(r.a.routeNumber || r.a.routeName || ""), badge: BL_THEME.badge(r.a.routeColor), cancelled: r.c.kind === "cancelled" };
     } finally { BL_THEME.mode = saved; }
@@ -81,7 +81,7 @@ BL.LG.column = function (G, x0, y0, w, h, mode, rows, now, perPage, page, pages,
         if (!narrow) {
             var ly = y0 + headH + 1.2, lh = colH - 2.4;
             G.text(BL.LG.pick(BL.words("time"), now), x0 + w * cx.time, ly, w * 0.14, lh, T.muted, "l");
-            G.text(BL.LG.pick(mode === "arrivals" ? BL.words("from") : BL.words("dest"), now), x0 + w * cx.place, ly, w * 0.4, lh, T.muted, "l");
+            G.text(BL.LG.pick(BL.words("dest"), now), x0 + w * cx.place, ly, w * 0.4, lh, T.muted, "l");
             G.text(BL.LG.pick(BL.words("status"), now), x0 + w * cx.stat, ly, w * 0.28, lh, T.muted, "l");
             G.text(BL.LG.pick(BL.words("plat"), now), x0 + w * cx.plat, ly, w * 0.1, lh, T.muted, "r");
         }
@@ -142,16 +142,16 @@ BL.LG.layout = function (G, data, now) {
         U.column(G, 0, 0, W, H, dep ? "departures" : "arrivals", dep ? data.dep : data.arr, now, perB, dep ? n : n - pd.pages, dep ? pd.pages : pa.pages, BL.LG.pick(dep ? titles.departures : titles.arrivals, now), data.station);
         return { per: [perB], pages: seq };
     }
-    var p = Math.floor(now / BL.PAGE_MS) % pages;      // one clock for both lists: they turn pages together
+    var p = Math.floor(now / BL.PAGE_MS);      // one clock; each column wraps at its own page count
     if (BL_LARGE.w >= 8) {   // landscape: side by side
         var half = W / 2;
-        U.column(G, 0, 0, half, H, "departures", data.dep, now, perB, p, pd.pages, BL.LG.pick(titles.departures, now), data.station);
-        U.column(G, half, 0, half, H, "arrivals", data.arr, now, perB, p, pa.pages, BL.LG.pick(titles.arrivals, now), data.station);
+        U.column(G, 0, 0, half, H, "departures", data.dep, now, perB, p % pd.pages, pd.pages, BL.LG.pick(titles.departures, now), data.station);
+        U.column(G, half, 0, half, H, "arrivals", data.arr, now, perB, p % pa.pages, pa.pages, BL.LG.pick(titles.arrivals, now), data.station);
         G.rect(half - 0.6, 6, 1.2, H - 12, T.muted);
     } else {                 // small or portrait: stacked halves
         var hh = H / 2;
-        U.column(G, 0, 0, W, hh, "departures", data.dep, now, perB, p, pd.pages, BL.LG.pick(titles.departures, now), data.station);
-        U.column(G, 0, hh, W, hh, "arrivals", data.arr, now, perB, p, pa.pages, BL.LG.pick(titles.arrivals, now), data.station);
+        U.column(G, 0, 0, W, hh, "departures", data.dep, now, perB, p % pd.pages, pd.pages, BL.LG.pick(titles.departures, now), data.station);
+        U.column(G, 0, hh, W, hh, "arrivals", data.arr, now, perB, p % pa.pages, pa.pages, BL.LG.pick(titles.arrivals, now), data.station);
     }
     return { per: [perB, perB], pages: pages };
 };
@@ -176,7 +176,9 @@ BL.LG.stationFor = function (x, y, z, station, platformNames) {
         var p = it.next(), area = p.area, m = p.getMidPosition();
         if (!area) continue;
         var d = Math.sqrt(Math.pow(Number(m.getX()) - x, 2) + Math.pow(Number(m.getY()) - y, 2) + Math.pow(Number(m.getZ()) - z, 2));
-        all.push({ p: p, name: String(area.getName()), d: d });
+        var areaId = null;
+        try { areaId = String(area.getId()); } catch (e) { }
+        all.push({ p: p, area: area, areaId: areaId, name: String(area.getName()), d: d });
     }
     var want = String(station || "").replace(/^\s+|\s+$/g, "").toLowerCase();
     var i;
@@ -195,7 +197,8 @@ BL.LG.stationFor = function (x, y, z, station, platformNames) {
     for (k = 0; k < names.length; k++) { names[k] = names[k].replace(/^\s+|\s+$/g, "").toLowerCase(); }
     var ids = [], labels = {};
     for (i = 0; i < all.length; i++) {
-        if (all[i].name !== best.name) continue;
+        // Names are not unique; only use platforms belonging to the selected station identity.
+        if (all[i].areaId !== null && best.areaId !== null ? all[i].areaId !== best.areaId : (all[i].area !== best.area && !(typeof all[i].area.equals === "function" && all[i].area.equals(best.area)))) continue;
         var pn = String(all[i].p.getName()).toLowerCase();
         if (names.length && names[0] !== "" && names.indexOf(pn) < 0) continue;
         ids.push(all[i].p.getId()); labels[String(all[i].p.getId())] = String(all[i].p.getName());
@@ -203,13 +206,15 @@ BL.LG.stationFor = function (x, y, z, station, platformNames) {
     return { name: best.name, ids: ids, labels: labels, distance: Math.round(best.d) };
 };
 
-BL.LG.fromResponse = function (a, offset, platLabels) {
+BL.LG.fromResponse = function (a, offset, platLabels, now) {
     var memo, wrap = { arrivalResponse: a };
-    var arr = Number(a.getArrival()) - offset, dep = Number(a.getDeparture()) - offset, dev = Number(a.getDeviation()), now = Date.now();
+    var rawArr = Number(a.getArrival()), rawDep = Number(a.getDeparture()), dev = Number(a.getDeviation()), rt = !!a.getRealtime();
+    var arr = rawArr > 0 ? rawArr - offset : 0, dep = rawDep > 0 ? rawDep - offset : 0;
+    if (now === undefined) now = Date.now();
     return { platformId: Number(a.getPlatformId()), routeId: Number(a.getRouteId()), departureIndex: Number(a.getDepartureIndex()),
              ids: function () { if (memo === undefined) memo = BL.exactIds(wrap); return memo; },
-             origin: null, arrived: undefined, destination: String(a.getDestination()), arrival: arr, departure: dep, deviation: dev,
-             realtime: !!a.getRealtime(), terminating: !!a.getIsTerminating(), departed: dep > 0 && dep + dev < now - 2000 && false,
+             origin: null, arrived: rt && arr > 0 && arr <= now, destination: String(a.getDestination()), arrival: arr, departure: dep, deviation: dev,
+             realtime: rt, terminating: !!a.getIsTerminating(), departed: rt && dep > 0 && dep <= now,
              routeName: String(a.getRouteName()), routeNumber: String(a.getRouteNumber()), routeColor: Number(a.getRouteColor()),
              platformName: platLabels[String(a.getPlatformId())] || "" };
 };
@@ -332,10 +337,14 @@ BL.LG.refresh = function (state, entity, now) {
     var station = cfg("station"), plats = cfg("platforms"), route = cfg("route");
     if (now - state.stationAt >= BL.LG.STATION_MS || station !== state.cfgStation || plats !== state.cfgPlats) {
         state.stationAt = now; state.cfgStation = station; state.cfgPlats = plats;
-        var p = BL.LG.entityPos(entity) || { x: 0, y: 0, z: 0 };
+        var p = BL.LG.entityPos(entity);
+        if (!p) { state.st = null; state.stationAt = -1e9; return { dep: [], arr: [], station: "" }; }
         state.pos = Math.round(p.x) + "," + Math.round(p.y) + "," + Math.round(p.z);
         state.st = BL.LG.stationFor(p.x, p.y, p.z, station, plats);
     }
+    // A changed station/platform/route scope must not inherit cancelled or departed rows from the previous scope.
+    var scope = JSON.stringify([station, plats, route, state.st ? state.st.ids.map(function (id) { return String(id); }).sort() : []]);
+    if (scope !== state.scope) { state.scope = scope; state.dep = { bl: BL.newLedger() }; state.arr = { bl: BL.newLedger() }; }
     BL.cfg();
     var data = { dep: [], arr: [], station: state.st ? BL.LG.pick(state.st.name, now) : "" };
     if (!state.st || !state.st.ids.length) { state.lastData = { route: route, dep: 0, arr: 0 }; return data; }
@@ -343,7 +352,7 @@ BL.LG.refresh = function (state, entity, now) {
     for (var i = 0; i < state.st.ids.length; i++) ids.add(java.lang.Long.valueOf(state.st.ids[i]));
     var list = Packages.org.mtr.mod.data.ArrivalsCacheClient.INSTANCE.requestArrivals(ids), off = BL.readOffset(), entries = [];
     if (!isFinite(off)) off = 0;
-    for (var k = 0; k < list.size(); k++) entries.push(BL.LG.fromResponse(list.get(k), off, state.st.labels));
+    for (var k = 0; k < list.size(); k++) entries.push(BL.LG.fromResponse(list.get(k), off, state.st.labels, now));
     var mode = BL_LARGE.mode;
     if (mode !== "arrivals") data.dep = BL.LG.rowsFor(entries, now, state.dep, "departures", route);
     if (mode !== "departures") data.arr = BL.LG.rowsFor(entries, now, state.arr, "arrivals", route);
