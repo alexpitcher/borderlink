@@ -174,6 +174,16 @@ assert.strictEqual(BL.collect([mk(NOW + 5 * MIN, 0, true), mk(NOW + MIN, 0, true
     assert.strictEqual(JSON.stringify(r.map(x => x.c.kind === "cancelled").sort()), JSON.stringify([true, true].sort()), "A stays drawn as cancelled and B is cancelled on its own");
     assert.strictEqual(r.length, 2, "two rows: a departed cancelled A and a cancelled B");
   }
+  // a train held at the platform past the threshold keeps saying Delayed (not Boarding/Departing); an on-time one standing there still boards
+  {
+    const led = { bl: T.newLedger() }, held = mk(S, 25000, true, false, { departureIndex: 5, arrived: true }), r = T.collect([held], NOW, led);
+    assert.strictEqual(r[0].c.kind, "delayed", "held at the platform 25 s late: Delayed"); assert.strictEqual(r[0].c.lateSec, 25);
+    assert(r[0].c.stage === "boarding" || r[0].c.stage === "departing", "...and the platform state is kept separately: " + r[0].c.stage);
+    const txt = T.statusText(r[0].c, NOW); assert(/\+25/.test(txt) && /(Boarding|Departing)/.test(txt), "one status shows both Delayed and Boarding: " + txt);
+    assert(/Embarquement|Départ/.test(txt) && txt.split("|").length === 2, "each language carries its own words: " + txt);
+    const ok = T.collect([mk(S, 2000, true, false, { departureIndex: 6, arrived: true })], NOW, { bl: T.newLedger() });
+    assert(ok[0].c.kind === "boarding" || ok[0].c.kind === "departing", "on-time train at the platform: " + ok[0].c.kind);
+  }
   // two separate services are never merged: close neighbours shrink the tolerance to half their gap
   {
     const led = { bl: T.newLedger() }, one = mk(S, 0, true, false, { departureIndex: 1 }), two = mk(S + 12000, 0, true, false, { departureIndex: 1 });

@@ -596,6 +596,8 @@ public final class TransitShowcase {
         pause(200);
         act("depot status", () -> logClient("after generate"));
         pause(40);
+        if (Boolean.getBoolean("borderlink.transit.large")) { pause(300); largeShowcase(); return; }
+        if (Boolean.getBoolean("borderlink.transit.design")) { pause(300); designShowcase(); return; }
         if (Boolean.getBoolean("borderlink.transit.delay")) { delayWatch(); return; }
         act("instant deploy", () -> server().execute(() -> command("mtr instantDeploy depot " + DEPOT)));
         if (Boolean.getBoolean("borderlink.transit.schedule")) {
@@ -772,4 +774,105 @@ public final class TransitShowcase {
         act("quit", () -> mc().stop());
     }
 
+
+
+    // ------------------------------------------------------------------ large boards (Decoration Objects): -Plarge (live check) and -Pdesign (close-up screenshots)
+
+    /** Stage 4b: the large Decoration-Object boards on the live Paris platform ({@code -Ptransit -Pjcm -Plarge}): every size, several themes and modes. */
+        private static net.minecraft.core.BlockPos largePos(int dx) { Stop st = STOPS.get(1); return new net.minecraft.core.BlockPos(st.platMin() + 6 + dx, Y, -90); }
+
+    private static void largeShowcase() {
+        act("no tutorial toasts, GUI scale 2", () -> { mc().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); mc().options.guiScale().set(2); mc().resizeDisplay(); });
+        act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
+        pause(300);
+        String[][] set = {{"fra", "10x4", "both"}, {"gbr", "8x3", "departures"}, {"deu", "6x2", "arrivals"}, {"rus", "3x6", "departures"}, {"neutral", "2x4", "both"},
+                {"sun", "10x4", "departures"}, {"aut", "8x3", "both"}, {"bel", "6x2", "departures"}, {"lux", "3x6", "both"}, {"irl", "10x4", "arrivals"}};
+        int[] dxs = new int[set.length]; int x = 14;
+        for (int i = 0; i < set.length; i++) { dxs[i] = x; x += Integer.parseInt(set[i][1].split("x")[0]) + 3; }
+        act("a French PIDS for comparison and the large boards", () -> server().execute(() -> {
+            placeBoard(new Board("jsblock:pids_projector", 1, 0, "borderlink_board_fra", "large_compare_fra"));
+            ServerLevel level = server().overworld();
+            var block = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("mtrsteamloco:eye_candy"));
+            for (int i = 0; i < set.length; i++) {
+                var pos = largePos(dxs[i]);
+                level.setBlockAndUpdate(pos, block.defaultBlockState());
+                var be = level.getBlockEntity(pos);
+                try { be.getClass().getMethod("setData", String.class, float.class, float.class, float.class, float.class, float.class, float.class, boolean.class)
+                        .invoke(be, "borderlink_large_" + set[i][0] + "_" + set[i][1] + "_" + set[i][2], 0f, 0f, 0f, 0f, 0f, 0f, true); be.setChanged(); level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
+                    log("LARGE placed {} at {}", String.join(" ", set[i]), pos);
+                } catch (ReflectiveOperationException ex) { log("FAIL: eye candy setData {}", ex); fails++; }
+            }
+        }));
+        pause(900);
+        for (int i = 0; i < set.length; i++) {
+            final int k = i; var pos = largePos(dxs[i]); int w = Integer.parseInt(set[i][1].split("x")[0]);
+            act("camera at " + String.join(" ", set[i]), () -> server().execute(() -> player().connection.teleport(pos.getX() + w / 2.0, -59.0, pos.getZ() + 2.5 + w * 0.55, 180f, 2f)));
+            pause(500);
+            act("log camera", () -> { log("LARGE camera now at {} {} {}", mc().player.getX(), mc().player.getY(), mc().player.getZ()); logRegister("large"); });
+            shot("lg_" + (k < 10 ? "0" : "") + k + "_" + set[i][0] + "_" + set[i][1] + "_" + set[i][2]);
+            pause(30);
+        }
+        var cmp = boardPos(new Board("x", 1, 0, "x", "x"));
+        act("camera at the PIDS for comparison", () -> server().execute(() -> player().connection.teleport(cmp.getX() + 0.5, -59.0, cmp.getZ() + 3.5, 180f, 8f)));
+        pause(100);
+        shot("lg_pids_compare");
+        act("summary", () -> { log("LARGE finished; fails={}", fails); if (fails == 0) passes++; });
+        act("quit", () -> mc().stop());
+    }
+
+    /** Places a large-board Decoration Object with the given custom config, the way the in-game config screen does (JCM stores it on the block entity). */
+    private static void placeLargeObject(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, String objectId, java.util.Map<String, String> cfg) {
+        var block = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("mtrsteamloco:eye_candy"));
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var be = level.getBlockEntity(pos);
+        try {
+            be.getClass().getMethod("setData", String.class, float.class, float.class, float.class, float.class, float.class, float.class, boolean.class).invoke(be, objectId, 0f, 0f, 0f, 0f, 0f, 0f, true);
+            if (cfg != null && !cfg.isEmpty()) be.getClass().getMethod("jsblock$updateCustomConfig", java.util.Map.class).invoke(be, new java.util.HashMap<>(cfg));
+            be.setChanged(); level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
+        } catch (ReflectiveOperationException ex) { log("FAIL: placing {} {}", objectId, ex); fails++; }
+    }
+
+    // Close-ups for the owner's approval: every size, the mounts, the frame on and off. Real client, real MTR data, flat lit noon.
+    private record Look(String theme, String size, String mode, String mount, boolean frame, int legs, String tag) {}
+    private static void designShowcase() {
+        act("no tutorial toasts, GUI scale 2", () -> { mc().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); mc().options.guiScale().set(2); mc().resizeDisplay(); mc().options.hideGui = true; });
+        act("select the BorderLink PIDS pack", TransitShowcase::selectPidsPack);
+        pause(300);
+        act("noon", () -> server().execute(() -> { command("time set noon"); command("gamerule doDaylightCycle false"); command("weather clear"); }));
+        List<Look> looks = List.of(new Look("fra", "10x4", "both", "wall", true, 2, "wall"), new Look("gbr", "8x3", "departures", "wall", true, 2, "wall"), new Look("deu", "6x2", "both", "wall", true, 2, "wall"),
+                new Look("neutral", "2x4", "both", "wall", true, 2, "wall"), new Look("rus", "3x6", "departures", "wall", true, 2, "wall"),
+                new Look("gbr", "8x3", "both", "hanging", true, 2, "hanging"), new Look("aut", "10x4", "arrivals", "hanging", true, 2, "hanging"),
+                new Look("rus", "3x6", "both", "post", true, 3, "post"), new Look("fra", "2x4", "departures", "post", true, 3, "post"), new Look("lux", "6x2", "arrivals", "post", true, 2, "post"),
+                new Look("irl", "8x3", "departures", "wall", false, 2, "noframe"), new Look("bel", "3x6", "arrivals", "none", true, 2, "bare"));
+        int[] xs = new int[looks.size()]; int x0 = 420, x = x0;
+        for (int i = 0; i < looks.size(); i++) { xs[i] = x; x += Integer.parseInt(looks.get(i).size().split("x")[0]) + 6; }
+        final int baseZ = -100, xEnd = x;
+        act("place the boards with their mounts", () -> server().execute(() -> {
+            ServerLevel level = server().overworld();
+            var wall = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState(); var slab = net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState();
+            // the world persists between runs: clear what earlier design runs left behind (boards at other heights, old walls) before placing
+            for (int cx = 410; cx < xEnd + 12; cx++) for (int cy = Y - 1; cy < Y + 16; cy++) for (int cz = baseZ - 3; cz <= baseZ + 3; cz++)
+                level.setBlockAndUpdate(new net.minecraft.core.BlockPos(cx, cy, cz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            for (int i = 0; i < looks.size(); i++) {
+                Look lk = looks.get(i); int w = Integer.parseInt(lk.size().split("x")[0]), h = Integer.parseInt(lk.size().split("x")[1]);
+                int by = lk.mount().equals("post") ? Y + lk.legs() : Y + 1;
+                for (int dx = -2; dx < w + 2; dx++) for (int dy = -1; dy < h + 3; dy++) if (lk.mount().equals("wall") || dy >= h + 2 && lk.mount().equals("hanging"))
+                    level.setBlockAndUpdate(new net.minecraft.core.BlockPos(xs[i] + dx, by + dy, lk.mount().equals("wall") ? baseZ - 1 : baseZ), lk.mount().equals("wall") ? wall : slab);
+                placeLargeObject(level, new net.minecraft.core.BlockPos(xs[i], by, baseZ), "borderlink_large_" + lk.theme() + "_" + lk.size() + "_" + lk.mode(),
+                        java.util.Map.of("mount", lk.mount(), "frame", String.valueOf(lk.frame()), "legs", String.valueOf(lk.legs())));
+            }
+        }));
+        pause(900);
+        act("register", () -> logRegister("design"));
+        for (int i = 0; i < looks.size(); i++) {
+            Look lk = looks.get(i); int w = Integer.parseInt(lk.size().split("x")[0]), h = Integer.parseInt(lk.size().split("x")[1]); final int k = i;
+            double d = Math.max(w / (0.78 * 2.49), h / (0.78 * 1.4)) + 0.5; int by = lk.mount().equals("post") ? Y + lk.legs() : Y + 1;
+            double camY = by + h / 2.0 - 1.62;
+            act("camera at " + lk.theme() + " " + lk.size(), () -> server().execute(() -> player().connection.teleport(xs[k] + w / 2.0, camY, baseZ + d + 0.1, 180f, 0f)));
+            pause(500);
+            for (int pg = 0; pg < 1; pg++) { shot("ds_" + (k < 10 ? "0" : "") + k + "_" + lk.size() + "_" + lk.theme() + "_" + lk.mode() + "_" + lk.tag() + "_p" + pg); pause(170); }
+        }
+        act("summary", () -> { log("DESIGN finished; fails={}", fails); if (fails == 0) passes++; });
+        act("quit", () -> mc().stop());
+    }
 }
