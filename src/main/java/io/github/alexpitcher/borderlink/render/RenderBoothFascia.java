@@ -107,7 +107,13 @@ public final class RenderBoothFascia implements BlockEntityRenderer<BlockEntityB
         }
         float p = Math.min(1.45F, avail / Math.max(1F, face.width(primary)));
         if (secondary == null) {
-            texts.add(new SignFace.Txt(primary, x, (H - OverheadFace.LINE * p) / 2F, p, OverheadFace.PRIMARY_TEXT));
+            // one copy of the title per booth cell along the band (#257), each fitted to its own cell, so a long band repeats the
+            // message instead of stretching one line across it
+            for (float sx = x; sx < bx1 - M - 2F; sx += U) {
+                float room = Math.min(U - 2F * M, bx1 - M - 2F - sx);
+                float ps = Math.min(p, room / Math.max(1F, face.width(primary)));
+                texts.add(new SignFace.Txt(primary, sx, (H - OverheadFace.LINE * ps) / 2F, ps, OverheadFace.PRIMARY_TEXT));
+            }
         } else {
             p = Math.min(p, 1.2F);
             float q = Math.min(p * 0.78F, avail / Math.max(1F, face.width(secondary)));
