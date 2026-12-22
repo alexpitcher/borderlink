@@ -165,3 +165,42 @@ jobs:
             modpack/install-extras.sh
           if-no-files-found: error
           retention-days: 14
+
+  # Screenshots of the staffed booth (the booth showcase, #257): a real client under a virtual display, on CI rather than a local PC.
+  # The showcase stops the client itself. The PNGs are uploaded so a reviewer can look at visible behaviour changes.
+  booth-screenshots:
+    name: Booth showcase screenshots (virtual display)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: gradle/actions/wrapper-validation@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Virtual display for the client
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglu1-mesa
+
+      - name: Capture booth showcase screenshots
+        run: xvfb-run -a ./gradlew runClient -Pbooth --stacktrace
+
+      - name: Screenshots were written
+        run: |
+          count=$(ls run/screenshots/booth_*.png 2>/dev/null | wc -l)
+          echo "booth screenshots: $count"
+          test "$count" -gt 0
+
+      - name: Upload booth screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: booth-screenshots-${{ github.sha }}
+          path: run/screenshots/booth_*.png
+          if-no-files-found: warn
+          retention-days: 14
