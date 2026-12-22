@@ -71,8 +71,6 @@ public final class BoothShowcase {
     private static ArmorStand cam;
     private static int camId = -1;
     private static boolean camPlayer;
-    /** Cells of lane one's sign band as the showcase built them (diagnostic, read back by a log line). */
-    private static final List<BlockPos> LANE_ONE_BAND = new ArrayList<>();
 
     private BoothShowcase() {}
 
@@ -183,15 +181,6 @@ public final class BoothShowcase {
         camera(laneRowEyeA, laneRowToA); settle(900); shot("booth_19_lanes_one_to_five");
         camera(laneRowEyeB, laneRowToB); settle(900); shot("booth_20_lanes_five_to_eight");
         // lane one's band, extended to a long run of cells: an automated band repeats its title every third cell (#261), so it shows the copies
-        server((mc, s) -> {
-            for (BlockPos q : LANE_ONE_BAND) {
-                if (s.overworld().getBlockEntity(q) instanceof io.github.alexpitcher.borderlink.block.BlockEntityBoothFascia f) {
-                    Init.LOGGER.info("[BoothShowcase] band cell {} lead={} span={} gate={} staffed={}", q, f.lead(), f.span(), f.gate(), f.staffed());
-                } else {
-                    Init.LOGGER.info("[BoothShowcase] band cell {} has no fascia entity: {}", q, s.overworld().getBlockState(q));
-                }
-            }
-        });
         camera(p(4.6, -58.1, 45.0), p(10.4, -58.6, 45.0)); settle(900); shot("booth_21_long_automated_band");
         camera(p(4.4, -57.9, 42.0), p(10.4, -58.6, 46.5)); settle(900); shot("booth_21b_long_automated_band_from_the_row");
         server((mc, s) -> Init.LOGGER.info("[BoothShowcase] done"));
@@ -390,11 +379,6 @@ public final class BoothShowcase {
             level.setBlockAndUpdate(farEdge.offset(0, 0, j),
                     Blocks.BOOTH_FASCIA.get().defaultBlockState().setValue(io.github.alexpitcher.borderlink.block.BlockBoothFascia.FACING, Direction.WEST));
         }
-        // diagnostic: where every cell of lane one's band is, so the lead and span can be read back once the blocks have ticked
-        for (CheckpointPlan.Piece piece : CheckpointPlan.pieces(laneOneSpec)) {
-            if (piece.kind() == CheckpointPlan.Kind.FASCIA) LANE_ONE_BAND.add(CheckpointPrefab.pos(new BlockPos(ANCHOR.getX(), ANCHOR.getY(), 40), Direction.EAST, laneOneSpec, piece));
-        }
-        for (int j = 1; j <= io.github.alexpitcher.borderlink.block.BlockEntityBoothFascia.MAX_SPAN - bandCells; j++) LANE_ONE_BAND.add(farEdge.offset(0, 0, j));
         toOutside(s);
     }
 

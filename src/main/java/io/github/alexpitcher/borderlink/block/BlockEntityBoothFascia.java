@@ -31,8 +31,8 @@ public final class BlockEntityBoothFascia extends BlockEntity {
 
     /** Often enough that the sign changes with the stamp and the gate's lights, not a moment after them. */
     public static final int REFRESH_TICKS = 2;
-    /** The longest row a single sign spans. */
-    public static final int MAX_SPAN = 6;
+    /** The longest row a single sign spans. A longer run of fascia is one sign per twelve cells; cells past the first are read as part of it, not drawn black (#261). */
+    public static final int MAX_SPAN = 12;
     private static final int SEARCH_RADIUS = 10;
 
     private boolean lead;
