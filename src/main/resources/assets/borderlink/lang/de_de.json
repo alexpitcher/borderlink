@@ -525,6 +525,7 @@
   "borderlink.bms.reason.no_document": "Kein Pass",
   "borderlink.bms.reason.unknown_document": "Pass nicht erkannt",
   "borderlink.bms.reason.wrong_holder": "Pass gehört jemand anderem",
+  "borderlink.bms.reason.tailgating": "Zweite Person ist in das Gate gegangen",
   "borderlink.bms.reason.document_revoked": "Pass widerrufen",
   "borderlink.bms.reason.document_replaced": "Pass ersetzt",
   "borderlink.bms.reason.document_expired": "Pass abgelaufen",

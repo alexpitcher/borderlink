@@ -135,10 +135,6 @@ minecraft {
                 property 'borderlink.security', 'true'
                 args '--width', '1280', '--height', '720'
             }
-            // The same showcase, raising the tailgate alarm (#259) instead of a revoked-passport alarm: ./gradlew runClient -Psecurity -PsecurityTailgate
-            if (project.hasProperty('securityTailgate')) {
-                property 'borderlink.security.tailgate', 'true'
-            }
             // Dev-only MTR sign-screen showcase (#81): ./gradlew runClient -Psignbrush  -> run/screenshots/signbrush_*.png
             if (project.hasProperty('signbrush')) {
                 property 'borderlink.signbrush', 'true'

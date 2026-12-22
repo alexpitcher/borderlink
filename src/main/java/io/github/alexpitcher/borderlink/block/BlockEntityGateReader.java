@@ -733,7 +733,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         if (m.verifying() && desk != null && walkedAway(sl, m)) m.passengerLeft(now);
         Observation obs = observe(sl, m);
         m.tick(now, obs);
-        watchTailgate(sl, obs);
+        watchTailgate(sl, m, obs);
         applyEffects(sl);
         applySecurity(sl, m);
         driveOfficer(sl, m, now);
@@ -1112,16 +1112,46 @@ public final class BlockEntityGateReader extends BlockEntity {
     private boolean tailgating;
 
     /**
-     * Two people in the chamber is a security matter (#259): the lane's alarm sounds when a second player joins, not on every tick
-     * they stay. A tailgater presents no passport, so this is not a refused scan; it raises the alarm directly, with no ledger entry.
+     * Two people in the chamber is a security incident (#259), recorded once each time a second player comes in, not on every tick they stay.
+     * It goes through the ledger like every other security incident (#65): the recorder notifies the staff, the lane's alarm follows the recorded
+     * event, and the console queue lists it for acknowledgement.
      */
-    private void watchTailgate(ServerLevel sl, Observation o) {
+    private void watchTailgate(ServerLevel sl, GateMachine m, Observation o) {
         boolean two = o.chamberPlayers() >= 2;
-        if (two && !tailgating && equipmentId != null && BorderLinkConfig.securityOutputsEnabled()) {
-            SecurityAlarms.board().raise(null, equipmentId, checkpointId, SecurityAlarm.Kind.TAILGATING, sl.getGameTime(), SecurityAlarms.timing());
+        java.util.Set<UUID> nowInside = new java.util.HashSet<>();
+        Player joined = null;
+        for (LivingEntity e : occupants(sl)) {
+            if (!(e instanceof Player p)) continue;
+            nowInside.add(p.getUUID());
+            if (joined == null && !p.getUUID().equals(m.playerId()) && !playersInChamber.contains(p.getUUID())) joined = p;
         }
+        playersInChamber.clear();
+        playersInChamber.addAll(nowInside);
+        if (two && !tailgating && equipmentId != null && checkpointId != null) recordTailgate(sl, m, joined);
         tailgating = two;
     }
+
+    /**
+     * Records the tailgating incident against the player who came in second: the one who was not in the chamber the tick before and is not the
+     * passenger the gate is processing (falling back to any other player when nobody newly arrived). A tailgater presents no passport, so the event
+     * carries no passport at all: nothing is invented for the record, and its passport fields stay empty.
+     */
+    private void recordTailgate(ServerLevel sl, GateMachine m, Player joined) {
+        Player tailgater = joined;
+        if (tailgater == null) {
+            for (LivingEntity e : occupants(sl)) {
+                if (e instanceof Player p && !p.getUUID().equals(m.playerId())) { tailgater = p; break; }
+            }
+        }
+        if (tailgater == null) return;
+        final Player who = tailgater;
+        var meta = BorderRecorder.metaFor(BorderLinkData.get(sl.getServer()), equipmentId, checkpointId, null, who.getGameProfile().getName());
+        meta.ifPresent(mt -> BorderRecorder.record(sl.getServer(), BorderRecorder.build(mt, null, who.getUUID(), null, equipmentId,
+                Outcome.REFUSED, SecurityAlarm.TAILGATING_REASON, System.currentTimeMillis())));
+    }
+
+    /** The players inside the chamber on the previous tick, so a newcomer is told apart from someone already there (transient). */
+    private final java.util.Set<UUID> playersInChamber = new java.util.HashSet<>();
 
     /** Per tick: apply the admission pause and show the (public, reason-only) hint once per incident. */
     private void applySecurity(ServerLevel sl, GateMachine m) {

@@ -218,6 +218,7 @@ public class LaneGameTests {
         LaneRig lane = new LaneRig(h, Direction.EAST, 1, BOR_TO_AUR);
         ServerPlayer a = lane.player();
         ServerPlayer b = lane.player();
+        ServerPlayer c = lane.player();   // a later, passport-less tailgater for the second incident
         lane.give(a, "borealis");
         lane.give(b, "borealis");
         lane.moveTo(a, -4, -1);
@@ -231,13 +232,60 @@ public class LaneGameTests {
                 .thenExecute(() -> {
                     if (lane.exit() == DoorPhase.OPEN) h.fail("exit must not open while two people are in the chamber");
                     if (!lane.reader().securityAlarmActive()) h.fail("a second person in the chamber should set off the lane's alarm (#259)");
+                    var inc = tailgateIncidents(lane);
+                    if (inc.size() != 1) h.fail("one tailgating incident should be in the ledger, was " + inc.size());
+                    var ev = inc.get(0);
+                    if (!ev.playerId().equals(b.getUUID())) h.fail("the incident should name the second person (B), not the passenger being processed");
+                    if (ev.passportId() != null || !ev.passportSerial().isEmpty()) h.fail("a tailgater presents no passport: the incident must not carry one");
+                    if (!ev.checkpointId().equals(BOR_TO_AUR) || ev.equipmentId() == null) h.fail("the incident should be against this lane's checkpoint and gate");
+                    if (lane.data.ledger().acknowledged(ev.id())) h.fail("a new incident is unacknowledged until the console handles it");
+                    if (!lane.data.ledger().query(io.github.alexpitcher.borderlink.core.border.Scope.ALL,
+                            io.github.alexpitcher.borderlink.core.border.EventQuery.all(0, 50)).rows().contains(ev)) h.fail("the console query must list the incident");
+                })
+                .thenIdle(60) // both stay in the chamber: no repeated incident while the same tailgate lasts
+                .thenExecute(() -> {
+                    if (tailgateIncidents(lane).size() != 1) h.fail("the same tailgate must not raise a new incident every tick");
                     lane.moveTo(b, -4, 0); // B backs out
                 })
                 .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.OPEN) h.fail("with the chamber exclusive again, A should be processed"); })
                 .thenExecute(() -> lane.moveTo(a, 3, 0))
                 .thenWaitUntil(() -> { if (lane.crossingsOf(a) != 1) h.fail("A crossing recorded"); })
                 .thenExecute(() -> { if (lane.crossingsOf(b) != 0) h.fail("B must not be recorded"); })
+                // reset and a subsequent incident: B walks in alone (no incident), then C joins him (a new incident, against C)
+                .thenExecute(() -> {
+                    if (tailgateIncidents(lane).size() != 1) h.fail("A passenger's normal processing must not add an incident");
+                    lane.moveTo(b, 0, 0);
+                })
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    if (tailgateIncidents(lane).size() != 1) h.fail("one person in the chamber is not a tailgate");
+                    lane.moveTo(c, 0, 0);
+                })
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    var inc = tailgateIncidents(lane);
+                    if (inc.size() != 2) h.fail("C's arrival should be a second incident, was " + inc.size());
+                    if (inc.stream().noneMatch(e -> e.playerId().equals(c.getUUID()))) h.fail("the second incident should name C, the newcomer");
+                    // the operator's console: it is actionable, and acknowledging it takes it off the pending queue
+                    for (var e : inc) lane.data.ledger().acknowledge(e.id());
+                    if (inc.stream().anyMatch(e -> !lane.data.ledger().acknowledged(e.id()))) h.fail("acknowledging an incident must record it");
+                    lane.moveTo(b, -4, 0);
+                    lane.moveTo(c, -4, 0); // both leave: the chamber is clear again
+                })
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    if (tailgateIncidents(lane).size() != 2) h.fail("leaving the chamber must not raise an incident");
+                })
                 .thenSucceed();
+    }
+
+    /** The tailgating incidents in this ledger (#259): refused events with the tailgating reason, and no other security incident. */
+    private static java.util.List<io.github.alexpitcher.borderlink.core.border.BorderEvent> tailgateIncidents(LaneRig lane) {
+        return lane.data.ledger().query(io.github.alexpitcher.borderlink.core.border.Scope.ALL,
+                        io.github.alexpitcher.borderlink.core.border.EventQuery.all(0, 50)).rows().stream()
+                .filter(e -> io.github.alexpitcher.borderlink.core.security.SecurityAlarm.incidentKind(e)
+                        .orElse(null) == io.github.alexpitcher.borderlink.core.security.SecurityAlarm.Kind.TAILGATING)
+                .toList();
     }
 
     @GameTest(template = "empty", timeoutTicks = T)

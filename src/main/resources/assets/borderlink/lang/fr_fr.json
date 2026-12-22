@@ -525,6 +525,7 @@
   "borderlink.bms.reason.no_document": "Pas de passeport",
   "borderlink.bms.reason.unknown_document": "Passeport non reconnu",
   "borderlink.bms.reason.wrong_holder": "Passeport d'une autre personne",
+  "borderlink.bms.reason.tailgating": "Deuxième personne entrée dans le portique",
   "borderlink.bms.reason.document_revoked": "Passeport révoqué",
   "borderlink.bms.reason.document_replaced": "Passeport remplacé",
   "borderlink.bms.reason.document_expired": "Passeport expiré",
