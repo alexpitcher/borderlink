@@ -1,10 +1,10 @@
 [
   {
     "project": "RailwayLink",
-    "file": "railwaylink-0.1.1.jar",
-    "url": "https://github.com/alexpitcher/railwaylink/releases/download/v0.1.1/railwaylink-0.1.1.jar",
-    "sha256": "c56edce26fb5d2b71667e9d4d06b670d634f9000f2f25a4b4fa3d47d322c5069",
-    "size": 1190427,
+    "file": "railwaylink-0.1.2.jar",
+    "url": "https://github.com/alexpitcher/railwaylink/releases/download/v0.1.2/railwaylink-0.1.2.jar",
+    "sha256": "bdcfcc9fa68bb3a21ccf22458366aa622878a60e858924f6126a5724a370b3b8",
+    "size": 1196966,
     "licence": "RailwayLink LICENSE: All Rights Reserved. Bundling needs the owner's written grant for this pack."
   }
 ]
