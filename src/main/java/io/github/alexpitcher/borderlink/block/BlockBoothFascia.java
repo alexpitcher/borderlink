@@ -59,6 +59,34 @@ public final class BlockBoothFascia extends BaseEntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new BlockEntityBoothFascia(pos, state); }
 
+    /** MTR's brush item, by registry id (BorderLink has no compile-time dependency on MTR). */
+    private static final String MTR_BRUSH = "mtr:brush";
+
+    /**
+     * A right-click with MTR's brush opens the dashboard on the booth's title, for an administrator of the gate it is linked to (#261). Any cell of the
+     * row will do: the lead cell holds the link, so the click walks left to it. Anyone else is told, and nothing opens.
+     */
+    @Override
+    public net.minecraft.world.InteractionResult use(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        if (level.isClientSide || !(player instanceof net.minecraft.server.level.ServerPlayer sp)) return net.minecraft.world.InteractionResult.PASS;
+        var held = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(player.getItemInHand(hand).getItem());
+        if (held == null || !held.toString().equals(MTR_BRUSH)) return net.minecraft.world.InteractionResult.PASS;
+        Direction left = BlockEntityBoothFascia.right(state.getValue(FACING)).getOpposite();
+        BlockPos at = pos;
+        for (int i = 0; i < BlockEntityBoothFascia.MAX_SPAN; i++, at = at.relative(left)) {
+            if (!(level.getBlockEntity(at) instanceof BlockEntityBoothFascia be)) break;
+            if (!be.lead()) continue;
+            BlockPos reader = be.linkedReader();
+            if (reader == null) return net.minecraft.world.InteractionResult.PASS;
+            if (!io.github.alexpitcher.borderlink.admin.DashboardSessions.openForGate(sp, reader)) {
+                sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("borderlink.dash.err.unauthorized"), true);
+            }
+            return net.minecraft.world.InteractionResult.SUCCESS;
+        }
+        return net.minecraft.world.InteractionResult.PASS;
+    }
+
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {

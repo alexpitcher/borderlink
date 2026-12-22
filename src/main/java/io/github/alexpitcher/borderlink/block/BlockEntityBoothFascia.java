@@ -46,6 +46,10 @@ public final class BlockEntityBoothFascia extends BlockEntity {
     private String title = "";
     /** Whether the lane under this row is staffed (a booth) or automated (an e-gate). Drives how often the title repeats (#257). */
     private boolean staffed = true;
+    /** The gate reader this row is linked to, server side only (never synced): the brush opens its dashboard on the title (#261). */
+    private BlockPos linkedReader;
+
+    public BlockPos linkedReader() { return linkedReader; }
 
     public BlockEntityBoothFascia(BlockPos pos, BlockState state) {
         super(BlockEntityTypes.BOOTH_FASCIA.get(), pos, state);
@@ -86,6 +90,7 @@ public final class BlockEntityBoothFascia extends BlockEntity {
         int nextGate = -1;
         boolean nextStaffed = true;
         String nextTitle = "";
+        BlockPos nextReader = null;
         if (nextLead) {
             List<BlockEntityGateReader> readers = ReaderIndex.near(level, pos, SEARCH_RADIUS);
             List<OverheadLink.Candidate> candidates = new ArrayList<>();
@@ -106,10 +111,12 @@ public final class BlockEntityBoothFascia extends BlockEntity {
                 nextInfo = reader == null ? OverheadInfo.NONE : reader.overheadInfo();
                 nextTitle = reader == null ? "" : reader.boothTitle();
                 nextStaffed = reader == null || reader.getBlockState().getValue(BlockGateReader.STAFFED);
+                nextReader = reader == null ? null : reader.getBlockPos();
             } else if (best != null) {
                 nextState = best.state(OverheadState.FAULT);
             }
         }
+        linkedReader = nextReader;
         if (nextLead != lead || nextSpan != span || nextState != state || !Objects.equals(nextLook, look) || !nextInfo.equals(info) || nextGate != gate || !nextTitle.equals(title) || nextStaffed != staffed) {
             lead = nextLead;
             span = nextSpan;
