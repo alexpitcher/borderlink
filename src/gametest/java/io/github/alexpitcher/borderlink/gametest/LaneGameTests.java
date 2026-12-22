@@ -230,6 +230,7 @@ public class LaneGameTests {
                 .thenIdle(25)
                 .thenExecute(() -> {
                     if (lane.exit() == DoorPhase.OPEN) h.fail("exit must not open while two people are in the chamber");
+                    if (!lane.reader().securityAlarmActive()) h.fail("a second person in the chamber should set off the lane's alarm (#259)");
                     lane.moveTo(b, -4, 0); // B backs out
                 })
                 .thenWaitUntil(() -> { if (lane.exit() != DoorPhase.OPEN) h.fail("with the chamber exclusive again, A should be processed"); })

@@ -454,6 +454,7 @@
   "borderlink.bms.notify.gate_state": "[Frontière] %s : %s (par %s)",
   "borderlink.bms.notify.security": "[Sûreté] Incident à %s : %s (voyageur : %s)",
   "borderlink.security.alarm.holder_mismatch": "Passeport appartenant à quelqu'un d'autre",
+  "borderlink.security.alarm.tailgating": "Deux personnes sont entrées dans le portique",
   "borderlink.imm.issued.show_blacklist": "Liste noire",
   "borderlink.imm.issued.black_title": "Passeports sur liste noire (refusés aux postes de ce pays)",
   "borderlink.imm.issued.black_empty": "Aucun passeport n'est sur liste noire.",

@@ -454,6 +454,7 @@
   "borderlink.bms.notify.gate_state": "[Border] %s is now %s (by %s)",
   "borderlink.bms.notify.security": "[Security] Incident at %s: %s (passenger %s)",
   "borderlink.security.alarm.holder_mismatch": "Passport belongs to someone else",
+  "borderlink.security.alarm.tailgating": "Two people went into the gate",
   "borderlink.imm.issued.show_blacklist": "Blacklist",
   "borderlink.imm.issued.black_title": "Blacklisted passports (refused at this country's checkpoints)",
   "borderlink.imm.issued.black_empty": "No passport is blacklisted.",

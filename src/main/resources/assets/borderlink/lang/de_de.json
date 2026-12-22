@@ -454,6 +454,7 @@
   "borderlink.bms.notify.gate_state": "[Grenze] %s ist jetzt %s (durch %s)",
   "borderlink.bms.notify.security": "[Sicherheit] Vorfall bei %s: %s (Reisende/r %s)",
   "borderlink.security.alarm.holder_mismatch": "Reisepass gehört einer anderen Person",
+  "borderlink.security.alarm.tailgating": "Zwei Personen sind in das Gate gegangen",
   "borderlink.imm.issued.show_blacklist": "Sperrliste",
   "borderlink.imm.issued.black_title": "Gesperrte Pässe (an den Kontrollstellen dieses Landes abgewiesen)",
   "borderlink.imm.issued.black_empty": "Kein Pass ist gesperrt.",

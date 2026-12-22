@@ -60,6 +60,7 @@ import net.minecraft.server.level.ServerPlayer;
 import io.github.alexpitcher.borderlink.admin.AutoCheckpoints;
 import io.github.alexpitcher.borderlink.admin.SecurityAlarms;
 import io.github.alexpitcher.borderlink.core.security.AlarmBoard;
+import io.github.alexpitcher.borderlink.core.security.SecurityAlarm;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -730,7 +731,9 @@ public final class BlockEntityGateReader extends BlockEntity {
         }
         if (!m.hasActiveTransaction()) txContext = null;
         if (m.verifying() && desk != null && walkedAway(sl, m)) m.passengerLeft(now);
-        m.tick(now, observe(sl, m));
+        Observation obs = observe(sl, m);
+        m.tick(now, obs);
+        watchTailgate(sl, obs);
         applyEffects(sl);
         applySecurity(sl, m);
         driveOfficer(sl, m, now);
@@ -1103,6 +1106,21 @@ public final class BlockEntityGateReader extends BlockEntity {
     private AlarmBoard.Output securityOutput(ServerLevel sl) {
         if (equipmentId == null || !BorderLinkConfig.securityOutputsEnabled()) return AlarmBoard.Output.IDLE;
         return SecurityAlarms.board().forLane(equipmentId, sl.getGameTime());
+    }
+
+    /** True while two players stand in the chamber at once (a tailgater, #259). */
+    private boolean tailgating;
+
+    /**
+     * Two people in the chamber is a security matter (#259): the lane's alarm sounds when a second player joins, not on every tick
+     * they stay. A tailgater presents no passport, so this is not a refused scan; it raises the alarm directly, with no ledger entry.
+     */
+    private void watchTailgate(ServerLevel sl, Observation o) {
+        boolean two = o.chamberPlayers() >= 2;
+        if (two && !tailgating && equipmentId != null && BorderLinkConfig.securityOutputsEnabled()) {
+            SecurityAlarms.board().raise(null, equipmentId, checkpointId, SecurityAlarm.Kind.TAILGATING, sl.getGameTime(), SecurityAlarms.timing());
+        }
+        tailgating = two;
     }
 
     /** Per tick: apply the admission pause and show the (public, reason-only) hint once per incident. */

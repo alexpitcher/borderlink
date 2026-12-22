@@ -21,7 +21,9 @@ public final class SecurityAlarm {
     private SecurityAlarm() {}
 
     public enum Kind {
-        HOLDER_MISMATCH, REVOKED_DOCUMENT, BLACKLISTED_DOCUMENT;
+        HOLDER_MISMATCH, REVOKED_DOCUMENT, BLACKLISTED_DOCUMENT,
+        /** A second person in the chamber at once (#259). Raised by the gate reader from the chamber occupancy, not from a refusal. */
+        TAILGATING;
 
         /** Lang key of the short, public reason (no names, no passport identifiers). */
         public String translationKey() { return "borderlink.security.alarm." + name().toLowerCase(Locale.ROOT); }
