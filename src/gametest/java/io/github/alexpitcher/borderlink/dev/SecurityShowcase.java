@@ -1,6 +1,7 @@
 package io.github.alexpitcher.borderlink.dev;
 
 import io.github.alexpitcher.borderlink.Blocks;
+import io.github.alexpitcher.borderlink.core.security.SecurityAlarm;
 import io.github.alexpitcher.borderlink.Init;
 import io.github.alexpitcher.borderlink.block.BlockEntityBoothDesk;
 import io.github.alexpitcher.borderlink.block.BlockEntityGateReader;
@@ -57,6 +58,8 @@ public final class SecurityShowcase {
     private static final BlockPos ANCHOR = new BlockPos(10, -60, 10);
     private static final BlockPos DESK = new BlockPos(10, -60, 12), READER = new BlockPos(10, -60, 11);
     private static final String CHECKPOINT = "borderlink_example:borealis_to_aurelia";
+    /** On with -PsecurityTailgate: the alarm is a tailgate (#259) rather than a revoked passport. */
+    private static final boolean TAILGATE = Boolean.getBoolean("borderlink.security.tailgate");
 
     private interface Step { boolean run(Minecraft mc, MinecraftServer s, long ms); }
 
@@ -105,7 +108,10 @@ public final class SecurityShowcase {
         step((mc, s, ms) -> { mc.execute(() -> mc.setScreen(null)); return ms > 300; });
 
         server((mc, s) -> player(s).connection.teleport(9.2, -60, 12.5, 270F, 12F));   // at the front of the desk
-        server((mc, s) -> {
+        if (TAILGATE) {
+            // a second person in the chamber (#259): the same alarm as the gate would raise, on the same board, with the same lights
+            server((mc, s) -> raiseTailgate(s));
+        } else server((mc, s) -> {
             BorderLinkData.get(s).passports().revoke(heldPassport(s), s.overworld().getGameTime(), "blacklisted for the showcase");
             desk(s).serve(player(s));
         });
@@ -137,6 +143,22 @@ public final class SecurityShowcase {
     private static final BlockPos UNBOUND_LIGHT = new BlockPos(6, -57, 14), SOUNDER = new BlockPos(7, -57, 10), BEACON = new BlockPos(9, -57, 13);
 
     /** Capture only: the camera changes take a second each, so one incident has to ring long enough to be photographed from every angle. */
+    /**
+     * Raises the tailgate alarm on this lane's board entry, exactly as the reader does when a second player enters the chamber. The
+     * reader's ids are private, so they are read the way the other showcase helpers read the reader.
+     */
+    private static void raiseTailgate(MinecraftServer s) {
+        try {
+            BlockEntityGateReader r = reader(s);
+            var eq = BlockEntityGateReader.class.getDeclaredField("equipmentId"); eq.setAccessible(true);
+            var cp = BlockEntityGateReader.class.getDeclaredField("checkpointId"); cp.setAccessible(true);
+            io.github.alexpitcher.borderlink.admin.SecurityAlarms.board().raise(null, (java.util.UUID) eq.get(r), (String) cp.get(r),
+                    SecurityAlarm.Kind.TAILGATING, s.overworld().getGameTime(), io.github.alexpitcher.borderlink.admin.SecurityAlarms.timing());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("could not raise the tailgate alarm", e);
+        }
+    }
+
     private static void longAlarm() {
         try {
             var f = BorderLinkConfig.class.getDeclaredField("alarmSeconds");
