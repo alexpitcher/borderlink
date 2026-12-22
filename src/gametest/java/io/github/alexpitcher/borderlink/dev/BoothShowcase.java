@@ -183,6 +183,25 @@ public final class BoothShowcase {
         // lane one's band, extended to a long run of cells: an automated band repeats its title every third cell (#261), so it shows the copies
         camera(p(4.6, -58.1, 45.0), p(10.4, -58.6, 45.0)); settle(900); shot("booth_21_long_automated_band");
         camera(p(4.4, -57.9, 42.0), p(10.4, -58.6, 46.5)); settle(900); shot("booth_21b_long_automated_band_from_the_row");
+        // MTR's brush on a booth band opens the dashboard on the booth's title (#261): the band's own use(), the way a right-click reaches it
+        server((mc, s) -> {
+            var p = player(s);
+            var brush = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("mtr", "brush"));
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(brush));
+            // the staffed booth's own band: the lead cell whose link is this booth's reader (lane one is an automated lane, with no title)
+            BlockPos lead = null;
+            for (int z = 4; z <= 20 && lead == null; z++) for (int x = 6; x <= 14 && lead == null; x++) {
+                var at = new BlockPos(x, -58, z);
+                if (s.overworld().getBlockEntity(at) instanceof io.github.alexpitcher.borderlink.block.BlockEntityBoothFascia f && f.lead() && READER.equals(f.linkedReader())) lead = at;
+            }
+            if (lead == null) throw new IllegalStateException("no booth band is linked to the booth's reader");
+            var st = s.overworld().getBlockState(lead);
+            st.getBlock().use(st, s.overworld(), lead, p, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(lead), Direction.UP, lead, false));
+        });
+        until("the dashboard opens on the booth's gate", (mc, s) -> mc.screen != null && mc.screen.getClass().getSimpleName().equals("GateScreen"));
+        settle(600);
+        shot("booth_22_brush_opens_the_booth_dashboard");
         server((mc, s) -> Init.LOGGER.info("[BoothShowcase] done"));
         step(( mc, s, ms) -> { mc.stop(); return true; });
     }
