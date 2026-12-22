@@ -181,8 +181,8 @@ public final class BoothShowcase {
         camera(laneRowEyeA, laneRowToA); settle(900); shot("booth_19_lanes_one_to_five");
         camera(laneRowEyeB, laneRowToB); settle(900); shot("booth_20_lanes_five_to_eight");
         // lane one's band, extended to a long run of cells: an automated band repeats its title every third cell (#261), so it shows the copies
-        camera(p(6.6, -58.2, 46.0), p(10.4, -58.6, 46.0)); settle(900); shot("booth_21_long_automated_band");
-        camera(p(3.0, -58.2, 47.0), p(10.0, -58.6, 46.0)); settle(900); shot("booth_21b_long_automated_band_from_the_row");
+        camera(p(4.6, -58.1, 45.0), p(10.4, -58.6, 45.0)); settle(900); shot("booth_21_long_automated_band");
+        camera(p(4.4, -57.9, 42.0), p(10.4, -58.6, 46.5)); settle(900); shot("booth_21b_long_automated_band_from_the_row");
         server((mc, s) -> Init.LOGGER.info("[BoothShowcase] done"));
         step(( mc, s, ms) -> { mc.stop(); return true; });
     }
