@@ -131,6 +131,11 @@ minecraft {
                 args '--width', '1280', '--height', '720'
             }
             // Dev-only security-alarm showcase (issue #65): ./gradlew runClient -Psecurity  -> run/screenshots/security_*.png
+            // Dev-only Resource Packs screen check (#254): ./gradlew runClient -Ppacks  -> run/screenshots/packs_*.png
+            if (project.hasProperty('packs')) {
+                property 'borderlink.packs', 'true'
+                args '--width', '1280', '--height', '720'
+            }
             if (project.hasProperty('security')) {
                 property 'borderlink.security', 'true'
                 args '--width', '1280', '--height', '720'
