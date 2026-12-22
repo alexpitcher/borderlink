@@ -123,6 +123,10 @@ jobs:
       - name: Modpack manifest server/client env
         run: python3 modpack/build_mrpack.py --check
 
+      # Synthetic archives and a mocked download: the companion pin checks reject missing, duplicate, wrong-size and wrong-SHA256 jars (#251).
+      - name: Modpack companion-jar tests
+        run: python3 -m unittest discover -s modpack -p 'test_*.py' -v
+
       - name: Upload reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
