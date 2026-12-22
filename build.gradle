@@ -125,6 +125,11 @@ minecraft {
                 property 'borderlink.signobjects', 'true'
                 args '--width', '1280', '--height', '720'
             }
+            // Dev-only texture-atlas reproduction (#255): fetch the pinned packs into run/resourcepacks first, then
+            // ./gradlew runClient -Patlas  -> run/atlas_repro.txt
+            if (project.hasProperty('atlas')) {
+                property 'borderlink.atlas', 'true'
+            }
             // Dev-only staffed-booth showcase (issue #61): ./gradlew runClient -Pbooth  -> run/screenshots/booth_*.png
             if (project.hasProperty('booth')) {
                 property 'borderlink.booth', 'true'
