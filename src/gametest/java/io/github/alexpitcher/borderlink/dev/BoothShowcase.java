@@ -168,6 +168,16 @@ public final class BoothShowcase {
         camera(frontEye, frontTo); settle(2500); shot("booth_17_sign_wording_a");
         settle(3600); shot("booth_17_sign_wording_b");
         settle(3600); shot("booth_17_sign_wording_c");
+        // eight single-lane gates side by side, each with its own sign band over it (#257): the band repeats every cell of a manned
+        // lane, and every third cell of an automated one, so these unmanned lanes show the every-third-cell rule
+        double[] laneFrontEye = p(3.6, -58.1, 40.0), laneFrontTo = p(10.0, -58.5, 40.0);
+        double[] laneRowEyeA = p(3.0, -50.0, 44.0), laneRowToA = p(12.0, -59.5, 80.0);
+        double[] laneRowEyeB = p(3.0, -50.0, 80.0), laneRowToB = p(12.0, -59.5, 116.0);
+        server((mc, s) -> buildLanes(s));
+        settle(1200);
+        camera(laneFrontEye, laneFrontTo); settle(900); shot("booth_18_lanes_front_of_lane_one");
+        camera(laneRowEyeA, laneRowToA); settle(900); shot("booth_19_lanes_one_to_five");
+        camera(laneRowEyeB, laneRowToB); settle(900); shot("booth_20_lanes_five_to_eight");
         server((mc, s) -> Init.LOGGER.info("[BoothShowcase] done"));
         step(( mc, s, ms) -> { mc.stop(); return true; });
     }
@@ -322,6 +332,33 @@ public final class BoothShowcase {
         }
         toOutside(s);
         giveFresh(s);
+    }
+
+    /**
+     * Eight unmanned single-lane gates, a cell apart every 12 blocks, each with its sign band above the lane: the band comes from the
+     * same fascia pieces as a staffed booth's, placed by hand because the prefab only emits them for a staffed booth. The lanes are
+     * built from z = 40 so they sit clear of the two booths above.
+     */
+    private static void buildLanes(MinecraftServer s) {
+        var level = s.overworld();
+        for (int x = 0; x <= 30; x++) for (int z = 36; z <= 130; z++) level.setBlockAndUpdate(new BlockPos(x, -61, z), net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE.defaultBlockState());
+        for (int i = 0; i < 8; i++) {
+            BlockPos at = new BlockPos(ANCHOR.getX(), ANCHOR.getY(), 40 + 12 * i);
+            boolean mirror = i % 2 == 1;
+            var spec = new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.LEGACY, 2, mirror, false);
+            var built = CheckpointPrefab.place(level, at, Direction.EAST, spec, null);
+            if (!built.placed()) throw new IllegalStateException("lane " + (i + 1) + " did not build: " + built.survey().issues());
+            var reader = (BlockEntityGateReader) level.getBlockEntity(built.reader());
+            reader.bind(CHECKPOINT);
+            reader.setLaneLabel(String.valueOf(i + 1));
+            var staffedSpec = new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.LEGACY, 2, mirror, true);
+            for (CheckpointPlan.Piece piece : CheckpointPlan.pieces(staffedSpec)) {
+                if (piece.kind() != CheckpointPlan.Kind.FASCIA) continue;
+                level.setBlockAndUpdate(CheckpointPrefab.pos(at, Direction.EAST, spec, piece),
+                        Blocks.BOOTH_FASCIA.get().defaultBlockState().setValue(io.github.alexpitcher.borderlink.block.BlockBoothFascia.FACING, Direction.WEST));
+            }
+        }
+        toOutside(s);
     }
 
     private static void giveFresh(MinecraftServer s) {
