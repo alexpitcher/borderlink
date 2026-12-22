@@ -177,9 +177,12 @@ public final class BoothShowcase {
         settle(1200);
         camera(laneFrontEye, laneFrontTo); settle(900); shot("booth_18_lanes_front_of_lane_one");
         // the band over lane one from the side, close: an unmanned band repeats its title every three cells, so a row of blocks shows it more than once
-        camera(p(6.5, -57.4, 33.0), p(9.5, -58.3, 40.5)); settle(900); shot("booth_18b_lane_one_band_close");
+        camera(p(6.6, -58.2, 42.5), p(10.4, -58.6, 42.5)); settle(900); shot("booth_18b_lane_one_band_close");
         camera(laneRowEyeA, laneRowToA); settle(900); shot("booth_19_lanes_one_to_five");
         camera(laneRowEyeB, laneRowToB); settle(900); shot("booth_20_lanes_five_to_eight");
+        // lane one's band, extended to a long run of cells: an automated band repeats its title every third cell (#261), so it shows the copies
+        camera(p(6.6, -58.2, 46.0), p(10.4, -58.6, 46.0)); settle(900); shot("booth_21_long_automated_band");
+        camera(p(3.0, -58.2, 47.0), p(10.0, -58.6, 46.0)); settle(900); shot("booth_21b_long_automated_band_from_the_row");
         server((mc, s) -> Init.LOGGER.info("[BoothShowcase] done"));
         step(( mc, s, ms) -> { mc.stop(); return true; });
     }
@@ -359,6 +362,19 @@ public final class BoothShowcase {
                 level.setBlockAndUpdate(CheckpointPrefab.pos(at, Direction.EAST, spec, piece),
                         Blocks.BOOTH_FASCIA.get().defaultBlockState().setValue(io.github.alexpitcher.borderlink.block.BlockBoothFascia.FACING, Direction.WEST));
             }
+        }
+        // lane one's band, carried four cells further along the front: a long automated band, so its title repeats every third cell (#261).
+        // The extra cells are the same fascia blocks, placed past the band's far edge in the same row.
+        var laneOneSpec = new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.LEGACY, 2, false, true);
+        BlockPos farEdge = null;
+        for (CheckpointPlan.Piece piece : CheckpointPlan.pieces(laneOneSpec)) {
+            if (piece.kind() != CheckpointPlan.Kind.FASCIA) continue;
+            BlockPos q = CheckpointPrefab.pos(new BlockPos(ANCHOR.getX(), ANCHOR.getY(), 40), Direction.EAST, laneOneSpec, piece);
+            if (farEdge == null || q.getZ() > farEdge.getZ()) farEdge = q;
+        }
+        for (int j = 1; j <= 4; j++) {
+            level.setBlockAndUpdate(farEdge.offset(0, 0, j),
+                    Blocks.BOOTH_FASCIA.get().defaultBlockState().setValue(io.github.alexpitcher.borderlink.block.BlockBoothFascia.FACING, Direction.WEST));
         }
         toOutside(s);
     }
