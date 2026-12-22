@@ -159,6 +159,7 @@
   "borderlink.dash.gate.run_by_foreign": "Run by: %s (foreign-controlled)",
   "borderlink.dash.gate.run_by_none": "Run by: nobody (this gate is outside any country)",
   "borderlink.dash.gate.unclaimed": "no country",
+  "borderlink.dash.gate.any_country": "any country",
   "borderlink.dash.gate.lane.all": "Lane: all passports",
   "borderlink.dash.gate.lane.nationals": "Lane: own nationals only",
   "borderlink.dash.gate.lane.foreigners": "Lane: all other passports",

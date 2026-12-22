@@ -3,6 +3,7 @@ package io.github.alexpitcher.borderlink.client.dashboard;
 import io.github.alexpitcher.borderlink.core.dashboard.DashboardModel;
 import io.github.alexpitcher.borderlink.core.dashboard.DashboardSnapshot.CountryInfo;
 import io.github.alexpitcher.borderlink.core.dashboard.DashboardSnapshot.EquipmentInfo;
+import io.github.alexpitcher.borderlink.core.territory.GateSetting;
 import io.github.alexpitcher.borderlink.core.territory.Direction;
 import io.github.alexpitcher.borderlink.core.territory.LaneMode;
 import net.minecraft.client.gui.GuiGraphics;
@@ -54,6 +55,7 @@ final class GateScreen extends Screen {
         this.foreignRuns = !s.authority().isEmpty();
         for (CountryInfo c : model.snapshot().countries()) if (!c.id().equals(gate.location())) others.add(c);
         for (int i = 0; i < others.size(); i++) if (others.get(i).id().equals(s.foreign())) foreignIndex = i;
+        if (s.anyCountry()) foreignIndex = others.size();   // a departure to any country (#258) is the slot after the countries
         this.booth = gate.booth();
         if (booth != null) {
             boothOpen = booth.open();
@@ -79,7 +81,7 @@ final class GateScreen extends Screen {
         int y = top();
         directionButton = addRenderableWidget(Button.builder(Component.empty(), b -> { direction = direction == Direction.ARRIVAL ? Direction.DEPARTURE : Direction.ARRIVAL; refresh(); })
                 .bounds(x, y + 34, w, 20).build());
-        foreignButton = addRenderableWidget(Button.builder(Component.empty(), b -> { if (!others.isEmpty()) foreignIndex = (foreignIndex + 1) % others.size(); refresh(); })
+        foreignButton = addRenderableWidget(Button.builder(Component.empty(), b -> { if (slots() > 0) foreignIndex = (foreignIndex + 1) % slots(); refresh(); })
                 .bounds(x, y + 58, w, 20).build());
         authorityButton = addRenderableWidget(Button.builder(Component.empty(), b -> { foreignRuns = !foreignRuns; refresh(); })
                 .bounds(x, y + 82, w, 20).build());
@@ -120,24 +122,37 @@ final class GateScreen extends Screen {
         refresh();
     }
 
-    private String foreignId() { return others.isEmpty() ? "" : others.get(foreignIndex).id(); }
+    /** The foreign choices: every other country, plus "any country" for a departure (#258). */
+    private int slots() { return others.size() + (direction == Direction.DEPARTURE ? 1 : 0); }
+
+    private boolean anyChosen() { return direction == Direction.DEPARTURE && foreignIndex >= others.size(); }
+
+    private String foreignId() {
+        if (anyChosen()) return GateSetting.ANY_COUNTRY;
+        return others.isEmpty() ? "" : others.get(foreignIndex).id();
+    }
 
     private String name(String id) {
         if (id.isEmpty()) return Component.translatable("borderlink.dash.gate.unclaimed").getString();
+        if (GateSetting.ANY_COUNTRY.equals(id)) return Component.translatable("borderlink.dash.gate.any_country").getString();
         return model.country(id).map(CountryInfo::name).orElse(id);
     }
 
     private void refresh() {
+        // "any country" has no authority of its own: this country runs the gate, so "run by" is not offered
+        if (anyChosen()) foreignRuns = false;
+        if (foreignIndex >= slots()) foreignIndex = Math.max(0, slots() - 1);
         String here = name(gate.location());
         directionButton.setMessage(Component.translatable("borderlink.dash.gate.direction." + direction.name().toLowerCase(Locale.ROOT), here));
-        foreignButton.setMessage(Component.translatable("borderlink.dash.gate.foreign." + direction.name().toLowerCase(Locale.ROOT), others.isEmpty() ? "-" : name(foreignId())));
+        foreignButton.setMessage(Component.translatable("borderlink.dash.gate.foreign." + direction.name().toLowerCase(Locale.ROOT), slots() == 0 ? "-" : name(foreignId())));
         if (!foreignRuns && gate.location().isEmpty()) {
             authorityButton.setMessage(Component.translatable("borderlink.dash.gate.run_by_none"));
         } else {
             authorityButton.setMessage(Component.translatable(foreignRuns ? "borderlink.dash.gate.run_by_foreign" : "borderlink.dash.gate.run_by_local", foreignRuns && !others.isEmpty() ? name(foreignId()) : here));
         }
         laneButton.setMessage(Component.translatable("borderlink.dash.gate.lane." + lane.name().toLowerCase(Locale.ROOT)));
-        foreignButton.active = others.size() > 1;
+        foreignButton.active = slots() > 1;
+        authorityButton.active = !anyChosen();
         boothProblem = null;
         if (booth != null) {
             openButton.setMessage(Component.translatable(boothOpen ? "borderlink.dash.booth.open" : "borderlink.dash.booth.closed")
