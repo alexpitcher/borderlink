@@ -176,6 +176,8 @@ public final class BoothShowcase {
         server((mc, s) -> buildLanes(s));
         settle(1200);
         camera(laneFrontEye, laneFrontTo); settle(900); shot("booth_18_lanes_front_of_lane_one");
+        // the band over lane one from the side, close: an unmanned band repeats its title every three cells, so a row of blocks shows it more than once
+        camera(p(6.5, -57.4, 33.0), p(9.5, -58.3, 40.5)); settle(900); shot("booth_18b_lane_one_band_close");
         camera(laneRowEyeA, laneRowToA); settle(900); shot("booth_19_lanes_one_to_five");
         camera(laneRowEyeB, laneRowToB); settle(900); shot("booth_20_lanes_five_to_eight");
         server((mc, s) -> Init.LOGGER.info("[BoothShowcase] done"));
