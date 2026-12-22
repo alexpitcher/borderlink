@@ -1,6 +1,5 @@
 package io.github.alexpitcher.borderlink.client.dashboard;
 
-import io.github.alexpitcher.borderlink.BorderLinkServices;
 import io.github.alexpitcher.borderlink.Init;
 import io.github.alexpitcher.borderlink.admin.DashboardService;
 import io.github.alexpitcher.borderlink.admin.TerritoryService;
@@ -74,7 +73,7 @@ public final class PickerShowcase {
         BorderLinkData data = BorderLinkData.get(s);
         var admin = admin(s);
         data.setDefinitions(ExampleData.load().definitions());
-        var presets = BorderLinkServices.presets();
+        var presets = presets(data);
         var added = TerritoryService.addCountry(data, presets, admin, COUNTRY, s.overworld().getGameTime());
         if (!added.ok()) throw new IllegalStateException("could not add the country: " + added.failure());
         var claimed = TerritoryService.applyEdits(data, admin, data.territory().map().revision(),
@@ -92,7 +91,7 @@ public final class PickerShowcase {
             var set = TerritoryService.configureGate(data, admin(s), gateId, io.github.alexpitcher.borderlink.core.territory.Direction.DEPARTURE,
                     foreign, "", LaneMode.ALL, s.overworld().getGameTime());
             if (!set.ok()) throw new IllegalStateException("could not configure the gate: " + set.failure());
-            snapshot = DashboardService.snapshot(data, BorderLinkServices.presets(), admin(s), OW, 10, 10, List.of(), e -> true);
+            snapshot = DashboardService.snapshot(data, presets(data), admin(s), OW, 10, 10, List.of(), e -> true);
         });
         step((mc, s, ms) -> {
             // the screen is opened on the client thread, from the snapshot the server just made
@@ -102,6 +101,19 @@ public final class PickerShowcase {
         });
         settle(1200);
         shot(name);
+    }
+
+    /**
+     * A preset catalog for the example countries, built from their definitions. The runtime's datapack presets are not reliably loaded
+     * in this showcase's world (UNKNOWN_PRESET on CI), and the picker needs only the countries themselves.
+     */
+    private static io.github.alexpitcher.borderlink.core.preset.PresetCatalog presets(BorderLinkData data) {
+        var builder = io.github.alexpitcher.borderlink.core.preset.PresetCatalog.builder();
+        for (String id : List.of(COUNTRY, FOREIGN)) {
+            var country = data.definitions().country(id).orElseThrow(() -> new IllegalStateException("no example country " + id));
+            builder.datapack(new io.github.alexpitcher.borderlink.core.preset.CountryPreset(country, "datapack"));
+        }
+        return builder.build();
     }
 
     private static TerritoryService.Actor admin(MinecraftServer s) {
