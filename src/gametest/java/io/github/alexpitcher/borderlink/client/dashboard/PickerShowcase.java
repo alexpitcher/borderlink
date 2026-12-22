@@ -75,7 +75,8 @@ public final class PickerShowcase {
         data.setDefinitions(ExampleData.load().definitions());
         var presets = presets(data);
         var added = TerritoryService.addCountry(data, presets, admin, COUNTRY, s.overworld().getGameTime());
-        if (!added.ok()) throw new IllegalStateException("could not add the country: " + added.failure());
+        // the example data may already have the country in this world; that is fine, it only has to be there
+        if (!added.ok() && added.failure() != TerritoryService.Failure.COUNTRY_EXISTS) throw new IllegalStateException("could not add the country: " + added.failure());
         var claimed = TerritoryService.applyEdits(data, admin, data.territory().map().revision(),
                 List.of(new Edit.Add(COUNTRY, OW, Rect.ofCorners(0, 0, 40, 40))), s.overworld().getGameTime());
         if (!claimed.ok()) throw new IllegalStateException("could not claim the territory: " + claimed.failure());
