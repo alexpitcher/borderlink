@@ -19,15 +19,17 @@ A block is 16 units; the screen must keep the layout's exact aspect ratio, so ea
 | 6x2 | 3.00 | 3 x 1 | fits |
 | 10x4 | 2.50 | 5 x 2 | fits |
 | 2x4 (portrait) | 0.50 | 2 x 4 | fits |
-| 8x3 | 2.67 | none clean (4 x 1.5) | needs a decision: 4 x 2 with letterboxing, or re-cut the layout |
+| 8x3 | 2.67 | 4 x 2 | owner chose 4 x 2; screen letterboxed (height is housing) |
 | 3x6 (portrait) | 0.50 | 3 x 6 | fits, but six blocks tall |
 
 ## Files
 - `sheet_6x2_on_3x1_blocks.png` (GBR, departures)
 - `sheet_10x4_on_5x2_blocks.png` (FRA, combined)
 - `sheet_2x4_on_2x4_blocks.png` (RUS, departures, Cyrillic)
+- `sheet_8x3_on_4x2_blocks.png` (GBR, departures; owner-chosen footprint)
 
 ## Decisions wanted
-1. Which footprint for 8x3, or should it be re-cut?
-2. Mounting: wall (as drawn), or also a post version?
-3. Housing: frame and rim colour (these are first guesses).
+1. Mounting: wall (as drawn), or also a post version?
+2. Housing: frame and rim colour (first guesses).
+
+Decided: 8x3 uses a 4x2 footprint (owner, 22 Dec).

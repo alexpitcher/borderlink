@@ -24,6 +24,7 @@ FOOTPRINTS = [
     ("fp_3x1_gbr_6x2", "gbr", "6x2", "departures", 3, 1),
     ("fp_5x2_fra_10x4", "fra", "10x4", "both", 5, 2),
     ("fp_2x4_rus_2x4", "rus", "2x4", "departures", 2, 4),
+    ("fp_4x2_gbr_8x3", "gbr", "8x3", "departures", 4, 2),   # 8x3 has no clean footprint: 4x2 blocks, screen letterboxed by its aspect
 ]
 
 BEZEL = 1.5          # units (1/16 block) between the outer casing and the screen, on every side
