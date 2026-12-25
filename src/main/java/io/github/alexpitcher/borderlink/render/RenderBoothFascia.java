@@ -105,15 +105,29 @@ public final class RenderBoothFascia implements BlockEntityRenderer<BlockEntityB
             int sec = OverheadFace.secondaryIndex(langs.size(), System.currentTimeMillis(), CYCLE_MS);
             if (sec >= 0) secondary = SignFace.word(langs.get(sec), "borderlink.booth.sign");
         }
-        float p = Math.min(1.45F, avail / Math.max(1F, face.width(primary)));
-        if (secondary == null) {
-            texts.add(new SignFace.Txt(primary, x, (H - OverheadFace.LINE * p) / 2F, p, OverheadFace.PRIMARY_TEXT));
-        } else {
-            p = Math.min(p, 1.2F);
-            float q = Math.min(p * 0.78F, avail / Math.max(1F, face.width(secondary)));
-            float y = (H - (OverheadFace.LINE * (p + q) + 2F)) / 2F;
-            texts.add(new SignFace.Txt(primary, x, y, p, OverheadFace.PRIMARY_TEXT));
-            texts.add(new SignFace.Txt(secondary, x, y + OverheadFace.LINE * p + 2F, q, OverheadFace.SECONDARY_TEXT));
+        // the title block (the primary line, with the secondary line beneath it when there is one) repeats along the band (#257, #261): one
+        // copy per manned booth cell, or per three cells of an automated e-gate lane. Every copy is the same size, fitted to the first copy's
+        // room, and a copy that does not fit whole is left off: never clipped, never shrunk into a tiny trailing repeat
+        // A staffed booth's title is shown once, above the booth, across the whole band, single-line or bilingual (review of #261). Only an
+        // automated e-gate band repeats its title, every third cell
+        float seg = (be.staffed() ? 1000F : 3F) * U;   // staffed: one copy, a segment wider than any band
+        // every repeat after the first carries the state arrow in front of its title, so its room is reduced by the arrow and its gap (#261)
+        float arrowW = tile + M * 1.5F;
+        float firstRoom = Math.min(seg - 2F * M - arrowW, avail);
+        float pCap = secondary == null ? 1.45F : 1.2F;
+        float p = Math.min(pCap, firstRoom / Math.max(1F, face.width(primary)));
+        float q = secondary == null ? 0F : Math.min(p * 0.78F, firstRoom / Math.max(1F, face.width(secondary)));
+        float blockW = Math.max(face.width(primary) * p, secondary == null ? 0F : face.width(secondary) * q);
+        float yPrimary = secondary == null ? (H - OverheadFace.LINE * p) / 2F : (H - (OverheadFace.LINE * (p + q) + 2F)) / 2F;
+        boolean firstCopy = true;
+        for (float sx = x; sx < bx1 - M - 2F; sx += seg) {
+            float room = Math.min(seg - 2F * M - arrowW, bx1 - M - 2F - sx);
+            if (room + 0.01F < blockW) break;   // the room only shrinks along the band, so no later copy fits either
+            // the first copy's arrow is the one already drawn above; each repeat draws its own, just before its title
+            if (!firstCopy) SignFace.stateTile(px, m, state, sx - arrowW, ty, tile, full);
+            firstCopy = false;
+            texts.add(new SignFace.Txt(primary, sx, yPrimary, p, OverheadFace.PRIMARY_TEXT));
+            if (secondary != null) texts.add(new SignFace.Txt(secondary, sx, yPrimary + OverheadFace.LINE * p + 2F, q, OverheadFace.SECONDARY_TEXT));
         }
         face.draw(pose, buffers, texts);
         pose.popPose();
