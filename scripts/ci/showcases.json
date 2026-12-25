@@ -1,0 +1,37 @@
+{
+  "_doc": "Client showcases: dev runs of a real Minecraft client (./gradlew runClient -P<property>) that write named screenshots. CI runs one only when a change touches its paths (scripts/ci/plan_showcases.py); 'diagnostic' entries run only when named explicitly on a workflow_dispatch. The expected screenshots are read from the showcase's own shot(\"...\") calls, and the run must log its done marker, so a missing shot or an unfinished run fails the check (scripts/ci/check_showcase.py).",
+  "booth": {
+    "property": "booth",
+    "source": "src/gametest/java/io/github/alexpitcher/borderlink/dev/BoothShowcase.java",
+    "done": "[BoothShowcase] done",
+    "paths": [
+      "build.gradle",
+      "src/gametest/java/io/github/alexpitcher/borderlink/dev/BoothShowcase.java",
+      "src/main/java/io/github/alexpitcher/borderlink/render/RenderBoothFascia.java",
+      "src/main/java/io/github/alexpitcher/borderlink/render/SignFace.java",
+      "src/main/java/io/github/alexpitcher/borderlink/render/RenderGateReader.java",
+      "src/main/java/io/github/alexpitcher/borderlink/block/BlockEntityBoothFascia.java",
+      "src/main/java/io/github/alexpitcher/borderlink/block/BlockEntityBoothDesk.java",
+      "src/main/java/io/github/alexpitcher/borderlink/block/BlockEntityGateReader.java",
+      "src/main/java/io/github/alexpitcher/borderlink/block/CheckpointPrefab.java",
+      "src/main/java/io/github/alexpitcher/borderlink/core/booth/**",
+      "src/main/java/io/github/alexpitcher/borderlink/core/prefab/**",
+      "src/main/java/io/github/alexpitcher/borderlink/client/OverheadFace.java"
+    ]
+  },
+  "security": {
+    "property": "security",
+    "source": "src/gametest/java/io/github/alexpitcher/borderlink/dev/SecurityShowcase.java",
+    "done": "[SecurityShowcase] done",
+    "paths": [
+      "build.gradle",
+      "src/gametest/java/io/github/alexpitcher/borderlink/dev/SecurityShowcase.java",
+      "src/main/java/io/github/alexpitcher/borderlink/core/security/**",
+      "src/main/java/io/github/alexpitcher/borderlink/admin/SecurityAlarms.java",
+      "src/main/java/io/github/alexpitcher/borderlink/block/BlockEntityGateReader.java",
+      "src/main/java/io/github/alexpitcher/borderlink/block/BlockEntitySecurity*.java",
+      "src/main/java/io/github/alexpitcher/borderlink/block/BlockSecurity*.java",
+      "src/main/java/io/github/alexpitcher/borderlink/block/AlarmPhase.java"
+    ]
+  }
+}
