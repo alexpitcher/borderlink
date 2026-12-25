@@ -5,6 +5,7 @@ import io.github.alexpitcher.borderlink.admin.TerritoryService;
 import io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes;
 import io.github.alexpitcher.borderlink.core.territory.Direction;
 import io.github.alexpitcher.borderlink.core.territory.Edit;
+import io.github.alexpitcher.borderlink.core.territory.FacilityPlanner;
 import io.github.alexpitcher.borderlink.core.territory.GateSetting;
 import io.github.alexpitcher.borderlink.core.territory.LaneMode;
 import io.github.alexpitcher.borderlink.core.territory.Rect;
@@ -14,6 +15,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,11 +33,29 @@ public class DirectionInheritanceGameTests {
 
     private static LaneRig laneInAurelia(GameTestHelper h) {
         LaneRig lane = TerritoryGameTests.rig(h, net.minecraft.core.Direction.EAST, 1, null);
+        clearCountriesWithinReach(h, lane);
         BlockPos a = h.absolutePos(new BlockPos(0, LaneRig.Y, 0)), b = h.absolutePos(new BlockPos(10, LaneRig.Y, 10));
         var r = TerritoryService.applyEdits(lane.data, TerritoryGameTests.ADMIN, lane.data.territory().map().revision(),
                 List.of(new Edit.Add(AUR, TerritoryGameTests.dim(h), Rect.ofCorners(a.getX(), a.getZ(), b.getX(), b.getZ()))), 1L);
         if (!r.ok()) h.fail("territory edit rejected: " + r.failure() + " " + r.rejection() + " " + r.detail());
         return lane;
+    }
+
+    /**
+     * A gate inherits from any set-up gate of its country within {@link FacilityPlanner#REACH}, which is further than the distance between two
+     * test plots. So each test here has a batch of its own (nothing else is running) and takes away the countries that finished tests left nearby.
+     */
+    private static void clearCountriesWithinReach(GameTestHelper h, LaneRig lane) {
+        BlockPos p = h.absolutePos(BlockPos.ZERO);
+        int far = FacilityPlanner.REACH + 16;
+        Rect near = new Rect(p.getX() - far, p.getZ() - far, p.getX() + far, p.getZ() + far);
+        List<Edit> removals = new ArrayList<>();
+        for (var r : lane.data.territory().map().regions()) {
+            if (r.dimension().equals(TerritoryGameTests.dim(h)) && r.rect().overlaps(near)) removals.add(new Edit.Remove(r.id()));
+        }
+        if (removals.isEmpty()) return;
+        var res = TerritoryService.applyEdits(lane.data, TerritoryGameTests.ADMIN, lane.data.territory().map().revision(), removals, 1L);
+        if (!res.ok()) h.fail("could not clear leftovers: " + res.failure() + " " + res.rejection());
     }
 
     /** A gate somewhere in the same country that an administrator has already set up (a registered record is enough; it need not be loaded). */
@@ -49,7 +69,7 @@ public class DirectionInheritanceGameTests {
         return lane.data.territory().equipment().get(lane.reader().equipmentId()).map(e -> e.setting()).orElse(GateSetting.NONE);
     }
 
-    @GameTest(template = "empty", timeoutTicks = T)
+    @GameTest(template = "empty", timeoutTicks = T, batch = "inherit-1")
     public static void aNewGateTakesItsDirectionFromTheGatesBesideIt(GameTestHelper h) {
         LaneRig lane = laneInAurelia(h);
         setUpGateAt(h, lane, 1, 1, Direction.ARRIVAL, BOR);
@@ -65,7 +85,7 @@ public class DirectionInheritanceGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = T)
+    @GameTest(template = "empty", timeoutTicks = T, batch = "inherit-2")
     public static void neighboursThatDisagreeLeaveTheGateWaitingForAnAdministrator(GameTestHelper h) {
         LaneRig lane = laneInAurelia(h);
         setUpGateAt(h, lane, 1, 1, Direction.ARRIVAL, BOR);
@@ -79,7 +99,7 @@ public class DirectionInheritanceGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = T)
+    @GameTest(template = "empty", timeoutTicks = T, batch = "inherit-3")
     public static void aGateAnAdministratorHasSetUpKeepsItsOwnChoice(GameTestHelper h) {
         LaneRig lane = laneInAurelia(h);
         setUpGateAt(h, lane, 1, 1, Direction.ARRIVAL, BOR);
