@@ -393,7 +393,7 @@ public final class BoothShowcase {
             BlockPos q = CheckpointPrefab.pos(new BlockPos(ANCHOR.getX(), ANCHOR.getY(), 40), Direction.EAST, laneOneSpec, piece);
             if (farEdge == null || q.getZ() > farEdge.getZ()) farEdge = q;
         }
-        // a band is one lead block with at most MAX_SPAN cells: cells past that are not part of it and would render as plain black blocks
+        // carry lane one's stretch on to one full-length sign (MAX_SPAN cells); a longer stretch would be split into further signs
         for (int j = 1; j <= io.github.alexpitcher.borderlink.block.BlockEntityBoothFascia.MAX_SPAN - bandCells; j++) {
             level.setBlockAndUpdate(farEdge.offset(0, 0, j),
                     Blocks.BOOTH_FASCIA.get().defaultBlockState().setValue(io.github.alexpitcher.borderlink.block.BlockBoothFascia.FACING, Direction.WEST));

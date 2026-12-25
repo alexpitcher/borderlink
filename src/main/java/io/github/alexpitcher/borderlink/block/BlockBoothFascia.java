@@ -24,8 +24,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The header band across the front of a staffed booth, above its window: a slim panel flush against the cell edge named by {@code FACING} (the
- * side the passengers come from). A row of them is one live sign: the left-most block of the row draws the booth's lane number, its open/closed
- * state and "Passport control" in the governing country's languages, taken from the lane of the booth desk below the row
+ * side the passengers come from). Each booth's or gate's stretch of a row is one live sign: its left-most block draws the lane number, the open/closed
+ * state and the title, taken from the lane below that stretch
  * ({@link BlockEntityBoothFascia}). Nothing is stored: the row and its lane are found again every refresh.
  */
 public final class BlockBoothFascia extends BaseEntityBlock {
@@ -63,8 +63,8 @@ public final class BlockBoothFascia extends BaseEntityBlock {
     private static final String MTR_BRUSH = "mtr:brush";
 
     /**
-     * A right-click with MTR's brush opens the dashboard on the booth's title, for an administrator of the gate it is linked to (#261). Any cell of the
-     * row will do: the lead cell holds the link, so the click walks left to it. Anyone else is told, and nothing opens.
+     * A right-click with MTR's brush opens the dashboard on the gate or booth whose stretch of band was clicked, for an administrator of it (#261).
+     * Anyone else is told, and nothing opens.
      */
     @Override
     public net.minecraft.world.InteractionResult use(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
@@ -72,19 +72,11 @@ public final class BlockBoothFascia extends BaseEntityBlock {
         if (level.isClientSide || !(player instanceof net.minecraft.server.level.ServerPlayer sp)) return net.minecraft.world.InteractionResult.PASS;
         var held = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(player.getItemInHand(hand).getItem());
         if (held == null || !held.toString().equals(MTR_BRUSH)) return net.minecraft.world.InteractionResult.PASS;
-        Direction left = BlockEntityBoothFascia.right(state.getValue(FACING)).getOpposite();
-        BlockPos at = pos;
-        for (int i = 0; i < BlockEntityBoothFascia.MAX_SPAN; i++, at = at.relative(left)) {
-            if (!(level.getBlockEntity(at) instanceof BlockEntityBoothFascia be)) break;
-            if (!be.lead()) continue;
-            BlockPos reader = be.linkedReader();
-            if (reader == null) return net.minecraft.world.InteractionResult.PASS;
-            if (!io.github.alexpitcher.borderlink.admin.DashboardSessions.openForGate(sp, reader)) {
-                sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("borderlink.dash.err.unauthorized"), true);
-            }
-            return net.minecraft.world.InteractionResult.SUCCESS;
+        if (!(level.getBlockEntity(pos) instanceof BlockEntityBoothFascia be) || be.linkedReader() == null) return net.minecraft.world.InteractionResult.PASS;
+        if (!io.github.alexpitcher.borderlink.admin.DashboardSessions.openForGate(sp, be.linkedReader())) {
+            sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("borderlink.dash.err.unauthorized"), true);
         }
-        return net.minecraft.world.InteractionResult.PASS;
+        return net.minecraft.world.InteractionResult.SUCCESS;
     }
 
     @Nullable
