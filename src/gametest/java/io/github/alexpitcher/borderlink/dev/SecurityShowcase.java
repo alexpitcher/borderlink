@@ -255,7 +255,8 @@ public final class SecurityShowcase {
         Minecraft mc = Minecraft.getInstance();
         tick++;
         if (mc.level == null) {
-            if (!worldRequested && mc.screen instanceof TitleScreen && tick > 60) {
+            // the title screen, or (on a CI runner, which opens the accessibility onboarding first) whatever screen sits over it
+            if (!worldRequested && tick > 60 && (mc.screen instanceof TitleScreen || (tick > 600 && mc.screen != null && mc.getOverlay() == null))) {
                 worldRequested = true;
                 mc.createWorldOpenFlows().createFreshLevel("bl_security",
                         new LevelSettings("bl_security", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
