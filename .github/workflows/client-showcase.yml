@@ -1,0 +1,39 @@
+name: Client showcases
+
+# Runs the dev showcases named in `showcases` (a JSON array from scripts/ci/plan_showcases.py), one Minecraft client per showcase, each
+# verified by scripts/ci/check_showcase.py. Called from ci.yml, which decides the list; it is never run on its own.
+on:
+  workflow_call:
+    inputs:
+      showcases:
+        description: JSON array of showcase names from scripts/ci/showcases.json
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  showcase:
+    name: Showcase ${{ matrix.showcase }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        showcase: ${{ fromJSON(inputs.showcases) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: gradle/actions/wrapper-validation@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - uses: ./.github/actions/client-showcase
+        with:
+          showcase: ${{ matrix.showcase }}
