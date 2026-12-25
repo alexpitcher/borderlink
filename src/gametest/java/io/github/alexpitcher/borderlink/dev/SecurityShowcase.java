@@ -199,14 +199,12 @@ public final class SecurityShowcase {
 
     private static void settle(long millis) { step((mc, s, ms) -> ms >= millis); }
 
-    private static volatile boolean cond;
-
     private static void until(String what, BiPredicate<Minecraft, MinecraftServer> p) {
+        var met = new java.util.concurrent.atomic.AtomicBoolean();   // this wait's own answer: a shared one could still hold the previous wait's when a tick came late
         step((mc, s, ms) -> {
-            if (ms < 50) cond = false;   // never carry the previous wait's answer into this one
-            s.execute(() -> { try { cond = p.test(mc, s); } catch (RuntimeException e) { cond = false; } });
+            s.execute(() -> { try { met.set(p.test(mc, s)); } catch (RuntimeException e) { met.set(false); } });
             if (ms > 120_000) throw new IllegalStateException("timed out waiting for: " + what);
-            return cond && ms > 60;
+            return met.get() && ms > 60;
         });
     }
 
