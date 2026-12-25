@@ -47,9 +47,12 @@ public final class BuiltinEquipmentTypes {
                 String location = locationOf(map, gate).orElse("");
                 if (location.isEmpty()) return new Assignment.Unassigned(Assignment.Reason.OUTSIDE_ANY_COUNTRY, "");
                 String authority = s.authority().isEmpty() ? location : s.authority();
-                boolean valid = countryExists.test(s.foreign()) && !s.foreign().equals(location) && countryExists.test(authority);
+                // A departure to any country (#258) has no destination country, so it is valid only when this country runs it.
+                boolean any = s.anyCountry();
+                boolean valid = any ? authority.equals(location)
+                        : countryExists.test(s.foreign()) && !s.foreign().equals(location) && countryExists.test(authority);
                 String origin = s.direction() == Direction.ARRIVAL ? s.foreign() : location;
-                String destination = s.direction() == Direction.ARRIVAL ? location : s.foreign();
+                String destination = any ? GateSetting.ANY_COUNTRY : s.direction() == Direction.ARRIVAL ? location : s.foreign();
                 if (!valid || !(authority.equals(origin) || authority.equals(destination))) {
                     return new Assignment.Unassigned(Assignment.Reason.INVALID_SETTING, location);
                 }

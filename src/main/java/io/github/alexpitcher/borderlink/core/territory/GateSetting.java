@@ -15,6 +15,15 @@ public record GateSetting(Direction direction, String foreign, String authority,
 
     public static final GateSetting NONE = new GateSetting(null, "", "", LaneMode.ALL);
 
+    /**
+     * The reserved destination of a departure gate to any country (#258). Never a country id (ids are namespaced, so this cannot
+     * collide). Passport checks happen at the destination's own entry checkpoint, so a departure needs no destination country here.
+     */
+    public static final String ANY_COUNTRY = "any";
+
+    /** True for a departure gate whose destination is any country. */
+    public boolean anyCountry() { return direction == Direction.DEPARTURE && ANY_COUNTRY.equals(foreign); }
+
     public GateSetting {
         foreign = foreign == null ? "" : foreign;
         authority = authority == null ? "" : authority;

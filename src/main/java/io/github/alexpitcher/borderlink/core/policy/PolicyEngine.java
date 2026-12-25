@@ -51,10 +51,12 @@ public final class PolicyEngine {
         if (checkpoint.isEmpty()) return Decision.deny(DenialReason.CHECKPOINT_UNAVAILABLE);
         Optional<Country> from = defs.country(checkpoint.get().fromCountryId());
         Optional<Country> to = defs.country(checkpoint.get().toCountryId());
-        if (from.isEmpty() || to.isEmpty()) return Decision.deny(DenialReason.CHECKPOINT_UNAVAILABLE);
+        // A departure to any country (#258) has no destination country to look up; only the origin decides.
+        boolean anyDestination = checkpoint.get().anyDestination();
+        if (from.isEmpty() || (to.isEmpty() && !anyDestination)) return Decision.deny(DenialReason.CHECKPOINT_UNAVAILABLE);
 
         // The authority that runs this checkpoint decides whether a document is needed to pass it at all.
-        Country authority = checkpoint.get().authorityCountryId().equals(to.get().id()) ? to.get() : from.get();
+        Country authority = !anyDestination && checkpoint.get().authorityCountryId().equals(to.get().id()) ? to.get() : from.get();
         ImmigrationPolicy authPolicy = ctx.immigration().effective(authority);
         long authRevision = ctx.immigration().revision(authority.id());
         DecisionInfo base = new DecisionInfo(authRevision, "", null, 0);
