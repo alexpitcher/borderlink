@@ -33,16 +33,42 @@ def own_packs():
     return {build_zips.zip_name(p): build_zips.zip_bytes(p) for p in build_zips.PACKS}
 
 
-def companion_jars():
-    """{zip name: bytes} for companion mods (companion-jars.json) that the pack bundles. Each download must match its pinned size and SHA256."""
+def companion_pins():
+    """The pinned companion mods (companion-jars.json): [{file, url, size, sha256, ...}]."""
+    return json.load(open(os.path.join(HERE, "companion-jars.json")))
+
+
+def companion_jars(pins=None, opener=urllib.request.urlopen):
+    """{zip name: bytes} for companion mods that the pack bundles. Each download must match its pinned size and SHA256."""
     out = {}
-    for c in json.load(open(os.path.join(HERE, "companion-jars.json"))):
-        with urllib.request.urlopen(c["url"], timeout=120) as r:
+    for c in (companion_pins() if pins is None else pins):
+        with opener(c["url"], timeout=120) as r:
             data = r.read()
         if len(data) != c["size"] or hashlib.sha256(data).hexdigest() != c["sha256"]:
             raise SystemExit(f"{c['file']}: downloaded {len(data)} bytes, sha256 mismatch with companion-jars.json")
         out[c["file"]] = data
     return out
+
+
+def companion_errors(artifact, pins):
+    """Offline: each pinned companion must appear exactly once in the .mrpack's overrides/mods, with the pinned size and SHA256."""
+    z = zipfile.ZipFile(artifact)
+    names = z.namelist()
+    errors = []
+    for c in pins:
+        path = "overrides/mods/" + c["file"]
+        n = names.count(path)
+        if n == 0:
+            errors.append(f"{artifact}: companion {c['file']} is missing")
+        elif n > 1:
+            errors.append(f"{artifact}: companion {c['file']} is in the pack {n} times")
+        else:
+            data = z.read(path)
+            if len(data) != c["size"] or hashlib.sha256(data).hexdigest() != c["sha256"]:
+                errors.append(f"{artifact}: {path} has {len(data)} bytes or a SHA256 that differs from companion-jars.json (stale or replaced)")
+    return errors
+
+
 
 
 def default_on_packs():
@@ -164,6 +190,7 @@ def check(artifact=None):
         index = json.loads(zipfile.ZipFile(artifact).read("modrinth.index.json"))
         if index["files"] != [{k: v for k, v in f.items() if not k.startswith("_")} for f in files]:
             errors.append(f"{artifact}: its modrinth.index.json files differ from third-party.json (stale artifact: rebuild it)")
+        errors += companion_errors(artifact, companion_pins())
         z = zipfile.ZipFile(artifact)
         mtr = "client-overrides/config/mtr.json"
         if mtr not in z.namelist() or json.loads(z.read(mtr))["client"].get("disableShadowsForShaders") is not True:
@@ -210,14 +237,18 @@ def main():
         "files": [{k: v for k, v in f.items() if not k.startswith("_")} for f in json.load(open(os.path.join(HERE, "third-party.json")))],
         "dependencies": {"minecraft": "1.20.1", "forge": "47.4.28"},
     }
+    # Companions are downloaded and verified before anything is written, and the artifact is replaced only once it is complete:
+    # a failed fetch or pin check leaves the previous good .mrpack in place.
+    companions = companion_jars()
     out = os.path.join(HERE, f"BorderLink-{PACK_VERSION}.mrpack")
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+    tmp = out + ".tmp"
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
         def add(path, content):
             i = zipfile.ZipInfo(path, (2026, 1, 1, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; i.external_attr = 0o644 << 16
             z.writestr(i, content)
         add("modrinth.index.json", json.dumps(index, indent=2) + "\n")
         add("overrides/mods/" + name, data)
-        for companion, companion_data in companion_jars().items():
+        for companion, companion_data in companions.items():
             add("overrides/mods/" + companion, companion_data)
         # MTR's shadow pass blanks its own signs and arrival boards under Oculus shaders (docs/audit/shader-sign-visibility.md).
         # Parsed and re-serialised so the bytes don't depend on the checkout's line endings; client-overrides keeps it off servers.
@@ -241,6 +272,7 @@ def main():
         # BorderLink's own packs travel inside the pack; all but the main-menu background are disabled until a player enables them.
         for name, data in own_packs().items():
             add("client-overrides/resourcepacks/" + name, data)
+    os.replace(tmp, out)
     print(out, hashlib.sha256(open(out, "rb").read()).hexdigest())
 
 

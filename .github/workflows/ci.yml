@@ -4,6 +4,15 @@ on:
   pull_request:
   push:
     branches: [main]
+  # An explicit run: "all" runs every showcase, a comma list (e.g. booth,security) runs those, diagnostic ones included, and empty runs the
+  # showcases the change touches. See docs/guides/client-showcases.md.
+  workflow_dispatch:
+    inputs:
+      showcases:
+        description: 'Client showcases: all, a comma list (booth,security), or empty for the ones the change touches'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -13,6 +22,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides which Minecraft client showcases this run needs (none for a typo, docs or manifest change; none on main). Stays cheap: no Gradle.
+  plan:
+    name: Plan client showcases
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      showcases: ${{ steps.plan.outputs.showcases }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Choose the showcases this run needs
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          REQUESTED: ${{ github.event.inputs.showcases }}
+        run: |
+          list="$(python3 scripts/ci/plan_showcases.py --event "$EVENT" --base "$BASE" --head "$HEAD" --requested "$REQUESTED")"
+          echo "showcases=$list" >> "$GITHUB_OUTPUT"
+          echo "client showcases this run: $list"
+
+  # Minecraft clients under a virtual display: only when the plan names some. Skipped runs do not block the required build job.
+  visual:
+    name: Client showcases
+    needs: plan
+    if: needs.plan.outputs.showcases != '[]'
+    uses: ./.github/workflows/client-showcase.yml
+    with:
+      showcases: ${{ needs.plan.outputs.showcases }}
+
   build:
     name: Build, unit tests, in-world GameTests (Java 17, Forge 1.20.1)
     runs-on: ubuntu-latest
@@ -122,6 +164,16 @@ jobs:
       # pack.json's server_required are server-required, so a server built from the pack keeps them (#39).
       - name: Modpack manifest server/client env
         run: python3 modpack/build_mrpack.py --check
+
+      # Synthetic archives and a mocked download: the companion pin checks reject missing, duplicate, wrong-size and wrong-SHA256 jars (#251).
+      - name: Modpack companion-jar tests
+        run: python3 -m unittest discover -s modpack -p 'test_*.py' -v
+
+      # The showcase planner and checker (#269): their own tests, and the registry must match build.gradle and the showcase sources.
+      - name: Client showcase tooling tests
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_*.py' -v
+          python3 scripts/ci/check_showcase.py validate
 
       - name: Upload reports on failure
         if: failure()
