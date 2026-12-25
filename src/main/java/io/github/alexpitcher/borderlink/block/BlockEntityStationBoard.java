@@ -87,13 +87,13 @@ public final class BlockEntityStationBoard extends BlockEntity {
                 station = level.dimension().location() + "/" + (near.stationId() != 0 ? near.stationId() : near.id());
                 List<BoardRules.Plat> serve = style().onePlatform ? List.of(near) : BoardRules.stationOf(all, near);
                 List<BoardRules.Train> trains = new ArrayList<>();
-                for (var r : a.data().rows()) trains.add(new BoardRules.Train(r.platformId(), r.routeId(), r.expected(), r.departure(), r.deviation(), r.realtime(), r.terminating(),
-                        r.destination(), r.routeName(), r.routeNumber(), r.routeColour()));
+                for (var r : a.data().rows()) trains.add(io.github.alexpitcher.borderlink.compat.RailwayLinkEvents.train(r));
                 Map<Long, List<BoardRules.Stop>> routes = new HashMap<>();
                 a.data().routes().forEach((id, stops) -> routes.put(id, stops.stream().map(s -> new BoardRules.Stop(s.platformId(), s.station())).toList()));
                 var cancelled = BorderLinkData.get(level.getServer()).cancellations().displayed(now());
                 next = new BoardContent(BoardContent.State.OK, near.station(), style().onePlatform ? near.name() : "", BorderLinkConfig.delayThresholdSeconds() * 1000L,
-                        BoardRules.rows(style(), serve, trains, routes, cancelled, now()));
+                        BoardRules.rows(style(), serve, trains, routes, cancelled,
+                                io.github.alexpitcher.borderlink.compat.RailwayLinkEvents.confirmed(serve, now(), BorderLinkData.get(level.getServer()).cancellations().holdMs()), now()));
             }
         }
         if (!next.equals(content)) {
@@ -196,6 +196,7 @@ public final class BlockEntityStationBoard extends BlockEntity {
             n.putLongArray("t", new long[] {r.scheduled(), r.expected(), r.arrival(), r.departure()});
             n.putBoolean("live", r.realtime());
             n.putBoolean("off", r.cancelled());
+            n.putBoolean("held", r.held());
             n.putString("to", r.place());
             n.putString("no", r.number());
             n.putString("line", r.route());
@@ -226,7 +227,7 @@ public final class BlockEntityStationBoard extends BlockEntity {
             if (w.length != 4) continue;
             List<String> stops = new ArrayList<>();
             for (Tag s : n.getList("via", Tag.TAG_STRING)) stops.add(s.getAsString());
-            rows.add(new BoardRow(w[0], w[1], w[2], w[3], n.getBoolean("live"), n.getBoolean("off"), n.getString("to"), n.getString("no"), n.getString("line"), n.getInt("col"), n.getString("pl"), stops));
+            rows.add(new BoardRow(w[0], w[1], w[2], w[3], n.getBoolean("live"), n.getBoolean("off"), n.getString("to"), n.getString("no"), n.getString("line"), n.getInt("col"), n.getString("pl"), stops, n.getBoolean("held")));
         }
         var states = BoardContent.State.values();
         content = new BoardContent(states[Math.floorMod(t.getInt("state"), states.length)], t.getString("station"), t.getString("track"), t.getLong("delay"), rows);

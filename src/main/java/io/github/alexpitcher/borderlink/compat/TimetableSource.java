@@ -34,6 +34,12 @@ public interface TimetableSource {
     /** The platforms within {@code radius} blocks of (x, z) and their next {@code perPlatform} services. */
     void fetchAround(ServerLevel level, int x, int z, int radius, int perPlatform, Consumer<Fetched> done);
 
+    /**
+     * Every platform call of one departure: the {@code departureIndex}-th of that siding, as last due before now, at its timetable times. This is the identity
+     * operators' tools use; it names one vehicle run, so nothing is matched by similarity. Empty when the source no longer has it.
+     */
+    default void calls(net.minecraft.server.MinecraftServer server, String dimension, long sidingId, int departureIndex, Consumer<List<Raw>> done) { done.accept(List.of()); }
+
     /** The next {@code perPlatform} services of exactly these platforms (no platform data). */
     void fetchPlatforms(ServerLevel level, Collection<Long> platformIds, int perPlatform, Consumer<Fetched> done);
 }

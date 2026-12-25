@@ -28,6 +28,14 @@ public final class BoardRules {
         public ServiceKey key() { return new ServiceKey(platformId, routeId, arrival - deviation); }
     }
 
+    /** A service its operator has confirmed as held back or cancelled, with the timetable's own times for this platform. {@code ended}: released, until the source lists it again. */
+    public record Confirmed(Train train, boolean held, boolean ended) {
+        public Confirmed(Train train, boolean held) { this(train, held, false); }
+    }
+
+    /** A held or cancelled service gives way to running ones this long after its time, when a board has no room for both. */
+    static final long YIELD_MS = 120_000;
+
     private BoardRules() {}
 
     /** The platform nearest to the board within {@link #REACH} blocks, or null. */
@@ -58,13 +66,19 @@ public final class BoardRules {
     }
 
     public static List<BoardRow> rows(BoardStyle style, List<Plat> platforms, List<Train> trains, Map<Long, List<Stop>> routes, List<Cancellation> cancelled, long now) {
+        return rows(style, platforms, trains, routes, cancelled, List.of(), now);
+    }
+
+    /** @param confirmed what the railway's operator has confirmed; it replaces the same service (same platform, route and timetable time) from the other lists */
+    public static List<BoardRow> rows(BoardStyle style, List<Plat> platforms, List<Train> trains, Map<Long, List<Stop>> routes, List<Cancellation> cancelled,
+                                      List<Confirmed> confirmed, long now) {
         Map<Long, Plat> byId = new HashMap<>();
         for (Plat p : platforms) byId.put(p.id, p);
         List<Train> listed = new ArrayList<>();
         List<ServiceKey> keys = new ArrayList<>();
-        for (Train t : trains) if (byId.containsKey(t.platformId)) { listed.add(t); keys.add(t.key()); }
+        for (Train t : trains) if (byId.containsKey(t.platformId) && !confirmed(confirmed, t.key())) { listed.add(t); keys.add(t.key()); }
         List<Cancellation> records = new ArrayList<>();
-        for (Cancellation c : cancelled) if (byId.containsKey(c.key().platformId())) records.add(c);
+        for (Cancellation c : cancelled) if (byId.containsKey(c.key().platformId()) && !confirmed(confirmed, c.key())) records.add(c);
         int[] own = CancellationBook.assign(records, keys);
         Set<Integer> off = new LinkedHashSet<>();
         for (int i : own) if (i >= 0) off.add(i);
@@ -72,20 +86,34 @@ public final class BoardRules {
         List<BoardRow> out = new ArrayList<>();
         for (int i = 0; i < listed.size(); i++) {
             Train t = listed.get(i);
-            add(out, style, t, byId.get(t.platformId), routes.getOrDefault(t.routeId, List.of()), off.contains(i), now);
+            add(out, style, t, byId.get(t.platformId), routes.getOrDefault(t.routeId, List.of()), off.contains(i), false, now);
         }
         for (int r = 0; r < own.length; r++) {                       // cancelled, and no longer listed by the source: drawn from the operator's record
             if (own[r] >= 0) continue;
             Cancellation c = records.get(r);
             Train t = new Train(c.key().platformId(), c.key().routeId(), c.key().scheduledMs(), c.key().scheduledMs(), 0, false, c.info().terminating(),
                     c.destination(), c.info().routeName(), c.info().routeNumber(), c.info().colour());
-            add(out, style, t, byId.get(t.platformId), routes.getOrDefault(t.routeId, List.of()), true, now);
+            add(out, style, t, byId.get(t.platformId), routes.getOrDefault(t.routeId, List.of()), true, false, now);
+        }
+        for (Confirmed c : confirmed) {
+            Plat p = byId.get(c.train.platformId);
+            if (c.ended && keys.stream().anyMatch(k -> k.sameService(c.train.key(), 1_000))) continue;
+            if (p != null) add(out, style, c.train, p, routes.getOrDefault(c.train.routeId, List.of()), !c.held, c.held, now);
         }
         out.sort(Comparator.comparingLong(BoardRow::scheduled).thenComparing(BoardRow::platform).thenComparing(BoardRow::place));
+        for (int i = 0; out.size() > style.maxRows && i < out.size(); ) {
+            BoardRow r = out.get(i);
+            if ((r.cancelled() || r.held()) && r.scheduled() < now - YIELD_MS) out.remove(i); else i++;
+        }
         return List.copyOf(out.subList(0, Math.min(style.maxRows, out.size())));
     }
 
-    private static void add(List<BoardRow> out, BoardStyle style, Train t, Plat p, List<Stop> route, boolean cancelled, long now) {
+    private static boolean confirmed(List<Confirmed> confirmed, ServiceKey k) {
+        for (Confirmed c : confirmed) if (!c.ended && c.train.key().sameService(k, 1_000)) return true;
+        return false;
+    }
+
+    private static void add(List<BoardRow> out, BoardStyle style, Train t, Plat p, List<Stop> route, boolean cancelled, boolean held, long now) {
         if (!style.arrivals && t.terminating) return;                 // a train that ends here does not depart
         int at = visit(route, t.platformId, t.terminating, style.arrivals);
         List<String> stops = new ArrayList<>();
@@ -95,7 +123,7 @@ public final class BoardRules {
         while (stops.size() > MAX_STOPS) stops.remove(style.arrivals ? 1 : stops.size() - 2);     // the end of the line always stays
         long time = style.arrivals ? t.arrival : t.departure;
         BoardRow row = new BoardRow(second(time - t.deviation), coarse(time), coarse(t.arrival), coarse(t.departure), t.realtime, cancelled,
-                clip(place), clip(t.routeNumber), clip(t.routeName), t.colour & 0xFFFFFF, clip(p.name), stops);
+                clip(place), clip(t.routeNumber), clip(t.routeName), t.colour & 0xFFFFFF, clip(p.name), stops, held);
         if (row.listed(now)) out.add(row);
     }
 

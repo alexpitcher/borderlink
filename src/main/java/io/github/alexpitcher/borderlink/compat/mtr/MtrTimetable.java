@@ -66,6 +66,69 @@ public final class MtrTimetable implements TimetableSource {
         arrivals(level, platformIds, perPlatform, (rows, now) -> done.accept(new Fetched(List.of(), rows, now, perPlatform)));
     }
 
+    private static java.lang.reflect.Field main, simulators, departures, stopTimes, trips;
+    private static java.lang.reflect.Method repeat;
+
+    private static <T extends java.lang.reflect.AccessibleObject> T open(T m) { m.setAccessible(true); return m; }
+
+    /** MTR does not publish these; looked up only when an operator's tool has confirmed something, and refused as a whole if MTR differs from the pinned build. */
+    private static synchronized void find() throws ReflectiveOperationException {
+        if (repeat != null) return;
+        var siding = org.mtr.core.data.Siding.class;
+        main = open(org.mtr.mod.Init.class.getDeclaredField("main"));
+        simulators = open(org.mtr.core.Main.class.getDeclaredField("simulators"));
+        departures = open(siding.getDeclaredField("departures"));
+        stopTimes = open(siding.getDeclaredField("platformTripStopTimes"));
+        trips = open(siding.getDeclaredField("trips"));
+        repeat = open(siding.getDeclaredMethod("getRepeatInterval", long.class));
+    }
+
+    @Override
+    public void calls(net.minecraft.server.MinecraftServer server, String dimension, long sidingId, int departureIndex, Consumer<List<Raw>> done) {
+        try {
+            find();
+            for (Object o : (List<?>) simulators.get(main.get(null))) {
+                var sim = (org.mtr.core.simulation.Simulator) o;
+                if (!sim.dimension.equals(dimension)) continue;
+                sim.run(() -> {                                                      // MTR's own thread: its data may only be read there
+                    List<Raw> rows = new ArrayList<>();
+                    try { read(sim, sidingId, departureIndex, rows); }
+                    catch (ReflectiveOperationException | RuntimeException e) { io.github.alexpitcher.borderlink.Init.LOGGER.warn("MTR's timetable for a departure could not be read", e); }
+                    server.execute(() -> done.accept(rows));
+                });
+                return;
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            io.github.alexpitcher.borderlink.Init.LOGGER.warn("MTR's timetable for a departure could not be read", e);
+        }
+        done.accept(List.of());
+    }
+
+    /** The same sum MTR does for its own predictions ({@code Siding.iterateArrivals}): time of leaving the siding + the trip's time to each platform. */
+    private static void read(org.mtr.core.simulation.Simulator sim, long sidingId, int index, List<Raw> rows) throws ReflectiveOperationException {
+        var siding = sim.sidingIdMap.get(sidingId);
+        if (siding == null || siding.area == null) return;
+        org.mtr.core.data.Depot depot = siding.area;
+        var due = (org.mtr.libraries.it.unimi.dsi.fastutil.longs.LongArrayList) departures.get(siding);
+        if (index < 0 || index >= due.size()) return;
+        long every = (Long) repeat.invoke(siding, 86_400_000L), soon = sim.getCurrentMillis() + 2_000;
+        long left = soon - Math.floorMod(soon - due.getLong(index), every);
+        int lastTrip = ((List<?>) trips.get(siding)).size() - 1;
+        for (Object set : ((java.util.Map<?, ?>) stopTimes.get(siding)).values()) for (Object o : (Collection<?>) set) {
+            var stop = (org.mtr.core.data.Trip.StopTime) o;
+            var platform = sim.platformIdMap.get(stop.platformId);
+            if (platform == null || rows.size() >= 512) continue;
+            if (depot.getRepeatInfinitely() && stop.trip.tripIndexInBlock >= lastTrip && stop.tripStopIndex >= stop.trip.route.getRoutePlatforms().size() - 1) continue;
+            var a = new ArrivalResponse(stop.customDestination, left + stop.startTime, left + stop.endTime, 0, false, index, stop.tripStopIndex, stop.trip.route, platform);
+            rows.add(raw(a));
+        }
+    }
+
+    private static Raw raw(ArrivalResponse a) {
+        return new Raw(a.getPlatformId(), a.getRouteId(), a.getArrival(), a.getDeparture(), a.getDeviation(), a.getRealtime(), a.getIsTerminating(),
+                a.getDestination(), a.getRouteName(), a.getRouteNumber(), a.getRouteColor());
+    }
+
     private interface Rows { void accept(List<Raw> rows, long now); }
 
     private static void arrivals(ServerLevel level, Collection<Long> ids, int perPlatform, Rows done) {
@@ -74,9 +137,7 @@ public final class MtrTimetable implements TimetableSource {
         org.mtr.mod.Init.sendMessageC2S("arrivals", new org.mtr.mapping.holder.MinecraftServer(server), new org.mtr.mapping.holder.World(level),
                 new ArrivalsRequest(new LongImmutableList(ids.stream().mapToLong(Long::longValue).toArray()), perPlatform, -1), (ArrivalsResponse resp) -> {
                     List<Raw> rows = new ArrayList<>();
-                    for (ArrivalResponse a : resp.getArrivals())
-                        rows.add(new Raw(a.getPlatformId(), a.getRouteId(), a.getArrival(), a.getDeparture(), a.getDeviation(), a.getRealtime(), a.getIsTerminating(),
-                                a.getDestination(), a.getRouteName(), a.getRouteNumber(), a.getRouteColor()));
+                    for (ArrivalResponse a : resp.getArrivals()) rows.add(raw(a));
                     done.accept(rows, resp.getCurrentTime());
                 }, ArrivalsResponse.class);
     }

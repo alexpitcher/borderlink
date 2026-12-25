@@ -143,6 +143,14 @@ class StationBoardTest {
             assertFalse(java.util.Arrays.equals(pixels(im), pixels(empty)), s.id());
             assertArrayEquals(pixels(im), pixels(painter.paint(s, ok, NOW + 25_000)), "the same content must give the same picture: " + s.id());
             for (BoardContent.State st : BoardContent.State.values()) assertNotNull(painter.paint(s, BoardContent.of(st), NOW));
+            List<BoardRow> back = new ArrayList<>(ok.rows());                       // the first two trains are held back
+            for (int i = 0; i < Math.min(2, back.size()); i++) {
+                BoardRow r = back.get(i);
+                back.set(i, new BoardRow(r.scheduled(), r.scheduled(), r.scheduled(), r.scheduled(), false, false, r.place(), r.number(), r.route(), r.colour(), r.platform(), r.stops(), true));
+            }
+            BufferedImage held = painter.paint(s, new BoardContent(BoardContent.State.OK, "Central", "7", 15_000, back), NOW + 25_000);
+            ImageIO.write(held, "png", new File(dir, s.id() + "_held.png"));
+            assertFalse(java.util.Arrays.equals(pixels(im), pixels(held)), s.id());
             String longName = "Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogoch Старый Оскол 東京";
             List<BoardRow> hard = new ArrayList<>();
             for (int i = 0; i < s.maxRows; i++) hard.add(new BoardRow(NOW + i * MIN, NOW + i * MIN + 700_000, NOW, NOW + 10_000_000, true, i % 3 == 0, longName, "ABCDEFGHIJ", longName, 0xFFFFFF, "Platform 12B", java.util.Collections.nCopies(12, longName)));

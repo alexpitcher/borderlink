@@ -37,7 +37,7 @@ public final class BoardFeed {
 
     public static void clear() { SLOTS.clear(); }
 
-    private static Optional<TimetableSource> source() { return replacement != null ? replacement : TimetableSources.get(); }
+    public static Optional<TimetableSource> source() { return replacement != null ? replacement : TimetableSources.get(); }
 
     public static boolean available() { return source().isPresent(); }
 

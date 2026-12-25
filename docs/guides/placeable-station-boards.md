@@ -33,6 +33,10 @@ RailwayLink are needed. Without MTR they can still be placed and say that there 
 - Stops are the remaining stops of that train's route after this platform. If a circular route calls at the platform several times, only the stops that are certain are
   listed. No operator, origin or number is shown that MTR does not supply.
 - A departure cancelled in BorderLink stays listed as cancelled until its record expires, even when MTR no longer lists it.
+- With RailwayLink installed, a departure it **confirms** as held stays listed as delayed, with its platform and timetable time and no expected time, because nobody knows it. Once
+  released, MTR's live prediction takes over with the real delay. One it confirms as cancelled stays listed as cancelled. RailwayLink confirms when the train should have left
+  its depot; between an operator's request and that moment it takes the train out of MTR's predictions and the boards show nothing for it.
+  RailwayLink decides, the boards only listen. What they remember is not saved: after a server restart a train that is still held is missing until it is released.
 - Long names are shortened to fit; long lists turn pages instead of getting smaller.
 
 - Each country's boards use the freely licensed typeface closest to the real one, because the operators' own are not free to ship: Inter (UK), Nunito Sans (SNCF), Hind (Paris),
@@ -56,4 +60,10 @@ picture changed, and released ten seconds after the board was last in view. All 
 
     ./gradlew test --tests '*core.board*'          # paints every board to build/station-boards/
     python3 scripts/author/station_boards.py       # blockstates, icons, loot, names from those pictures
+    ./gradlew runClient -Pboards -PrailwaylinkJar=/path/to/railwaylink-<version>.jar   # also holds, releases and cancels real departures
     ./gradlew runClient -Pboards                   # real client, real MTR trains, screenshots in run/screenshots/board_*.png
+
+RailwayLink is read through its published service events (API version 1, JSON schema 1), without naming its classes: `compat/RailwayLinkEvents`. An event names one departure by
+dimension, siding and departure number. MTR's own arrivals answer does not include the siding, and two sidings can share a number, so the departure's platforms and times are read
+once from that siding's timetable in MTR (`MtrTimetable.calls`) instead of being matched by likeness. The result is a small cache that expires by itself
+(`core/board/ConfirmedServices`): at most 256 departures, a hold for an hour, a cancellation as long as BorderLink's own.

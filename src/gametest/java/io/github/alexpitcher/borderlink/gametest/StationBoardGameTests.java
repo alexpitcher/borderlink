@@ -129,7 +129,7 @@ public class StationBoardGameTests {
         h.succeed();
     }
 
-    private static final class Source implements TimetableSource {
+    private static class Source implements TimetableSource {
         final long now = System.currentTimeMillis();
         final int x, z;
         List<Raw> rows = List.of();
@@ -189,5 +189,58 @@ public class StationBoardGameTests {
             BoardFeed.replaceSource(null);
         }
         h.succeed();
+    }
+
+    /** RailwayLink is not installed here, so its documented JSON events are fed in by hand; the real mod is exercised by the client showcase. */
+    @GameTest(template = "empty", batch = "station_board_confirmed")
+    public static void confirmedHoldsAndCancellationsAreShownAndRequestsAreNot(GameTestHelper h) {
+        ServerPlayer p = wall(h);
+        place(h, p, BoardStyle.UK_LED);
+        BlockEntityStationBoard b = board(h);
+        Source src = new Source(b.getBlockPos()) {
+            @Override
+            public void calls(net.minecraft.server.MinecraftServer server, String dimension, long siding, int index, Consumer<List<Raw>> done) {
+                done.accept(siding == -7 && index == 3 ? List.of(new Raw(1, 5, now + 60_000, now + 80_000, 0, false, false, "Gamma", "Line", "7", 0x123456)) : List.of());
+            }
+        };
+        src.rows = List.of(src.train(300_000, 0));
+        var server = h.getLevel().getServer();
+        try {
+            io.github.alexpitcher.borderlink.compat.RailwayLinkEvents.clear();
+            BoardFeed.replaceSource(src);
+            b.refresh(h.getLevel());
+            expect(h, b.content().rows().size() == 1, "one running train " + b.content());
+            event(server, "DEPARTURE_HELD", "REQUESTED");
+            b.refresh(h.getLevel());
+            expect(h, b.content().rows().size() == 1, "a request is not shown " + b.content());
+            event(server, "DEPARTURE_HELD", "CONFIRMED");
+            b.refresh(h.getLevel());
+            var held = b.content().rows();
+            expect(h, held.size() == 2 && held.get(0).held() && !held.get(0).cancelled() && held.get(0).platform().equals("4") && !held.get(1).held(), "held " + held);
+            BlockEntityStationBoard client = new BlockEntityStationBoard(b.getBlockPos(), b.getBlockState());
+            client.handleUpdateTag(b.getUpdateTag());
+            expect(h, client.content().equals(b.content()), "clients see " + client.content());
+            event(server, "DEPARTURE_RELEASED", "CONFIRMED");
+            src.rows = List.of(src.train(60_000, 45_000), src.train(300_000, 0));
+            b.refresh(h.getLevel());
+            expect(h, b.content().rows().size() == 2 && b.content().rows().get(0).held(), "it may not vanish before the next answer of the timetable " + b.content());
+            BoardFeed.replaceSource(src);                                              // that answer (they are shared for two seconds)
+            b.refresh(h.getLevel());
+            expect(h, b.content().rows().size() == 2 && !b.content().rows().get(0).held() && b.content().rows().get(0).delayed(15_000), "released " + b.content());
+            src.rows = List.of(src.train(300_000, 0));
+            BoardFeed.replaceSource(src);
+            event(server, "DEPARTURE_CANCELLED", "CONFIRMED");
+            b.refresh(h.getLevel());
+            expect(h, b.content().rows().size() == 2 && b.content().rows().get(0).cancelled(), "cancelled " + b.content());
+        } finally {
+            BoardFeed.replaceSource(null);
+            io.github.alexpitcher.borderlink.compat.RailwayLinkEvents.clear();
+        }
+        h.succeed();
+    }
+
+    private static void event(net.minecraft.server.MinecraftServer s, String type, String status) {
+        io.github.alexpitcher.borderlink.compat.RailwayLinkEvents.accept(s, "{\"schema\":1,\"sequence\":1,\"time\":1,\"type\":\"" + type + "\",\"status\":\"" + status
+                + "\",\"dimension\":\"minecraft/overworld\",\"subject\":\"depot:1a\",\"sidingId\":-7,\"departureIndex\":3}");
     }
 }

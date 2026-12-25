@@ -27,6 +27,7 @@ public final class Init {
         BorderLinkEntities.REGISTER.register(modBus);
         CreativeModeTabs.REGISTER.register(modBus);
         modBus.addListener(CreativeModeTabs::addToRailwayTab);
+        modBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(io.github.alexpitcher.borderlink.compat.RailwayLinkEvents::listen));
         io.github.alexpitcher.borderlink.compat.mtr.british.BritishFareBlocks.register(modBus);
         BorderLinkSounds.REGISTER.register(modBus);
         io.github.alexpitcher.borderlink.compat.bta.BtaCompletion.register(modBus);

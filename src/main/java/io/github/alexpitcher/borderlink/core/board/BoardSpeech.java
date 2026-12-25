@@ -35,6 +35,8 @@ public final class BoardSpeech {
     public record Line(Kind kind, String language, String platform, String place, boolean from, long scheduled, int lateMinutes) {}
 
     public static final long NEXT_MS = 75_000, NEXT_LEAST_MS = 10_000, SPEAK_AHEAD_MS = 15 * 60_000;
+    /** A held or cancelled train is still announced this long after its time (the operator's confirmation comes when it should have left its depot). */
+    static final long JUST_MS = 5 * 60_000;
     /** About how long one announcement takes; boards of one station wait for each other. */
     static final long TURN_MS = 14_000;
     private static final long REMEMBER_MS = 60 * 60_000;
@@ -63,7 +65,7 @@ public final class BoardSpeech {
             if (!s.says(k)) continue;
             for (BoardRow r : rows) {
                 if (!due(k, r, c, now) || !say(st, new Said(k, style.language(), style.arrivals, r.platform(), r.place(), r.scheduled()), now)) continue;
-                int late = k == Kind.DELAYED ? (int) Math.round((r.expected() - r.scheduled()) / 60_000.0) : 0;
+                int late = k == Kind.DELAYED && !r.held() ? (int) Math.round((r.expected() - r.scheduled()) / 60_000.0) : 0;
                 return new Line(k, style.language(), r.platform(), r.place(), style.arrivals, r.scheduled(), late);
             }
         }
@@ -83,8 +85,8 @@ public final class BoardSpeech {
         return switch (k) {
             case AT_PLATFORM -> r.atPlatform(now);
             case NEXT_TRAIN -> !r.cancelled() && r.realtime() && r.arrival() - now <= NEXT_MS && r.arrival() - now >= NEXT_LEAST_MS;
-            case CANCELLED -> r.cancelled() && r.scheduled() > now && r.scheduled() - now <= SPEAK_AHEAD_MS;
-            case DELAYED -> r.delayed(c.delayMs()) && !r.atPlatform(now) && r.expected() - now > NEXT_MS && r.expected() - now <= SPEAK_AHEAD_MS;
+            case CANCELLED -> r.cancelled() && r.scheduled() > now - JUST_MS && r.scheduled() - now <= SPEAK_AHEAD_MS;
+            case DELAYED -> r.held() ? r.scheduled() > now - JUST_MS && r.scheduled() - now <= SPEAK_AHEAD_MS : r.delayed(c.delayMs()) && !r.atPlatform(now) && r.expected() - now > NEXT_MS && r.expected() - now <= SPEAK_AHEAD_MS;
             case NO_TRAINS -> false;
         };
     }

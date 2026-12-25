@@ -202,7 +202,7 @@ public final class BoardPainter {
                 BoardRow r = rows.get(k + panels);
                 left(hm(r.scheduled()), x + 14, y + 44, 33, WHITE, 90);
                 left(name(r.place()), x + 112, y + 44, size, WHITE, rw - 246);
-                right(ukExpected(r, "Exp "), x + rw - 12, y + 43, 27, r.cancelled() ? 0xFF6B7D : late(r) ? AMBER : 0xD5DBE3, 116);
+                right(ukExpected(r, "Exp "), x + rw - 12, y + 43, 27, r.cancelled() ? 0xFF6B7D : late(r) || r.held() ? AMBER : 0xD5DBE3, 116);
             }
         }
 
@@ -214,14 +214,17 @@ public final class BoardPainter {
         }
 
         /** "On time" is only claimed for a train that is running live. */
-        String ukExpected(BoardRow r, String prefix) { return r.cancelled() ? "Cancelled" : late(r) ? prefix + hm(r.expected()) : r.realtime() ? "On time" : ""; }
+        String ukExpected(BoardRow r, String prefix) { return r.cancelled() ? "Cancelled" : r.held() ? "Delayed" : late(r) ? prefix + hm(r.expected()) : r.realtime() ? "On time" : ""; }
 
         void ukPanel(BoardRow r, double x, int pw) {
             boolean at = r.atPlatform(now), plat = !r.platform().isEmpty() && (at || r.soon(now));
-            int lamp = r.cancelled() ? 0xC8102E : at ? 0x0A8A3C : late(r) ? AMBER : plat ? 0x1257C4 : 0x2A333F, in = pw - 28;
+            int lamp = r.cancelled() ? 0xC8102E : at ? 0x0A8A3C : late(r) || r.held() ? AMBER : plat ? 0x1257C4 : 0x2A333F, in = pw - 28;
             rect(x, 10, pw, 112, lamp);                                     // the lamp: colour AND words, never colour alone
             if (r.cancelled()) mid("Cancelled", x + pw / 2.0, 83, 48, WHITE, in);
-            else if (late(r) && !at) { left("Delayed", x + 14, 52, 32, BLACK, in); left("Exp " + hm(r.expected()), x + 14, 109, 54, BLACK, in); }
+            else if (r.held()) {                                            // held back: late for certain, but nobody can say until when
+                left("Delayed", x + 14, r.platform().isEmpty() ? 83 : 64, 54, BLACK, in);
+                if (!r.platform().isEmpty()) left("Platform " + track(r.platform()), x + 14, 108, 32, BLACK, in);
+            } else if (late(r) && !at) { left("Delayed", x + 14, 52, 32, BLACK, in); left("Exp " + hm(r.expected()), x + 14, 109, 54, BLACK, in); }
             else if (plat || at) {
                 left("Platform", x + 14, 48, 28, WHITE, in);
                 left(track(r.platform()), x + 14, 113, 72, WHITE, 90);
@@ -308,6 +311,7 @@ public final class BoardPainter {
 
         void rerWhen(BoardRow r, double x, double y, double size, int navy) {
             if (r.cancelled()) { right("Supprimé", x, y - 8, 30, 0xC8102E, 140); return; }
+            if (r.held()) { right("Retardé", x, y - 8, 30, 0xB85A00, 140); return; }
             if (r.atPlatform(now)) { right("À quai", x, y - 8, 34, 0x0A8A3C, 140); return; }
             right("min", x, y, 24, navy, 60);
             right(String.valueOf(r.minutes(now)), x - 50, y, size, navy, 110);
@@ -341,9 +345,9 @@ public final class BoardPainter {
         }
 
         void frenchChip(BoardRow r, double x, double y, double cw, double ch, double size) {
-            if (!r.cancelled() && !late(r)) return;
+            if (!r.cancelled() && !r.held() && !late(r)) return;
             round(x, y, cw, ch, r.cancelled() ? 0xE4002B : 0xFF8A00, 5);
-            mid(r.cancelled() ? "Supprimé" : "Retard " + lateBy(r, "min", "s"), x + cw / 2, y + ch / 2 + size * 0.35, size, r.cancelled() ? WHITE : BLACK, cw - 12);
+            mid(r.cancelled() ? "Supprimé" : r.held() ? "Retardé" : "Retard " + lateBy(r, "min", "s"), x + cw / 2, y + ch / 2 + size * 0.35, size, r.cancelled() ? WHITE : BLACK, cw - 12);
         }
 
         /** The status chip, and the track in its box (blank until the train is near, as in a large French station; not for a cancelled one). */
@@ -365,6 +369,7 @@ public final class BoardPainter {
 
         void metroWhen(DotMatrix p, BoardRow r, int x) {
             if (r.cancelled()) { p.left("Supprimé", x, 40); return; }
+            if (r.held()) { p.left("Retardé", x, 40); return; }
             int m = Math.min(99, r.minutes(now));
             p.put((m < 10 ? "0" : "") + m, x, 34, 3);
             p.left("mn", x + 38, 48);
@@ -420,9 +425,9 @@ public final class BoardPainter {
                 round(47, y - 6, 12, 12, SNCF, 6);
                 left(name(r.stops().get(k == fit - 1 ? n - 1 : k)), 92, y + 14, fit <= 3 ? 42 : 34, WHITE, w - 120);
             }
-            String note = r.cancelled() ? "Supprimé" : late(r) ? "Retard " + lateBy(r, "min", "s") : r.atPlatform(now) ? "À quai" : r.realtime() ? "À l'heure" : "";
-            if (r.cancelled() || late(r)) rect(0, h - 60, 420, 60, r.cancelled() ? 0xE4002B : 0xFF8A00);
-            left(note, 28, h - 19, 32, late(r) ? BLACK : WHITE, 380);
+            String note = r.cancelled() ? "Supprimé" : r.held() ? "Retardé" : late(r) ? "Retard " + lateBy(r, "min", "s") : r.atPlatform(now) ? "À quai" : r.realtime() ? "À l'heure" : "";
+            if (r.cancelled() || r.held() || late(r)) rect(0, h - 60, 420, 60, r.cancelled() ? 0xE4002B : 0xFF8A00);
+            left(note, 28, h - 19, 32, late(r) || r.held() ? BLACK : WHITE, 380);
         }
 
         void sncfTotem() {
@@ -436,7 +441,7 @@ public final class BoardPainter {
                 rect(0, y, w, rh, k % 2 == 0 ? SNCF_LIGHT : SNCF);
                 if (k >= rows.size()) continue;
                 BoardRow r = rows.get(k);
-                boolean chip = r.cancelled() || late(r), box = !chip && !r.platform().isEmpty();
+                boolean chip = r.cancelled() || r.held() || late(r), box = !chip && !r.platform().isEmpty();
                 left(hm(r.scheduled()), 24, y + 66, 56, YELLOW, 160);
                 left(train(r), 196, y + 64, 28, 0xA9C3F5, chip ? 124 : 250);
                 left(name(r.place()), 24, y + 126, 48, WHITE, chip && !r.cancelled() ? w - 150 : box ? 440 : w - 48);
@@ -451,6 +456,7 @@ public final class BoardPainter {
 
         String dbNote(BoardRow r) {
             if (r.cancelled()) return "Fahrt fällt aus";
+            if (r.held()) return style.arrivals ? "Ankunft verspätet sich" : "Abfahrt verspätet sich";
             if (!late(r)) return "";
             long m = Math.round((r.expected() - r.scheduled()) / 60_000.0);
             return m < 1 ? "wenige Sekunden später" : m == 1 ? "etwa 1 Minute später" : "etwa " + m + " Minuten später";
@@ -533,6 +539,7 @@ public final class BoardPainter {
                     left(via, 176, y + 150, 32, 0xC9D4F7, 760);
                     double big = k == 0 ? 92 : 58;
                     if (row.cancelled()) note("Fällt aus", w - 224, cy - 28, 200, 56, 38, DB_DARK);
+                    else if (row.held()) note("verspätet", w - 224, cy - 28, 200, 56, 38, DB_DARK);
                     else { right(String.valueOf(row.minutes(now)), w - 108, cy + big * 0.36, big, WHITE, 140); right("min", w - 24, cy + big * 0.36, 34, WHITE, 80); }
                 }
                 y += rh;
@@ -545,7 +552,7 @@ public final class BoardPainter {
             for (int k = 0; k < Math.min(3, rows.size()); k++) {
                 BoardRow r = rows.get(k);
                 int y = 6 + k * 15;
-                String line = DotMatrix.fit(name(r.number()), 23), when = r.cancelled() ? "entf." : Math.min(99, r.minutes(now)) + " min";
+                String line = DotMatrix.fit(name(r.number()), 23), when = r.cancelled() ? "entf." : r.held() ? "versp." : Math.min(99, r.minutes(now)) + " min";
                 int x = line.isEmpty() ? 4 : 10 + Math.max(14, DotMatrix.width(line, 1));
                 p.left(line, 4, y);
                 p.left(DotMatrix.fit(name(r.place()), 170 - DotMatrix.width(when, 1) - x), x, y);

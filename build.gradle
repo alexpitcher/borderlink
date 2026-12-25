@@ -148,6 +148,11 @@ minecraft {
             // Dev-only station boards (real MTR trains, fresh world): ./gradlew runClient -Pboards  -> run/screenshots/board_*.png
             if (project.hasProperty('boards')) {
                 property 'borderlink.boards', 'true'
+                // with -PrailwaylinkJar=<a RailwayLink jar you built>: also holds, releases and cancels real departures  -> run/screenshots/boardrl_*.png
+                if (project.hasProperty('railwaylinkJar')) {
+                    property 'borderlink.boards.railwaylink', 'true'
+                    args '-mixin.config', 'railwaylink.mixins.json'
+                }
                 args '--width', '1280', '--height', '720'
             }
             // Dev-only booklet Stays view (#137): ./gradlew runClient -Pstays  -> run/screenshots/stays_*.png
@@ -266,6 +271,7 @@ if (project.hasProperty('jcm') && !jcmJar.exists()) {
 repositories {
     // ForgeGradle adds the Forge maven and Maven Central automatically.
     flatDir { dirs mtrJar.parentFile }
+    if (project.hasProperty('railwaylinkJar')) flatDir { dirs file(railwaylinkJar).parentFile }
 }
 
 dependencies {
@@ -279,6 +285,8 @@ dependencies {
         gametestRuntimeOnly fg.deobf("local:tianjin:${tianjin_version}")
         gametestRuntimeOnly fg.deobf("local:filters:${filters_version}")
     }
+    // Optional and never needed: RailwayLink next to BorderLink in a dev client. Its jar is not fetched or shipped; you point at one you have.
+    if (project.hasProperty('railwaylinkJar')) runtimeOnly fg.deobf("local:railwaylink:${file(railwaylinkJar).name.replaceFirst('^railwaylink-', '').replaceFirst('[.]jar\$', '')}")
     if (project.hasProperty('jcm')) runtimeOnly fg.deobf("local:jcm:${jcm_version}")
 
     // The pure-Java part of MTR (org.mtr.core) lets the reader be tested against the real data classes without a game.

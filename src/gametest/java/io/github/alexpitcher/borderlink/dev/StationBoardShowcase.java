@@ -230,6 +230,97 @@ public final class StationBoardShowcase {
         step((mc, s, ms) -> ms > 300);
     }
 
+    // ------------------------------------------------------------------------------------------ with RailwayLink: hold, release and cancel real departures
+
+    private static int index;
+    private static long due;
+    private static int gaps, looks;
+    private static boolean watching;
+    private static final Map<BoardStyle, Long> heldAt = new EnumMap<>(BoardStyle.class);
+
+    private static void command(MinecraftServer s, String c) {
+        try { log("/{} -> {}", c, s.getCommands().getDispatcher().execute(c, s.createCommandSourceStack().withPermission(4))); }
+        catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) { throw new IllegalStateException(c, e); }
+    }
+
+    private static List<io.github.alexpitcher.borderlink.core.board.BoardRow> rows(MinecraftServer s) { return board(s, BoardStyle.UK_LED).content().rows(); }
+
+    private static void rows(MinecraftServer s, String when) {
+        for (BoardStyle st : List.of(BoardStyle.UK_LED, BoardStyle.SNCF_ARRIVALS)) log("{} {}: {}", when, st, board(s, st).content().rows().stream().limit(4)
+                .map(r -> r.place() + "/" + r.number() + " sched=" + r.scheduled() + " exp=" + r.expected() + " live=" + r.realtime() + (r.held() ? " HELD" : "") + (r.cancelled() ? " CANCELLED" : "")).toList());
+    }
+
+    /** Waits for {@code what}, or fails the run: a check, not a picture. */
+    private static void until(String what, long seconds, java.util.function.Predicate<MinecraftServer> t) {
+        step((mc, s, ms) -> {
+            if (ms > seconds * 1000) { rows(s, "TIMEOUT"); throw new IllegalStateException("not seen within " + seconds + " s: " + what); }
+            if (!t.test(s)) return false;
+            log("PASS after {} s: {}", ms / 1000, what);
+            s.execute(() -> rows(s, what));
+            return true;
+        });
+    }
+
+    /** The service that leaves the depot at {@code due}: the depot sends one every four minutes, so the next of its line due here after that. */
+    private static boolean ours(io.github.alexpitcher.borderlink.core.board.BoardRow r) { return r.number().equals("S7") && r.scheduled() > due && r.scheduled() < due + 240_000; }
+
+    private static void choose(MinecraftServer s) {
+        long day = 86_400_000L, gap = 240_000L, now = System.currentTimeMillis();
+        index = (int) (Math.floorMod(now + 25_000, day) / gap + 1) % 360;
+        due = (now + 25_000) / gap * gap + gap;
+        log("chosen departure #{} due in {} s", index, (due - now) / 1000);
+    }
+
+    private static void railwayLink() {
+        step((mc, s, ms) -> mc.options.hideGui = true);
+        near(BoardStyle.UK_CONCOURSE);
+        server(s -> {
+            var tab = net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.get(new net.minecraft.resources.ResourceLocation("railwaylink", "main"));
+            tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(s.getWorldData().enabledFeatures(), true, s.registryAccess()));
+            long boards = tab.getDisplayItems().stream().filter(i -> i.getItem() instanceof net.minecraft.world.item.BlockItem b && b.getBlock() instanceof BlockStationBoard).count();
+            if (boards != BoardStyle.values().length) throw new IllegalStateException("RailwayLink's tab has " + boards + " station boards");
+            log("PASS RailwayLink's creative tab has all {} station boards", boards);
+        });
+        server(s -> { choose(s); command(s, "railwaylink hold Boards 1 " + index); });
+        until("held: the train stays listed, held, with its time and platform", 330, s -> rows(s).stream().anyMatch(r -> ours(r) && r.held() && !r.realtime() && r.platform().equals("4")));
+        until("held: the arrivals board says so too", 20, s -> board(s, BoardStyle.SNCF_ARRIVALS).content().rows().stream().anyMatch(r -> r.held()));
+        until("held: listed once, and other services still run", 20, s -> rows(s).stream().filter(StationBoardShowcase::ours).count() == 1 && rows(s).stream().anyMatch(r -> !r.held() && !r.cancelled()));
+        shot("boardrl_held_uk");
+        near(BoardStyle.SNCF_DEPARTURES);
+        shot("boardrl_held_sncf");
+        near(BoardStyle.DB_DEPARTURES);
+        shot("boardrl_held_db");
+        near(BoardStyle.IDF_RER);
+        shot("boardrl_held_rer");
+        step((mc, s, ms) -> System.currentTimeMillis() > due + 45_000);                  // long enough to be a real delay when it is let go
+        server(s -> {
+            for (BoardStyle st : List.of(BoardStyle.UK_LED, BoardStyle.SNCF_ARRIVALS)) board(s, st).content().rows().stream().filter(r -> r.held() && r.number().equals("S7")).findFirst().ifPresent(r -> heldAt.put(st, r.scheduled()));
+            watching = true;
+            command(s, "railwaylink release Boards 1 " + index);
+        });
+        until("released: MTR's own live prediction is back, late, and nothing says held", 60, s -> rows(s).stream().noneMatch(r -> r.held())
+                && rows(s).stream().anyMatch(r -> ours(r) && r.realtime() && r.delayed(20_000)));
+        near(BoardStyle.UK_CONCOURSE);
+        shot("boardrl_released_uk");
+        step((mc, s, ms) -> {
+            watching = false;
+            if (gaps > 0 || looks < 40) throw new IllegalStateException("the released train was missing in " + gaps + " of " + looks + " looks");
+            log("PASS the released train was on both boards in all {} looks, one every tick", looks);
+            return true;
+        });
+        server(s -> { choose(s); command(s, "railwaylink cancel Boards 1 " + index); });
+        step((mc, s, ms) -> ms > 6000);
+        server(s -> rows(s, "cancellation requested, not yet confirmed"));
+        until("cancelled: the train stays listed as cancelled once confirmed", 330, s -> rows(s).stream().anyMatch(r -> ours(r) && r.cancelled()));
+        until("cancelled: listed once, and other services still run", 20, s -> rows(s).stream().filter(StationBoardShowcase::ours).count() == 1 && rows(s).stream().anyMatch(r -> !r.held() && !r.cancelled()));
+        shot("boardrl_cancelled_uk");
+        near(BoardStyle.SNCF_DEPARTURES);
+        shot("boardrl_cancelled_sncf");
+        near(BoardStyle.DB_DEPARTURES);
+        shot("boardrl_cancelled_db");
+        until("the next departure of the line runs live again", 330, s -> rows(s).stream().anyMatch(r -> r.number().equals("S7") && r.scheduled() > due + 240_000 && r.realtime()));
+    }
+
     static {
         server(s -> go(s, 420, Y + 6, 8, new Vec3(420, Y + 3, WALL_Z)));
         server(StationBoardShowcase::walls);
@@ -302,7 +393,17 @@ public final class StationBoardShowcase {
         step((mc, s, ms) -> { if (spoken.isEmpty()) spoken = BoardVoice.last; return !BoardVoice.last.equals(spoken) || ms > 60_000; });
         step((mc, s, ms) -> { log("fps over the wall: {}", mc.getFps()); return true; });
         shot("board_caption");
+        if (Boolean.getBoolean("borderlink.boards.railwaylink")) railwayLink();
         step((mc, s, ms) -> { Init.LOGGER.info("[StationBoardShowcase] done"); mc.stop(); return true; });
+    }
+
+    /** While a released train returns to MTR's predictions it must not be missing from any board, not even for one tick. */
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent e) {
+        if (!watching || e.phase != TickEvent.Phase.END) return;
+        looks++;
+        for (BoardStyle st : List.of(BoardStyle.UK_LED, BoardStyle.SNCF_ARRIVALS))
+            if (board(e.getServer(), st).content().rows().stream().noneMatch(r -> r.number().equals("S7") && Math.abs(r.scheduled() - heldAt.getOrDefault(st, 0L)) < 1500)) gaps++;
     }
 
     @SubscribeEvent
