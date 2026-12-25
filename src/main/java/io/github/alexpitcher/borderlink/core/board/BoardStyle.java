@@ -20,6 +20,11 @@ public enum BoardStyle {
     BERLIN_SBAHN("berlin_sbahn", 3, 1, 1200, 400, false, true, 3, false),
     BERLIN_UBAHN("berlin_ubahn", 3, 1, 1080, 360, false, true, 3, false);
 
+    /** Its typeface, in assets/borderlink/font: the openly licensed one closest to the operator's own (the LED boards draw their own dots). */
+    public String fontFile() {
+        return id.startsWith("uk_") ? "board_uk.ttf" : id.startsWith("sncf_") ? "board_sncf.ttf" : id.startsWith("db_") || id.startsWith("berlin_") ? "board_de.ttf" : "board_paris.ttf";
+    }
+
     /** The largest footprint of any style: every board block has the same cell properties. */
     public static final int MAX_WIDTH = 8, MAX_HEIGHT = 4;
 

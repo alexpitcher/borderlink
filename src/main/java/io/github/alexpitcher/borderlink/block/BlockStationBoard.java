@@ -5,6 +5,8 @@ import io.github.alexpitcher.borderlink.core.board.BoardStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -32,8 +34,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -48,6 +52,7 @@ public final class BlockStationBoard extends BaseEntityBlock {
     private static final VoxelShape NORTH = box(0, 0, D, 16, 16, 16), SOUTH = box(0, 0, 0, 16, 16, 16 - D), WEST = box(D, 0, 0, 16, 16, 16), EAST = box(0, 0, 0, 16 - D, 16, 16);
 
     private final BoardStyle style;
+    private final Map<BlockState, VoxelShape> outlines = new ConcurrentHashMap<>();
 
     public BlockStationBoard(Properties properties, BoardStyle style) {
         super(properties);
@@ -132,10 +137,23 @@ public final class BlockStationBoard extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /** The outline is drawn round the whole board, from whichever cell is aimed at; what players bump into is each cell's own slab. */
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return outlines.computeIfAbsent(state, s -> {
+            AABB b = getCollisionShape(s, level, pos, context).bounds();
+            BlockPos first = origin(BlockPos.ZERO, s), last = cell(first, s.getValue(FACING), style.blocksWide - 1, style.blocksHigh - 1);
+            return Shapes.create(b.move(first).minmax(b.move(last)));
+        });
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return switch (state.getValue(FACING)) { case SOUTH -> SOUTH; case WEST -> WEST; case EAST -> EAST; default -> NORTH; };
     }
+
+    @Override
+    public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) { return getCollisionShape(state, level, pos, CollisionContext.empty()); }
 
     @Override
     public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }

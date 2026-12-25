@@ -49,6 +49,7 @@ Start with the default Passport Control policy before configuring more complex v
 - [Railway construction templates for Create and WorldEdit](docs/guides/railway-templates.md)
 - [Main-menu panorama (modpack)](docs/guides/menu-panorama.md)
 - [Russia preset and Russian passenger text](docs/evidence/russia/README.md)
+- [Placeable station boards with announcements](docs/guides/placeable-station-boards.md)
 - [Station adverts for Tianjin Metro PIDS (optional)](docs/guides/station-advertising.md)
 - [Staffed passport control booths](docs/guides/staffed-booth.md) ([design](docs/adr/0013-staffed-passport-booth.md))
 - [Immigration, visas and agreements](docs/guides/immigration.md)

@@ -81,6 +81,12 @@ public class StationBoardGameTests {
             place(h, p, s);
             expect(h, cells(h, s) == s.blocksWide * s.blocksHigh, s.id() + " placed " + cells(h, s) + " cells");
             expect(h, board(h) != null && board(h).style() == s, s.id() + " has no working cell");
+            BlockPos cell = h.absolutePos(WALL.north());
+            AABB outline = h.getLevel().getBlockState(cell).getShape(h.getLevel(), cell).bounds().move(cell);
+            BlockPos first = board(h).getBlockPos(), last = first.relative(BlockStationBoard.across(Direction.NORTH), s.blocksWide - 1).above(s.blocksHigh - 1);
+            expect(h, outline.minX == Math.min(first.getX(), last.getX()) && outline.maxX == Math.max(first.getX(), last.getX()) + 1 && outline.minY == first.getY() && outline.maxY == last.getY() + 1,
+                    s.id() + " outline " + outline);
+            expect(h, h.getLevel().getBlockState(cell).getCollisionShape(h.getLevel(), cell).bounds().getXsize() == 1, s.id() + ": a cell's own slab is one block wide");
             h.getLevel().destroyBlock(h.absolutePos(WALL.north()), true);
             expect(h, cells(h, s) == 0, s.id() + " left " + cells(h, s) + " cells behind");
             List<ItemEntity> drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(WALL)).inflate(9), e -> e.getItem().is(Items.STATION_BOARDS.get(s).get()));

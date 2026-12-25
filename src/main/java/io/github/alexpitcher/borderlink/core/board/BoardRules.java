@@ -104,10 +104,8 @@ public final class BoardRules {
      * this is: then the choice is the one that lists only stops certain in every case (the last call for what is ahead, the first for what is behind).
      */
     static int visit(List<Stop> route, long platform, boolean terminating, boolean behind) {
-        int end = route.size() - 1;
-        if (terminating) return end >= 0 && route.get(end).platformId == platform ? end : -1;
         int at = -1;
-        for (int i = 0; i < end; i++) if (route.get(i).platformId == platform) { at = i; if (behind) break; }
+        for (int i = 0; i < route.size() - (terminating ? 0 : 1); i++) if (route.get(i).platformId == platform) { at = i; if (behind && !terminating) break; }
         return at;
     }
 

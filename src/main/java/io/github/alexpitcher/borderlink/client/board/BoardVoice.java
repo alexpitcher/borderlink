@@ -34,9 +34,14 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.ConstantFloat;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.BufferUtils;
 
 /** Speaks a board's announcements: the recorded pieces are joined into one stream, so there are no gaps, and played from the board. The caption is always shown. */
+@Mod.EventBusSubscriber(modid = Init.MOD_ID, value = Dist.CLIENT)
 public final class BoardVoice {
 
     private static final Map<String, Map<String, String>> PHRASES = new HashMap<>();
@@ -44,7 +49,24 @@ public final class BoardVoice {
     /** The last caption, for the development log. */
     public static String last = "";
 
+    /** Told of every announcement; the development scene logs them. */
+    public static java.util.function.Consumer<String> heard = s -> {};
+    private static long captionUntil;
+
     private BoardVoice() {}
+
+    /** The caption above the hotbar, on as many lines as it needs; it steps aside for menus and with the rest of the HUD (F1). */
+    @SubscribeEvent
+    public static void drawCaption(RenderGuiEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (System.currentTimeMillis() > captionUntil || mc.options.hideGui || mc.screen != null) return;
+        var g = e.getGuiGraphics();
+        int w = g.guiWidth(), most = Math.min(320, w - 24);
+        var lines = mc.font.split(Component.literal(last), most);
+        int y = g.guiHeight() - 62 - lines.size() * 10, wide = lines.stream().mapToInt(mc.font::width).max().orElse(0);
+        g.fill((w - wide) / 2 - 5, y - 4, (w + wide) / 2 + 5, y + lines.size() * 10 + 2, 0xA0101418);
+        for (var line : lines) { g.drawString(mc.font, line, (w - mc.font.width(line)) / 2, y, 0xFFFFFF, false); y += 10; }
+    }
 
     private static ResourceLocation clip(String language, String id) { return new ResourceLocation(Init.MOD_ID, "sounds/pa/" + language + "/" + id + ".ogg"); }
 
@@ -64,13 +86,14 @@ public final class BoardVoice {
         Map<String, String> phrases = phrases(m.line().language());
         if (phrases.isEmpty() || mc.player == null) return;
         last = BoardPhrases.caption(m.line(), phrases, ZoneId.systemDefault());
-        mc.gui.setOverlayMessage(Component.literal(last), false);
+        captionUntil = System.currentTimeMillis() + 4_000 + 60L * last.length();
         var resources = mc.getResourceManager();
         List<ResourceLocation> files = new ArrayList<>();
         files.add(clip(m.line().language(), "chime"));
         for (String c : BoardPhrases.clips(m.line(), c -> resources.getResource(clip(m.line().language(), c)).isPresent(), ZoneId.systemDefault())) files.add(clip(m.line().language(), c));
         files.removeIf(f -> resources.getResource(f).isEmpty());
         Init.LOGGER.debug("Station announcement ({} pieces): {}", files.size(), last);
+        heard.accept(last);
         if (!files.isEmpty()) mc.getSoundManager().play(new Speech(files, m));
     }
 

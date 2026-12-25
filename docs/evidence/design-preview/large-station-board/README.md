@@ -28,8 +28,6 @@ A block is 16 units; the screen must keep the layout's exact aspect ratio, so ea
 - `sheet_2x4_on_2x4_blocks.png` (RUS, departures, Cyrillic)
 - `sheet_8x3_on_4x2_blocks.png` (GBR, departures; owner-chosen footprint)
 
-## Decisions wanted
-1. Mounting: wall (as drawn), or also a post version?
-2. Housing: frame and rim colour (first guesses).
+Decided: wall mount only, housing and light rim as drawn (owner, 25 Dec).
 
 Decided: 8x3 uses a 4x2 footprint (owner, 22 Dec).

@@ -55,7 +55,7 @@ public final class BoardSpeech {
     /** The next thing to say, or null. Marks it as said. */
     public static Line next(BoardStyle style, BoardContent c, Settings s, Station st, long now) {
         st.touched = now;
-        if (now < st.busyUntil - TURN_MS) st.busyUntil = 0;                        // the source's clock went back
+        if (now < st.busyUntil - TURN_MS - 60_000) st.busyUntil = 0;               // the source's clock went back (two boards' clocks may differ a little)
         if (!s.on() || c.state() != BoardContent.State.OK || now < st.busyUntil) return null;
         st.said.values().removeIf(t -> now - t > REMEMBER_MS || t > now + REMEMBER_MS);
         List<BoardRow> rows = c.rows().stream().filter(r -> r.listed(now)).toList();
@@ -90,8 +90,12 @@ public final class BoardSpeech {
     }
 
     private static boolean say(Station st, Said s, long now) {
-        for (Said o : st.said.keySet())
-            if (o.kind == s.kind && o.from == s.from && o.language.equals(s.language) && o.platform.equals(s.platform) && o.place.equals(s.place) && Math.abs(o.scheduled - s.scheduled) < 20_000) return false;
+        for (Said o : st.said.keySet()) {
+            if (o.kind != s.kind || !o.language.equals(s.language) || !o.platform.equals(s.platform)) continue;
+            long apart = Math.abs(o.scheduled - s.scheduled);
+            // the same train on an arrivals and on a departures board: other end of the line, and its arrival instead of its departure time
+            if (o.from == s.from ? o.place.equals(s.place) && apart < 20_000 : apart < 60_000) return false;
+        }
         st.said.put(s, now);
         st.busyUntil = now + TURN_MS;
         return true;

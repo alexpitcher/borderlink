@@ -86,6 +86,24 @@ class BoardSpeechTest {
         assertNotNull(BoardSpeech.next(BoardStyle.UK_LED, c, Settings.DEFAULT, st, NOW + 20 * S), "another language is another announcement");
     }
 
+    @Test
+    void boardsWhoseClocksDifferSlightlyStillTakeTurns() {
+        Station st = new Station();
+        BoardContent c = content(row(60 * S, 0, true, false));
+        assertNotNull(BoardSpeech.next(BoardStyle.UK_LED, c, Settings.DEFAULT, st, NOW));
+        assertNull(BoardSpeech.next(BoardStyle.DB_DEPARTURES, c, Settings.DEFAULT, st, NOW - 3), "it must wait for the English one to finish");
+        assertNotNull(BoardSpeech.next(BoardStyle.DB_DEPARTURES, c, Settings.DEFAULT, st, NOW + 15 * S));
+    }
+
+    @Test
+    void anArrivalsBoardDoesNotRepeatTheDeparturesBoard() {
+        Station st = new Station();
+        assertNotNull(BoardSpeech.next(BoardStyle.SNCF_DEPARTURES, content(row(60 * S, 0, true, false)), Settings.DEFAULT, st, NOW));
+        BoardRow r = row(50 * S, 0, true, false);
+        BoardRow arriving = new BoardRow(r.scheduled(), r.expected(), r.arrival(), r.departure(), true, false, "Nice", "6231", "", 0, "Voie 4", List.of("Nice"));
+        assertNull(BoardSpeech.next(BoardStyle.SNCF_ARRIVALS, content(arriving), Settings.DEFAULT, st, NOW + 15 * S));
+    }
+
     private static Map<String, String> phrases(String l) throws Exception {
         return new Gson().fromJson(Files.readString(Path.of("src/main/resources/assets/borderlink/pa/" + l + ".json")), new TypeToken<Map<String, String>>() {}.getType());
     }

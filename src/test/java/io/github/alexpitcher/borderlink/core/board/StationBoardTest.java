@@ -36,6 +36,20 @@ class StationBoardTest {
         return new Cancellation(new ServiceKey(platform, 5, NOW + minutes * MIN), "Gamma", new UUID(0, 0), "", NOW, 0);
     }
 
+    private static Font font(BoardStyle s) {
+        try { return Font.createFont(Font.TRUETYPE_FONT, new File("src/main/resources/assets/borderlink/font/" + s.fontFile())); } catch (Exception e) { throw new IllegalStateException(s.fontFile(), e); }
+    }
+
+    /** A letter the typeface lacks would come out as a box or a question mark, or change the typeface of the whole name. */
+    @Test
+    void everyTypefaceHasTheLettersOfEveryLanguageWeName() {
+        String letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:.,-–·…'’()/&+ ÀÂÄÆÇÈÉÊËÎÏÔÖŒÙÛÜŸàâäæçèéêëîïôöœùûüÿßÁÍÓÚÑáíóúñÅØåøŁŚŻłśżČŘŠŽčřšž";
+        for (BoardStyle s : BoardStyle.values()) {
+            int at = font(s).canDisplayUpTo(letters);
+            assertTrue(at < 0, () -> s.fontFile() + " has no " + letters.charAt(at));
+        }
+    }
+
     @Test
     void aCircularRouteListsOnlyTheStopsThatAreCertain() {
         List<BoardRules.Stop> ring = new ArrayList<>();
@@ -45,7 +59,7 @@ class StationBoardTest {
         assertEquals(5, BoardRules.visit(ring, 1, true, true), "a train that ends here is at the end");
         assertEquals(1, BoardRules.visit(ring, 2, false, false));
         assertEquals(-1, BoardRules.visit(ring, 9, false, false));
-        assertEquals(-1, BoardRules.visit(ring, 2, true, true), "the route says it ends elsewhere: claim nothing");
+        assertEquals(1, BoardRules.visit(ring, 2, true, true), "a short working ends part of the way");
     }
 
     @Test
@@ -115,8 +129,7 @@ class StationBoardTest {
     /** Every style paints without error in every state, live text changes the picture, and names that are far too long never paint over the edge. Pictures go to build/station-boards. */
     @Test
     void everyStylePaints() throws Exception {
-        Font font = Font.createFont(Font.TRUETYPE_FONT, new File("src/main/resources/assets/borderlink/font/barlow_semibold.ttf"));
-        BoardPainter painter = new BoardPainter(font, ZoneOffset.UTC);
+        BoardPainter painter = new BoardPainter(StationBoardTest::font, ZoneOffset.UTC);
         File dir = new File("build/station-boards");
         dir.mkdirs();
         for (BoardStyle s : BoardStyle.values()) {

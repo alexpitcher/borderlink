@@ -46,6 +46,7 @@ public final class BoardTextures {
         t.setPriority(Thread.MIN_PRIORITY);
         return t;
     });
+    private static final Map<String, Font> FONTS = new java.util.concurrent.ConcurrentHashMap<>();
     private static BoardPainter painter;
     private static int counter;
     /** How many pictures were painted and uploaded, for the development log. */
@@ -97,7 +98,7 @@ public final class BoardTextures {
     }
 
     private static Result paint(BoardStyle style, BoardContent content, long now, int[] before) {
-        if (painter == null) painter = new BoardPainter(font(), ZoneId.systemDefault());
+        if (painter == null) painter = new BoardPainter(s -> FONTS.computeIfAbsent(s.fontFile(), BoardTextures::font), ZoneId.systemDefault());
         BufferedImage im = painter.paint(style, content, now);
         int w = im.getWidth(), h = im.getHeight();
         int[] px = im.getRGB(0, 0, w, h, null, 0, w);
@@ -133,11 +134,11 @@ public final class BoardTextures {
         return out;
     }
 
-    private static Font font() {
-        try (InputStream in = Minecraft.getInstance().getResourceManager().open(new ResourceLocation(Init.MOD_ID, "font/barlow_semibold.ttf"))) {
+    private static Font font(String file) {
+        try (InputStream in = Minecraft.getInstance().getResourceManager().open(new ResourceLocation(Init.MOD_ID, "font/" + file))) {
             return Font.createFont(Font.TRUETYPE_FONT, in);
         } catch (Exception e) {
-            Init.LOGGER.warn("The station boards' typeface could not be read; using the system's", e);
+            Init.LOGGER.warn("The station boards' typeface {} could not be read; using the system's", file, e);
             return new Font(Font.SANS_SERIF, Font.BOLD, 1);
         }
     }

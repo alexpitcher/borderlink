@@ -14,6 +14,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -28,11 +29,11 @@ public final class BoardPainter {
     private static final int DB = 0x0A2A8C, DB_DARK = 0x101F7A, SNCF = 0x0B2A6B, SNCF_LIGHT = 0x123A8C, SNCF_DARK = 0x071D4E, YELLOW = 0xFFD400;
     private static final int AMBER = 0xF2A900, WHITE = 0xFFFFFF, BLACK = 0x111111;
 
-    private final Font font;
+    private final Function<BoardStyle, Font> fonts;
     private final Font fallback = new Font(Font.SANS_SERIF, Font.BOLD, 1);     // scripts the board font does not have
     private final ZoneId zone;
 
-    public BoardPainter(Font font, ZoneId zone) { this.font = font; this.zone = zone; }
+    public BoardPainter(Function<BoardStyle, Font> fonts, ZoneId zone) { this.fonts = fonts; this.zone = zone; }
 
     public BufferedImage paint(BoardStyle style, BoardContent content, long now) { return new Job(style, content, now).run(); }
 
@@ -41,6 +42,7 @@ public final class BoardPainter {
         final BoardContent content;
         final long now;
         final int turn, w, h;
+        final Font font;
         final List<BoardRow> rows;
         final BufferedImage image;
         final Graphics2D g;
@@ -49,6 +51,7 @@ public final class BoardPainter {
             this.style = style;
             this.content = content;
             this.now = now;
+            font = fonts.apply(style);
             turn = (int) (now / LANGUAGE_MS % 60);
             w = style.pixelsWide;
             h = style.pixelsHigh;
@@ -191,15 +194,23 @@ public final class BoardPainter {
             rect(x, 10, rw, 112, 0x1B222B);
             mid(hm(now), x + rw / 2, 96, 90, WHITE, rw);
             left("Further departures", x + 16, 166, 34, WHITE, rw - 32);
+            double size = one(rows.stream().skip(panels).limit(6).map(r -> name(r.place())).toList(), 32, rw - 246);
             for (int k = 0; k < 6; k++) {
                 double y = 184 + k * 67;
                 rect(x, y, rw, 65, k % 2 == 0 ? 0x1B222B : 0x11151B);
                 if (k + panels >= rows.size()) continue;
                 BoardRow r = rows.get(k + panels);
                 left(hm(r.scheduled()), x + 14, y + 44, 33, WHITE, 90);
-                left(name(r.place()), x + 112, y + 44, 32, WHITE, rw - 246);
+                left(name(r.place()), x + 112, y + 44, size, WHITE, rw - 246);
                 right(ukExpected(r, "Exp "), x + rw - 12, y + 43, 27, r.cancelled() ? 0xFF6B7D : late(r) ? AMBER : 0xD5DBE3, 116);
             }
+        }
+
+        /** One type size for a whole list: the largest that fits its longest name, but never below three quarters (longer names are cut short). */
+        double one(List<String> names, double size, double max) {
+            double least = size * 3 / 4, s = size;
+            for (String n : names) while (s - 1 >= least && width(n, s) > max) s--;
+            return s;
         }
 
         /** "On time" is only claimed for a train that is running live. */
@@ -232,7 +243,9 @@ public final class BoardPainter {
                 int n = r.stops().size(), per = 6, pages = (n + per - 1) / per, page = (int) (now / PAGE_MS % pages);
                 left("Calling at", x + 14, 318, 24, 0x9FB0C3, in);
                 if (pages > 1) right((page + 1) + " of " + pages, x + pw - 14, 318, 24, 0x9FB0C3, 90);
-                for (int k = 0; k < per && page * per + k < n; k++) left(name(r.stops().get(page * per + k)), x + 14, 354 + k * 36, 30, WHITE, in);
+                List<String> shown = r.stops().subList(page * per, Math.min(n, page * per + per)).stream().map(this::name).toList();
+                double size = one(shown, 30, in);
+                for (int k = 0; k < shown.size(); k++) left(shown.get(k), x + 14, 354 + k * 36, size, WHITE, in);
             }
             left(name(r.route()), x + 14, h - 20, 24, 0x9FB0C3, in);
         }
@@ -313,7 +326,7 @@ public final class BoardPainter {
                 BoardRow r = rows.get(k);
                 badge(24, y + 17, 54, 54, r, 34);
                 String code = name(r.route());
-                if (code.length() <= 5) left(code, 96, y + 56, 28, WHITE, 96);
+                if (code.length() <= 5) left(code, 96, y + 58, 34, WHITE, 96);
                 left(hm(r.scheduled()), 200, y + 59, 44, YELLOW, 130);
                 frenchPlace(r, 336, y, 45, 74, 36, 0xA9C3F5);
                 frenchEnd(r, y, rh);
@@ -322,9 +335,9 @@ public final class BoardPainter {
         }
 
         void frenchPlace(BoardRow r, double x, double y, double base, double viaBase, double size, int soft) {
-            String via = via(r, " · ", 21, 1050 - x - 230);
+            String via = via(r, " · ", 27, 820 - x);
             left(name(r.place()), x, y + (via.isEmpty() ? base + 13 : base), size, WHITE, 820 - x);
-            left(via, x, y + viaBase, 21, soft, 820 - x);
+            left(via, x, y + viaBase + 3, 27, soft, 820 - x);
         }
 
         void frenchChip(BoardRow r, double x, double y, double cw, double ch, double size) {
@@ -365,7 +378,7 @@ public final class BoardPainter {
             rect(0, 0, w, h, base);
             rect(0, 0, w, 78, dark);
             double tw = text(arr ? "Arrivées" : "Départs", 24, 56, 46, WHITE, 0, 400);
-            left(arr ? "Arrivals" : "Departures", 24 + tw + 28, 56, 26, soft, 300);
+            left(arr ? "Arrivals" : "Departures", 24 + tw + 28, 55, 32, soft, 300);
             frame(w - 158, 14, 136, 50, WHITE, 3, 6);
             mid(hm(now), w - 90, 54, 40, WHITE, 120);
             double rh = (h - 78) / 6.0;
@@ -374,7 +387,7 @@ public final class BoardPainter {
                 rect(0, y, w, rh, k % 2 == 0 ? light : base);
                 if (k >= rows.size()) continue;
                 BoardRow r = rows.get(k);
-                left(train(r), 24, y + 56, 30, WHITE, 120);
+                left(train(r), 24, y + 57, 36, WHITE, 122);
                 left(hm(r.scheduled()), 156, y + 58, 46, YELLOW, 140);
                 frenchPlace(r, 306, y, 44, 73, 38, soft);
                 frenchEnd(r, y, rh);
@@ -453,14 +466,14 @@ public final class BoardPainter {
             boolean arr = style.arrivals;
             rect(0, 0, w, h, DB);
             double tw = text(arr ? "Ankunft" : "Abfahrt", 24, 54, 46, WHITE, 0, 400);
-            left(arr ? "Arrival" : "Departure", 24 + tw + 26, 54, 26, 0xC9D4F7, 300);
+            left(arr ? "Arrival" : "Departure", 24 + tw + 26, 54, 32, 0xC9D4F7, 300);
             right(hm(now), w - 24, 54, 46, WHITE, 200);
             int soft = 0xC9D4F7;
-            left("Zeit", 24, 92, 21, soft, 100);
-            left("Zug", 150, 92, 21, soft, 100);
-            left(arr ? "Aus" : "Über", 290, 92, 21, soft, 100);
-            if (!arr) left("Ziel", 670, 92, 21, soft, 100);
-            right("Gleis", w - 24, 92, 21, soft, 100);
+            left("Zeit", 24, 93, 25, soft, 100);
+            left("Zug", 150, 93, 25, soft, 100);
+            left(arr ? "Aus" : "Über", 290, 93, 25, soft, 100);
+            if (!arr) left("Ziel", 670, 93, 25, soft, 100);
+            right("Gleis", w - 24, 93, 25, soft, 100);
             rect(0, 102, w, 3, WHITE);
             double rh = (h - 105) / 6.0;
             for (int k = 0; k < Math.min(6, rows.size()); k++) {
@@ -468,13 +481,13 @@ public final class BoardPainter {
                 double y = 105 + k * rh;
                 if (k > 0) rect(0, y, w, 2, 0x5672C9);
                 left(hm(r.scheduled()), 24, y + 54, 36, WHITE, 110);
-                left(train(r), 150, y + 54, 27, WHITE, 124);
+                left(train(r), 150, y + 54, 33, WHITE, 126);
                 String note = dbNote(r);
                 double placeX = arr ? 290 : 670, placeW = arr ? 410 : 400;
                 left(name(r.place()), placeX, y + 54, 38, WHITE, placeW);
                 if (arr) note(note, 720, y + 23, 330, 38, 27, DB);
                 else {
-                    left(via(r, " – ", 23, 350), 290, y + (note.isEmpty() ? 53 : 36), 23, WHITE, 350);
+                    left(via(r, " – ", 29, 365), 290, y + (note.isEmpty() ? 53 : 36), 29, WHITE, 365);
                     note(note, 286, y + 47, 320, 30, 21, DB);
                 }
                 if (r.cancelled()) { rect(22, y + 41, width(hm(r.scheduled()), 36) + 4, 3, WHITE); rect(placeX, y + 41, Math.min(placeW, width(name(r.place()), 38)), 3, WHITE); }

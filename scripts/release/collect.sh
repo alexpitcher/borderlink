@@ -30,5 +30,5 @@ JSON
 # the note must be valid and name this build; the jar must be a real jar that carries the mod metadata
 grep -q "\"version\": \"${version}\"" "release/borderlink-${version}-build.json"
 unzip -tq "release/borderlink-${version}.jar" > /dev/null
-unzip -l "release/borderlink-${version}.jar" | grep -q "META-INF/mods.toml"
+unzip -l "release/borderlink-${version}.jar" META-INF/mods.toml > /dev/null    # no "| grep -q": it ends a long listing early, which pipefail reports as an error
 echo "release files:"; ls -l release
