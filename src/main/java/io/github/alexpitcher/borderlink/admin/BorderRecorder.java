@@ -38,7 +38,7 @@ public final class BorderRecorder {
         Checkpoint cp = data.definitions().checkpoint(checkpointId).orElse(null);
         if (cp == null) return Optional.empty();
         var p = passportId == null ? Optional.<io.github.alexpitcher.borderlink.core.model.PassportRecord>empty() : data.passports().get(passportId);
-        return Optional.of(new Meta(cp.id(), cp.displayName(), cp.fromCountryId(), cp.toCountryId(), cp.authorityCountryId(), cp.clearance(),
+        return Optional.of(new Meta(cp.id(), cp.displayName(), cp.fromCountryId(), cp.anyDestination() ? "" : cp.toCountryId(), cp.authorityCountryId(), cp.clearance(),
                 playerName, p.map(r -> r.serial()).orElse(""), p.map(r -> r.countryId()).orElse(""), passportId, equipmentId));
     }
 

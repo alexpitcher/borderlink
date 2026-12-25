@@ -62,8 +62,10 @@ public final class PickerShowcase {
     static {
         server((mc, s) -> setUp(s));
         settle(600);
-        openPicker(false, "picker_01_departure_to_aurelia");
-        openPicker(true, "picker_02_departure_to_any_country");
+        openPicker(false);
+        shot("picker_01_departure_to_aurelia");
+        openPicker(true);
+        shot("picker_02_departure_to_any_country");
         server((mc, s) -> Init.LOGGER.info("[PickerShowcase] done"));
         step((mc, s, ms) -> { mc.stop(); return true; });
     }
@@ -85,7 +87,7 @@ public final class PickerShowcase {
     }
 
     /** Opens the gate setup screen for the gate on the client, after the server has configured it. */
-    private static void openPicker(boolean any, String name) {
+    private static void openPicker(boolean any) {
         server((mc, s) -> {
             BorderLinkData data = BorderLinkData.get(s);
             String foreign = any ? GateSetting.ANY_COUNTRY : FOREIGN;
@@ -101,7 +103,6 @@ public final class PickerShowcase {
             return ms > 400;
         });
         settle(1200);
-        shot(name);
     }
 
     /**

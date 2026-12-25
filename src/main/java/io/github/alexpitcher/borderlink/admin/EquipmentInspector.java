@@ -210,6 +210,7 @@ public final class EquipmentInspector {
     }
 
     private static String countryName(BorderLinkData data, String countryId) {
+        if (io.github.alexpitcher.borderlink.core.territory.GateSetting.ANY_COUNTRY.equals(countryId)) return "any country";
         return data.definitions().country(countryId).map(Country::displayName).orElse(countryId);
     }
 }

@@ -12,7 +12,7 @@ package io.github.alexpitcher.borderlink.api;
  * @param z                    block position of the gate
  * @param locationCountryId    the country whose territory the gate stands in
  * @param originCountryId      the country travellers come from
- * @param destinationCountryId the country they are going to
+ * @param destinationCountryId the country they are going to; empty for a departure to any country
  * @param authorityCountryId   the country whose border authority runs it (the origin or the destination)
  * @param active               true when the gate is set up as a crossing and its operator has not closed it or put it into maintenance. It does
  *                             not follow a gate's opening schedule and says nothing about whether the gate's chunk is loaded.

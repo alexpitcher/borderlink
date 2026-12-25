@@ -5,6 +5,7 @@ import io.github.alexpitcher.borderlink.core.border.Scope;
 import io.github.alexpitcher.borderlink.core.model.Clearance;
 import io.github.alexpitcher.borderlink.core.territory.BuiltinEquipmentTypes;
 import io.github.alexpitcher.borderlink.core.territory.Equipment;
+import io.github.alexpitcher.borderlink.core.territory.GateSetting;
 import io.github.alexpitcher.borderlink.core.territory.LaneMode;
 import io.github.alexpitcher.borderlink.persist.BorderLinkData;
 
@@ -45,7 +46,10 @@ public final class LaneGuide {
         for (Equipment e : data.territory().equipment().all()) {
             if (!e.type().equals(BuiltinEquipmentTypes.GATE) || !e.dimension().equals(dimension)) continue;
             BmsService.Monitored m = BmsService.gateInfo(data, e, Scope.ALL);
-            if (m == null || !m.destination().equals(destination)) continue;
+            if (m == null) continue;
+            // A departure to any country (#258) leads to every destination except the country it stands in.
+            boolean anywhere = GateSetting.ANY_COUNTRY.equals(m.destination()) && !m.origin().equals(destination);
+            if (!anywhere && !m.destination().equals(destination)) continue;
             var cp = data.definitions().checkpoint(m.checkpointId());
             if (cp.isPresent() && !cp.get().admitsNationality(nationality)) continue;
             LaneMode category = e.setting().lane();

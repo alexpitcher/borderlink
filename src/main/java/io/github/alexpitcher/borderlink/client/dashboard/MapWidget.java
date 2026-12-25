@@ -375,7 +375,7 @@ final class MapWidget {
     }
 
     private String name(String countryId) {
-        return model.country(countryId).map(CountryInfo::name).orElse(countryId);
+        return io.github.alexpitcher.borderlink.core.territory.GateSetting.ANY_COUNTRY.equals(countryId) ? net.minecraft.client.resources.language.I18n.get("borderlink.dash.gate.any_country") : model.country(countryId).map(CountryInfo::name).orElse(countryId);
     }
 
     private void drawEmptyHint(GuiGraphics g, Font font) {

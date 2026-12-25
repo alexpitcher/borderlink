@@ -1,5 +1,7 @@
 package io.github.alexpitcher.borderlink.core.model;
 
+import io.github.alexpitcher.borderlink.core.territory.GateSetting;
+
 import java.util.Set;
 
 /**
@@ -32,7 +34,16 @@ public record Checkpoint(String id, String displayName, String fromCountryId, St
         if (!authorityCountryId.equals(fromCountryId) && !authorityCountryId.equals(toCountryId)) {
             throw new IllegalArgumentException("the authority must be the origin or the destination, got '" + authorityCountryId + "'");
         }
+        // "any country" (#258) is only ever a departure's destination: never an origin, and never the authority (so never an arrival).
+        if (GateSetting.ANY_COUNTRY.equals(fromCountryId) || GateSetting.ANY_COUNTRY.equals(authorityCountryId)) {
+            throw new IllegalArgumentException("'" + GateSetting.ANY_COUNTRY + "' is only valid as the destination of a departure");
+        }
         eligibleNationalities = Set.copyOf(eligibleNationalities);
+    }
+
+    /** A departure to any country (#258): {@link #toCountryId} names no country, and records carry no destination. */
+    public boolean anyDestination() {
+        return GateSetting.ANY_COUNTRY.equals(toCountryId);
     }
 
     /** Entry control by the destination country (the default for checkpoints written without an authority). */
