@@ -48,5 +48,13 @@ public final class Items {
         return java.util.Collections.unmodifiableMap(m);
     }
 
+    public static final java.util.Map<io.github.alexpitcher.borderlink.core.board.BoardStyle, RegistryObject<Item>> STATION_BOARDS = stationBoards();
+
+    private static java.util.Map<io.github.alexpitcher.borderlink.core.board.BoardStyle, RegistryObject<Item>> stationBoards() {
+        var m = new java.util.EnumMap<io.github.alexpitcher.borderlink.core.board.BoardStyle, RegistryObject<Item>>(io.github.alexpitcher.borderlink.core.board.BoardStyle.class);
+        Blocks.STATION_BOARDS.forEach((s, b) -> m.put(s, REGISTER.register(s.blockId(), () -> new BlockItem(b.get(), new Item.Properties()))));
+        return java.util.Collections.unmodifiableMap(m);
+    }
+
     private Items() {}
 }

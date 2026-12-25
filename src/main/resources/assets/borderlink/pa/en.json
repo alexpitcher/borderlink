@@ -1,0 +1,15 @@
+{
+  "next_a": "The next train to arrive at platform",
+  "next_b": "will be the",
+  "next_b_arr": "will be the",
+  "now_a": "The train now at platform",
+  "now_b": "is the",
+  "now_b_arr": "is the",
+  "delayed_a": "We are sorry to announce that the",
+  "delayed_b": "is delayed.",
+  "cancelled_a": "We are sorry to announce that the",
+  "cancelled_b": "has been cancelled.",
+  "none_a": "There are currently no departures from platform",
+  "to": "service to",
+  "from": "service from"
+}

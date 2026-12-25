@@ -12,7 +12,12 @@ import net.minecraft.server.level.ServerLevel;
  */
 public interface TimetableSource {
 
-    record Platform(long id, String name, String station, int x, int z) {}
+    record Platform(long id, String name, String station, int x, int z, long stationId, int y) {
+        public Platform(long id, String name, String station, int x, int z) { this(id, name, station, x, z, 0, 0); }
+    }
+
+    /** One stop of a route: the platform and the name of its station. */
+    record Stop(long platformId, String station) {}
 
     /** One service as the source reports it; times in the source's millisecond clock ({@code currentTime}). */
     record Raw(long platformId, long routeId, long expected, long departure, long deviation, boolean realtime, boolean terminating,
@@ -20,8 +25,11 @@ public interface TimetableSource {
         public long scheduled() { return expected - deviation; }
     }
 
-    /** @param currentTime the source's own "now"; every time in {@code rows} is on that clock */
-    record Fetched(List<Platform> platforms, List<Raw> rows, long currentTime, int perPlatform) {}
+    /** @param routes the stops of each route in order, by route id (only from {@link #fetchAround}; empty when the source does not say)
+     *  @param currentTime the source's own "now"; every time in {@code rows} is on that clock */
+    record Fetched(List<Platform> platforms, List<Raw> rows, long currentTime, int perPlatform, java.util.Map<Long, List<Stop>> routes) {
+        public Fetched(List<Platform> platforms, List<Raw> rows, long currentTime, int perPlatform) { this(platforms, rows, currentTime, perPlatform, java.util.Map.of()); }
+    }
 
     /** The platforms within {@code radius} blocks of (x, z) and their next {@code perPlatform} services. */
     void fetchAround(ServerLevel level, int x, int z, int radius, int perPlatform, Consumer<Fetched> done);

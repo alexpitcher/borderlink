@@ -140,6 +140,11 @@ minecraft {
                 property 'borderlink.signbrush', 'true'
                 args '--width', '1280', '--height', '720'
             }
+            // Dev-only station boards (real MTR trains, fresh world): ./gradlew runClient -Pboards  -> run/screenshots/board_*.png
+            if (project.hasProperty('boards')) {
+                property 'borderlink.boards', 'true'
+                args '--width', '1280', '--height', '720'
+            }
             // Dev-only booklet Stays view (#137): ./gradlew runClient -Pstays  -> run/screenshots/stays_*.png
             if (project.hasProperty('stays')) {
                 property 'borderlink.stays', 'true'

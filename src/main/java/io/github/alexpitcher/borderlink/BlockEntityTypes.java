@@ -45,5 +45,9 @@ public final class BlockEntityTypes {
     public static final RegistryObject<BlockEntityType<BlockEntityCountryAdmin>> COUNTRY_ADMIN = REGISTER.register("country_admin",
             () -> BlockEntityType.Builder.of(BlockEntityCountryAdmin::new, Blocks.COUNTRY_ADMIN.get()).build(null));
 
+    public static final RegistryObject<BlockEntityType<io.github.alexpitcher.borderlink.block.BlockEntityStationBoard>> STATION_BOARD = REGISTER.register("station_board",
+            () -> BlockEntityType.Builder.of(io.github.alexpitcher.borderlink.block.BlockEntityStationBoard::new,
+                    Blocks.STATION_BOARDS.values().stream().map(RegistryObject::get).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
+
     private BlockEntityTypes() {}
 }

@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  */
 public final class BorderLinkNet {
 
-    private static final String PROTOCOL = "15";
+    private static final String PROTOCOL = "16";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Init.MOD_ID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -75,6 +75,12 @@ public final class BorderLinkNet {
         CHANNEL.registerMessage(18, TimetableMessage.class, TimetableMessage::write, TimetableMessage::read, BorderLinkNet::onTimetable,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(19, CancelSyncMessage.class, CancelSyncMessage::write, CancelSyncMessage::read, BorderLinkNet::onCancelSync,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(20, BoardMessages.Open.class, BoardMessages.Open::write, BoardMessages.Open::read, BoardMessages::onOpen,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(21, BoardMessages.Save.class, BoardMessages.Save::write, BoardMessages.Save::read, BoardMessages::onSave,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(22, BoardMessages.Speak.class, BoardMessages.Speak::write, BoardMessages.Speak::read, BoardMessages::onSpeak,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 

@@ -34,6 +34,8 @@ public final class BorderLinkEvents {
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
+        io.github.alexpitcher.borderlink.block.BoardFeed.clear();
+        io.github.alexpitcher.borderlink.block.BlockEntityStationBoard.forgetSpoken();
         io.github.alexpitcher.borderlink.admin.DashboardSessions.clear();
         io.github.alexpitcher.borderlink.admin.BmsSessions.clear();
         io.github.alexpitcher.borderlink.admin.ImmSessions.clear();

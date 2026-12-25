@@ -26,6 +26,7 @@ public final class Init {
         BlockEntityTypes.REGISTER.register(modBus);
         BorderLinkEntities.REGISTER.register(modBus);
         CreativeModeTabs.REGISTER.register(modBus);
+        modBus.addListener(CreativeModeTabs::addToRailwayTab);
         io.github.alexpitcher.borderlink.compat.mtr.british.BritishFareBlocks.register(modBus);
         BorderLinkSounds.REGISTER.register(modBus);
         io.github.alexpitcher.borderlink.compat.bta.BtaCompletion.register(modBus);

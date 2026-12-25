@@ -1,0 +1,295 @@
+package io.github.alexpitcher.borderlink.dev;
+
+import io.github.alexpitcher.borderlink.Blocks;
+import io.github.alexpitcher.borderlink.Init;
+import io.github.alexpitcher.borderlink.block.BlockEntityStationBoard;
+import io.github.alexpitcher.borderlink.block.BlockStationBoard;
+import io.github.alexpitcher.borderlink.client.board.BoardTextures;
+import io.github.alexpitcher.borderlink.client.board.BoardVoice;
+import io.github.alexpitcher.borderlink.core.board.BoardStyle;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.mtr.core.data.ClientData;
+import org.mtr.core.data.Depot;
+import org.mtr.core.data.Platform;
+import org.mtr.core.data.Position;
+import org.mtr.core.data.Rail;
+import org.mtr.core.data.Route;
+import org.mtr.core.data.RoutePlatformData;
+import org.mtr.core.data.Siding;
+import org.mtr.core.data.Station;
+import org.mtr.core.data.TransportMode;
+import org.mtr.core.data.VehicleCar;
+import org.mtr.core.operation.DataRequest;
+import org.mtr.core.operation.DataResponse;
+import org.mtr.core.operation.UpdateDataRequest;
+import org.mtr.core.operation.UpdateDataResponse;
+import org.mtr.core.serializer.JsonReader;
+import org.mtr.core.tool.Angle;
+import org.mtr.core.tool.Utilities;
+import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList;
+
+/**
+ * DEV ONLY (gametest source set, never shipped): every station board on a wall beside a real MTR railway with running trains, in a fresh world.
+ *
+ * <pre>
+ *   ./gradlew runClient -Pboards    -> run/screenshots/board_*.png and "[Boards]" lines in run/logs/latest.log
+ * </pre>
+ */
+@Mod.EventBusSubscriber(modid = Init.MOD_ID, value = Dist.CLIENT)
+public final class StationBoardShowcase {
+    private static final boolean ON = Boolean.getBoolean("borderlink.boards");
+    private static final int Y = -60, Z = 10, WALL_Z = -12;
+    private record Stop(String name, int x0, int x1) {}
+    private static final List<Stop> STOPS = List.of(new Stop("Alpha Central", 0, 40), new Stop("Paris Nord", 400, 440), new Stop("Beta Junction", 640, 680), new Stop("Berlin Hbf", 900, 940));
+
+    private interface Step { boolean run(Minecraft mc, MinecraftServer s, long ms); }
+    private static final List<Step> STEPS = new ArrayList<>();
+    private static final Map<BoardStyle, BlockPos> PLACED = new EnumMap<>(BoardStyle.class);
+    private static final List<Platform> PLATFORMS = new ArrayList<>();
+    private static final List<Siding> SIDINGS = new ArrayList<>();
+    private static final List<Long> ROUTES = new ArrayList<>();
+    private static volatile boolean ready;
+    private static int step = -1, tick, joinedAt = -1;
+    private static long stepStart;
+    private static boolean worldRequested;
+    private static String spoken = "";
+
+    private StationBoardShowcase() {}
+
+    private static void log(String f, Object... a) { Init.LOGGER.info("[Boards] " + f, a); }
+
+    private static void send(MinecraftServer s, UpdateDataRequest r) {
+        org.mtr.mod.Init.sendMessageC2S("update_data", new org.mtr.mapping.holder.MinecraftServer(s), new org.mtr.mapping.holder.World(s.overworld()), r,
+                (UpdateDataResponse x) -> org.mtr.mod.packet.PacketUpdateData.sendDirectlyToClientDepotUpdate(new org.mtr.mapping.holder.ServerWorld(s.overworld()), x), UpdateDataResponse.class);
+    }
+
+    private static Rail rail(int x0, int x1, int z, int kind) {
+        Position a = new Position(x0, Y, z), b = new Position(x1, Y, z);
+        ObjectArrayList<String> st = new ObjectArrayList<>();
+        return switch (kind) {
+            case 1 -> Rail.newPlatformRail(a, Angle.E, b, Angle.W, Rail.Shape.QUADRATIC, 0, st, TransportMode.TRAIN);
+            case 2 -> Rail.newSidingRail(a, Angle.E, b, Angle.W, Rail.Shape.QUADRATIC, 0, st, TransportMode.TRAIN);
+            case 3 -> Rail.newTurnBackRail(a, Angle.E, b, Angle.W, Rail.Shape.QUADRATIC, 0, st, TransportMode.TRAIN);
+            default -> Rail.newRail(a, Angle.E, b, Angle.W, Rail.Shape.QUADRATIC, 0, st, 120, 120, false, false, true, true, false, TransportMode.TRAIN);
+        };
+    }
+
+    private static void track(UpdateDataRequest r, int from, int to) {
+        int n = Math.max(1, (int) Math.ceil((to - from) / 100.0));
+        for (int i = 0; i < n; i++) r.addRail(rail(from + (to - from) * i / n, from + (to - from) * (i + 1) / n, Z, 0));
+    }
+
+    private static void network(MinecraftServer s) {
+        ClientData d = new ClientData();
+        UpdateDataRequest r = new UpdateDataRequest(d);
+        for (Stop p : STOPS) {
+            Station st = new Station(d);
+            st.setName(p.name);
+            st.setColor(0x2255CC);
+            st.setCorners(new Position(p.x0 - 20, Y - 2, Z - 25), new Position(p.x1 + 20, Y + 6, Z + 25));
+            r.addStation(st);
+            r.addRail(rail(p.x0, p.x1, Z, 1));
+        }
+        r.addRail(rail(400, 440, Z + 8, 1));                                          // a second platform at Paris Nord that no train ever uses
+        r.addRail(rail(940, 980, Z, 3));
+        r.addRail(rail(-300, -170, Z, 2));
+        track(r, -170, 0);
+        for (int i = 0; i + 1 < STOPS.size(); i++) track(r, STOPS.get(i).x1, STOPS.get(i + 1).x0);
+        send(s, r);
+    }
+
+    private static void read(MinecraftServer s) {
+        ready = false;
+        org.mtr.mod.Init.sendMessageC2S("get_data", new org.mtr.mapping.holder.MinecraftServer(s), new org.mtr.mapping.holder.World(s.overworld()),
+                new DataRequest(java.util.UUID.randomUUID(), new Position(450, 0, 10), 1500), (DataResponse resp) -> {
+                    ClientData d = new ClientData();
+                    new DataResponse(new JsonReader(Utilities.getJsonObjectFromData(resp)), d).write();
+                    d.sync();
+                    PLATFORMS.clear();
+                    SIDINGS.clear();
+                    PLATFORMS.addAll(d.platforms);
+                    SIDINGS.addAll(d.sidings);
+                    PLATFORMS.sort((a, b) -> a.getMidPosition().getX() != b.getMidPosition().getX() ? Long.compare(a.getMidPosition().getX(), b.getMidPosition().getX()) : Long.compare(a.getMidPosition().getZ(), b.getMidPosition().getZ()));
+                    for (Depot dp : d.depots) log("depot status={} path={}", dp.getLastGeneratedStatus(), dp.getPath().size());
+                    log("{} platforms, {} sidings", PLATFORMS.size(), SIDINGS.size());
+                    ready = true;
+                }, DataResponse.class);
+    }
+
+    private static void routes(MinecraftServer s) {
+        ClientData d = new ClientData();
+        UpdateDataRequest r = new UpdateDataRequest(d);
+        List<Platform> line = List.of(PLATFORMS.get(0), PLATFORMS.get(1), PLATFORMS.get(3), PLATFORMS.get(4));
+        String[] names = {"1", "4", "2", "1"};
+        for (int i = 0; i < 4; i++) { line.get(i).setName(names[i]); r.addPlatform(line.get(i)); }
+        PLATFORMS.get(2).setName("5");
+        r.addPlatform(PLATFORMS.get(2));
+        Route a = new Route(TransportMode.TRAIN, d), b = new Route(TransportMode.TRAIN, d);
+        a.setName("Channel Line");
+        a.setRouteNumber("S7");
+        a.setColor(0x7760A8);
+        b.setName("Return Line");
+        b.setRouteNumber("S5");
+        b.setColor(0xEB7405);
+        for (int i = 0; i < 4; i++) a.getRoutePlatforms().add(new RoutePlatformData(line.get(i).getId()));
+        for (int i = 3; i >= 0; i--) b.getRoutePlatforms().add(new RoutePlatformData(line.get(i).getId()));
+        r.addRoute(a);
+        r.addRoute(b);
+        ROUTES.add(a.getId());
+        ROUTES.add(b.getId());
+        ObjectArrayList<VehicleCar> cars = new ObjectArrayList<>();
+        for (String c : new String[] {"m_train_cab_1", "m_train_trailer", "m_train_cab_2"}) cars.add(new VehicleCar(c, 25, 2, -8.5, 8.5, 0, 0));
+        for (Siding sd : SIDINGS) { sd.setVehicleCars(cars); sd.setUnlimitedVehicles(false); sd.setMaxVehicles(1); r.addSiding(sd); }
+        send(s, r);
+    }
+
+    private static void depot(MinecraftServer s) {
+        ClientData d = new ClientData();
+        Depot dp = new Depot(TransportMode.TRAIN, d);
+        dp.setName("Boards");
+        dp.setCorners(new Position(-315, Y - 2, Z - 12), new Position(-155, Y + 6, Z + 12));
+        for (long id : ROUTES) dp.getRouteIds().add(id);
+        dp.setRepeatInfinitely(false);
+        dp.setUseRealTime(true);
+        for (int m = 0; m < 24 * 60; m += 4) dp.getRealTimeDepartures().add(m * 60000L);
+        send(s, new UpdateDataRequest(d).addDepot(dp));
+    }
+
+    private static void walls(MinecraftServer s) {
+        ServerLevel level = s.overworld();
+        level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, s);
+        level.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, s);
+        level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, s);
+        level.setDayTime(5000);
+        for (int x = 382; x <= 458; x++) for (int y = Y; y <= Y + 7; y++) level.setBlock(new BlockPos(x, y, WALL_Z), net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState(), 2);
+        int x = 384;
+        for (BoardStyle st : BoardStyle.values()) {
+            BlockPos o = new BlockPos(x, Y + 2, WALL_Z + 1);                             // facing south, columns run east
+            var state = Blocks.STATION_BOARDS.get(st).get().defaultBlockState().setValue(BlockStationBoard.FACING, Direction.SOUTH);
+            level.setBlock(o, state, 3);
+            state.getBlock().setPlacedBy(level, o, state, null, net.minecraft.world.item.ItemStack.EMPTY);
+            PLACED.put(st, o);
+            x += st.blocksWide + 1;
+        }
+    }
+
+    private static BlockEntityStationBoard board(MinecraftServer s, BoardStyle st) { return s.submit(() -> (BlockEntityStationBoard) s.overworld().getBlockEntity(PLACED.get(st))).join(); }   // the level answers only its own thread
+
+    // ------------------------------------------------------------------------------------------ steps
+
+    private static void step(Step st) { STEPS.add(st); }
+
+    private static void server(java.util.function.Consumer<MinecraftServer> a) {
+        boolean[] done = {false};
+        step((mc, s, ms) -> { if (!done[0]) { done[0] = true; s.execute(() -> a.accept(s)); } return ms > 1500; });
+    }
+
+    private static void go(MinecraftServer s, double ex, double ey, double ez, Vec3 t) {
+        double dx = t.x - ex, dy = t.y - ey, dz = t.z - ez;
+        var pl = s.getPlayerList().getPlayers().get(0);
+        pl.getAbilities().flying = true;
+        pl.onUpdateAbilities();
+        pl.connection.teleport(ex, ey - 1.62, ez, (float) Math.toDegrees(Math.atan2(-dx, dz)), (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
+    }
+
+    private static void shot(String name, long wait) {
+        step((mc, s, ms) -> ms > wait);
+        step((mc, s, ms) -> { Screenshot.grab(mc.gameDirectory, "board_" + name + ".png", mc.getMainRenderTarget(), c -> {}); log("shot {} fps={} painted={} uploaded={}", name, mc.getFps(), BoardTextures.painted, BoardTextures.uploaded); return true; });
+        step((mc, s, ms) -> ms > 300);
+    }
+
+    static {
+        server(s -> go(s, 420, Y + 6, 8, new Vec3(420, Y + 3, WALL_Z)));
+        server(StationBoardShowcase::walls);
+        server(StationBoardShowcase::network);
+        step((mc, s, ms) -> ms > 4000);
+        server(StationBoardShowcase::read);
+        step((mc, s, ms) -> ready);
+        server(StationBoardShowcase::routes);
+        step((mc, s, ms) -> ms > 2000);
+        server(StationBoardShowcase::depot);
+        step((mc, s, ms) -> ms > 2000);
+        server(s -> {
+            try { log("generate -> {}", s.getCommands().getDispatcher().execute("mtr generatePath depot Boards", s.createCommandSourceStack().withPermission(4))); } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) { log("FAIL generate {}", e.getMessage()); }
+        });
+        step((mc, s, ms) -> ms > 6000);
+        server(StationBoardShowcase::read);
+        server(s -> {                                                                    // the metro sign serves the platform without trains
+            CompoundTag t = board(s, BoardStyle.PARIS_METRO).saveWithoutMetadata();
+            t.putLong("platform", PLATFORMS.get(2).getId());
+            board(s, BoardStyle.PARIS_METRO).applySettings(t);
+        });
+        step((mc, s, ms) -> {                                                            // until a train is live at this station (or give up after five minutes)
+            var c = board(s, BoardStyle.UK_LED).content();
+            boolean live = c.rows().stream().anyMatch(r -> r.realtime() && r.expected() - board(s, BoardStyle.UK_LED).now() < 70_000);
+            if (live || ms > 300_000) log("waited {} s; live={}; {}", ms / 1000, live, c);
+            return live || ms > 300_000;
+        });
+        for (BoardStyle st : BoardStyle.values()) {
+            server(s -> { Vec3 c = board(s, st).centre(); go(s, c.x, c.y, c.z + Math.max(st.blocksWide * 0.62, st.blocksHigh * 0.95) + 0.6, c); });
+            shot(st.id(), 1500);
+        }
+        server(s -> { Vec3 c = board(s, BoardStyle.UK_CONCOURSE).centre(); go(s, c.x + 7, c.y + 0.5, c.z + 6, c); });
+        shot("angle", 1500);
+        for (int d : new int[] {20, 40, 80}) {
+            server(s -> { Vec3 c = board(s, BoardStyle.UK_CONCOURSE).centre(); go(s, c.x + 14, c.y + 4, c.z + d, c.add(14, 0, 0)); });
+            shot("far_" + d, 2500);
+        }
+        server(s -> { Vec3 c = board(s, BoardStyle.SNCF_PLATFORM).centre(); go(s, c.x, c.y, c.z + 4, c); });
+        server(s -> board(s, BoardStyle.SNCF_PLATFORM).openSettings(s.getPlayerList().getPlayers().get(0)));
+        shot("settings", 1500);
+        step((mc, s, ms) -> { mc.setScreen(null); log("spoken so far: {}", BoardVoice.last); return true; });
+        step((mc, s, ms) -> { if (spoken.isEmpty()) spoken = BoardVoice.last; return !BoardVoice.last.equals(spoken) || ms > 60_000; });
+        shot("caption", 300);
+        step((mc, s, ms) -> { log("done"); mc.stop(); return true; });
+    }
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.ClientTickEvent e) {
+        if (!ON || e.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        tick++;
+        if (mc.level == null) {
+            if (!worldRequested && tick > 60 && (mc.screen instanceof TitleScreen || (tick > 600 && mc.screen != null && mc.getOverlay() == null))) {
+                worldRequested = true;
+                String world = "bl_station_boards_" + System.currentTimeMillis() / 1000;
+                mc.createWorldOpenFlows().createFreshLevel(world, new LevelSettings(world, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                        new WorldOptions(85L, false, false), reg -> reg.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+            }
+            return;
+        }
+        if (mc.player == null || mc.getSingleplayerServer() == null) return;
+        if (joinedAt < 0) joinedAt = tick;
+        if (tick - joinedAt < 160) return;
+        long now = System.currentTimeMillis();
+        if (step < 0) { step = 0; stepStart = now; }
+        if (step >= STEPS.size()) return;
+        try {
+            if (STEPS.get(step).run(mc, mc.getSingleplayerServer(), now - stepStart)) { step++; stepStart = now; }
+        } catch (RuntimeException ex) { Init.LOGGER.error("[Boards] FAIL step {}", step, ex); mc.stop(); step = STEPS.size(); }
+    }
+}

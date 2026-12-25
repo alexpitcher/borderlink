@@ -48,9 +48,16 @@ public final class MtrTimetable implements TimetableSource {
                     for (org.mtr.core.data.Platform p : platforms) {
                         ids.add(p.getId());
                         Position m = p.getMidPosition();
-                        infos.add(new TimetableSource.Platform(p.getId(), p.getName(), p.getStationName(), (int) m.getX(), (int) m.getZ()));
+                        infos.add(new TimetableSource.Platform(p.getId(), p.getName(), p.getStationName(), (int) m.getX(), (int) m.getZ(),
+                                p.area == null ? 0 : p.area.getId(), (int) m.getY()));
                     }
-                    arrivals(level, ids, perPlatform, (rows, now) -> done.accept(new Fetched(infos, rows, now, perPlatform)));
+                    java.util.Map<Long, List<Stop>> routes = new java.util.HashMap<>();
+                    for (org.mtr.core.data.SimplifiedRoute r : d.simplifiedRoutes) {
+                        List<Stop> stops = new ArrayList<>();
+                        for (org.mtr.core.data.SimplifiedRoutePlatform s : r.getPlatforms()) stops.add(new Stop(s.getPlatformId(), s.getStationName()));
+                        routes.put(r.getId(), stops);
+                    }
+                    arrivals(level, ids, perPlatform, (rows, now) -> done.accept(new Fetched(infos, rows, now, perPlatform, routes)));
                 }, DataResponse.class);
     }
 
