@@ -122,37 +122,50 @@ M57 = bytes.fromhex(
     "043f444020" "3c4040207c" "1c2040201c" "3c4030403c" "4428102844" "0c5050503c" "4464544c44")
 
 
-def uk_led():
-    """The amber matrix board: every lit dot is a real dot on a black louvred panel."""
-    dw, dh, s = 240, 120, 5
-    grid = set()
+ACCENTS = {"é": ("e", ((2, 1), (3, 0))), "è": ("e", ((1, 0), (2, 1))), "ê": ("e", ((1, 1), (2, 0), (3, 1))), "â": ("a", ((1, 1), (2, 0), (3, 1))),
+           "ü": ("u", ((1, 0), (3, 0))), "ö": ("o", ((1, 0), (3, 0))), "ä": ("a", ((1, 0), (3, 0)))}
 
-    def put(t, x, y, align="l"):
+
+class Dots:
+    """A dot-matrix panel: every lit dot is drawn as a dot, unlit ones stay faintly visible."""
+    def __init__(self, w, h, size, lit="#ffb000"):
+        self.w, self.h, self.size, self.lit, self.on = w, h, size, lit, set()
+
+    def put(self, t, x, y, align="l", zoom=1):
         if align == "r":
-            x -= len(t) * 6 - 1
+            x -= (len(t) * 6 - 1) * zoom
         for ch in t:
+            ch, extra = ACCENTS.get(ch, (ch, ()))
             i = (ord(ch) - 32) * 5
-            for cx in range(5):
-                for b in range(7):
-                    if M57[i + cx] >> b & 1:
-                        grid.add((x + cx, y + b))
-            x += 6
-    put("Time  Destination", 3, 3), put("Plat", 184, 3, "r"), put("Expected", 237, 3, "r")
+            bits = [(cx, b) for cx in range(5) for b in range(7) if M57[i + cx] >> b & 1] + list(extra)
+            for cx, b in bits:
+                for u in range(zoom):
+                    for v in range(zoom):
+                        self.on.add((x + cx * zoom + u, y + b * zoom + v))
+            x += 6 * zoom
+
+    def done(self):
+        k = self.size * SS
+        im = Image.new("RGB", (self.w * k, self.h * k), "#0a0a09")
+        d = ImageDraw.Draw(im)
+        for y in range(self.h):
+            for x in range(self.w):
+                on = (x, y) in self.on
+                q = 0.6 if on else 2.6
+                d.ellipse([x * k + q, y * k + q, x * k + k - q, y * k + k - q], fill=self.lit if on else "#1c1a14")
+        return im.resize((self.w * self.size, self.h * self.size), Image.LANCZOS)
+
+
+def uk_led():
+    p = Dots(240, 120, 5)
+    p.put("Time  Destination", 3, 3), p.put("Plat", 184, 3, "r"), p.put("Expected", 237, 3, "r")
     rows = [("14:33", "Glasgow Central", "5", "On time"), ("14:36", "Northampton", "9", "On time"), ("14:40", "Manchester Piccadilly", "13", "On time"),
             ("14:43", "Birmingham New St", "", "14:51"), ("14:46", "Tring", "", "Cancelled"), ("14:49", "Crewe", "7", "On time"), ("14:53", "Milton Keynes Central", "10", "On time")]
     for k, (t, d, pl, e) in enumerate(rows):
         y = 17 + k * 12
-        put(t, 3, y), put(d, 39, y), put(pl, 184, y, "r"), put(e, 237, y, "r")
-    put("Page 1 of 2", 3, 109), put("14:30:25", 237, 109, "r")
-    im = Image.new("RGB", (dw * s * SS, dh * s * SS), "#0a0a09")
-    d = ImageDraw.Draw(im)
-    k = s * SS
-    for y in range(dh):
-        for x in range(dw):
-            on = (x, y) in grid
-            q = 0.6 if on else 2.6
-            d.ellipse([x * k + q, y * k + q, x * k + k - q, y * k + k - q], fill="#ffb000" if on else "#1c1a14")
-    return im.resize((dw * s, dh * s), Image.LANCZOS)
+        p.put(t, 3, y), p.put(d, 39, y), p.put(pl, 184, y, "r"), p.put(e, 237, y, "r")
+    p.put("Page 1 of 2", 3, 109), p.put("14:30:25", 237, 109, "r")
+    return p.done()
 
 
 def fra():
@@ -196,7 +209,7 @@ def deu():
     p.text("Gleis", W - 24, 92, 21, "#c9d4f7", "r")
     p.rect(0, 102, W, 3, "white")
     rows = [("14:34", "ICE 693", "Fulda – Kassel-Wilhelmshöhe", "Berlin Hbf", "7", ""), ("14:38", "RE 5", "Darmstadt – Bensheim", "Heidelberg Hbf", "12", "etwa 5 Minuten später"),
-            ("14:42", "ICE 121", "Limburg Süd – Siegburg", "Köln Hbf", "18", ""), ("14:50", "IC 2023", "Mainz – Koblenz – Bonn", "Hamburg-Altona", "9", "Heute Gleis 11"),
+            ("14:42", "ICE 121", "Limburg Süd – Siegburg", "Köln Hbf", "18", ""), ("14:50", "IC 2023", "Mainz – Koblenz – Bonn", "Hamburg-Altona", "9", ""),
             ("14:53", "S 8", "Flughafen – Rüsselsheim", "Wiesbaden Hbf", "103", ""), ("15:02", "RB 58", "Hanau – Gelnhausen", "Laufach", "4", "Fahrt fällt aus")]
     rh = (H - 105) / len(rows)
     for k, (t, zug, via, ziel, gl, note) in enumerate(rows):
@@ -215,6 +228,243 @@ def deu():
         if note:                                                            # notices are inverted: white panel, blue text
             p.rect(286, y + 47, 290, 29, "white")
             p.text(note, 294, y + 69, 21, "#0a2a8c")
+    return p.done()
+
+
+# ------------------------------------------------------------------------------------------------ Paris (Ile-de-France)
+
+def badge(p, x, y, r, text, colour, ink="white", square=False):
+    p.rect(x, y, 2 * r, 2 * r, colour, r // 4 if square else r)
+    size = int(r * (1.35 if len(text) == 1 else 1.0))
+    p.text(text, x + r, y + r + size * 0.35, size, ink, "c")
+
+
+def idf_rer():
+    """RER platform: the next train with every stop it calls at, then the following trains in minutes."""
+    W, H = 1200, 600
+    p = Pic(W, H, "#f4f5f7")
+    p.rect(0, 0, W, 74, "#1b2a57")
+    badge(p, 20, 10, 27, "A", "#d1302f")
+    p.text("Prochains trains", 92, 51, 36, "white")
+    p.text("14:30", W - 24, 53, 42, "white", "r")
+    p.rect(0, 74, 760, H - 74, "white")
+    p.text("Marne-la-Vallée Chessy", 28, 138, 50, "#1b2a57", maxw=560)
+    p.text("2", 690, 150, 84, "#1b2a57", "r")
+    p.text("min", 740, 150, 24, "#1b2a57", "r")
+    stops = ["Gare de Lyon", "Nation", "Vincennes", "Val de Fontenay", "Neuilly-Plaisance", "Bry-sur-Marne", "Noisy-le-Grand", "Noisy-Champs", "Noisiel", "Lognes", "Torcy", "Marne-la-Vallée"]
+    for col in range(2):
+        x = 44 + col * 370
+        p.rect(x - 3, 196, 6, 5 * 66, "#d1302f")
+        for k, st in enumerate(stops[col * 6:col * 6 + 6]):
+            y = 196 + k * 66
+            p.rect(x - 11, y - 11, 22, 22, "#d1302f", 11), p.rect(x - 6, y - 6, 12, 12, "white", 6)
+            p.text(st, x + 28, y + 10, 28, "#1b2a57", maxw=300)
+    p.text("Voie 1", 28, H - 14, 24, "#5b6782")
+    for k, (d, m) in enumerate((("Boissy-Saint-Léger", "6"), ("Torcy", "9"), ("Marne-la-Vallée Chessy", "14"), ("Boissy-Saint-Léger", "18"))):
+        y = 74 + k * 131.5
+        p.rect(764, y + (4 if k else 0), W - 764, 127.5, "#e6e9f0")
+        p.text(d, 790, y + 78, 32, "#1b2a57", maxw=270)
+        p.text(m, W - 72, y + 88, 54, "#1b2a57", "r")
+        p.text("min", W - 20, y + 88, 22, "#1b2a57", "r")
+    return p.done()
+
+
+def idf_transilien():
+    """Suburban concourse list: line letter, train code, stops beneath the destination, platform box."""
+    W, H = 1200, 600
+    p = Pic(W, H, "#0b2a6b")
+    p.rect(0, 0, W, 74, "#071d4e")
+    p.text("Trains Île-de-France", 24, 52, 40, "white")
+    p.text("14:30", W - 24, 53, 42, "white", "r")
+    rows = [("J", "#cdcd00", "#111111", "JOPA", "14:33", "Pontoise", "Asnières · Argenteuil · Conflans", "27", ""), ("L", "#7a5fa8", "white", "NOPE", "14:35", "Saint-Nom-la-Bretèche", "La Défense · Saint-Cloud", "4", ""),
+            ("J", "#cdcd00", "#111111", "MALA", "14:38", "Mantes-la-Jolie", "Poissy · Les Mureaux", "", "Retard 6 min"), ("L", "#7a5fa8", "white", "POPI", "14:41", "Versailles Rive Droite", "La Défense · Viroflay", "2", ""),
+            ("J", "#cdcd00", "#111111", "GOCI", "14:44", "Gisors", "Conflans · Pontoise · Chars", "", "Supprimé"), ("L", "#7a5fa8", "white", "FACO", "14:48", "Cergy le Haut", "Maisons-Laffitte · Achères", "", "")]
+    rh = (H - 74) / len(rows)
+    for k, (line, col, ink, code, t, dest, via, voie, st) in enumerate(rows):
+        y = 74 + k * rh
+        p.rect(0, y, W, rh, "#123a8c" if k % 2 == 0 else "#0b2a6b")
+        badge(p, 24, y + 17, 27, line, col, ink)
+        p.text(code, 96, y + 56, 28, "white")
+        p.text(t, 200, y + 59, 44, "#ffd400")
+        p.text(dest, 336, y + 45, 36, "white", maxw=490)
+        p.text(via, 336, y + 74, 21, "#a9c3f5", maxw=490)
+        if st:
+            bad = st == "Supprimé"
+            p.rect(836, y + 24, 214, 40, "#e4002b" if bad else "#ff8a00", 5)
+            p.text(st, 943, y + 53, 26, "white" if bad else "#111111", "c")
+        elif voie:
+            p.outline(W - 112, y + 11, 88, rh - 22, "white", 4, 8)
+            p.text(voie, W - 68, y + 61, 44, "white", "c")
+    return p.done()
+
+
+def paris_metro():
+    """Metro platform sign: the direction and the minutes to the next two trains, in amber dots."""
+    p = Dots(180, 60, 6)
+    p.put("La Défense", 4, 4), p.put("14:30", 176, 4, "r")
+    p.put("1er train", 4, 22), p.put("2e train", 176, 22, "r")
+    p.put("02", 4, 34, zoom=3), p.put("mn", 42, 48), p.put("mn", 176, 48, "r"), p.put("05", 160, 34, "r", 3)
+    return p.done()
+
+
+# ------------------------------------------------------------------------------------------------ SNCF
+
+def sncf_arrivals():
+    """The arrivals twin of the departures board: green instead of blue, provenance instead of destination."""
+    W, H = 1200, 600
+    p = Pic(W, H, "#0c4a2c")
+    p.rect(0, 0, W, 78, "#073520")
+    p.text("Arrivées", 24, 56, 46, "white")
+    p.text("Arrivals", 224, 56, 26, "#b5e0c6")
+    p.outline(W - 158, 14, 136, 50, "white", 3, 6)
+    p.text("14:30", W - 90, 54, 40, "white", "c")
+    rows = [("6612", "14:34", "Lyon Part-Dieu", "Mâcon · Le Creusot", "K", ""), ("17760", "14:39", "Dijon", "Montbard · Sens · Melun", "9", ""), ("6108", "14:45", "Marseille", "Aix TGV · Avignon TGV", "", "Retard 15 min"),
+            ("9768", "14:49", "Genève", "Bellegarde · Bourg-en-Bresse", "", ""), ("6176", "14:58", "Nice", "Antibes · Cannes · Toulon", "", ""), ("5970", "15:06", "Nevers", "Cosne · Montargis", "", "Supprimé")]
+    rh = (H - 78) / len(rows)
+    for k, (num, t, org, via, voie, st) in enumerate(rows):
+        y = 78 + k * rh
+        p.rect(0, y, W, rh, "#13683f" if k % 2 == 0 else "#0c4a2c")
+        p.text(num, 24, y + 56, 30, "white")
+        p.text(t, 156, y + 58, 46, "#ffd400")
+        p.text(org, 306, y + 44, 38, "white", maxw=510)
+        p.text(via, 306, y + 73, 21, "#b5e0c6")
+        if st:
+            bad = st == "Supprimé"
+            p.rect(836, y + 24, 214, 40, "#e4002b" if bad else "#ff8a00", 5)
+            p.text(st, 943, y + 53, 26, "white" if bad else "#111111", "c")
+        elif voie:
+            p.outline(W - 112, y + 11, 88, rh - 22, "white", 4, 8)
+            p.text(voie, W - 68, y + 62, 46, "white", "c")
+    return p.done()
+
+
+def sncf_platform():
+    """Track screen: one train, its platform and its stops."""
+    W, H = 900, 600
+    p = Pic(W, H, "#0b2a6b")
+    p.rect(0, 0, W, 150, "#071d4e")
+    p.text("14:36", 28, 104, 84, "#ffd400")
+    p.text("6231", 290, 100, 44, "white")
+    p.text("Voie", W - 176, 92, 34, "white", "r")
+    p.outline(W - 158, 20, 130, 110, "white", 5, 10)
+    p.text("D", W - 93, 105, 84, "white", "c")
+    p.text("Lyon Part-Dieu", 28, 230, 72, "white", maxw=W - 56)
+    p.rect(50, 296, 6, 200, "#a9c3f5")
+    for k, st in enumerate(("Le Creusot TGV", "Mâcon-Loché TGV", "Lyon Part-Dieu")):
+        y = 296 + k * 100
+        p.rect(39, y - 14, 28, 28, "#a9c3f5" if k < 2 else "#ffd400", 14), p.rect(47, y - 6, 12, 12, "#0b2a6b", 6)
+        p.text(st, 92, y + 15, 42, "white")
+    p.rect(0, H - 60, W, 60, "#123a8c")
+    p.text("À l'heure", 28, H - 19, 32, "white")
+    p.text("14:30:25", W - 28, H - 19, 32, "white", "r")
+    return p.done()
+
+
+def sncf_totem():
+    """Portrait departures for a pillar or a platform end."""
+    W, H = 600, 1200
+    p = Pic(W, H, "#0b2a6b")
+    p.rect(0, 0, W, 110, "#071d4e")
+    p.text("Départs", 24, 74, 56, "white")
+    p.text("14:30", W - 24, 74, 56, "white", "r")
+    rows = [("6231", "14:36", "Lyon Part-Dieu", "D", ""), ("17755", "14:41", "Dijon", "7", ""), ("9773", "14:47", "Genève", "", "Retard 10 min"), ("7807", "14:52", "Marseille", "", ""),
+            ("6177", "15:00", "Nice", "", ""), ("5971", "15:04", "Nevers", "", "Supprimé"), ("6235", "15:12", "Grenoble", "", "")]
+    rh = (H - 110) / len(rows)
+    for k, (num, t, dest, voie, st) in enumerate(rows):
+        y = 110 + k * rh
+        p.rect(0, y, W, rh, "#123a8c" if k % 2 == 0 else "#0b2a6b")
+        p.text(t, 24, y + 66, 56, "#ffd400")
+        p.text(num, 196, y + 64, 28, "#a9c3f5")
+        p.text(dest, 24, y + 126, 48, "white", maxw=440)
+        if st:
+            bad = st == "Supprimé"
+            p.rect(330, y + 24, 246, 48, "#e4002b" if bad else "#ff8a00", 6)
+            p.text(st, 453, y + 59, 30, "white" if bad else "#111111", "c")
+        elif voie:
+            p.outline(W - 126, y + 28, 100, 100, "white", 5, 10)
+            p.text(voie, W - 76, y + 98, 60, "white", "c")
+    return p.done()
+
+
+# ------------------------------------------------------------------------------------------------ Germany and Berlin
+DB_BLUE = "#101f7a"
+
+
+def db_platform():
+    """DB platform display: the next train large, the two after it on the right, notices inverted."""
+    W, H = 1200, 400
+    p = Pic(W, H, DB_BLUE)
+    p.text("14:34", 24, 82, 66, "white")
+    p.text("ICE 693", 24, 146, 42, "white")
+    p.text("Fulda – Kassel-Wilhelmshöhe – Göttingen", 24, 218, 32, "white", maxw=720)
+    p.text("Berlin Hbf", 24, 312, 92, "white", maxw=720)
+    p.rect(236, 24, 520, 60, "white")
+    p.text("etwa 5 Minuten später", 250, 68, 40, DB_BLUE)
+    p.rect(776, 0, 4, H, "white"), p.rect(780, 198, W - 780, 4, "white")
+    for k, (t, z, d, note) in enumerate((("14:42", "ICE 121", "Köln Hbf", ""), ("14:50", "IC 2023", "Hamburg-Altona", "Fahrt fällt aus"))):
+        y = k * 202
+        p.text(t, 800, y + 58, 42, "white")
+        p.text(z, W - 24, y + 56, 32, "white", "r")
+        p.text(d, 800, y + 116, 46, "white", maxw=380)
+        if note:
+            p.rect(800, y + 138, 376, 42, "white")
+            p.text(note, 812, y + 170, 30, DB_BLUE)
+    return p.done()
+
+
+def db_arrivals():
+    W, H = 1200, 600
+    p = Pic(W, H, "#0a2a8c")
+    p.text("Ankunft", 24, 54, 46, "white")
+    p.text("Arrival", 210, 54, 26, "#c9d4f7")
+    p.text("14:30", W - 24, 54, 46, "white", "r")
+    for x, t in ((24, "Zeit"), (150, "Zug"), (290, "Aus")):
+        p.text(t, x, 92, 21, "#c9d4f7")
+    p.text("Gleis", W - 24, 92, 21, "#c9d4f7", "r")
+    p.rect(0, 102, W, 3, "white")
+    rows = [("14:32", "ICE 598", "München Hbf", "8", ""), ("14:37", "RE 60", "Mannheim Hbf", "13", ""), ("14:41", "ICE 26", "Wien Hbf", "6", "etwa 10 Minuten später"), ("14:46", "IC 2024", "Passau Hbf", "9", ""),
+            ("14:51", "S 9", "Hanau Hbf", "104", ""), ("14:58", "RB 75", "Aschaffenburg Hbf", "2", "Fahrt fällt aus")]
+    rh = (H - 105) / len(rows)
+    for k, (t, z, a, gl, note) in enumerate(rows):
+        y = 105 + k * rh
+        if k:
+            p.rect(0, y, W, 2, "#5672c9")
+        p.text(t, 24, y + 54, 36, "white"), p.text(z, 150, y + 54, 27, "white")
+        p.text(a, 290, y + 54, 38, "white", maxw=400), p.text(gl, W - 24, y + 54, 40, "white", "r")
+        if note:
+            p.rect(720, y + 23, 330, 38, "white")
+            p.text(note, 732, y + 52, 27, "#0a2a8c", maxw=306)
+    return p.done()
+
+
+def berlin_sbahn():
+    """S-Bahn platform display: line, destination and minutes for the next trains."""
+    W, H = 1200, 400
+    p = Pic(W, H, DB_BLUE)
+    rows = [("S7", "#7760a8", "Potsdam Hbf", "Charlottenburg – Grunewald – Wannsee", "2"), ("S5", "#eb7405", "Spandau", "", "5"), ("S3", "#0066ad", "Erkner", "", "8")]
+    y = 0
+    for k, (line, col, dest, via, m) in enumerate(rows):
+        h = 184 if k == 0 else 108
+        if k:
+            p.rect(0, y, W, 3, "#7f8fe0")
+        r = 40 if k == 0 else 30
+        p.rect(24, y + (h - 2 * r) / 2, 3 * r, 2 * r, col, r)
+        p.text(line, 24 + 1.5 * r, y + h / 2 + r * 0.42, int(r * 1.2), "white", "c")
+        if k == 0:
+            p.text(dest, 176, y + 100, 82, "white", maxw=760), p.text(via, 176, y + 150, 32, "#c9d4f7", maxw=760)
+        else:
+            p.text(dest, 176, y + 74, 54, "white", maxw=760)
+        big = 92 if k == 0 else 58
+        p.text(m, W - 108, y + h / 2 + big * 0.36, big, "white", "r"), p.text("min", W - 24, y + h / 2 + big * 0.36, 34, "white", "r")
+        y += h
+    return p.done()
+
+
+def berlin_ubahn():
+    p = Dots(180, 60, 6)
+    for k, (line, dest, m) in enumerate((("U2", "Pankow", "1"), ("U2", "Pankow", "6"), ("U2", "Schönhauser Allee", "11"))):
+        y = 6 + k * 15
+        p.put(line, 4, y), p.put(dest, 24, y), p.put(m + " min", 176, y, "r")
     return p.done()
 
 
@@ -256,9 +506,38 @@ def distance(im):
     return sheet
 
 
+BOARDS = (("uk_concourse", uk_concourse, 8, 3, "UK concourse"), ("uk_led", uk_led, 4, 2, "UK LED"),
+          ("idf_rer", idf_rer, 4, 2, "Paris RER platform"), ("idf_transilien", idf_transilien, 4, 2, "Paris suburban concourse"), ("paris_metro", paris_metro, 3, 1, "Paris metro LED"),
+          ("fra", fra, 4, 2, "SNCF departures"), ("sncf_arrivals", sncf_arrivals, 4, 2, "SNCF arrivals"), ("sncf_platform", sncf_platform, 3, 2, "SNCF platform screen"), ("sncf_totem", sncf_totem, 2, 4, "SNCF totem"),
+          ("deu", deu, 4, 2, "DB departures"), ("db_arrivals", db_arrivals, 4, 2, "DB arrivals"), ("db_platform", db_platform, 3, 1, "DB platform display"),
+          ("berlin_sbahn", berlin_sbahn, 3, 1, "Berlin S-Bahn platform"), ("berlin_ubahn", berlin_ubahn, 3, 1, "Berlin U-Bahn LED"))
+
+
+def sheet(names, path):
+    """Several boards on one page, two across, with their names and sizes."""
+    items = [b for b in BOARDS if b[0] in names]
+    cw, d0 = 900, 24
+    cells = []
+    for name, _, w, h, title in items:
+        im = Image.open(os.path.join(OUT, name + ".png"))
+        im = im.resize((cw, cw * im.height // im.width), Image.LANCZOS) if w > h else im.resize((im.width * 675 // im.height, 675), Image.LANCZOS)
+        cells.append((im, f"{title}  ({w} x {h} blocks)"))
+    ys, pos = [d0, d0], []
+    for im, t in cells:                                     # each board goes into the shorter column
+        c = 0 if ys[0] <= ys[1] else 1
+        pos.append((d0 + c * (cw + d0), ys[c]))
+        ys[c] += im.height + 62
+    page = Image.new("RGB", (2 * cw + 3 * d0, max(ys)), "#2a2c30")
+    d, f = ImageDraw.Draw(page), ImageFont.truetype(FONT, 28)
+    for (im, t), (x, y) in zip(cells, pos):
+        d.text((x, y), t, font=f, fill="white")
+        page.paste(im, (x, y + 40))
+    page.save(path)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for name, make, w, h in (("uk_concourse", uk_concourse, 8, 3), ("uk_led", uk_led, 4, 2), ("fra", fra, 4, 2), ("deu", deu, 4, 2)):
+    for name, make, w, h, _ in BOARDS:
         im = make()
         path = os.path.join(OUT, name + ".png")
         im.save(path)
@@ -266,6 +545,9 @@ def main():
         if name == "uk_concourse":
             distance(im).save(os.path.join(OUT, "distance.png"))
         print(name, im.size)
+    sheet(("idf_rer", "idf_transilien", "paris_metro"), os.path.join(OUT, "sheet_paris.png"))
+    sheet(("fra", "sncf_arrivals", "sncf_platform", "sncf_totem"), os.path.join(OUT, "sheet_sncf.png"))
+    sheet(("deu", "db_arrivals", "db_platform", "berlin_sbahn", "berlin_ubahn"), os.path.join(OUT, "sheet_germany_berlin.png"))
 
 
 if __name__ == "__main__":
