@@ -19,7 +19,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Not on main: cancelling there could stop a publication halfway.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   # Decides which Minecraft client showcases this run needs (none for a typo, docs or manifest change; none on main). Stays cheap: no Gradle.
@@ -218,9 +219,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # GitHub serves build artifacts only to signed-in users, so the game server could not fetch them without a
-  # token. The same files are also attached to a rolling prerelease, which anyone can download:
-  #   https://github.com/alexpitcher/borderlink/releases/download/main-latest/build-commit.txt (then the other files)
+  # GitHub serves build artifacts only to signed-in users, so the game server could not fetch them without a token. The same files are
+  # also attached to a rolling prerelease, which anyone can download. docs/guides/main-latest.md has the download contract.
   publish-main-latest:
     name: Publish tested main build to the main-latest release
     needs: build
@@ -229,24 +229,19 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    # One publication at a time, never cancelled midway. The script also refuses to replace a newer build with an older one.
+    concurrency:
+      group: publish-main-latest
+      cancel-in-progress: false
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           name: borderlink-main-${{ github.sha }}
           path: dist
 
-      - name: Attach the server pack files to main-latest
+      - name: Publish the server pack files
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          test "$(cat dist/modpack/build-commit.txt)" = "$GITHUB_SHA"
-          notes="Rolling build of main at ${GITHUB_SHA}. build-commit.txt names the commit these files were built from."
-          if gh release view main-latest >/dev/null 2>&1; then
-            gh release edit main-latest --prerelease --notes "$notes" --target "$GITHUB_SHA"
-          else
-            gh release create main-latest --prerelease --title "main-latest" --notes "$notes" --target "$GITHUB_SHA"
-          fi
-          gh release upload main-latest --clobber \
-            dist/modpack/BorderLink-*.mrpack dist/modpack/build-commit.txt \
-            dist/modpack/extras.json dist/modpack/install-extras.sh
+        run: python3 scripts/ci/publish_main_latest.py dist
