@@ -382,7 +382,7 @@ public final class BoothShowcase {
                         Blocks.BOOTH_FASCIA.get().defaultBlockState().setValue(io.github.alexpitcher.borderlink.block.BlockBoothFascia.FACING, Direction.WEST));
             }
         }
-        // lane one's band, carried on along the front to the six-cell limit of one band: an automated band, so its title repeats every third cell (#261).
+        // lane one's band, carried on along the front to the length of one sign: an automated band, so its title repeats every third cell (#261).
         // The extra cells are the same fascia blocks, placed past the band's far edge in the same row.
         var laneOneSpec = new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.LEGACY, 2, false, true);
         BlockPos farEdge = null;
