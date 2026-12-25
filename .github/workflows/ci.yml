@@ -19,7 +19,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Not on main: cancelling there could stop a publication halfway.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   # Decides which Minecraft client showcases this run needs (none for a typo, docs or manifest change; none on main). Stays cheap: no Gradle.
@@ -217,3 +218,30 @@ jobs:
             modpack/install-extras.sh
           if-no-files-found: error
           retention-days: 14
+
+  # GitHub serves build artifacts only to signed-in users, so the game server could not fetch them without a token. The same files are
+  # also attached to a rolling prerelease, which anyone can download. docs/guides/main-latest.md has the download contract.
+  publish-main-latest:
+    name: Publish tested main build to the main-latest release
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    # One publication at a time, never cancelled midway. The script also refuses to replace a newer build with an older one.
+    concurrency:
+      group: publish-main-latest
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: borderlink-main-${{ github.sha }}
+          path: dist
+
+      - name: Publish the server pack files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/publish_main_latest.py dist
