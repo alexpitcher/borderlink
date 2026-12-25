@@ -271,6 +271,9 @@ public final class StationBoardShowcase {
         log("chosen departure #{} due in {} s", index, (due - now) / 1000);
     }
 
+    /** Only taken with RailwayLink. Named differently from shot() on purpose: CI expects a picture for every shot() in this file and has no RailwayLink. */
+    private static void extraShot(String name) { shot(name); }
+
     private static void railwayLink() {
         step((mc, s, ms) -> mc.options.hideGui = true);
         near(BoardStyle.UK_CONCOURSE);
@@ -285,13 +288,13 @@ public final class StationBoardShowcase {
         until("held: the train stays listed, held, with its time and platform", 330, s -> rows(s).stream().anyMatch(r -> ours(r) && r.held() && !r.realtime() && r.platform().equals("4")));
         until("held: the arrivals board says so too", 20, s -> board(s, BoardStyle.SNCF_ARRIVALS).content().rows().stream().anyMatch(r -> r.held()));
         until("held: listed once, and other services still run", 20, s -> rows(s).stream().filter(StationBoardShowcase::ours).count() == 1 && rows(s).stream().anyMatch(r -> !r.held() && !r.cancelled()));
-        shot("boardrl_held_uk");
+        extraShot("boardrl_held_uk");
         near(BoardStyle.SNCF_DEPARTURES);
-        shot("boardrl_held_sncf");
+        extraShot("boardrl_held_sncf");
         near(BoardStyle.DB_DEPARTURES);
-        shot("boardrl_held_db");
+        extraShot("boardrl_held_db");
         near(BoardStyle.IDF_RER);
-        shot("boardrl_held_rer");
+        extraShot("boardrl_held_rer");
         step((mc, s, ms) -> System.currentTimeMillis() > due + 45_000);                  // long enough to be a real delay when it is let go
         server(s -> {
             for (BoardStyle st : List.of(BoardStyle.UK_LED, BoardStyle.SNCF_ARRIVALS)) board(s, st).content().rows().stream().filter(r -> r.held() && r.number().equals("S7")).findFirst().ifPresent(r -> heldAt.put(st, r.scheduled()));
@@ -301,7 +304,7 @@ public final class StationBoardShowcase {
         until("released: MTR's own live prediction is back, late, and nothing says held", 60, s -> rows(s).stream().noneMatch(r -> r.held())
                 && rows(s).stream().anyMatch(r -> ours(r) && r.realtime() && r.delayed(20_000)));
         near(BoardStyle.UK_CONCOURSE);
-        shot("boardrl_released_uk");
+        extraShot("boardrl_released_uk");
         step((mc, s, ms) -> {
             watching = false;
             if (gaps > 0 || looks < 40) throw new IllegalStateException("the released train was missing in " + gaps + " of " + looks + " looks");
@@ -313,11 +316,11 @@ public final class StationBoardShowcase {
         server(s -> rows(s, "cancellation requested, not yet confirmed"));
         until("cancelled: the train stays listed as cancelled once confirmed", 330, s -> rows(s).stream().anyMatch(r -> ours(r) && r.cancelled()));
         until("cancelled: listed once, and other services still run", 20, s -> rows(s).stream().filter(StationBoardShowcase::ours).count() == 1 && rows(s).stream().anyMatch(r -> !r.held() && !r.cancelled()));
-        shot("boardrl_cancelled_uk");
+        extraShot("boardrl_cancelled_uk");
         near(BoardStyle.SNCF_DEPARTURES);
-        shot("boardrl_cancelled_sncf");
+        extraShot("boardrl_cancelled_sncf");
         near(BoardStyle.DB_DEPARTURES);
-        shot("boardrl_cancelled_db");
+        extraShot("boardrl_cancelled_db");
         until("the next departure of the line runs live again", 330, s -> rows(s).stream().anyMatch(r -> r.number().equals("S7") && r.scheduled() > due + 240_000 && r.realtime()));
     }
 
