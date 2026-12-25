@@ -56,14 +56,16 @@ public final class GbrFleetActivation {
                     readOffered(ledger)
             );
             if (!r.changed()) return;
+            // Count what this pass changed, not the whole list: options.txt may already hold other incompatible entries (#254).
+            long addedIncompatible = r.incompatible().stream().filter(e -> !mc.options.incompatibleResourcePacks.contains(e)).count();
             mc.options.resourcePacks.clear();
             mc.options.resourcePacks.addAll(r.selected());
             mc.options.incompatibleResourcePacks.clear();
             mc.options.incompatibleResourcePacks.addAll(r.incompatible());
             mc.options.save();
             writeOffered(ledger, r.offered());
-            Init.LOGGER.info("[BorderLink] Activated GBR rolling-stock packs (selected={}, incompatible={})",
-                    r.selected().size(), r.incompatible().size());
+            Init.LOGGER.info("[BorderLink] Activated GBR rolling-stock packs (selected={}, incompatibleListSize={}, addedIncompatible={})",
+                    r.selected().size(), r.incompatible().size(), addedIncompatible);
         } catch (IOException | RuntimeException e) {
             Init.LOGGER.warn("[BorderLink] Could not update GBR rolling-stock pack selection", e);
         }

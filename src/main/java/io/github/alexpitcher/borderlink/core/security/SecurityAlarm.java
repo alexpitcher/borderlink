@@ -21,7 +21,9 @@ public final class SecurityAlarm {
     private SecurityAlarm() {}
 
     public enum Kind {
-        HOLDER_MISMATCH, REVOKED_DOCUMENT, BLACKLISTED_DOCUMENT;
+        HOLDER_MISMATCH, REVOKED_DOCUMENT, BLACKLISTED_DOCUMENT,
+        /** A second person in the chamber at once (#259). Raised by the gate reader from the chamber occupancy, not from a refusal. */
+        TAILGATING;
 
         /** Lang key of the short, public reason (no names, no passport identifiers). */
         public String translationKey() { return "borderlink.security.alarm." + name().toLowerCase(Locale.ROOT); }
@@ -37,9 +39,16 @@ public final class SecurityAlarm {
         };
     }
 
-    /** The same, from the machine key a ledger event stores ({@code wrong_holder}, {@code document_revoked}). */
+    /**
+     * The reason key of a tailgating incident (#259): a second person in a chamber while another is being processed. It is recorded as a refused
+     * ledger event with no passport, so the staff notification, the console queue and the lane alarm all follow the same path as a refusal.
+     */
+    public static final String TAILGATING_REASON = "tailgating";
+
+    /** The same, from the machine key a ledger event stores ({@code wrong_holder}, {@code document_revoked}, {@code tailgating}). */
     public static Optional<Kind> classify(String reasonKey) {
         if (reasonKey == null) return Optional.empty();
+        if (TAILGATING_REASON.equals(reasonKey)) return Optional.of(Kind.TAILGATING);
         try { return classify(DenialReason.valueOf(reasonKey.toUpperCase(Locale.ROOT))); } catch (IllegalArgumentException e) { return Optional.empty(); }
     }
 
