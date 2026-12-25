@@ -5,6 +5,7 @@ import io.github.alexpitcher.borderlink.core.model.Country;
 import io.github.alexpitcher.borderlink.core.model.Definitions;
 
 import io.github.alexpitcher.borderlink.core.territory.Assignment;
+import io.github.alexpitcher.borderlink.core.territory.GateSetting;
 
 import java.util.Set;
 import java.util.TreeSet;
@@ -40,7 +41,9 @@ public final class AutoCheckpoints {
     /** As above, drawing {@code FOREIGNERS} from {@code networkCountries} so another dimension's countries are not listed (#147). */
     public static Definitions ensure(Definitions defs, Set<String> networkCountries, UUID equipmentId, Assignment.Crossing c, boolean accessible) {
         Country f = defs.country(c.origin()).orElseThrow(() -> new IllegalArgumentException("unknown country " + c.origin()));
-        Country t = defs.country(c.destination()).orElseThrow(() -> new IllegalArgumentException("unknown country " + c.destination()));
+        // A departure to any country (#258) has no destination country; its checkpoint names it "any country".
+        Country t = GateSetting.ANY_COUNTRY.equals(c.destination()) ? null
+                : defs.country(c.destination()).orElseThrow(() -> new IllegalArgumentException("unknown country " + c.destination()));
         defs.country(c.authority()).orElseThrow(() -> new IllegalArgumentException("unknown country " + c.authority()));
         Set<String> eligible = switch (c.lane()) {
             case ALL -> Set.of();
@@ -51,7 +54,7 @@ public final class AutoCheckpoints {
                 yield others;
             }
         };
-        Checkpoint wanted = new Checkpoint(idFor(equipmentId), f.displayName() + " → " + t.displayName(), c.origin(), c.destination(),
+        Checkpoint wanted = new Checkpoint(idFor(equipmentId), f.displayName() + " → " + (t == null ? "any country" : t.displayName()), c.origin(), c.destination(),
                 c.authority(), eligible, accessible);
         return defs.checkpoint(wanted.id()).filter(wanted::equals).isPresent() ? defs : defs.withCheckpoint(wanted);
     }

@@ -410,7 +410,7 @@ public final class DataNbt {
     private static CrossingRecord readCrossing(CompoundTag t) {
         return new CrossingRecord(NbtUtils.loadUUID(require(t, "tx")), NbtUtils.loadUUID(require(t, "passport")),
                 NbtUtils.loadUUID(require(t, "holder")), requireString(t, "checkpoint"),
-                requireString(t, "from"), requireString(t, "to"), t.getLong("tick"));
+                requireString(t, "from"), t.getString("to"), t.getLong("tick"));   // empty "to": a departure to any country (#258)
     }
 
 

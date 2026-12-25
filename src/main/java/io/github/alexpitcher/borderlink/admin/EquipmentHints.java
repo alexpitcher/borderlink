@@ -1,5 +1,6 @@
 package io.github.alexpitcher.borderlink.admin;
 
+import io.github.alexpitcher.borderlink.core.territory.GateSetting;
 import io.github.alexpitcher.borderlink.core.model.Country;
 import io.github.alexpitcher.borderlink.core.model.Definitions;
 import io.github.alexpitcher.borderlink.core.territory.Assignment;
@@ -33,7 +34,7 @@ public final class EquipmentHints {
         return forGate(a, defs);   // same wording rules: Home -> registered for X, Unassigned -> where to go
     }
 
-    private static String name(Definitions defs, String countryId) {
-        return defs.country(countryId).map(Country::displayName).orElse(countryId);
+    private static Object name(Definitions defs, String countryId) {
+        return GateSetting.ANY_COUNTRY.equals(countryId) ? Component.translatable("borderlink.dash.gate.any_country") : defs.country(countryId).map(Country::displayName).orElse(countryId);
     }
 }

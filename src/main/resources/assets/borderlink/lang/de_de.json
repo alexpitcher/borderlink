@@ -159,6 +159,7 @@
   "borderlink.dash.gate.run_by_foreign": "Betrieben von: %s (fremdkontrolliert)",
   "borderlink.dash.gate.run_by_none": "Betrieben von: niemandem (dieses Tor liegt außerhalb jedes Landes)",
   "borderlink.dash.gate.unclaimed": "kein Land",
+  "borderlink.dash.gate.any_country": "irgendein Land",
   "borderlink.dash.gate.lane.all": "Spur: alle Pässe",
   "borderlink.dash.gate.lane.nationals": "Spur: nur eigene Staatsangehörige",
   "borderlink.dash.gate.lane.foreigners": "Spur: alle anderen Pässe",

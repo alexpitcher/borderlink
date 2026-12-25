@@ -347,7 +347,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         BorderLinkData data = BorderLinkData.get(sl.getServer());
         Equipment eq = equipmentId == null ? null : data.territory().equipment().get(equipmentId).orElse(null);
         Assignment a = eq == null ? null : BorderLinkServices.equipmentTypes().assign(data.territory().map(), eq, id -> data.definitions().country(id).isPresent());
-        java.util.function.Function<String, String> name = id -> id == null || id.isEmpty() ? "" : data.definitions().country(id).map(io.github.alexpitcher.borderlink.core.model.Country::displayName).orElse(id);
+        java.util.function.Function<String, String> name = id -> id == null || id.isEmpty() ? "" : io.github.alexpitcher.borderlink.core.territory.GateSetting.ANY_COUNTRY.equals(id) ? "any country" : data.definitions().country(id).map(io.github.alexpitcher.borderlink.core.model.Country::displayName).orElse(id);
         String origin = "", destination = "", authority = "", location = "";
         if (a instanceof Assignment.Crossing c) { origin = name.apply(c.origin()); destination = name.apply(c.destination()); authority = name.apply(c.authority()); location = name.apply(c.location()); }
         else if (a instanceof Assignment.Unassigned u) location = name.apply(u.location());
@@ -826,7 +826,8 @@ public final class BlockEntityGateReader extends BlockEntity {
         if (cp == null) return null;
         Country from = data.definitions().country(cp.fromCountryId()).orElse(null);
         Country to = data.definitions().country(cp.toCountryId()).orElse(null);
-        return from == null || to == null ? null : new TxContext(cp, from, to);
+        // {@code to} is null only for a departure to any country (#258).
+        return from == null || (to == null && !cp.anyDestination()) ? null : new TxContext(cp, from, to);
     }
 
     /** What, if anything, differs from the definitions this transaction was accepted under (null = nothing). */
@@ -837,7 +838,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         var cp = d.checkpoint(cpOld.id()).orElse(null);
         if (cp == null) return "checkpoint " + cpOld.id() + " is gone";
         if (!cp.equals(cpOld)) return "checkpoint " + cpOld.id() + " was edited";
-        for (var old : List.of(txContext.from(), txContext.to())) {
+        for (var old : java.util.stream.Stream.of(txContext.from(), txContext.to()).filter(java.util.Objects::nonNull).toList()) {
             var now = d.country(old.id()).orElse(null);
             if (now == null) return "country " + old.id() + " is gone";
             if (!now.equals(old)) return "country " + old.id() + " was edited";
@@ -1264,7 +1265,7 @@ public final class BlockEntityGateReader extends BlockEntity {
         // An anonymous admission (open borders, no document required) has no passport: the ledger records it, the passport-keyed
         // compatibility log has nothing to say about it.
         var crossing = rc.passportId() == null ? null
-                : new CrossingRecord(rc.txId(), rc.passportId(), rc.playerId(), ctx.checkpoint().id(), ctx.from().id(), ctx.to().id(), sl.getGameTime());
+                : new CrossingRecord(rc.txId(), rc.passportId(), rc.playerId(), ctx.checkpoint().id(), ctx.from().id(), ctx.to() == null ? "" : ctx.to().id(), sl.getGameTime());
         var event = withInfo(BorderRecorder.build(meta, rc.txId(), rc.playerId(), rc.passportId(), meta.equipmentId(), Outcome.CLEARED, "", System.currentTimeMillis()), txApproval);
         // Ledger and compatibility log together, then ONE durable save before anyone is told: a completed crossing survives a crash
         // (not the next world save), and never exists in one store without the other.

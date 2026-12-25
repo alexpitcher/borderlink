@@ -168,6 +168,40 @@ public final class BoothShowcase {
         camera(frontEye, frontTo); settle(2500); shot("booth_17_sign_wording_a");
         settle(3600); shot("booth_17_sign_wording_b");
         settle(3600); shot("booth_17_sign_wording_c");
+        // eight single-lane gates side by side, each with its own sign band over it (#257): the band repeats every cell of a manned
+        // lane, and every third cell of an automated one, so these unmanned lanes show the every-third-cell rule
+        double[] laneFrontEye = p(3.6, -58.1, 40.0), laneFrontTo = p(10.0, -58.5, 40.0);
+        double[] laneRowEyeA = p(3.0, -50.0, 44.0), laneRowToA = p(12.0, -59.5, 80.0);
+        double[] laneRowEyeB = p(3.0, -50.0, 80.0), laneRowToB = p(12.0, -59.5, 116.0);
+        server((mc, s) -> buildLanes(s));
+        settle(1200);
+        camera(laneFrontEye, laneFrontTo); settle(900); shot("booth_18_lanes_front_of_lane_one");
+        // the band over lane one from the side, close: an unmanned band repeats its title every three cells, so a row of blocks shows it more than once
+        camera(p(6.6, -58.2, 42.5), p(10.4, -58.6, 42.5)); settle(900); shot("booth_18b_lane_one_band_close");
+        camera(laneRowEyeA, laneRowToA); settle(900); shot("booth_19_lanes_one_to_five");
+        camera(laneRowEyeB, laneRowToB); settle(900); shot("booth_20_lanes_five_to_eight");
+        // lane one's band, extended to a long run of cells: an automated band repeats its title every third cell (#261), so it shows the copies
+        camera(p(4.6, -58.1, 45.0), p(10.4, -58.6, 45.0)); settle(900); shot("booth_21_long_automated_band");
+        camera(p(4.4, -57.9, 42.0), p(10.4, -58.6, 46.5)); settle(900); shot("booth_21b_long_automated_band_from_the_row");
+        // MTR's brush on a booth band opens the dashboard on the booth's title (#261): the band's own use(), the way a right-click reaches it
+        server((mc, s) -> {
+            var p = player(s);
+            var brush = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("mtr", "brush"));
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(brush));
+            // the staffed booth's own band: the lead cell whose link is this booth's reader (lane one is an automated lane, with no title)
+            BlockPos lead = null;
+            for (int z = 4; z <= 20 && lead == null; z++) for (int x = 6; x <= 14 && lead == null; x++) {
+                var at = new BlockPos(x, -58, z);
+                if (s.overworld().getBlockEntity(at) instanceof io.github.alexpitcher.borderlink.block.BlockEntityBoothFascia f && f.lead() && READER.equals(f.linkedReader())) lead = at;
+            }
+            if (lead == null) throw new IllegalStateException("no booth band is linked to the booth's reader");
+            var st = s.overworld().getBlockState(lead);
+            st.getBlock().use(st, s.overworld(), lead, p, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(lead), Direction.UP, lead, false));
+        });
+        until("the dashboard opens on the booth's gate", (mc, s) -> mc.screen != null && mc.screen.getClass().getSimpleName().equals("GateScreen"));
+        settle(600);
+        shot("booth_22_brush_opens_the_booth_dashboard");
         server((mc, s) -> Init.LOGGER.info("[BoothShowcase] done"));
         step(( mc, s, ms) -> { mc.stop(); return true; });
     }
@@ -322,6 +356,49 @@ public final class BoothShowcase {
         }
         toOutside(s);
         giveFresh(s);
+    }
+
+    /**
+     * Eight unmanned single-lane gates, a cell apart every 12 blocks, each with its sign band above the lane: the band comes from the
+     * same fascia pieces as a staffed booth's, placed by hand because the prefab only emits them for a staffed booth. The lanes are
+     * built from z = 40 so they sit clear of the two booths above.
+     */
+    private static void buildLanes(MinecraftServer s) {
+        var level = s.overworld();
+        for (int x = 0; x <= 30; x++) for (int z = 36; z <= 130; z++) level.setBlockAndUpdate(new BlockPos(x, -61, z), net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE.defaultBlockState());
+        for (int i = 0; i < 8; i++) {
+            BlockPos at = new BlockPos(ANCHOR.getX(), ANCHOR.getY(), 40 + 12 * i);
+            boolean mirror = i % 2 == 1;
+            var spec = new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.LEGACY, 2, mirror, false);
+            var built = CheckpointPrefab.place(level, at, Direction.EAST, spec, null);
+            if (!built.placed()) throw new IllegalStateException("lane " + (i + 1) + " did not build: " + built.survey().issues());
+            var reader = (BlockEntityGateReader) level.getBlockEntity(built.reader());
+            reader.bind(CHECKPOINT);
+            reader.setLaneLabel(String.valueOf(i + 1));
+            var staffedSpec = new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.LEGACY, 2, mirror, true);
+            for (CheckpointPlan.Piece piece : CheckpointPlan.pieces(staffedSpec)) {
+                if (piece.kind() != CheckpointPlan.Kind.FASCIA) continue;
+                level.setBlockAndUpdate(CheckpointPrefab.pos(at, Direction.EAST, spec, piece),
+                        Blocks.BOOTH_FASCIA.get().defaultBlockState().setValue(io.github.alexpitcher.borderlink.block.BlockBoothFascia.FACING, Direction.WEST));
+            }
+        }
+        // lane one's band, carried on along the front to the length of one sign: an automated band, so its title repeats every third cell (#261).
+        // The extra cells are the same fascia blocks, placed past the band's far edge in the same row.
+        var laneOneSpec = new CheckpointPlan.Spec(CheckpointPlan.Variant.STANDARD, CheckpointPlan.Layout.LEGACY, 2, false, true);
+        BlockPos farEdge = null;
+        int bandCells = 0;
+        for (CheckpointPlan.Piece piece : CheckpointPlan.pieces(laneOneSpec)) {
+            if (piece.kind() != CheckpointPlan.Kind.FASCIA) continue;
+            bandCells++;
+            BlockPos q = CheckpointPrefab.pos(new BlockPos(ANCHOR.getX(), ANCHOR.getY(), 40), Direction.EAST, laneOneSpec, piece);
+            if (farEdge == null || q.getZ() > farEdge.getZ()) farEdge = q;
+        }
+        // carry lane one's stretch on to one full-length sign (MAX_SPAN cells); a longer stretch would be split into further signs
+        for (int j = 1; j <= io.github.alexpitcher.borderlink.block.BlockEntityBoothFascia.MAX_SPAN - bandCells; j++) {
+            level.setBlockAndUpdate(farEdge.offset(0, 0, j),
+                    Blocks.BOOTH_FASCIA.get().defaultBlockState().setValue(io.github.alexpitcher.borderlink.block.BlockBoothFascia.FACING, Direction.WEST));
+        }
+        toOutside(s);
     }
 
     private static void giveFresh(MinecraftServer s) {
