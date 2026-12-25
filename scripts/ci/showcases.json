@@ -19,6 +19,17 @@
       "src/main/java/io/github/alexpitcher/borderlink/client/OverheadFace.java"
     ]
   },
+  "atlas": {
+    "property": "atlas",
+    "diagnostic": true,
+    "source": "src/gametest/java/io/github/alexpitcher/borderlink/dev/AtlasReproShowcase.java",
+    "done": "[AtlasRepro] done",
+    "prepare": ["python3 modpack/fetch_resource_packs.py run/resourcepacks"],
+    "report": ["python3 scripts/ci/atlas_verdict.py"],
+    "paths": [
+      "src/gametest/java/io/github/alexpitcher/borderlink/dev/AtlasReproShowcase.java"
+    ]
+  },
   "security": {
     "property": "security",
     "source": "src/gametest/java/io/github/alexpitcher/borderlink/dev/SecurityShowcase.java",

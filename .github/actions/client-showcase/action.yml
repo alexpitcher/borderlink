@@ -19,6 +19,12 @@ runs:
       shell: bash
       run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglu1-mesa
 
+    - name: Prepare what the showcase needs
+      shell: bash
+      env:
+        SHOWCASE: ${{ inputs.showcase }}
+      run: python3 scripts/ci/check_showcase.py hook "$SHOWCASE" prepare
+
     # The client's exit code is recorded, not acted on here: the verification step below decides pass or fail and says why.
     - name: Run the showcase client
       id: run
@@ -42,6 +48,13 @@ runs:
         CLIENT_EXIT: ${{ steps.run.outputs.exit }}
       run: python3 scripts/ci/check_showcase.py verify "$SHOWCASE" --client-exit "$CLIENT_EXIT" --summary "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
+    - name: Report the showcase's own findings
+      if: always()
+      shell: bash
+      env:
+        SHOWCASE: ${{ inputs.showcase }}
+      run: python3 scripts/ci/check_showcase.py hook "$SHOWCASE" report
+
     - name: Upload screenshots and client log
       if: always()
       uses: actions/upload-artifact@v4
@@ -50,5 +63,6 @@ runs:
         path: |
           run/screenshots/*.png
           run/logs/latest.log
+          run/*.json
         if-no-files-found: warn
         retention-days: 14

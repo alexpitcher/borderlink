@@ -126,7 +126,7 @@ minecraft {
                 args '--width', '1280', '--height', '720'
             }
             // Dev-only texture-atlas reproduction (#255): fetch the pinned packs into run/resourcepacks first, then
-            // ./gradlew runClient -Patlas  -> run/atlas_repro.txt
+            // ./gradlew runClient -Patlas  -> run/atlas_repro.json
             if (project.hasProperty('atlas')) {
                 property 'borderlink.atlas', 'true'
             }

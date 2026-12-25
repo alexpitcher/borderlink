@@ -4,12 +4,17 @@
 Used by CI to reproduce #255 (the texture atlas NPE) against the real packs. Standard library only.
 Usage: python3 modpack/fetch_resource_packs.py <destination-dir>
 
+It also adds BorderLink's own first-run packs and writes <destination-dir>/../atlas_pack_order.json: the resource pack ids in the order
+the shipped options.txt lists them.
+
 Exits non-zero if any download fails or any file's SHA-1 differs from the pinned value, so a bad or
 changed pack fails the job instead of quietly reproducing (or hiding) the bug.
 """
 import hashlib
 import json
 import os
+import shutil
+import subprocess
 import sys
 import urllib.request
 
@@ -22,6 +27,19 @@ def sha1_of(path):
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def write_order(dest, third_party):
+    """The order build_mrpack.py puts in options.txt. BorderLink's own first-run packs are built and copied in."""
+    import build_mrpack
+
+    own = build_mrpack.default_on_packs()
+    subprocess.run([sys.executable, os.path.join(HERE, "..", "scripts", "packs", "build_zips.py")], check=True)
+    for name in own:
+        shutil.copy(os.path.join(HERE, "..", "build", "resourcepacks", name), os.path.join(dest, name))
+    order = ["vanilla", "mod_resources"] + ["file/" + n for n in third_party + own]
+    with open(os.path.join(dest, "..", "atlas_pack_order.json"), "w", encoding="utf-8") as f:
+        json.dump(order, f, indent=2)
 
 
 def main(dest):
@@ -52,6 +70,7 @@ def main(dest):
             failures.append(f"{name}: sha1 {got} != pinned {want}")
             continue
         os.replace(target + ".part", target)
+    write_order(dest, [os.path.basename(e["path"]) for e in packs])
     print(f"resource packs: {len(packs)} pinned, {len(packs) - len(failures)} present and verified")
     for line in failures:
         print("FAILED", line)
