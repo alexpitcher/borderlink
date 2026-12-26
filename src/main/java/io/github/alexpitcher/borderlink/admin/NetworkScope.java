@@ -51,7 +51,7 @@ public final class NetworkScope {
         }
         return inDimension(data, dimension, cp.authorityCountryId())
                 && (cp.fromCountryId().isEmpty() || inDimension(data, dimension, cp.fromCountryId()))
-                && (cp.toCountryId().isEmpty() || inDimension(data, dimension, cp.toCountryId()));
+                && (cp.toCountryId().isEmpty() || cp.anyDestination() || inDimension(data, dimension, cp.toCountryId()));
     }
 
     /** Restrict an administrator's {@link Scope} to the countries of {@code dimension} (unchanged when {@code dimension} is blank). */

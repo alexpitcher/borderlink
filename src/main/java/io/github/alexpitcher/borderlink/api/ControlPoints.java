@@ -1,6 +1,7 @@
 package io.github.alexpitcher.borderlink.api;
 
 import io.github.alexpitcher.borderlink.core.border.BmsState;
+import io.github.alexpitcher.borderlink.core.territory.GateSetting;
 import io.github.alexpitcher.borderlink.core.territory.Assignment;
 import io.github.alexpitcher.borderlink.core.territory.Equipment;
 
@@ -21,7 +22,8 @@ public final class ControlPoints {
         List<ApiControlPoint> out = new ArrayList<>();
         for (Equipment e : equipment) {
             if (assign.apply(e) instanceof Assignment.Crossing c) {
-                out.add(new ApiControlPoint(e.id().toString(), e.dimension(), e.x(), e.y(), e.z(), c.location(), c.origin(), c.destination(), c.authority(),
+                out.add(new ApiControlPoint(e.id().toString(), e.dimension(), e.x(), e.y(), e.z(), c.location(), c.origin(),
+                        GateSetting.ANY_COUNTRY.equals(c.destination()) ? "" : c.destination(), c.authority(),
                         ops.apply(e.id()) == BmsState.Ops.NORMAL));
             }
         }

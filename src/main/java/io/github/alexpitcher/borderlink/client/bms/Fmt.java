@@ -45,7 +45,7 @@ final class Fmt {
         return Component.translatableWithFallback("borderlink.bms.reason." + e.reason(), e.reason());
     }
 
-    static String country(Map<String, String> names, String id) { return id.isEmpty() ? "—" : names.getOrDefault(id, id); }
+    static String country(Map<String, String> names, String id) { return io.github.alexpitcher.borderlink.core.territory.GateSetting.ANY_COUNTRY.equals(id) ? net.minecraft.client.resources.language.I18n.get("borderlink.dash.gate.any_country") : id.isEmpty() ? "—" : names.getOrDefault(id, id); }
 
     static net.minecraft.util.FormattedCharSequence clip(net.minecraft.client.gui.Font font, Component c, int width) {
         return net.minecraft.locale.Language.getInstance().getVisualOrder(font.substrByWidth(c, Math.max(4, width)));

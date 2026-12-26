@@ -19,6 +19,17 @@
       "src/main/java/io/github/alexpitcher/borderlink/client/OverheadFace.java"
     ]
   },
+  "picker": {
+    "property": "picker",
+    "source": "src/gametest/java/io/github/alexpitcher/borderlink/client/dashboard/PickerShowcase.java",
+    "done": "[PickerShowcase] done",
+    "paths": [
+      "build.gradle",
+      "src/gametest/java/io/github/alexpitcher/borderlink/client/dashboard/PickerShowcase.java",
+      "src/main/java/io/github/alexpitcher/borderlink/client/dashboard/GateScreen.java",
+      "src/main/java/io/github/alexpitcher/borderlink/core/territory/GateSetting.java"
+    ]
+  },
   "security": {
     "property": "security",
     "source": "src/gametest/java/io/github/alexpitcher/borderlink/dev/SecurityShowcase.java",

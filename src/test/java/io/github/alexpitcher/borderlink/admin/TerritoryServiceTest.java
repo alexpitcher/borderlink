@@ -176,6 +176,25 @@ class TerritoryServiceTest {
         assertEquals(GateSetting.NONE, data.territory().equipment().get(gate.id()).orElseThrow().setting());
     }
 
+    /** #258: a departure to any country has no destination country, is run by this country only, and still clears to a crossing. */
+    @Test
+    void aDepartureToAnyCountryNeedsNoDestinationAndIsRunByThisCountryOnly() {
+        add(admin, FR);
+        add(admin, UK);
+        claim(admin, FR, 0, 0, 99, 99);
+        var gate = data.territory().equipment().register(null, BuiltinEquipmentTypes.GATE, OW, 1, 64, 1, UUID::randomUUID);
+        assertTrue(TerritoryService.configureGate(data, admin, gate.id(), Direction.DEPARTURE, GateSetting.ANY_COUNTRY, "", LaneMode.ALL, NOW).ok());
+        var stored = data.territory().equipment().get(gate.id()).orElseThrow();
+        assertEquals(new GateSetting(Direction.DEPARTURE, GateSetting.ANY_COUNTRY, "", LaneMode.ALL), stored.setting());
+        var assignment = BuiltinEquipmentTypes.GATE_TYPE.assign(data.territory().map(), stored, id -> true);
+        var crossing = assertInstanceOf(Assignment.Crossing.class, assignment);
+        assertEquals(Clearance.DEPARTURE, crossing.clearance());
+        assertEquals(GateSetting.ANY_COUNTRY, crossing.destination());
+        // "any country" is only for departures, and a foreign authority cannot run it
+        assertEquals(Failure.BAD_CHOICE, TerritoryService.configureGate(data, admin, gate.id(), Direction.ARRIVAL, GateSetting.ANY_COUNTRY, "", LaneMode.ALL, NOW).failure());
+        assertEquals(Failure.BAD_CHOICE, TerritoryService.configureGate(data, admin, gate.id(), Direction.DEPARTURE, GateSetting.ANY_COUNTRY, UK, LaneMode.ALL, NOW).failure());
+    }
+
     @Test
     void aGateOutsideEveryCountryCannotBeConfigured() {
         add(admin, FR);

@@ -278,18 +278,21 @@ public final class TerritoryService {
         String location = BuiltinEquipmentTypes.locationOf(map, e).orElse("");
         if (location.isEmpty()) return Result.fail(Failure.BAD_CHOICE, "outside");
         if (!actor.canAdminister(location)) return Result.fail(Failure.UNAUTHORIZED, actor.name());
-        Country foreignCountry = data.definitions().country(foreign).orElse(null);
+        // A departure to any country (#258): no destination country, and this country must run the gate itself.
+        boolean any = direction == Direction.DEPARTURE && GateSetting.ANY_COUNTRY.equals(foreign);
+        Country foreignCountry = any ? null : data.definitions().country(foreign).orElse(null);
         String auth = authority == null || authority.equals(location) ? "" : authority;
-        if (direction == null || lane == null || foreignCountry == null || foreign.equals(location)
-                || (!auth.isEmpty() && !auth.equals(foreign))) {
+        if (direction == null || lane == null || (!any && foreignCountry == null) || foreign.equals(location)
+                || (any && !auth.isEmpty()) || (!any && !auth.isEmpty() && !auth.equals(foreign))) {
             return Result.fail(Failure.BAD_CHOICE, direction + " " + foreign);
         }
         Country loc = data.definitions().country(location).orElse(null);
         if (loc == null) return Result.fail(Failure.UNKNOWN_COUNTRY, location);
+        String foreignName = any ? "any country" : foreignCountry.displayName();
         data.territory().equipment().update(e.withSetting(new GateSetting(direction, foreign, auth, lane)));
         audit(data, actor, nowMillisUtc, "set gate " + shortId(e.id()) + " at " + e.x() + "," + e.y() + "," + e.z() + " in " + loc.displayName() + ": "
-                + (direction == Direction.ARRIVAL ? "arrivals from " : "departures to ") + foreignCountry.displayName()
-                + (auth.isEmpty() ? "" : ", run by " + foreignCountry.displayName()) + (lane == LaneMode.ALL ? "" : ", lane " + lane.name().toLowerCase(java.util.Locale.ROOT)), location, auth);
+                + (direction == Direction.ARRIVAL ? "arrivals from " : "departures to ") + foreignName
+                + (auth.isEmpty() ? "" : ", run by " + foreignName) + (lane == LaneMode.ALL ? "" : ", lane " + lane.name().toLowerCase(java.util.Locale.ROOT)), location, auth);
         return Result.success();
     }
 
