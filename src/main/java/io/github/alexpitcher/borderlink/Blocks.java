@@ -73,5 +73,17 @@ public final class Blocks {
         return java.util.Collections.unmodifiableMap(m);
     }
 
+    /** The placeable station boards, by style. */
+    public static final java.util.Map<io.github.alexpitcher.borderlink.core.board.BoardStyle, RegistryObject<Block>> STATION_BOARDS = stationBoards();
+
+    private static java.util.Map<io.github.alexpitcher.borderlink.core.board.BoardStyle, RegistryObject<Block>> stationBoards() {
+        var m = new java.util.EnumMap<io.github.alexpitcher.borderlink.core.board.BoardStyle, RegistryObject<Block>>(io.github.alexpitcher.borderlink.core.board.BoardStyle.class);
+        for (var s : io.github.alexpitcher.borderlink.core.board.BoardStyle.values()) {
+            m.put(s, REGISTER.register(s.blockId(), () -> new io.github.alexpitcher.borderlink.block.BlockStationBoard(
+                    metal().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK), s)));
+        }
+        return java.util.Collections.unmodifiableMap(m);
+    }
+
     private Blocks() {}
 }

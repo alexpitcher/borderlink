@@ -44,5 +44,22 @@
       "src/main/java/io/github/alexpitcher/borderlink/block/BlockSecurity*.java",
       "src/main/java/io/github/alexpitcher/borderlink/block/AlarmPhase.java"
     ]
+  },
+  "boards": {
+    "property": "boards",
+    "source": "src/gametest/java/io/github/alexpitcher/borderlink/dev/StationBoardShowcase.java",
+    "done": "[StationBoardShowcase] done",
+    "paths": [
+      "build.gradle",
+      "src/gametest/java/io/github/alexpitcher/borderlink/dev/StationBoardShowcase.java",
+      "src/main/java/io/github/alexpitcher/borderlink/block/BlockStationBoard.java",
+      "src/main/java/io/github/alexpitcher/borderlink/block/BlockEntityStationBoard.java",
+      "src/main/java/io/github/alexpitcher/borderlink/block/BoardFeed.java",
+      "src/main/java/io/github/alexpitcher/borderlink/net/BoardMessages.java",
+      "src/main/java/io/github/alexpitcher/borderlink/core/board/**",
+      "src/main/java/io/github/alexpitcher/borderlink/client/board/**",
+      "src/main/java/io/github/alexpitcher/borderlink/render/RenderStationBoard.java",
+      "src/main/java/io/github/alexpitcher/borderlink/compat/mtr/MtrTimetable.java"
+    ]
   }
 }

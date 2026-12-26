@@ -1,0 +1,15 @@
+{
+  "next_a": "Le prochain train à entrer en gare, voie",
+  "next_b": "est le train de",
+  "next_b_arr": "est le train de",
+  "now_a": "Le train en gare, voie",
+  "now_b": "est le train de",
+  "now_b_arr": "est le train de",
+  "delayed_a": "Votre attention, s'il vous plaît. Le train de",
+  "delayed_b": "est retardé.",
+  "cancelled_a": "Votre attention, s'il vous plaît. Le train de",
+  "cancelled_b": "est supprimé.",
+  "none_a": "Il n'y a actuellement aucun départ, voie",
+  "to": "à destination de",
+  "from": "en provenance de"
+}

@@ -41,7 +41,15 @@ public final class CreativeModeTabs {
                 out.accept(Items.EGATE_ACCESSIBLE.get());
                 Items.FLOOR.values().forEach(i -> out.accept(i.get()));
                 out.accept(Items.DECOR_READER.get());
+                Items.STATION_BOARDS.values().forEach(i -> out.accept(i.get()));
             }).build());
+
+    /** The station boards are always in BorderLink's own tab, and in RailwayLink's as well when that optional mod is there (without it this tab never exists). */
+    private static final net.minecraft.resources.ResourceLocation RAILWAY_TAB = new net.minecraft.resources.ResourceLocation("railwaylink", "main");
+
+    public static void addToRailwayTab(net.minecraftforge.event.BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey().location().equals(RAILWAY_TAB)) Items.STATION_BOARDS.values().forEach(event::accept);
+    }
 
     private CreativeModeTabs() {}
 }

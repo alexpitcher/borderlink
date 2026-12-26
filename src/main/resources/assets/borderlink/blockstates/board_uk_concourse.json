@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "borderlink:block/station_board"
+    },
+    "facing=east": {
+      "model": "borderlink:block/station_board",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "borderlink:block/station_board",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "borderlink:block/station_board",
+      "y": 270
+    }
+  }
+}

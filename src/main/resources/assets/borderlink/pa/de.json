@@ -1,0 +1,15 @@
+{
+  "next_a": "Nächster Zug auf Gleis",
+  "next_b": "Planmäßige Abfahrt",
+  "next_b_arr": "Planmäßige Ankunft",
+  "now_a": "Auf Gleis",
+  "now_b": "steht der Zug mit planmäßiger Abfahrt um",
+  "now_b_arr": "steht der Zug mit planmäßiger Ankunft um",
+  "delayed_a": "Information zum Zug um",
+  "delayed_b": "Dieser Zug verspätet sich.",
+  "cancelled_a": "Information zum Zug um",
+  "cancelled_b": "Dieser Zug fällt heute aus.",
+  "none_a": "Zurzeit gibt es keine Abfahrten von Gleis",
+  "to": "nach",
+  "from": "aus"
+}

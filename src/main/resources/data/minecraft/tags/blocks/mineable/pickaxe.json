@@ -27,6 +27,20 @@
     "borderlink:security_ceiling_light",
     "borderlink:security_sounder",
     "borderlink:security_beacon",
-    "borderlink:operations_console"
+    "borderlink:operations_console",
+    "borderlink:board_uk_concourse",
+    "borderlink:board_uk_led",
+    "borderlink:board_idf_rer",
+    "borderlink:board_idf_transilien",
+    "borderlink:board_paris_metro",
+    "borderlink:board_sncf_departures",
+    "borderlink:board_sncf_arrivals",
+    "borderlink:board_sncf_platform",
+    "borderlink:board_sncf_totem",
+    "borderlink:board_db_departures",
+    "borderlink:board_db_arrivals",
+    "borderlink:board_db_platform",
+    "borderlink:board_berlin_sbahn",
+    "borderlink:board_berlin_ubahn"
   ]
 }

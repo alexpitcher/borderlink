@@ -392,7 +392,7 @@ def build(args):
             if args.state and name not in args.state.split(","):
                 continue
             extra = [f for e in ([] if args.no_context else rec.get("extras", [])) + st.get("extras", []) for f in place({"elements": [e], "textures": {}}, extra=True)]
-            rows.append((name, base + extra, parts[0][0].get("display", {}), st.get("dark", False)))
+            rows.append((name, base + extra, parts[0][0].get("display", {}) if parts else {}, st.get("dark", False)))
         return rec.get("name", os.path.splitext(os.path.basename(args.what))[0]), rows, rec.get("views"), rec.get("cameras", {})
     m = load_model(args.what)
     return args.what, [("", place(m), m.get("display", {}), False)], None, {}

@@ -55,6 +55,12 @@ bright, `context: true` is scenery that is ignored when framing), `states` rende
 The light's diffuser is not in the model (a block-entity renderer draws it), so `scripts/preview/recipes/security_light.json` supplies it as an
 emissive stand-in. Copy that recipe as the starting point for a new one.
 
+## Generated previews
+
+`scripts/preview/large_station_board.py` builds a housing recipe whose screen carries a real large-board layout (painted by
+`scripts/pids/preview_large.py`). Its previews are in `docs/evidence/design-preview/large-station-board/`. A recipe may have no `parts`: a housing
+made only of `extras` works.
+
 ## Adding a recipe
 
 1. Copy `scripts/preview/recipes/security_light.json` to `scripts/preview/recipes/<asset>.json`.
