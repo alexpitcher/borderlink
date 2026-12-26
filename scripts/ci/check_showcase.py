@@ -2,6 +2,7 @@
 """Verifies one client showcase run (#269): what it must have produced, not merely that some screenshot exists.
 
   check_showcase.py property NAME                 print the Gradle property that starts the showcase (-P<property>)
+  check_showcase.py hook NAME prepare|report      run the entry's optional commands before the client starts, or after it ends
   check_showcase.py validate                      registry is consistent: each property exists in build.gradle, each source has shots
   check_showcase.py verify NAME [--client-exit N] [--root DIR] [--summary FILE]
                                                   pass only if the client exited 0, the log has the showcase's done marker, and every
@@ -18,7 +19,9 @@ A failure is labelled by what went wrong, so a reviewer knows where to look:
 import argparse
 import json
 import re
+import shlex
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -107,6 +110,18 @@ def verify(name, registry, root, client_exit):
     return True, "ok", f"{len(expected)} screenshots and the done marker", produced, expected
 
 
+def run_hook(entry, kind, root=ROOT):
+    """Runs the entry's commands of this kind in order; the first failure's exit code is returned."""
+    for command in entry.get(kind, []):
+        argv = shlex.split(command)
+        if argv[0] == "python3":
+            argv[0] = sys.executable
+        code = subprocess.run(argv, cwd=root).returncode
+        if code:
+            return code
+    return 0
+
+
 def validate(registry, root):
     problems = []
     gradle = (root / "build.gradle").read_text(encoding="utf-8")
@@ -140,6 +155,9 @@ def main(argv=None):
     p_prop = sub.add_parser("property")
     p_prop.add_argument("name")
     sub.add_parser("validate")
+    p_hook = sub.add_parser("hook")
+    p_hook.add_argument("name")
+    p_hook.add_argument("kind", choices=["prepare", "report"])
     p_verify = sub.add_parser("verify")
     p_verify.add_argument("name")
     p_verify.add_argument("--client-exit", type=int, default=0)
@@ -154,6 +172,8 @@ def main(argv=None):
             return 2
         print(registry[args.name]["property"])
         return 0
+    if args.cmd == "hook":
+        return run_hook(registry[args.name], args.kind)
     if args.cmd == "validate":
         problems = validate(registry, ROOT)
         for p in problems:
